@@ -1,0 +1,3027 @@
+// The state of a run: what createGame makes and stepGame changes, field for field as core.js has it.
+// Written from the fields 56 bot runs of the JavaScript game were seen to hold (unity/Tests/Parity/js/schema.js), then
+// kept by hand. A number the JavaScript code may leave unset starts as NaN (its `undefined`), see Js.cs.
+using System;
+using System.Collections.Generic;
+
+#pragma warning disable IDE1006   // lower-case names, as in core.js
+namespace Twilight.Core
+{
+    // s
+    public sealed partial class Game
+    {
+        public double ticksShook = double.NaN;   // clinging ticks shaken off by a dash (set only then)
+        public double dashMax = double.NaN, dashes = double.NaN;   // Рывок: the cooldown it started with, dashes made
+        public double t = double.NaN;
+        public Func<double> rng;
+        public double bogSeed = double.NaN;
+        public bool god;
+        public string look;
+        public JsMap<double> meta;
+        public double gold = double.NaN;
+        public double revivesUsed = double.NaN;
+        public double rerollsUsed = double.NaN;
+        public double banishesUsed = double.NaN;
+        public List<string> banned;
+        public List<Choice> offer;
+        public string heroId;
+        public string mapId;
+        public List<string> challenges;
+        public string daily;
+        public bool dailyBonus;
+        public View view;
+        public Hero hero;
+        public double level = double.NaN;
+        public double xp = double.NaN;
+        public double xpNext = double.NaN;
+        public List<Weapon> weapons;
+        public JsMap<double> passives;
+        public JsMap<double> boons;
+        public List<string> omens;
+        public List<string> omenOffer;
+        public double omenN = double.NaN;
+        public double lampFinds = double.NaN;
+        public double omenKills = double.NaN;
+        public double stormT = double.NaN;
+        public double trophies = double.NaN;
+        public double poiseT = double.NaN;
+        public double poise = double.NaN;
+        public double poiseBest = double.NaN;
+        public double poiseBreaks = double.NaN;
+        public double thickT = double.NaN;
+        public double thick = double.NaN;
+        public double thickBest = double.NaN;
+        public double thickFulls = double.NaN;
+        public double thickFullAt = double.NaN;
+        public double thickSum = double.NaN;
+        public double thickHeld = double.NaN;
+        public double rimeT = double.NaN;
+        public double rimes = double.NaN;
+        public double rimeSlowed = double.NaN;
+        public double rushT = double.NaN;
+        public double rush = double.NaN;
+        public double rushBest = double.NaN;
+        public double rushFulls = double.NaN;
+        public double rushDrops = double.NaN;
+        public double rushSum = double.NaN;
+        public double rushHeld = double.NaN;
+        public Place place;                                // Место силы (C226): the golden circle, or null
+        public double placeAt = double.NaN;
+        public bool placeIn;
+        public double placeLeft = double.NaN;               // the gold on him: `linger` s once he steps out
+        public double placeGold = double.NaN;
+        public double placeN = double.NaN;
+        public double placeTime = double.NaN;
+        public double placeEnter = double.NaN;
+        public List<UmbraPt> umbraPath;
+        public double umbraHits = double.NaN;
+        public double umbraKills = double.NaN;
+        public double umbraDmg = double.NaN;
+        public double umbraCue = double.NaN;
+        public bool moonUp;
+        public double moonWarn = double.NaN;
+        public double moons = double.NaN;
+        public double moonXp = double.NaN;
+        public Stats stats;
+        public List<Foe> enemies;
+        public List<Shot> projectiles;
+        public List<Hazard> hazards;
+        public List<Gem> gems;
+        public List<Pickup> pickups;
+        public List<Fx> fx;
+        public List<Riser> risers;
+        public double thiefT = double.NaN;
+        public double thievesCaught = double.NaN;
+        public List<Foe> props;
+        public double propT = double.NaN;
+        public double propsBroken = double.NaN;
+        public double freezeT = double.NaN;
+        public double drumT = double.NaN;
+        public double closeX = double.NaN;
+        public double closeY = double.NaN;
+        public double closeR = double.NaN;
+        public double closeStep = double.NaN;   // null in JS: NaN
+        public bool closeOut;
+        public double closeOutT = double.NaN;
+        public double closeOutRun = double.NaN;
+        public double closeBurnAt = double.NaN;
+        public double closeBurns = double.NaN;
+        public double numbT = double.NaN;
+        public double numbRate = double.NaN;
+        public double numbs = double.NaN;
+        public double numbTime = double.NaN;
+        public double fliesT = double.NaN;
+        public double fliesA = double.NaN;
+        public List<double> fliesCd;
+        public double flyStings = double.NaN;
+        public double wardT = double.NaN;
+        public double wardN = double.NaN;
+        public double wardsPicked = double.NaN;
+        public double wardBlocks = double.NaN;
+        public Cache cache;
+        public double keys = double.NaN;
+        public double cachesOpened = double.NaN;
+        public double cachesLost = double.NaN;
+        public Chalk chalk;
+        public double chalks = double.NaN;
+        public double chalkFoes = double.NaN;
+        public double chalkShots = double.NaN;
+        public double chalkSear = double.NaN;
+        public double chalkKills = double.NaN;
+        public double chalkFlung = double.NaN;
+        public Mirage mirage;
+        public Depart depart;   // Присядем на дорожку: his bundle and his road (null without the omen)
+        public double depN = double.NaN, depBroke = double.NaN, depSat = double.NaN, depBest = double.NaN, depShots = double.NaN, depRoads = double.NaN, depPosts = double.NaN, depFull = double.NaN, depBack = double.NaN, depHits = double.NaN, depKills = double.NaN, depGlow = double.NaN, depMight = double.NaN;
+        public China china;   // Посуда к счастью: the sets of crockery (null without the omen)
+        public double chinaN = double.NaN, chinaMiss = double.NaN, chinaPut = double.NaN, chinaBroke = double.NaN, chinaTouch = double.NaN, chinaSlip = double.NaN, chinaHits = double.NaN, chinaKills = double.NaN, chinaBest = double.NaN, chinaWhole = double.NaN, chinaGlow = double.NaN, chinaLuck = double.NaN;
+        public Iris iris;   // Радуга: the rainbow (null without the omen)
+        public double irisSeq = double.NaN, irisN = double.NaN, irisMiss = double.NaN, irisDrunk = double.NaN, irisKills = double.NaN, irisPass = double.NaN, irisBest = double.NaN, irisMight = double.NaN, frogN = double.NaN, frogKills = double.NaN, irisSnd = double.NaN, frogSnd = double.NaN;
+        public Turnip turnip;   // Репка: the one in the ground, or in the air, or split
+        public double turSeq = double.NaN, turN = double.NaN, turJoined = double.NaN, turTugs = double.NaN, turPulls = double.NaN, turSelf = double.NaN, turFell = double.NaN, turHits = double.NaN, turKills = double.NaN, turBest = double.NaN, turSlices = double.NaN, turGold = double.NaN, turChests = double.NaN, turNoAt = double.NaN;   // how many were sown, foes that took hold, his tugs before there were enough, pulled out with him, without him, toppled, struck where it fell, felled, the longest row, slices eaten, gold, chests, when he tugged last
+        public Cloth cloth;   // Скатерть-самобранка: the one that lies, or rolls up, or is a knot
+        public Fern fern; public System.Collections.Generic.List<FernPot> fernPots; public System.Collections.Generic.List<FernBud> fernQ;   // Цвет папоротника: the flower in his hand, the pots coming out of the earth, flowers about to burst
+        public Salute salute; public System.Collections.Generic.List<SalRow> salRows;   // Потешные огни: the rockets in his hands, the rows of them on the ground
+        public Sword sword;                                // Меч-кладенец: in his hands, or flying
+        public Seine seine;                                // Невод: the net behind him
+        public double mirages = double.NaN;
+        public double mirageMost = double.NaN;
+        public double mirageSlowed = double.NaN;
+        public Trader trader;
+        public Shop shop;
+        public double traderT = double.NaN;
+        public double traderN = double.NaN;
+        public double traderBuys = double.NaN;
+        public double whets = double.NaN;
+        public double markId = double.NaN;
+        public double markT = double.NaN;
+        public double huntMarks = double.NaN;
+        public double huntDown = double.NaN;
+        public double huntHeal = double.NaN;
+        public double bindLinks = double.NaN;
+        public double bindSnaps = double.NaN;
+        public double bindPassed = double.NaN;
+        public double twinPops = double.NaN;
+        public double twinSwaps = double.NaN;
+        public double gluttonMeals = double.NaN;
+        public double gluttonSpills = double.NaN;
+        public double gluttonXp = double.NaN;
+        public double lagShots = double.NaN;
+        public Captive captive;
+        public double captiveT = double.NaN;
+        public double captiveN = double.NaN;
+        public double captivesFreed = double.NaN;
+        public double allyShots = double.NaN;
+        public double allyKills = double.NaN;
+        public double starT = double.NaN;
+        public double starN = double.NaN;
+        public Star star;
+        public double shards = double.NaN;
+        public Altar altar;
+        public Vow vow;
+        public double altarT = double.NaN;
+        public double altarN = double.NaN;
+        public double vowsKept = double.NaN;
+        public double kps = double.NaN;
+        public double killsSeen = double.NaN;
+        public List<string> eliteKinds;
+        public double alarmT = double.NaN;
+        public bool alarmOn;
+        public double alarmEnd = double.NaN;
+        public double alarm = double.NaN;
+        public double tollT = double.NaN;
+        public double alarms = double.NaN;
+        public double alarmEv = double.NaN;
+        public double alarmBest = double.NaN;
+        public double caveT = double.NaN;
+        public Cave cave;
+        public List<Mound> mounds;
+        public double caves = double.NaN;
+        public double caveEv = double.NaN;
+        public double caveBest = double.NaN;
+        public double caveHits = double.NaN;
+        public double caveKills = double.NaN;
+        public double veinT = double.NaN;
+        public Foe vein;
+        public double shaftT = double.NaN;                 // Старая штольня (C234)
+        public Shaft shaft;
+        public double shaftN = double.NaN;
+        public double shaftTrips = double.NaN;
+        public double shaftHits = double.NaN;
+        public double shaftKills = double.NaN;
+        public double shaftUnused = double.NaN;
+        public double veinN = double.NaN;
+        public double veinChips = double.NaN;
+        public double veinDug = double.NaN;
+        public double veinXp = double.NaN;
+        public double veinDone = double.NaN;
+        public double veinLost = double.NaN;
+        public double veinBest = double.NaN;
+        public double gasT = double.NaN;
+        public List<GasCloud> gas;
+        public double gasN = double.NaN;
+        public double gasUps = double.NaN;
+        public double gasBooms = double.NaN;
+        public double gasEv = double.NaN;
+        public double gasBest = double.NaN;
+        public double gasHits = double.NaN;
+        public double gasKills = double.NaN;
+        public double ropeT = double.NaN;
+        public double ropeHits = double.NaN;
+        public double ropeTime = double.NaN;
+        public double ropePairs = double.NaN;
+        public double ropeDrops = double.NaN;
+        public double springT = double.NaN;
+        public Spring spring;
+        public double springN = double.NaN;
+        public double springHeal = double.NaN;
+        public double springTime = double.NaN;
+        public double springThaw = double.NaN;
+        public double springMelt = double.NaN;
+        public double springKills = double.NaN;
+        public double springSlowed = double.NaN;
+        public double geyserT = double.NaN;
+        public List<Geyser> geysers;
+        public double geyserN = double.NaN;
+        public double geyserBlows = double.NaN;
+        public double geyserFlights = double.NaN;
+        public double geyserScalds = double.NaN;
+        public double geyserKills = double.NaN;
+        public double geyserLandHits = double.NaN;
+        public double eggsLaid = double.NaN;
+        public double eggsHatched = double.NaN;
+        public double blasts = double.NaN;
+        public double blastHits = double.NaN;
+        public double blastsFelled = double.NaN;
+        public double blastKills = double.NaN;
+        public double fairyT = double.NaN;
+        public Fairy fairy;
+        public double fairyGrown = double.NaN;
+        public double fairyDone = double.NaN;
+        public double wispT = double.NaN;
+        public Wisps wisps;
+        public double wispN = double.NaN;
+        public double wispCaught = double.NaN;
+        public double wispChains = double.NaN;
+        public double wispOut = double.NaN;
+        public double wispBurnt = double.NaN;
+        public double wispKills = double.NaN;
+        public double murkT = double.NaN;
+        public Murk murk;
+        public double murkN = double.NaN;
+        public double murks = double.NaN;
+        public double murkLost = double.NaN;
+        public double murkFound = double.NaN;
+        public double murkBest = double.NaN;
+        public double murkCue = double.NaN;
+        public double ravenDives = double.NaN;
+        public double ravenPecks = double.NaN;
+        public double ravenExec = double.NaN;
+        public double ravenGems = double.NaN;
+        public double ravenSage = double.NaN;
+        public double ravenChains = double.NaN;
+        public double kiteCuts = double.NaN;
+        public double kiteFrights = double.NaN;
+        public double kiteSlowed = double.NaN;
+        public List<Bubble> bubbles;                       // Зачарованные пузыри: the bubbles in the air
+        public double bubbleN = double.NaN;
+        public double bubbleCaught = double.NaN;
+        public double bubbleBurst = double.NaN;
+        public double bubbleFaded = double.NaN;
+        public double bubblePops = double.NaN;
+        public double bubbleSplash = double.NaN;
+        public double bubbleKids = double.NaN;
+        public double bubbleSqueeze = double.NaN;
+        public double bubbleHeld = double.NaN;
+        public double bubbleDrifted = double.NaN;          // Мыловарка: how far her captives floated
+        public double crownShards = double.NaN;            // Гранёный венец: shards out, crystals that fed it, shards lost to a full queue, foes struck, felled; crystals sent home (Самоцветная диадема)
+        public double crownGems = double.NaN;
+        public double crownLost = double.NaN;
+        public double crownHits = double.NaN;
+        public double crownKills = double.NaN;
+        public double crownHome = double.NaN;
+        public double crownSplits = double.NaN;            // Княжна: her burst splinters, foes they felled
+        public double crownKidKills = double.NaN;
+        public double crownSelfN = double.NaN;             // Княжна: shards her empty crown sent out by itself
+        public double lassoN = double.NaN;                 // Аркан: nooses thrown, foes caught, thrown ones landed, foes struck where they fell, felled, bound
+        public double lassoCaught = double.NaN;
+        public double lassoHits = double.NaN;
+        public double lassoSplash = double.NaN;
+        public double lassoKills = double.NaN;
+        public double lassoBound = double.NaN;
+        public double lassoGems = double.NaN;
+        public double lassoSpins = double.NaN;
+        public double lassoSwept = double.NaN;
+        public List<Stake> stakes;                         // Частокол: the stakes standing
+        public double stakeN = double.NaN;
+        public double stakeRows = double.NaN;
+        public double stakeHits = double.NaN;
+        public double stakeRisen = double.NaN;
+        public double stakeFoes = double.NaN;
+        public double stakeBroken = double.NaN;
+        public double stakeTrod = double.NaN;
+        public double stakeSplint = double.NaN;
+        public double stakeTwins = double.NaN;             // Порубежник's second rows
+        public List<Trap> traps;                           // Волчий капкан: the traps armed and sprung
+        public double trapAt = double.NaN;                 // when the next may be set
+        public double trapsSet = double.NaN;
+        public double trapsSprung = double.NaN;
+        public double trapsHeld = double.NaN;
+        public double trapsRusted = double.NaN;
+        public double trapKills = double.NaN;
+        public Weasel weasel;                              // Свисток ласки (C230): the weasel, or null until the whistle is taken
+        public double weaselRuns = double.NaN;             // errands run, gems it sent flying, their xp
+        public double weaselGems = double.NaN;
+        public double weaselXp = double.NaN;
+        public double stasisT = double.NaN;               // Застывший миг: how long the foes' time still stands, till it may again,
+        public double stasisCd = double.NaN;              // when it began, how long it was to last; how often, how long in all
+        public double stasisAt = double.NaN;
+        public double stasisDur = double.NaN;
+        public double stasisN = double.NaN;
+        public double stasisTime = double.NaN;
+        public double snaresLaid = double.NaN;             // «Забытые капканы» (C225)
+        public double snaresHero = double.NaN;
+        public double snaresFoes = double.NaN;
+        public double snareKills = double.NaN;
+        public bool snareSeen;
+        public double watchT = double.NaN;
+        public Watch watch;
+        public double watchN = double.NaN;
+        public double watchHeld = double.NaN;
+        public double watchLost = double.NaN;
+        public double watchBurnt = double.NaN;
+        public double watchKills = double.NaN;
+        public double watchWarm = double.NaN;
+        public double millT = double.NaN;
+        public Mill mill;
+        public double millN = double.NaN;
+        public double millPushes = double.NaN;
+        public double millKills = double.NaN;
+        public double millBest = double.NaN;
+        public double millHits = double.NaN;
+        public double pendT = double.NaN;
+        public Pendulum pend;
+        public double pendN = double.NaN;
+        public double pendCuts = double.NaN;
+        public double pendKills = double.NaN;
+        public double pendBest = double.NaN;
+        public double pendHits = double.NaN;
+        public double pendHurt = double.NaN;
+        public double sailT = double.NaN;
+        public Sail sail;
+        public double sailN = double.NaN;
+        public double sailRides = double.NaN;
+        public double sailRams = double.NaN;
+        public double sailKills = double.NaN;
+        public double sailBest = double.NaN;
+        public double sailGone = double.NaN;
+        public double caravanT = double.NaN;
+        public Caravan caravan;
+        public double caravanN = double.NaN;
+        public double caravanPacks = double.NaN;
+        public double caravanGold = double.NaN;
+        public double caravanXp = double.NaN;
+        public double caravanPotions = double.NaN;
+        public double caravanLost = double.NaN;
+        public double caravanBest = double.NaN;
+        public double caravanFull = double.NaN;
+        public double caravanHeld = double.NaN;
+        public double ploughT = double.NaN;   // Обережная борозда (C246): the next, the one now, how many came, taken, left, rings closed, foes struck, felled, most felled by one ring
+        public Plough plough;
+        public double ploughN = double.NaN, ploughTaken = double.NaN, ploughGone = double.NaN, ploughRings = double.NaN, ploughHits = double.NaN, ploughKills = double.NaN, ploughBest = double.NaN;
+        public double organT = double.NaN;   // Хрустальный орган (C333): the next, the one now, counters
+        public Organ organ;
+        public double organN = double.NaN, organNotes = double.NaN, organMiss = double.NaN, organBest = double.NaN, organHits = double.NaN, organKills = double.NaN, organRich = double.NaN, organFull = double.NaN, organLost = double.NaN;
+        public double gateT = double.NaN;   // Ворота заставы (C324): the next, the one now, counters
+        public Gate gate;
+        public double gateN = double.NaN, gateRuns = double.NaN, gateSlams = double.NaN, gateCrushed = double.NaN, gateKills = double.NaN, gateBest = double.NaN, gateRich = double.NaN, gateLost = double.NaN, gateBreach = double.NaN, gateShots = double.NaN, gateStones = double.NaN, gateSndT = double.NaN;
+        public double hutT = double.NaN;   // Избушка на курьих ножках (C315): the next, the one now, counters
+        public Hut hut;
+        public double hutN = double.NaN, hutSat = double.NaN, hutLost = double.NaN, hutTrod = double.NaN, hutKicks = double.NaN, hutThumps = double.NaN, hutKills = double.NaN, hutPies = double.NaN, hutBest = double.NaN;
+        public double bkhT = double.NaN;   // Бархан (C306): the next, the dune now, counters
+        public Bkh bkh;
+        public double bkhN = double.NaN, bkhCuts = double.NaN, bkhHits = double.NaN, bkhKills = double.NaN, bkhBest = double.NaN, bkhGot = double.NaN, bkhWhole = double.NaN, bkhRich = double.NaN, bkhLost = double.NaN;
+        public double funnelT = double.NaN;
+        public Funnel funnel;
+        public double funnels = double.NaN;
+        public double funnelEv = double.NaN;
+        public double funnelBest = double.NaN;
+        public double funnelHits = double.NaN;
+        public double funnelKills = double.NaN;
+        public double herdT = double.NaN;
+        public double herdLeft = double.NaN;
+        public double herdNext = double.NaN;
+        public Herd herd;
+        public double herdN = double.NaN;
+        public double herds = double.NaN;
+        public double herdEv = double.NaN;
+        public double herdBest = double.NaN;
+        public double trampled = double.NaN;
+        public double tideT = double.NaN;
+        public bool tideOn;
+        public double tideEnd = double.NaN;
+        public double tide = double.NaN;
+        public double tides = double.NaN;
+        public bool tideWet;
+        public double tidesDry = double.NaN;
+        public double windT = double.NaN;
+        public bool windOn;
+        public double windEnd = double.NaN;
+        public double windDir = double.NaN;
+        public double wind = double.NaN;
+        public double winds = double.NaN;
+        public double windEv = double.NaN;
+        public double windBest = double.NaN;
+        public double avalT = double.NaN;
+        public Aval aval;
+        public double avalN = double.NaN;
+        public double avalanches = double.NaN;
+        public double avalHits = double.NaN;
+        public double avalDry = double.NaN;
+        public double avalBest = double.NaN;
+        public double buried = double.NaN;
+        public double riftT = double.NaN;
+        public Rift rift;
+        public double riftN = double.NaN;
+        public double rifts = double.NaN;
+        public double riftHits = double.NaN;
+        public double riftDry = double.NaN;
+        public double riftKills = double.NaN;
+        public double riftBest = double.NaN;
+        public double frights = double.NaN;
+        public double frightCue = double.NaN;
+        public double seasonRanks = double.NaN;
+        public double seasonTop = double.NaN;
+        public double seasonFelled = double.NaN;
+        public double restlessDue = double.NaN;
+        public double restlessUp = double.NaN;
+        public double restlessDown = double.NaN;
+        public double sapPlanted = double.NaN;
+        public double sapTrips = double.NaN;
+        public double sapBursts = double.NaN;
+        public double sapHits = double.NaN;
+        public double sapFoes = double.NaN;
+        public double sapKills = double.NaN;
+        public double sapGas = double.NaN;
+        public double lastSap = double.NaN;
+        public double quarrelShots = double.NaN;
+        public double quarrelHits = double.NaN;
+        public double quarrelFoes = double.NaN;
+        public double quarrelKills = double.NaN;
+        public double quarrelGrazes = double.NaN;
+        public double lastQuarrel = double.NaN;
+        public double lensSpots = double.NaN;
+        public double lensBurns = double.NaN;
+        public double lensFoes = double.NaN;
+        public double lensKills = double.NaN;
+        public double lastLens = double.NaN;
+        public double jetSweeps = double.NaN;
+        public double jetBurns = double.NaN;
+        public double jetFoes = double.NaN;
+        public double jetKills = double.NaN;
+        public double lastJet = double.NaN;
+        public double skateSeen = double.NaN;   // Водомерка: striders seen, bites, turns at the edge, sprays, drops on the hero
+        public double skateBites = double.NaN;
+        public double skateTurns = double.NaN;
+        public double skateSprays = double.NaN;
+        public double skateWet = double.NaN;
+        public double leopardLeaps = double.NaN, leopardBack = double.NaN, leopardHits = double.NaN;   // Снежный барс: springs, from behind, landed on the hero
+        public double moleRuns = double.NaN, moleBites = double.NaN, moleLost = double.NaN, moleRingT = double.NaN;   // Слепыш: heard the hero, bit at the run, lost him; the next ring of his steps
+        public double strawBurn = double.NaN;   // Снопник, Соломенный страж: burning ticks on straw (each twice as hard)
+        public double crowHops = double.NaN, crowFreezes = double.NaN, crowBites = double.NaN, crowSndT = double.NaN;   // Пугало: hops at his back, frozen by a look, bites; the next rustle
+        public double arrowStuck = double.NaN, arrowKills = double.NaN;   // Мёртвый стрелок: arrows stuck in foes, foes they felled
+        public double bankShots = double.NaN, bankSndT = double.NaN;   // Сугробы: foes' shots buried in the snow, when the last one was heard
+        public double lshadeT = double.NaN;   // Долгая тень (C248): the next sunset, the one now, how many, foes held, most held by one, when a hold was last heard
+        public LShade lshade;
+        public double smanT = double.NaN;   // Снеговик (C297): the next, the ball or the snowman, his snowballs in flight, counters
+        public Sman sman;
+        public List<SmanBall> smanBalls;
+        public double smanN = double.NaN, smanRolled = double.NaN, smanUp = double.NaN, smanBig = double.NaN, smanLost = double.NaN, smanShots = double.NaN, smanYeti = double.NaN, smanNudge = double.NaN, smanThrows = double.NaN, smanHits = double.NaN, smanKills = double.NaN, smanSpoilt = double.NaN, smanBest = double.NaN;
+        public double drakeT = double.NaN;   // Драконье яйцо (C288): the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
+        public List<Gaggle> gaggles;   // Гуси (C307): the gaggles about
+        public double gaggleN = double.NaN, gooseNext = double.NaN, gooseLots = double.NaN, gooseChases = double.NaN, gooseBites = double.NaN, gooseScares = double.NaN, gooseHits = double.NaN, gooseKills = double.NaN, gooseBest = double.NaN;
+        public Plague plague;   // Саранча (C289): the one swarm there may be
+        public List<Rug> rugs;   // Шальной ковёр: the tame ones lying about
+        public double rugN = double.NaN, rugNext = double.NaN, rugLoads = double.NaN, rugFlights = double.NaN, rugDrops = double.NaN, rugBrought = double.NaN, rugShot = double.NaN, rugFell = double.NaN, rugFellKills = double.NaN, rugShed = double.NaN, rugRides = double.NaN, rugLandHits = double.NaN;
+        public double plagueN = double.NaN, plagueT = double.NaN, locNext = double.NaN, locLots = double.NaN, locStirs = double.NaN, locBreaks = double.NaN, locFlights = double.NaN, locHits = double.NaN, locBest = double.NaN, locFelled = double.NaN, locSwept = double.NaN, locHunts = double.NaN, locPecked = double.NaN;
+        public Drake drake;
+        public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
+        public List<VlkKnife> knives;   // Волкодлак (C343): the stumps with a knife in them, when the next may come; how many came, turned, sprang, bit, fell (to rise), knives pulled, foes struck by them and felled, the most by one, spells run out, wolves felled for good without it
+        public double knifeN = double.NaN, vlkNext = double.NaN, vlkSeen = double.NaN, vlkTurns = double.NaN, vlkLeaps = double.NaN, vlkBites = double.NaN, vlkFalls = double.NaN, vlkPulls = double.NaN, vlkCuts = double.NaN, vlkKills = double.NaN, vlkBest = double.NaN, vlkLapsed = double.NaN, vlkSpent = double.NaN;
+        public double sawT = double.NaN;   // Подкидная доска (C342): the next, the one now, how many fell, times it was slammed, foes thrown, foes they came down on, felled, most thrown at once, chests, those that fell apart, foes who got tired of sitting
+        public Seesaw saw;
+        public double sawN = double.NaN, sawFlips = double.NaN, sawThrown = double.NaN, sawHits = double.NaN, sawKills = double.NaN, sawBest = double.NaN, sawRich = double.NaN, sawLost = double.NaN, sawBored = double.NaN;
+        public double samT = double.NaN;   // Самовар (C284): the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
+        public Samovar samovar;
+        public double samN = double.NaN, samCones = double.NaN, samBoils = double.NaN, samCold = double.NaN, samHits = double.NaN, samKills = double.NaN, samBest = double.NaN, samShots = double.NaN, samTeas = double.NaN, briskT = double.NaN;
+        public double sundewT = double.NaN;   // Росянка (C278): the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
+        public Sundew sundew;
+        public double dewN = double.NaN, dewEaten = double.NaN, dewBites = double.NaN, dewHits = double.NaN, dewBlooms = double.NaN, dewWithers = double.NaN, dewXp = double.NaN;
+        public double rickT = double.NaN;   // Скирда (C262): the next, the one now, how many stood, set alight (by a burning foe), blown away unlit, foes it set alight, felled burning, tufts flung, most from one
+        public Foe rick;
+        public double hatT = double.NaN, hatCd = double.NaN, hatX = double.NaN, hatY = double.NaN, hatFace = double.NaN, hatAt = double.NaN, hatOff = double.NaN, hatN = double.NaN, hatLost = double.NaN, hatBest = double.NaN, hatHid = double.NaN;   // Шапка-невидимка (C294): s it still hides the hero, s it rests, where they last saw him and which way he faced, when it came down and flew off; times worn, foes fooled in all and at most by one, s hidden in all
+        public double cuckT = double.NaN, cuckLeft = double.NaN, cuckBeat = double.NaN, cuckRush = double.NaN, cuckTk = double.NaN, cuckAt = double.NaN, cuckN = double.NaN, cuckCalls = double.NaN;   // Часы с кукушкой (C285): s to the next hour, calls left of this one, s to the next of them, s the weapons still hurry, ticks heard, the last call's time; hours struck, calls in all
+        public double hornN = double.NaN, hornAt = double.NaN, hornBlows = double.NaN, hornFoes = double.NaN, hornFrights = double.NaN, hornBest = double.NaN;   // Охотничий рог (C271): foes of this streak since the horn last sounded, when it last sounded, calls, foes thrown back, scared off, most in one call
+        public double tabBeats = double.NaN, tabSurged = double.NaN, tabBites = double.NaN, tabFalls = double.NaN, tabDazed = double.NaN;   // Элита с бубном (C286): beats, foes sent bounding, bites by them in the bound, fallen, foes dazed by its fall
+        public double leechXp = double.NaN, leechT = double.NaN, leechAt = double.NaN, leechSpills = double.NaN, leechBack = double.NaN;   // Элита-пиявка (C272): crystals drunk, seconds drunk from, the last sip, spills, crystals spilled back
+        public double dwT = double.NaN;   // Сухостой (C270): the next, the one now, how many stood, blows on them, felled, foes under a trunk, felled there, hero under it, sunk back unfelled, most felled by one
+        public Foe dw;
+        public double dwN = double.NaN, dwHits = double.NaN, dwFelled = double.NaN, dwCrushed = double.NaN, dwKills = double.NaN, dwHero = double.NaN, dwGone = double.NaN, dwBest = double.NaN;
+        public double rickN = double.NaN, rickLit = double.NaN, rickByFoe = double.NaN, rickGone = double.NaN, rickSet = double.NaN, rickKills = double.NaN, rickEmbers = double.NaN, rickBest = double.NaN;
+        public double lshadeN = double.NaN, lshadeHeld = double.NaN, lshadeBest = double.NaN, lshadeSndT = double.NaN;
+        public List<IceHole> ice;   // Тонкий лёд (C251): sheets cracking or broken, holes so far, broken, foes fallen in and drowned, when one was last heard
+        public double iceN = double.NaN, iceBreaks = double.NaN, iceDunks = double.NaN, iceKills = double.NaN, iceSndT = double.NaN;
+        public List<Carrion> carrion;   // Падаль: carcasses on the sand
+        public double carrionN = double.NaN, carrionGlides = double.NaN, carrionFeeds = double.NaN, carrionFelled = double.NaN, carrionSndT = double.NaN;
+        public double mothLit = double.NaN, mothBursts = double.NaN, mothHits = double.NaN, mothKills = double.NaN, mothCaught = double.NaN, mothSndT = double.NaN;   // Огнёвки
+        public double leagueN = double.NaN, leagueSteps = double.NaN, leagueFull = double.NaN, leagueSevens = double.NaN, leagueBest = double.NaN, leagueBroke = double.NaN, leagueHits = double.NaN, leagueKills = double.NaN, leagueSolo = double.NaN, leagueSoloHits = double.NaN;   // Сапоги-скороходы
+        public League league;
+        public double clothSeq = double.NaN, clothN = double.NaN, clothSat = double.NaN, clothFed = double.NaN, clothAte = double.NaN, clothRolled = double.NaN, clothStruck = double.NaN, clothKills = double.NaN, clothChests = double.NaN, clothGold = double.NaN, clothBest = double.NaN, clothBare = double.NaN, clothSnd = double.NaN;   // Скатерть-самобранка
+        public double fernSeq = double.NaN, fernN = double.NaN, fernTwined = double.NaN, fernBlooms = double.NaN, fernHits = double.NaN, fernKills = double.NaN, fernOuts = double.NaN, fernDug = double.NaN, fernGold = double.NaN, fernChests = double.NaN, fernBest = double.NaN, fernSnd = double.NaN;   // Цвет папоротника
+        public double salSeq = double.NaN, salN = double.NaN, salSet = double.NaN, salSeen = double.NaN, salHits = double.NaN, salKills = double.NaN, salBirds = double.NaN, salBirdHits = double.NaN, salBest = double.NaN, salOoh = double.NaN;   // Потешные огни
+        public double swordSeq = double.NaN, swordN = double.NaN, swordSwings = double.NaN, swordHits = double.NaN, swordFelled = double.NaN, swordShots = double.NaN, swordBest = double.NaN, swordLong = double.NaN, swordThrown = double.NaN;   // Меч-кладенец
+        public double seineN = double.NaN, seineCaught = double.NaN, seineFelled = double.NaN, seineStored = double.NaN, seineGems = double.NaN, seineBest = double.NaN, seineHauls = double.NaN;   // Невод
+        public double mortarN = double.NaN, mortarLands = double.NaN, mortarHits = double.NaN, mortarKills = double.NaN, mortarBest = double.NaN;   // Летучая ступа
+        public double packNext = double.NaN, packHowls = double.NaN, packRushes = double.NaN, packSprung = double.NaN, packBites = double.NaN, packCrashes = double.NaN, packDowned = double.NaN, packBest = double.NaN, packFelled = double.NaN, packScared = double.NaN;   // Седая волчица: when another may come, howls, springs, wolves that sprang, bites landed, times they ran into each other, wolves stunned, the most at once, leaders felled, wolves scared off
+        public double castleLast = -1e9, castleSeen = double.NaN, castleRuns = double.NaN, castleHits = double.NaN, castleTrod = double.NaN, castleKills = double.NaN, castleBest = double.NaN, castleCracks = double.NaN, castleProps = double.NaN;   // Каменная тура: when one last took aim; how many came, slides, the hero struck, foes crushed, felled by it, the most felled in one slide, cracks, lanterns broken
+        public List<StoveBit> stoveAir;   // Печь-погорелица (C334): loaves and coals on their way, the hero spat out, no other opens her door before then, counters
+        public GatePrize stoveSpit;
+        public double stoveT = double.NaN, stoveSeen = double.NaN, stoveBreaths = double.NaN, stoveEaten = double.NaN, stoveBites = double.NaN, stoveBaked = double.NaN, stoveLoaves = double.NaN, stoveCoals = double.NaN, stoveBurns = double.NaN, stoveFull = double.NaN, stoveStruck = double.NaN, stoveKills = double.NaN, stoveHungry = double.NaN;
+        public double mimeSeen = double.NaN, mimeDances = double.NaN, mimeCuts = double.NaN, mimeKills = double.NaN, mimeBroke = double.NaN, mimeDashed = double.NaN, mimeBumps = double.NaN, mimeBursts = double.NaN, mimeStruck = double.NaN, mimeShards = double.NaN, mimeOver = double.NaN;   // Передразница: how many came, dances, foes cut and felled, shattered on the crowd, in a dash, on him; bursts, foes they struck; splinters flung, dances danced out
+        public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
+        public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
+        public double heronFlights = double.NaN, heronJabs = double.NaN, heronHits = double.NaN, heronFoes = double.NaN, heronKills = double.NaN, heronGulps = double.NaN;   // Цапля
+        public double tumbleN = double.NaN, tumbleHits = double.NaN, tumbleKills = double.NaN, tumbleBursts = double.NaN, tumbleBurstKills = double.NaN, tumbleBest = double.NaN, tumbleYoung = double.NaN;
+        public double augerN = double.NaN, augerBores = double.NaN, augerKills = double.NaN, augerLine = double.NaN, augerLineKills = double.NaN, augerPulls = double.NaN, augerBest = double.NaN;   // Гномий бурав: augers sent, foes bored into, felled by boring, struck on the way out, felled there, pulled out unfelled, most foes one auger felled   // Перекати-поле: bushes rolled, foes they struck, felled, bursts, felled by the thorns, most foes one bush took, young bushes let go (Суховей)
+        public List<Helm> helms;                           // Шлем латника: the helmets of felled knights, lying, kicked or come to rest
+        public double helmN = double.NaN, helmKicks = double.NaN, helmRises = double.NaN, helmHits = double.NaN, helmKills = double.NaN, helmChains = double.NaN, helmBest = double.NaN;   // …rolled aside, kicked, knights that stood again, foes struck, felled, helmets sent on by another, most foes one struck
+        public List<Leaf> leaves;                         // Метельщица: heaps of smouldering leaves
+        public double leafN = double.NaN, leafLit = double.NaN, leafSwept = double.NaN, leafBlazed = double.NaN;   // …how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
+        public List<Stub> stubs;                           // Свечница: candle stubs burning in their pools of wax
+        public double stubN = double.NaN, stubStuck = double.NaN, stubPricked = double.NaN;   // …how many were left, foes that got wax on them, foes pricked for the wax alone
+        public List<Wave> waves;                           // Коромысло: the waves of dead water running
+        public double yokeA = double.NaN, yokeB = double.NaN, yokeTurn = double.NaN, yokeCd = double.NaN, yokeDrinkT = double.NaN, yokeN = double.NaN, yokeHits = double.NaN, yokeKills = double.NaN, yokeBest = double.NaN, yokeDrinks = double.NaN, yokeHeal = double.NaN, yokeAtA = double.NaN, yokeAtB = double.NaN;   // crystals in the pail of dead water and of living, whose turn it is, s each rests yet, waves sent, foes struck, felled, most by one, times it healed him, health, when each was last tipped
+        public List<Quilt> quilts;                         // Лоскутница: her quilts, in the air, lying and coming apart
+        public double quiltT = double.NaN, scraps = double.NaN, quiltN = double.NaN, quiltScraps = double.NaN, quiltCovered = double.NaN, quiltFelled = double.NaN, quiltBest = double.NaN;   // s to the next look round, scraps in hand, quilts thrown, scraps got, foes covered, felled under one, most under one
+        public List<Glass> glasses;                        // Зеркальщица: her mirrors on the ground
+        public double glassT = double.NaN, glassN = double.NaN, glassEchoes = double.NaN, glassHits = double.NaN, glassKills = double.NaN, glassBroke = double.NaN;   // s to the next, how many set, reflections, foes struck by them and by splinters, felled, mirrors shattered
+        public List<Bead> beads; public bool beadOff;   // Стеклянные бусы (C321): the beads on the ground, the string is not whole; s until it is, down from this string, times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended, harm the string took
+        public double beadCd = double.NaN, beadRow = double.NaN, beadN = double.NaN, beadTrips = double.NaN, beadFell = double.NaN, beadKills = double.NaN, beadBest = double.NaN, beadGot = double.NaN, beadMend = double.NaN, beadEased = double.NaN;
+        public Tale tale;   // Сказочница (C320): the beast that is out; beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
+        public double yawnT = double.NaN, yawnW = double.NaN, yawnLeft = double.NaN, yawnRow = double.NaN, yawnF = double.NaN, yawnBest = double.NaN, napHits = double.NaN, napFelled = double.NaN, dreamN = double.NaN, dreamAt = double.NaN, dreams = double.NaN, dreamSaved = double.NaN, yawnSnd = double.NaN, napSnd = double.NaN;   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them; a prophetic dream is ready (since), wounds that were a dream, the harm so spared
+        public CombWood comb; public double combT = double.NaN, combN = double.NaN, combHeld = double.NaN, combShots = double.NaN, combHit = double.NaN, combKills = double.NaN, combBest = double.NaN, combHid = double.NaN, combEat = double.NaN, combHeal = double.NaN, combSnd = double.NaN;   // Гребень Яги (C339): the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+        public ClackToy clack; public double clackN = double.NaN, clackFull = double.NaN, clackHits = double.NaN, clackKills = double.NaN, clackBest = double.NaN, clackTops = double.NaN, clackShots = double.NaN;   // Игрушечник (C338): his toy; its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
+        public GildSnake gild; public List<GildPiece> gildQ;   // Змеёвка: the snake she is now, golden foes about to fly apart
+        public double gildT = double.NaN, gildN = double.NaN, gildG = double.NaN, gildBest = double.NaN, gildBroke = double.NaN, gildHit = double.NaN, gildKills = double.NaN, gildFed = double.NaN, gildMend = double.NaN, gildNear = double.NaN, gildSnd = double.NaN;   // …s till she can be one, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
+        public double taleN = double.NaN, taleBites = double.NaN, taleBit = double.NaN, taleBest = double.NaN, taleBlown = double.NaN, taleLured = double.NaN, taleBonk = double.NaN, taleKills = double.NaN;
+        public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
+        public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
+        public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double kubarSeq = double.NaN, kubarN = double.NaN, kubarLash = double.NaN, kubarHits = double.NaN, kubarGrinds = double.NaN, kubarKills = double.NaN, kubarBest = double.NaN, kubarFell = double.NaN, kubarWakes = double.NaN, kubarSnd = double.NaN;   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
+        public double snakeSeq = double.NaN, snakeN = double.NaN, snakeRings = double.NaN, snakeIn = double.NaN, snakeKills = double.NaN, snakeBest = double.NaN, snakeGrazed = double.NaN, snakeFlew = double.NaN, snakeSnd = double.NaN;   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed by the body, thrown by the scales
+        public double luchN = double.NaN, luchCast = double.NaN, luchBeats = double.NaN, luchBit = double.NaN, luchRan = double.NaN, luchKills = double.NaN, luchBest = double.NaN, luchSnd = double.NaN;   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
+        public double gusN = double.NaN, gusStamps = double.NaN, gusDanced = double.NaN, gusHits = double.NaN, gusKills = double.NaN, gusBest = double.NaN, gusReek = double.NaN;   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
+        public double needleN = double.NaN, needleStitch = double.NaN, needlePulls = double.NaN, needlePulled = double.NaN, needleKills = double.NaN, needleBest = double.NaN, needleHid = double.NaN;   // Портновская игла: needles thrown, stitches, threads pulled, foes dragged, felled, the most on one thread, how many lost sight of him
+        public double hareN = double.NaN, hareHits = double.NaN, hareKills = double.NaN, hareBest = double.NaN;   // Солнечный зайчик: landings, foes struck, felled, most by one landing
+        public double broomN = double.NaN, broomCarried = double.NaN, broomHits = double.NaN, broomKills = double.NaN, broomGems = double.NaN, broomBest = double.NaN, broomMend = double.NaN;   // Помело: sweeps, foes swept along, foes struck, felled, crystals swept in, the biggest pile, health it gave back
+        public double dollPins = double.NaN, dollHits = double.NaN, dollKills = double.NaN, dollKinds = double.NaN, dollBest = double.NaN;   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+        public double pipeN = double.NaN, thralls = double.NaN, thrallBites = double.NaN, thrallKills = double.NaN, thrallPassed = double.NaN, pipeFed = double.NaN;   // Колдовская свирель: tunes played, foes put under the spell, their bites, foes they bit to death, spells passed on
+        public double rookDives = double.NaN, rookPecks = double.NaN, rookSndT = double.NaN;   // Грач на огонёк (C250): rooks that flew at a glow, that pecked it in time, when one was last heard
+        public List<MfBurst> mfQ;   // Осечка (C249): bursts due this step, casters struck mid-spell, foes the bursts struck and felled, when one was last heard
+        public double mfN = double.NaN, mfHits = double.NaN, mfKills = double.NaN, mfSndT = double.NaN;
+        public double pace = double.NaN;   // how far the stick is pushed (a creeping hero is heard from nearer)
+        public double strewN = double.NaN, strewFoes = double.NaN, strewKills = double.NaN;   // Россыпь: flares, foes struck, felled
+        public Fork fork;   // Распутье (C300): the stone with its three roads, while it stands
+        public double forkAt = double.NaN, forkMight = double.NaN, forkWeak = double.NaN, forkN = double.NaN, forkTook = double.NaN, forkM = double.NaN, forkG = double.NaN, forkH = double.NaN, forkToll = double.NaN, forkHeal = double.NaN, forkCoins = double.NaN, forkHot = double.NaN;
+        public Salt salt; public System.Collections.Generic.List<Pile> piles;   // Просыпанная соль (C318): the pinch (null without the omen), the free-for-alls
+        public double pileSeq = double.NaN, saltN = double.NaN, saltMiss = double.NaN, saltTook = double.NaN, pileN = double.NaN, pileIn = double.NaN, pileKills = double.NaN, pileKicks = double.NaN, pileBest = double.NaN, pileDmg = double.NaN, pileBig = double.NaN, pileFelled = double.NaN, pileShots = double.NaN, pileSnd = double.NaN;   // the last one's number, pinches, on nobody, foes salted; free-for-alls, foes in them, felled there, kicks, merged, the most in one, damage, when one more was last heard
+        public Comet comet;   // Хвостатая звезда (C309): or null without the omen
+        public double cometN = double.NaN, cometFelled = double.NaN, cometHits = double.NaN, cometKills = double.NaN, cometBest = double.NaN, cometLit = double.NaN, cometBlows = double.NaN;   // lashes, foes felled in her light, struck and felled by the lashes, most by one, blows in her light, all blows
+        public Zodiac zodiac;   // Созвездие (C291): the stars lit so far, or null without the omen
+        public double zodN = double.NaN, zodStars = double.NaN, zodHits = double.NaN, zodKills = double.NaN, zodDmg = double.NaN, zodBest = double.NaN, zodGems = double.NaN;   // figures closed, stars lit, foes struck, felled, damage done, most struck by one, crystals sent to him
+        public Debt debt;   // Отсрочка (C281): the wound written down, or null
+        public double debtN = double.NaN, debtSum = double.NaN, debtCut = double.NaN, debtPaid = double.NaN, debtHalves = double.NaN, debtCalled = double.NaN;   // wounds put off, their sum, struck off, paid, bills cut as far as they go, called in by the next wound
+        public Cat cat;   // Чёрная кошка (C260): the cat running across and her trail, or null
+        public double catAt = double.NaN, catRuns = double.NaN, catTrips = double.NaN, catCrits = double.NaN, catKills = double.NaN, catSndT = double.NaN;   // when the next comes, cats, foes tripped, blows doubled by bad luck, felled while jinxed, when a stumble was last heard
+        public double veilShots = double.NaN, veilHits = double.NaN;   // Туманная вуаль: shots slowed in the mist, of them struck the hero
+        public List<Foe> gyres;
+        public double gyreUp = double.NaN;
+        public double gyreChips = double.NaN;
+        public double gyreBroken = double.NaN;
+        public double gyreRegrown = double.NaN;
+        public double gyreHits = double.NaN;
+        public double hurlGrabs = double.NaN;               // Элита-метательница (C227): foes grabbed, thrown, hits on the hero, foes struck, felled, dropped
+        public double rewindN = double.NaN;                 // Возвратная элита (C241): steps back, health taken back, echoes broken by the hero
+        public double rewindHeal = double.NaN;
+        public double rewindBroken = double.NaN;
+        public double hurls = double.NaN;
+        public double hurlHits = double.NaN;
+        public double hurlFoes = double.NaN;
+        public double hurlKills = double.NaN;
+        public double hurlDrops = double.NaN;
+        public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public double blnN = double.NaN, blnFull = double.NaN, blnKicks = double.NaN, blnHits = double.NaN, blnBangs = double.NaN, blnBossed = double.NaN, blnKills = double.NaN, blnZips = double.NaN, blnBites = double.NaN;   // Надутая элита: how many came, times taut, kicked, foes struck, bursts, guardians struck, felled so, darts, wounds from them
+        public System.Collections.Generic.List<LapBall> laps; public double lapN = double.NaN, lapServes = double.NaN, lapBacks = double.NaN, lapOuts = double.NaN, lapLate = double.NaN, lapWounds = double.NaN, lapHits = double.NaN, lapKills = double.NaN;   // Элита с лаптой: balls in play; such elites, balls she batted, he batted back, she missed, he let fall, that wounded him; foes the balls struck, felled
+        public System.Collections.Generic.List<Doors> doors; public double dorN = double.NaN, dorOpens = double.NaN, dorIn = double.NaN, dorSlams = double.NaN, dorFalls = double.NaN, dorHits = double.NaN, dorKills = double.NaN;   // Элита-привратница (C322): her pairs of doors; such elites, pairs opened, foes gone through, slammed by the hero, by her fall, struck by a slam, felled by it
+        public System.Collections.Generic.List<Husk> husks; public System.Collections.Generic.List<HuskBurst> huskQ;   // Элита-матрёшка (C313): her empty shells lying about, and those about to burst
+        public double matN = double.NaN, matOpens = double.NaN, matFelled = double.NaN, matIn = double.NaN, matFoot = double.NaN, matBroke = double.NaN, matBursts = double.NaN, matHits = double.NaN, matKills = double.NaN;   // …elites, shells opened, felled for good, foes who climbed in, shells trodden on, broken off a foe, bursts, foes struck and felled by splinters
+        public double toyBreaks = double.NaN, toyRuns = double.NaN, toyHits = double.NaN, toyKills = double.NaN;   // Заводная элита: springs broken, runs of the whirl, foes it struck and felled
+        public double swapAt = double.NaN, swaps = double.NaN, swapSnaps = double.NaN, swapCrowd = double.NaN, swapHurts = double.NaN;
+        public Shackle shackle;
+        public double shackles = double.NaN;
+        public double shackMiss = double.NaN;
+        public double shackSnaps = double.NaN;
+        public double shackOpen = double.NaN;
+        public double shackFall = double.NaN;
+        public double shackDrag = double.NaN;
+        public double shackTaut = double.NaN;
+        public double shackHeld = double.NaN;
+        public List<Foe> charms;
+        public double charmsUp = double.NaN;
+        public double charmsTouched = double.NaN;
+        public double charmsChipped = double.NaN;
+        public double charmsFaded = double.NaN;
+        public double charmGlances = double.NaN;
+        public double charmCut = double.NaN;
+        public double thunderT = double.NaN;
+        public Thunder thunder;
+        public double thunderN = double.NaN;
+        public double thunders = double.NaN;
+        public double thunderHits = double.NaN;
+        public double thunderBurns = double.NaN;
+        public double thunderDry = double.NaN;
+        public double thunderKills = double.NaN;
+        public double thunderBest = double.NaN;
+        public double thunderBolts = double.NaN;
+        public double thunderCells = double.NaN;
+        public double rainT = double.NaN;
+        public bool raining;
+        public double rainEnd = double.NaN;
+        public double rainAcc = double.NaN;
+        public bool rainHit;
+        public double rains = double.NaN;
+        public double rainsDry = double.NaN;
+        public double kills = double.NaN;
+        public double pendingLevels = double.NaN;
+        public double pendingChests = double.NaN;
+        public List<string> chestQ;
+        public double bossKills = double.NaN;
+        public double evolutions = double.NaN;
+        public double firstHurt = double.NaN;
+        public HurtFrom hurtFrom;
+        public double dashCd = double.NaN;
+        public double dashSpare = double.NaN;
+        public double spareCd = double.NaN;
+        public double spareMax = double.NaN;
+        public double spareUsed = double.NaN;
+        public JsMap<double> hurtBy;
+        public string lastHurt;
+        public double dodges = double.NaN;
+        public double blown = double.NaN;
+        public double wellsOpened = double.NaN;
+        public double abyssGems = double.NaN;
+        public double wellHealed = double.NaN;
+        public double rallied = double.NaN;
+        public double revenges = double.NaN;
+        public double revengeDmg = double.NaN;
+        public double shellTurned = double.NaN;
+        public double bumps = double.NaN;
+        public double bumpDmg = double.NaN;
+        public double bowlBest = double.NaN;
+        public double beeStings = double.NaN;
+        public double beeHops = double.NaN;
+        public double sageDoubles = double.NaN;
+        public double sageXp = double.NaN;
+        public double sageFxAt = double.NaN;
+        public double flintLit = double.NaN;
+        public double flintFxAt = double.NaN;
+        public double tempers = double.NaN;
+        public double temperBest = double.NaN;
+        public double temperFxAt = double.NaN;
+        public double foxT = double.NaN;
+        public double foxAt = double.NaN;
+        public double foxSide = double.NaN;
+        public double foxDodges = double.NaN;
+        public double leafPool = double.NaN, leafCalm = double.NaN, leafIn = double.NaN, leafMended = double.NaN, leafMends = double.NaN;   // Подорожник: the wound waiting to mend, s unhurt, put to mend, mended, mendings
+        public bool leafOn;
+        public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
+        public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Grief grief;   // «Горе верёвочкой» (C341): it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let, foes struck, felled, most in a whirl
+        public double griefN = double.NaN, griefUps = double.NaN, griefOff = double.NaN, griefTime = double.NaN, griefK = double.NaN, griefHits = double.NaN, griefKills = double.NaN, griefBest = double.NaN;
+        public Apart apart;   // «Душа нараспашку» (C332): the soul out of him; when it flies out next, the sparks it lacks; times out, home whole and not, sparks taken, bites it got, s apart, health the cold took, foes its homecoming struck, felled
+        public double apartT = double.NaN, apartLack = double.NaN, apartN = double.NaN, apartFull = double.NaN, apartHalf = double.NaN, apartSparks = double.NaN, apartBites = double.NaN, apartTime = double.NaN, apartCold = double.NaN, apartHits = double.NaN, apartKills = double.NaN;
+        public OddRoll odd;   // «Чёт и нечет» (C323): the roll of the dice now on; when the next is, when the suns and the moons last burned; rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
+        public double oddT = double.NaN, oddSun = double.NaN, oddMoon = double.NaN, oddN = double.NaN, oddPairs = double.NaN, oddFires = double.NaN, oddHits = double.NaN, oddFoes = double.NaN, oddKills = double.NaN, oddBest = double.NaN;
+        public Giant giant;   // «Спящий великан» (C314): how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
+        public double giantT = double.NaN, leanX = double.NaN, leanY = double.NaN, giantN = double.NaN, giantRolled = double.NaN, giantBumps = double.NaN, giantBest = double.NaN, giantDown = double.NaN, giantSnd = double.NaN;
+        public Belt belt;   // «Дырявый пояс» (C305): the weapon that fell, when the next one does, which fell last; falls, snatched up, foes struck and felled so, flown home, seconds without, the most gapers
+        public double beltT = double.NaN, belts = double.NaN, beltGrabs = double.NaN, beltHits = double.NaN, beltKills = double.NaN, beltHome = double.NaN, beltOff = double.NaN, beltMost = double.NaN; public string beltLast;
+        public Stare stare;   // «Око сумрака» (C296): the eye, when the next one opens; eyes so far, how many saw him, blows, how many turned on the foes, foes struck and felled so
+        public double stareT = double.NaN, stares = double.NaN, stareSeen = double.NaN, stareHits = double.NaN, stareTurns = double.NaN, stareFoes = double.NaN, stareKills = double.NaN;
+        public double shyRuns = double.NaN, shyTired = double.NaN, shyCaught = double.NaN, shySndAt = double.NaN;   // «Пугливые кристаллы» (C287): times a crystal took to its heels, ran out of breath, was caught after it; the last patter
+        public double scar = double.NaN, scarSum = double.NaN, scarPeak = double.NaN, scarHeals = double.NaN;   // «Шрамы» (C273): what the scars take off the greatest health now, in all, at most, levels that healed them
+        public double pouchSlow = double.NaN, pouchDrops = double.NaN;   // Тяжёлая сума (C265): pace lost (in seconds of running), pouches emptied;
+        public bool pouchWarned;                                          // and whether this pouch has warned yet
+        public double harvUps = double.NaN, harvThrows = double.NaN, harvHits = double.NaN, harvCuts = double.NaN, harvKills = double.NaN, harvDrops = double.NaN;   // Жница (C267): sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+        public double yearT = double.NaN, yearSeason = double.NaN, yearTurns = double.NaN, yearSpring = double.NaN;   // Колесо года (C266): time since taken, the season
+                                                                          // (0 spring … 3 winter, −1 without the omen), seasons turned, health spring could mend
+        public double soulsCaught = double.NaN;
+        public double soulVolleys = double.NaN;
+        public double soulFlames = double.NaN;
+        public double soulFxAt = double.NaN;
+        public double soulFxN = double.NaN;
+        public double threadPegs = double.NaN;
+        public double threadTwangs = double.NaN;
+        public double threadHits = double.NaN;
+        public bool psnOn;
+        public double sporePuffs = double.NaN;
+        public double sporeLayers = double.NaN;
+        public double sporeFull = double.NaN;
+        public double poisonDmg = double.NaN;
+        public double poisonKills = double.NaN;
+        public double streak = double.NaN;
+        public double streakAt = double.NaN;
+        public double streakMark = double.NaN;
+        public double streakBest = double.NaN;
+        public double streakMarks = double.NaN;
+        public double streaks = double.NaN;
+        public double blocked = double.NaN;
+        public List<Jolt> jolts;
+        public double joltN = double.NaN;
+        public double joltDmg = double.NaN;
+        public double joltKills = double.NaN;
+        public double joltLost = double.NaN;
+        public double joltBest = double.NaN;
+        public double joltHop = double.NaN;
+        public bool pureHit;
+        public bool bubSelf;                               // a bubble squeezing its own foe (any other blow bursts it)
+        public double gathered = double.NaN;
+        public double stillT = double.NaN;
+        public bool lullOn;
+        public bool beastOn;
+        public double beastAt = double.NaN;
+        public double beastT = double.NaN;
+        public double shadeBlinks = double.NaN;
+        public double cones = double.NaN;
+        public double coneHops = double.NaN;
+        public double coneHits = double.NaN;
+        public double coneHopHits = double.NaN;
+        public double lastCone = double.NaN;
+        public double boulders = double.NaN;
+        public double boulderHits = double.NaN;
+        public double lastMuck = double.NaN;
+        public double mucks = double.NaN;
+        public double muckHits = double.NaN;
+        public double lastDam = double.NaN;
+        public double damId = double.NaN;
+        public double dams = double.NaN;
+        public double damLogs = double.NaN;
+        public double damBumpT = double.NaN;
+        public double damFoeT = double.NaN;
+        public double lastRing = double.NaN;
+        public double rings = double.NaN;
+        public double ringHits = double.NaN;
+        public double ringGaps = double.NaN;
+        public double lastBlow = double.NaN;
+        public double blows = double.NaN;
+        public double blowHits = double.NaN;
+        public double blownBy = double.NaN;
+        public double blownAt = double.NaN;
+        public double lastWhirl = double.NaN;
+        public double whirls = double.NaN;
+        public double whirlHits = double.NaN;
+        public double whirlFoes = double.NaN;
+        public double flailHits = double.NaN;
+        public double vineLatches = double.NaN;
+        public double vineSips = double.NaN;
+        public double vineHealed = double.NaN;
+        public double discThrows = double.NaN;
+        public double discGlances = double.NaN;
+        public double discPearls = double.NaN;
+        public List<double[]> trail;
+        public Heel heel;
+        public double heelFrom = double.NaN;
+        public double heelHits = double.NaN;
+        public bool heelWarn;
+        public double fatePick = double.NaN;   // null in JS: NaN
+        public double fated = double.NaN;
+        public double full = double.NaN;
+        public double starveT = double.NaN;
+        public double starved = double.NaN;
+        public double starveDmg = double.NaN;
+        public double fed = double.NaN;
+        public double melted = double.NaN;
+        public List<double[]> trace;
+        public double traceLow = double.NaN;
+        public double traceEvery = double.NaN;
+        public double traceT = double.NaN;
+        public List<Mark> marks;
+        public double brinks = double.NaN;
+        public bool brink;
+        public JsMap<double> dmgBy;
+        public string dmgSrc;
+        public JsMap<double> killsBy;
+        public JsMap<double> killsW;
+        public JsMap<double> killsWBanked;
+        public double spawnAcc = double.NaN;
+        public double nextBoss = double.NaN;
+        public double nextElite = double.NaN;
+        public double nextSwarm = double.NaN;
+        public bool dusk;
+        public bool finale;
+        public bool won;
+        public bool endless;
+        public double endlessFrom = double.NaN;
+        public double nextLord = double.NaN;
+        public double lordsDown = double.NaN;
+        public double nightMin = double.NaN;
+        public Foe boss;
+        public bool over;
+        public bool ended;   // set by the front end: the player ended the run from the pause (Завершить забег), not a fall
+        public List<string> events;
+        public double nextId = double.NaN;
+        public double buildVersion = double.NaN;
+        public Dictionary<double, List<Foe>> grid;
+        public double kitLeft = double.NaN;
+        public bool kitTurn;
+        public double rushHoldTo = double.NaN;   // Разбег: set by the front end after a panel, a card or the pause is no stop
+        public double kitsOpened = double.NaN;
+        public double latchN = double.NaN;
+        public double latchSlow = double.NaN;
+        public bool softHit;
+        public string streakCut;
+        public double mimicsDown = double.NaN;
+        public double chestGold = double.NaN;
+        public double drunk = double.NaN;
+        public double lastHeave = double.NaN;
+        public double chains = double.NaN;
+        public double crawlSplit = double.NaN;
+        public double chainsClean = double.NaN;
+        public double gulped = double.NaN;
+        public double gemsBack = double.NaN;
+        public double faces = double.NaN;
+        public double songsMissed = double.NaN;
+        public double songHits = double.NaN;
+        public double diveHits = double.NaN;
+        public double songsCut = double.NaN;
+        public double songsNipped = double.NaN;
+        public double lastHook = double.NaN;
+        public double lastRoot = double.NaN;
+        public double horns = double.NaN;
+        public double skidAt = double.NaN;
+    }
+
+    // s.view
+    public sealed partial class View
+    {
+        public double w = double.NaN;
+        public double h = double.NaN;
+    }
+
+    // s.hero
+    public sealed partial class Hero : Body
+    {
+        public double hp = double.NaN;
+        public double maxHp = double.NaN;
+        public double tumT = double.NaN, tumA = double.NaN;   // «Спящий великан»: s he rolls yet, knocked off his feet; how far he has turned over
+        public double facing = double.NaN;
+        public double dirX = double.NaN;
+        public double dirY = double.NaN;
+        public bool moving;
+        public double iframes = double.NaN;
+        public double hurt = double.NaN;
+        public double chill = double.NaN;
+        public double chillT = double.NaN;
+        public double dashT = double.NaN;
+        public double dashX = double.NaN;
+        public double dashY = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double slip = double.NaN;
+        public bool wade;
+        public double snareT = double.NaN;
+        public double pullT = double.NaN;
+        public double pullBy = double.NaN;
+        public HeroFly fly;
+        public List<double> cut;            // Перо буревестника: who this dash has cut already
+    }
+
+    // s.weapons[]
+    public sealed partial class Weapon
+    {
+        public string id;
+        public double level = double.NaN;
+        public double cd = double.NaN;
+        public double tick = double.NaN;
+        public WNums st;
+        public double eagerT = double.NaN;                 // «Дырявый пояс»: rested on the ground, it works faster for so long yet
+        public double selfT = double.NaN;                  // Княжна: how long her empty crown has waited
+        public double left = double.NaN, pinAt = double.NaN, pinN = double.NaN;   // Восковая кукла: pins left in the volley, when the last went in, pins in all
+        public List<WeaponBlade> blades;
+        public double radius = double.NaN;
+        public List<WeaponRaven> ravens;
+        public List<WeaponWell> wells;
+        public double swingT = double.NaN;
+        public double ext = double.NaN;
+        public double swing = double.NaN;                  // orbit blades: s into their swing out (null between swings)
+        [JsName("swing")] public HammerSwing hswing;       // the war hammer: the blow being raised
+        public List<WeaponPet> pets;
+        public double flareT = double.NaN;
+        public WeaponGust gust;
+        public List<KubarTop> tops;                        // Кубарь: those about now
+        public List<Snake> snakes;                         // Золотой полоз: those out now
+        public double fat = double.NaN, ate = double.NaN;  // …the meals it carries, those of this ring
+        public LuchFlare luch;                             // Лучина: it burns, and those are the shadows
+        public List<LuchShade> shades;                     // …and Театр теней's, loose
+        public JigTune tune;                               // Гусли-самогуды: the tune being played
+        public List<JigSmoke> smokes;                      // …and the smoke of Дым коромыслом
+        public List<Needle> needles;                       // Портновская игла
+        public double sew0 = double.NaN;                   // …and the number of the first needle of the last throw
+        public List<WeaponHare> hares;                     // Солнечный зайчик
+        public List<WeaponHare> echoes;                    // Зеркальщица: the reflections in the air
+        public List<HareSun> suns;                         // Солнцеворот: the ground still burning where they landed
+        public WeaponSweep sweep;                          // Помело: the sweep under way
+        public double dir = double.NaN;                    // …and the way round the last one went
+        public Dictionary<double, double> hit;
+        public double ang = double.NaN;
+        public double far = double.NaN;
+        public List<WeaponKite> kites;
+        public double hitClean = double.NaN;
+        public double hx = double.NaN;
+        public double hy = double.NaN;
+        public List<WeaponMote> motes;
+        public List<WeaponBall> balls;
+        public double turn = double.NaN;
+        public double px = double.NaN;
+        public double py = double.NaN;
+        public double L = double.NaN;
+        public bool fork;
+        public List<WeaponBeam> beams;
+        public double lx = double.NaN;
+        public double ly = double.NaN;
+        public bool flip;
+        public double souls = double.NaN;
+        public double fired = double.NaN;
+        public List<WeaponPeg> pegs;
+        public Dictionary<string, double> tw;
+        public double n = double.NaN;
+        public List<WeaponVine> vines;
+        public double cup = double.NaN;
+        public double healed = double.NaN;
+        public bool wasHurt;
+        public double rage = double.NaN;
+        public List<CrownQ> q;                             // Гранёный венец: the shards waiting their turn in the crown
+    }
+
+    // s.weapons[].q[] (Гранёный венец): which way a waiting shard will fly, and the crystal's colour (0 blue, 1 green, 2 red)
+    public sealed partial class CrownQ
+    {
+        public double a = double.NaN;
+        public double tier = double.NaN;
+    }
+
+    // s.weapons[].ravens[]
+    public sealed partial class WeaponRaven
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double z = double.NaN;
+        public string mode;
+        public double cd = double.NaN;
+        public double tgt = double.NaN;
+        public double face = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+    }
+
+    // s.weapons[].blades[]
+    public sealed partial class WeaponBlade
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double a = double.NaN;
+        public double r = double.NaN;
+    }
+
+    // s.cache
+    public sealed partial class Cache
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double at = double.NaN;
+    }
+
+    // s.chalk
+    public sealed partial class Chalk
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double age = double.NaN;
+        public double n = double.NaN;
+        public double fxAt = double.NaN;
+        public double thrown = double.NaN;
+    }
+
+    // s.mirage
+    public sealed partial class Mirage : LureSpot
+    {
+        public double t = double.NaN;
+        public bool flip;
+        public double most = double.NaN;
+    }
+
+    // s.depart: Присядем на дорожку: 'rest' | 'ready' (his bundle is on his shoulder) | 'sit' | 'go', how long in it, when he may sit down again, which time it is, where he sat, how many
+    // sat down with him, how far from there he has been, the milestones of this road, the way he has come; the milestones: where, which way the road ran there, which, since when, 0 stands | 1 falls over | 2 sinks
+    public sealed partial class Depart { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, sat = double.NaN, best = double.NaN, n = double.NaN; public System.Collections.Generic.List<double> wx, wy; public System.Collections.Generic.List<DepPost> posts; }
+    public sealed partial class DepPost { public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, n = double.NaN, t = double.NaN, st = double.NaN; }
+    // s.china: Посуда к счастью: when the next set may come, its number, the stacks of the one that is about (0: none), how many more than at first, smashed in a row, when the last of
+    // them was, till when the ring goes on, how many slipped off by themselves, the smashes to come (the foe, or 0 if it has slipped, where, its size, the stack, 1 run into | 2 by the ring | 3 slipped, when)
+    public sealed partial class China { public double at = double.NaN, id = double.NaN, n = double.NaN, more = double.NaN, row = double.NaN, last = double.NaN, ring = double.NaN, slip = double.NaN; public System.Collections.Generic.List<ChinaDue> q; }
+    public sealed partial class ChinaDue { public double id = double.NaN, x = double.NaN, y = double.NaN, r = double.NaN, v = double.NaN, how = double.NaN, at = double.NaN; }
+    // s.iris: Радуга: 'rest' | 'rise' | 'drink' | 'fade', how long in it, when the next may stand, its number, the foot that drinks, the one that pours, how many it has drunk,
+    // how many of them are down, s to the next, which side of it the hero is on, has he run under
+    public sealed partial class Iris { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, ax = double.NaN, ay = double.NaN, bx = double.NaN, by = double.NaN, n = double.NaN, @out = double.NaN, gulp = double.NaN, side = double.NaN; public bool passed; }
+
+    // s.league: Сапоги-скороходы: 'worn' | 'solo' (they run on by themselves), s of wear left, strides in a row that struck a foe, the longest row, s till the next stride,
+    // which boot leads (1 | -1), are the last seconds called; by themselves: where they are, in the air or not, s left of this phase, steps to go, the step's two ends
+    public sealed partial class League { public string st; public double left = double.NaN, row = double.NaN, best = double.NaN, rest = double.NaN, foot = double.NaN; public bool told; public double x = double.NaN, y = double.NaN; public bool up; public double q = double.NaN, k = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN; }
+    // s.turnip: Репка: its number, 'grow' | 'row' | 'heave' (he has taken hold) | 'air' | 'lie' (split where it fell), how long in it, where it sits, the way the row stands, the ids of those who hold
+    // on, from the leaves to the end, how many there were when it came out, with his help or not, how many have toppled, where it comes down, the pulls so far, does another seed wait
+    public sealed partial class Turnip { public double id = double.NaN; public string st; public double t = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN; public System.Collections.Generic.List<double> row; public double n = double.NaN; public bool own; public double fell = double.NaN, lx = double.NaN, ly = double.NaN, beat = double.NaN; public bool more; }
+    // s.cloth: Скатерть-самобранка: its number, 'lay' | 'feast' | 'roll' | 'tie', how long in it, the loose end that follows him and its way, how long it is, the cloth every `step`,
+    // the places, how far it is rolled up, where the roll is, how many are in it, how many ate their fill, does another one wait
+    public sealed partial class Cloth { public double id = double.NaN; public string st; public double t = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN, L = double.NaN; public System.Collections.Generic.List<ClothPt> pts; public System.Collections.Generic.List<ClothSeat> seats; public double at = double.NaN, bx = double.NaN, by = double.NaN, ba = double.NaN, got = double.NaN, fed = double.NaN; public bool more; }
+    public sealed partial class ClothPt { public double x = double.NaN, y = double.NaN, a = double.NaN; }
+    // k.seats: where a foe sits, where the dish stands, how far along, which dish, what is left of it (1 full … 0 empty), whose it is (a foe's id, 0 nobody's), has the hero had it, when it was laid
+    public sealed partial class ClothSeat { public double x = double.NaN, y = double.NaN, tx = double.NaN, ty = double.NaN, d = double.NaN, dish = double.NaN, left = double.NaN, e = double.NaN; public bool ate; public double t0 = double.NaN; }
+
+    // s.fern: Цвет папоротника, the flower in his hand: its number, how long it has burned, the way he keeps, how long he has looked back, how many the ferns have caught, how far he has run
+    public sealed partial class Fern { public double id = double.NaN, t = double.NaN, dx = double.NaN, dy = double.NaN, back = double.NaN, n = double.NaN, way = double.NaN, last = double.NaN, x = double.NaN, y = double.NaN; }
+    // s.fernPots: the earth opening: how long, how many coins, is there a chest, are they out
+    public sealed partial class FernPot { public double x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN; public bool big, done; }
+    // s.fernQ: a flower about to burst where a foe fell in the ferns
+    public sealed partial class FernBud { public double x = double.NaN, y = double.NaN, t = double.NaN; }
+
+    // s.salute: Потешные огни, the rockets he still holds: how many, how long, walked since the last was set, where he was a step ago
+    public sealed partial class Salute { public double left = double.NaN, t = double.NaN, way = double.NaN, x = double.NaN, y = double.NaN; }
+    // s.salRows: a row of them on the ground: how far the fire has run, how many foes have stared at it, the Firebird over it
+    public sealed partial class SalRow { public double id = double.NaN, at = double.NaN, seen = double.NaN; public bool lit; public System.Collections.Generic.List<SalRocket> pts; public SalBird bird; }
+    // …one of its rockets: where it stands, how far along the cord, its number, s since it went up (−1: it stands), the spot it bursts over, when it was set
+    public sealed partial class SalRocket { public double x = double.NaN, y = double.NaN, d = double.NaN, k = double.NaN, t = double.NaN, bx = double.NaN, by = double.NaN, at = double.NaN; }
+    // …the Firebird: the burst she flies to next, her way, s till she is gone
+    public sealed partial class SalBird { public double t = double.NaN, i = double.NaN, x = double.NaN, y = double.NaN, dx = double.NaN, dy = double.NaN, end = double.NaN; public bool flip; }
+
+    // s.sword: Меч-кладенец, the sword that hews by itself
+    public sealed partial class Sword
+    {
+        public string st;   // up → hold → fly → stuck
+        public double t = double.NaN, a = double.NaN, side = double.NaN, w = double.NaN, a0 = double.NaN, da = double.NaN, dur = double.NaN, n = double.NaN, k = double.NaN, next = double.NaN;
+        public double len = double.NaN, want = double.NaN, kills = double.NaN, last = double.NaN, rune = double.NaN;
+        public double x = double.NaN, y = double.NaN, dx = double.NaN, dy = double.NaN, snd = double.NaN;
+        public bool told;
+    }
+
+    // s.seine: Невод, the net dragged behind the hero
+    public sealed partial class Seine
+    {
+        public string st;   // cast → drag → haul
+        public double t = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
+        public double vx = double.NaN, vy = double.NaN, r = double.NaN, n = double.NaN, most = double.NaN, got = double.NaN, pool = double.NaN;
+        public double hum = double.NaN, snd = double.NaN, grab = double.NaN, r1 = double.NaN, len = double.NaN;
+        public bool taut, told;
+    }
+
+    // s.trader
+    public sealed partial class Trader
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double age = double.NaN;
+        public double charge = double.NaN;
+        public double n = double.NaN;
+    }
+
+    // s.captive
+    public sealed partial class Captive
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double cut = double.NaN;
+        public string state;
+        public double face = double.NaN;
+        public double n = double.NaN;
+        public double shotT = double.NaN;
+        public double aim = double.NaN;
+        public bool moving;
+        public double lx = double.NaN;   // the way he leaves by
+        public double ly = double.NaN;
+    }
+
+    // s.star
+    public sealed partial class Star
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double at = double.NaN;
+        public double n = double.NaN;
+    }
+
+    // s.altar
+    public sealed partial class Altar
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double age = double.NaN;
+        public double charge = double.NaN;
+        public double n = double.NaN;
+    }
+
+    // s.cave
+    public sealed partial class Cave
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.enemies[]
+    public sealed partial class Foe : Body
+    {
+        public bool gone;   // a whirl stone whose elite is gone
+        public double swatT = double.NaN;   // a thief swatted off a pile
+        public double ramT = double.NaN;    // when the sand yacht may ram it again
+        public double id = double.NaN;
+        public bool prop;
+        public bool vein;
+        public double n = double.NaN;
+        public double t = double.NaN;
+        public double left = double.NaN;
+        public double chips = double.NaN;
+        public double restAt = double.NaN;
+        public double digT = double.NaN;
+        public bool digging;
+        public string end;
+        public double endT = double.NaN;
+        public bool dead;
+        public bool hid;
+        public double seed = double.NaN;
+        public double stepCd = double.NaN;
+        public string type;
+        public double hp = double.NaN;
+        public double maxHp = double.NaN;
+        public double speed = double.NaN;
+        public double dmg = double.NaN;
+        public double xp = double.NaN;
+        public bool boss;
+        public double kbx = double.NaN;
+        public double kby = double.NaN;
+        public double flash = double.NaN;
+        public double orbitCd = double.NaN;
+        public double phase = double.NaN;
+        public string state;
+        public double stateT = double.NaN;
+        public double cdx = double.NaN;
+        public double cdy = double.NaN;
+        public double actCd = double.NaN;
+        public bool soft;
+        public string kbSrc;
+        public double kbHit = double.NaN;
+        public double bowl = double.NaN;
+        public double burnAcc = double.NaN;
+        public string burnSrc;
+        public double burnDmg = double.NaN;
+        public double burnT = double.NaN;
+        public double life = double.NaN;
+        public bool elite;
+        public string trait;
+        public double mendCd = double.NaN;
+        public double mendT = double.NaN;
+        public double mended = double.NaN;
+        public double shotDmg = double.NaN;
+        public double coneCd = double.NaN;
+        public string spr;
+        public bool sleep;
+        public double slamCd = double.NaN;
+        public double throwCd = double.NaN;
+        public double quillCd = double.NaN;
+        public double slowT = double.NaN;
+        public string slowBy;
+        public double brN = double.NaN, brI = double.NaN, brJ = double.NaN, brR = double.NaN;   // Помело: the sweep that met it, its broom (−1: only struck), its place in the pile, its distance from the hero
+        public double waxTill = double.NaN;                // Свечница: till when it has her wax on it (her pin finds it whatever its kind)
+        public double waxAt = double.NaN;                  // Восковая кукла: when a pin last struck it (it goes waxen a moment)
+        public bool rage;
+        public List<double> twins;
+        public List<double> twinRe;
+        public double twinSlot = double.NaN;
+        public double twinCd = double.NaN;
+        public double illusion = double.NaN;
+        public bool under;
+        public double bumpT = double.NaN;
+        public double rootCd = double.NaN;
+        public double leapCd = double.NaN;
+        public double leapT = double.NaN;
+        public double ox = double.NaN;
+        public double oy = double.NaN;
+        public double wardMax = double.NaN;
+        public double ward = double.NaN;
+        public double wardT = double.NaN;
+        public double herdHit = double.NaN;
+        public double callCd = double.NaN;
+        public bool gyre;
+        public double gulpCd = double.NaN;
+        public double meals = double.NaN;
+        public double mealXp = double.NaN;
+        public double grow = double.NaN;
+        public double hp0 = double.NaN;
+        public double r0 = double.NaN;
+        public double dmg0 = double.NaN;
+        public double gulpAt = double.NaN;
+        public List<FoeLink> links;
+        public double bindCd = double.NaN;
+        public double bindHit = double.NaN;
+        public double bound = double.NaN;
+        public double boundBy = double.NaN;
+        public double charm = double.NaN;
+        public double glanceAt = double.NaN;
+        public double stage = double.NaN;
+        public double summonCd = double.NaN;
+        public double farT = double.NaN;
+        public double actN = double.NaN;
+        public bool enraged;
+        public double stepA = double.NaN;
+        public double chalkN = double.NaN;
+        public double chalkAt = double.NaN;
+        public double stakeRow = double.NaN;               // Частокол: the last row it ran into
+        public double stakeAt = double.NaN;                // and when the stakes may wound it again
+        public double trapT = double.NaN;                  // Волчий капкан: held fast in a trap's jaws while it lasts
+        public double swimT = double.NaN, iceN = double.NaN;   // Тонкий лёд: in the water while this lasts; the hole it last fell into
+        public double litT = double.NaN, scanT = double.NaN, fireX = double.NaN, fireY = double.NaN, fireR = double.NaN;   // Огнёвка: alight while this lasts; the next look for fire; the fire it flies at (fireR 0: none)
+        public double carrionN = double.NaN, carrionSide = double.NaN, glideD = double.NaN;   // Падаль: the carcass a vulture goes down to, its side of it, how far it still has to glide
+        public double peckId = double.NaN, peckCd = double.NaN;   // Грач на огонёк: the caster whose glow it flies at; when it looks again
+        public double lshadeT = double.NaN, lshadeN = double.NaN;   // Долгая тень: held on the hero's long shadow while this lasts; the sunset that last took it
+        public double shackCd = double.NaN;
+        public double shackT = double.NaN;
+        public double hurlCd = double.NaN;                 // Элита-метательница: the next grab, the foe it holds or threw, heaving it up
+        public double hurlId = double.NaN;
+        public bool hurlHold;
+        public Hurl hurl;                                  // a thrown foe: held up, or in the air
+        public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
+        public double sawI = double.NaN, sawW = double.NaN, sawAt = double.NaN, sawNo = double.NaN;   // Подкидная доска: its seat + 1, how long it has sat, when it last did, till when it won't come back
+        public SawFly sawFly;                              // …thrown off it: in the air
+        public double backCd = double.NaN;                 // Возвратная элита: the next step back, turning its glass, its own clock
+        public double backT = double.NaN;
+        public double rwClock = double.NaN;
+        public List<RewindNote> past;                      // where it was and how hurt, a note every `tick` s; the first is its echo
+        public double burrCd = double.NaN, burrT = double.NaN;   // Репейная элита: the next throw, bristling before it
+        public double sipXp = double.NaN, sipBeat = double.NaN; public bool sipIn;   // Элита-пиявка: what it has drunk, the next sip's sound, drinking this step
+        public Bubble bub;                                 // Зачарованные пузыри: hanging in a bubble
+        public bool net;                                   // Невод: tangled in the hero's net
+        public Lasso lasso;                                // Аркан: caught in the noose, or flying back into the crowd
+        public Thrall thrall;                              // Колдовская свирель: under the spell, going for its own kind
+        public double dazeT = double.NaN;                  // and dazed where it came down
+        public double catN = double.NaN, jinxT = double.NaN;   // Чёрная кошка: which cat it tripped on, how long its bad luck lasts
+        public bool rick, lit;   // Скирда: the rick itself (a prop): alight; its next flame tick, next tuft, tufts flung, foes it set alight, tufts in the air
+        public double tick = double.NaN, emberT = double.NaN, flung = double.NaN, @set = double.NaN;
+        public List<Ember> embers;
+        public double rickN = double.NaN;   // a foe the rick set alight: which rick
+        public double gan = double.NaN, ganI = double.NaN, gpx = double.NaN, gpy = double.NaN, gooseNo = double.NaN;   // Гуси: its gaggle, its place in the file, whom it follows (or where it runs); the flight that knocked a foe aside
+        public double bkhN = double.NaN, bkhT = double.NaN;   // Бархан: the dune that has buried it; till when it is stuck
+        public double smanAt = double.NaN;   // Снеговик: when the rolling ball may shove it again
+        public double drakeN = double.NaN;   // Драконье яйцо: which one's fire has burnt it
+        public double steamN = double.NaN;   // Самовар: which one's steam has scalded it
+        public bool deadwood;   // Сухостой: the dead tree itself (a prop): standing, creaking, falling, lying; the way it falls; foes under it, felled
+        public string st;
+        public double stT = double.NaN, ux = double.NaN, uy = double.NaN, crushed = double.NaN, kills = double.NaN;
+        public double wx = double.NaN;
+        public double wy = double.NaN;
+        public double legLeft = double.NaN;
+        public double legs = double.NaN;
+        public double bx = double.NaN;
+        public double by = double.NaN;
+        public double whirlCd = double.NaN;
+        public double siegeCd = double.NaN;
+        public double siegeShots = double.NaN;
+        public double lensCd = double.NaN;
+        public double jetCd = double.NaN, jetA = double.NaN, jetDir = double.NaN;   // Горнодув
+        public double sdx = double.NaN, sdy = double.NaN, skT = double.NaN;   // Водомерка: its way, time into the stroke
+        public bool skSeen;
+        public double prowlT = double.NaN, pawT = double.NaN, leapL = double.NaN;   // Снежный барс: time prowling, to the next pawprint, length of the spring
+        public double plg = double.NaN, calmT = double.NaN, hopT = double.NaN, sitT = double.NaN, hopX = double.NaN, hopY = double.NaN, slA = double.NaN, slS = double.NaN;   // Саранча: its swarm, spent for so long, left of its hop, till the next, its way, its place in the swarm
+        public double den = double.NaN, ringG = double.NaN, ringV = double.NaN;   // Седая волчица: a wolf's leader (her id), more room ahead than behind in the ring, how fast it leaps
+        public bool led, howlSet;   // ...it has run with her once (and is tougher for it); her wolves crouch, their spot chosen
+        public double howlCd = double.NaN, howlX = double.NaN, howlY = double.NaN, howlN = double.NaN, rushT = double.NaN;   // ...till she may howl, the spot, how many crouched, till they meet on it
+        public bool pawS, leapBack;   // which paw, and whether the spring began from behind the hero
+        public double earX = double.NaN, earY = double.NaN, sniffX = double.NaN, sniffY = double.NaN;   // Слепыш: where it last heard the hero, the spot it sniffs toward
+        public double hopP = double.NaN;   // Пугало: 0..1 through a hop and the rest after it
+        public double tongueCd = double.NaN, bellyT = double.NaN;   // Жабий язык: till the toad can snap again, its belly glowing
+        public double px = double.NaN, py = double.NaN, flyD = double.NaN, flyD0 = double.NaN, jabId = double.NaN;   // Цапля: her pool, how far still to fly of how far, what she aims at
+        public bool calm, walk;   // Сохатый: minding nobody, its way across the wood picked
+        public double fury = double.NaN, goreN = double.NaN;   // ...charges left in its anger; the charge that last gored this one
+        public double caravanHeld = double.NaN;
+        public double aimA = double.NaN;
+        public bool aimLock;
+        public double aimX = double.NaN, aimY = double.NaN;   // Жница: the tip of her sickle's loop
+        public double tabCd = double.NaN, tabW = double.NaN;   // Элита с бубном: s to its next beat, how far the last one has run (−1: it has died away)
+        public double matN = double.NaN, matHp = double.NaN, matR = double.NaN, matSp = double.NaN, matDmg = double.NaN, matT = double.NaN, matX = double.NaN, matY = double.NaN, matTx = double.NaN, matTy = double.NaN;   // Элита-матрёшка: shells she still has on, what she came with, s of her leap left, from where to where
+        public double rankCd = double.NaN, rankN = double.NaN, rankK = double.NaN, ckT = double.NaN, ckA = double.NaN, ckV = double.NaN, lineX = double.NaN, lineY = double.NaN, lineL = double.NaN; public bool rankBit;   // Каменная тура: s to the next slide, the slide that last went over this one, foes it has felled; s to the next hop, s left in the air, its speed; where the slide began and how long it is; the hero struck
+        public double face = double.NaN, fedN = double.NaN, fedXp = double.NaN, stoveCd = double.NaN, stoveI = double.NaN, stoveN = double.NaN;   // Печь-погорелица: which way her door looks, mouthfuls in her life and in this breath, the crystals she owes, what she is tossing out
+        public bool baked, feast;   // eaten by her; burst, with a feast for all
+        public double mimeCd = double.NaN, mx = double.NaN, my = double.NaN, mnx = double.NaN, mny = double.NaN, mimeK = double.NaN, mimeV = double.NaN, shardT = double.NaN, beatT = double.NaN, beatN = double.NaN, mimeAt = double.NaN;   // Передразница: s to the next dance, a point of the line and its normal towards the hero, foes cut, her speed, s to the next splinter and the next beat, which beat; on another foe, when she last cut it
+        public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
+        public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
+        public string blnSt;   // Надутая элита: ball, kick, aim, zip, or nothing
+        public double blnK = double.NaN, blnR = double.NaN, blnT = double.NaN, blnAt = double.NaN, blnFlat = double.NaN, blnUx = double.NaN, blnUy = double.NaN, blnLeg = double.NaN, blnN = double.NaN; public bool blnBit;   // …how much air, her size without it, s left, when last struck, flat till then, which way she flies, darts so far; the kick that struck it; wounded him this dart
+        public double lapCd = double.NaN, lapK = double.NaN, lapId = double.NaN, lapAt = double.NaN;   // Элита с лаптой: s till the next ball, s of the throw left, her ball in play, when she last swung
+        public double dorCd = double.NaN, dorK = double.NaN, dorId = double.NaN, dorTo = double.NaN, dorT = double.NaN, dorAt = double.NaN, dorX = double.NaN, dorY = double.NaN;   // Элита-привратница: s till she knocks, of the knocking left, her pair; a foe: the pair it makes for; between two doors: s left, which pair, where it comes out
+        public double huskTo = double.NaN, huskHp = double.NaN, huskMax = double.NaN, huskL = double.NaN, huskOf = double.NaN, huskR = double.NaN, huskAt = double.NaN;   // …a foe: the empty shell it makes for; in one: what the shell can take yet, which it is, whose, the foe's own size, when it climbed in
+        public string toySt;   // Заводная элита: what she does: rest, run, spin, done
+        public double toyT = double.NaN, toyA = double.NaN, toyB = double.NaN, toyKey = double.NaN, toyLeg = double.NaN, toyUx = double.NaN, toyUy = double.NaN, toyEnd = double.NaN; public bool toyOn;   // …for how long yet, how far round her he has run, his bearing, the key's turn, runs of the whirl so far, which way this one goes, till when blows count double; he is near enough
+        public double toyN = double.NaN;   // …a foe: the run of a whirl that struck it last
+        public double swapCd = double.NaN, swapT = double.NaN;   // Элита-подменыш: s to its next try, what is left of its winding up
+        public double swordN = double.NaN;   // Меч-кладенец: the sweep that struck it last
+        public double cometN = double.NaN;   // Хвостатая звезда: the lash that struck it last
+        public double pile = double.NaN, pileT = double.NaN;   // Просыпанная соль: the free-for-all it is in, since when
+        public double solo = double.NaN, soloA = double.NaN;   // Гусляр: the tune it is the soloist of, which way it last hopped
+        public double topT = double.NaN, topG = double.NaN, topX = double.NaN, topY = double.NaN, downT = double.NaN, downL = double.NaN, beadAt = double.NaN;   // Стеклянные бусы: s until it is knocked over, how far down the row, which way; s it lies on its back yet, of how many; when it last fell
+        public double combT = double.NaN;   // Гребень Яги: s it is still caught among the trees
+        public double yawnT = double.NaN, yawnW = double.NaN, napT = double.NaN, napD = double.NaN; public bool napF;   // Сон-трава: s of its yawn left, which yawn, s asleep yet, of how many, which way it looks
+        public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
+        public double kubN = double.NaN;                   // Кубарь: the number of the dash that struck it last
+        public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
+        public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
+        public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
+        public double depT = double.NaN, depA = double.NaN, depN = double.NaN;   // Присядем на дорожку: s it sits yet, for how long it has, which time
+        public double chinaT = double.NaN, chinaA = double.NaN, chinaN = double.NaN, chinaK = double.NaN, chinaV = double.NaN, chinaC = double.NaN;   // Посуда к счастью: s it carries its stack yet, since when, the set, which in turn, which stack; till when it does not bite, the stack gone
+        public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
+        public double frogT = double.NaN, frogC = double.NaN, frogH = double.NaN, frogX = double.NaN, frogY = double.NaN;   // …and a frog: s yet, its colour, how far into a hop, where to
+        public double turT = double.NaN, turI = double.NaN, turK = double.NaN;   // Репка: 1 running up, 2 in the row; its place there; whose row
+        public double feastT = double.NaN, feastI = double.NaN, feastN = double.NaN;   // Скатерть-самобранка: 1 on its way to the table, 2 seated, 3 full, 4 rolled up; its place, the cloth
+        public double fernA = double.NaN, fernN = double.NaN, fernT = double.NaN, fernD = double.NaN, fernW = double.NaN;   // Цвет папоротника: the flower it was ahead of him with, the one that has caught it, s the ferns hold it yet, of how many, when they let go
+        public double gazeT = double.NaN, gazeN = double.NaN, gazeX = double.NaN, gazeY = double.NaN, gazeE = double.NaN, birdN = double.NaN;   // Потешные огни: s it stares yet, the row it stared at last, the burst it runs to and till when no other calls it away, the row whose Firebird struck it
+        public double rideCd = double.NaN, pick = double.NaN, landX = double.NaN, landY = double.NaN;   // Шальной ковёр: s to its next go, whom it slides to, where it comes down
+        public double ride = double.NaN, rideI = double.NaN, rideN = double.NaN, rideT = double.NaN, rideX = double.NaN, rideY = double.NaN; public string rideP;   // …and one aboard it: the carpet's id, its seat, of how many, s left of the hop, where to, which (up, on, off, fall)
+        public bool swapFly;   // …it is in the air
+        public double hushT = double.NaN, surgeT = double.NaN, surge = double.NaN;   // …a foe holding still before the beat, bounding on it, at how many times its pace
+        public double rallyT = double.NaN;
+        public double rally = double.NaN;
+        public double raiseCd = double.NaN;
+        public List<FoeRune> runes;
+        public double master = double.NaN;
+        public double riseMax = double.NaN;
+        public double riseT = double.NaN;
+        public double eye = double.NaN;
+        public bool risen;
+        public double spinA = double.NaN;
+        public double spinDir = double.NaN;
+        public double spinT = double.NaN;
+        public double dreadAt = double.NaN;
+        public double mate = double.NaN;
+        [JsSave] internal bool mateLost;   // Снежные ловчие: the mate fell (JS `mate = null`, not `undefined`): no new one is called
+        public double side = double.NaN;
+        public bool warned;
+        public double shield = double.NaN;
+        public double rollCd = double.NaN;
+        public double avalHit = double.NaN;
+        public double fearT = double.NaN;
+        public bool frostIn;
+        public double psn = double.NaN;
+        public double psnT = double.NaN;
+        public double psnTox = double.NaN;
+        public string psnSrc;
+        public double psnFrail = double.NaN;
+        public double psnAcc = double.NaN;
+        public double shadeCd = double.NaN;
+        public FoeBlink blink;
+        public double sapCd = double.NaN;
+        public double chain = double.NaN;
+        public bool head;
+        public double lead = double.NaN;
+        public bool split;
+        public double ringCd = double.NaN;
+        public double eatT = double.NaN;
+        public Gem gem;
+        public double ringOff = double.NaN;
+        public double belly = double.NaN;
+        public double fed = double.NaN;
+        public bool marked;
+        public double markAt = double.NaN;
+        public double orbA = double.NaN;
+        public double orbDir = double.NaN;
+        public double flameT = double.NaN;
+        public double layCd = double.NaN;
+        public double hatchT = double.NaN;
+        public double mother = double.NaN;
+        public bool hatched;
+        public double lagShots = double.NaN;
+        public double gyHit = double.NaN;
+        public double tossAt = double.NaN;
+        public double tossDur = double.NaN;
+        public double stingCd = double.NaN;
+        public double restT = double.NaN;
+        public double ang = double.NaN;
+        public double spin = double.NaN;
+        public double hx = double.NaN;
+        public double hy = double.NaN;
+        public double ang0 = double.NaN;
+        public double singCd = double.NaN;
+        public bool songHit;
+        public double blowCd = double.NaN;
+        public double diveCd = double.NaN;
+        public double diveLen = double.NaN;
+        public double diveT0 = double.NaN;
+        public double blowA = double.NaN;
+        public bool blowHit;
+        public double dives = double.NaN;
+        public double joltT = double.NaN;
+        public FoeLost lost;
+        public double quiltN = double.NaN;   // Лоскутница: the quilt it lies under
+        public double waveN = double.NaN;   // Коромысло: the last wave that struck it
+        public double sewK = double.NaN, sewJ = double.NaN, sewT = double.NaN;   // Портновская игла: whose thread it hangs on, its place there; s it goes on looking for the hero in the wrong place
+        public double lostAt = double.NaN;
+        public double foundAt = double.NaN;
+        public double hatN = double.NaN;   // Шапка-невидимка: which wearing of it fooled this foe
+        public double damCd = double.NaN;
+        public FoeDam dam;
+        public double muckCd = double.NaN;
+        public double hookCd = double.NaN;
+        public double umbraAt = double.NaN;
+        public bool called;
+        public bool helmed;   // Шлем латника: a knight that has stood up again once
+        public double stx = double.NaN;
+        public double sty = double.NaN;
+        public double lungeV = double.NaN;
+        public double ropeAt = double.NaN;
+        public double passT = double.NaN;
+        public double pdx = double.NaN;
+        public double pdy = double.NaN;
+        public double age = double.NaN;
+        public FoeVb vb;
+        public double vet = double.NaN;
+        public double whirlA = double.NaN;
+        public double whirlR0 = double.NaN;
+        public double whirlDir = double.NaN;
+        public List<double> whirlHit;
+        public bool restless;
+        public double funT = double.NaN;
+        public double gulped = double.NaN;
+        public bool burst;
+        public bool swallowed;
+        public double gyreOf = double.NaN;
+        public double i = double.NaN;
+        public double a = double.NaN;
+        public double hits = double.NaN;
+        public double upAt = double.NaN;
+        public double charmOf = double.NaN;
+    }
+
+    // s.spring
+    public sealed partial class Spring
+    {
+        public double n = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double seed = double.NaN;
+        public double meltAt = double.NaN;
+        public bool @in;
+        public double healAt = double.NaN;
+        public double left = double.NaN;
+    }
+
+    // s.fairy
+    public sealed partial class Fairy
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double charge = double.NaN;
+        public double lit = double.NaN;
+        public double seed = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+    }
+
+    // s.wisps
+    public sealed partial class Wisps
+    {
+        public double n = double.NaN;
+        public List<WispsPt> pts;
+        public double k = double.NaN;
+        public double t = double.NaN;
+        public double fly = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public WispFlare flare;
+        public double seed = double.NaN;
+    }
+
+    // s.murk
+    public sealed partial class Murk
+    {
+        public double n = double.NaN;
+        public double t = double.NaN;
+        public double k = double.NaN;
+        public double sight = double.NaN;
+        public double lost = double.NaN;
+        public double most = double.NaN;
+        public double now = double.NaN;
+        public bool thin;
+    }
+
+    // s.watch
+    public sealed partial class Watch : LureSpot
+    {
+        public double hp = double.NaN;
+        public double t = double.NaN;
+        public double n = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+        public double hit = double.NaN;
+    }
+
+    // s.mill
+    public sealed partial class Mill
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double rot = double.NaN;
+        public double t = double.NaN;
+        public List<double> hit;
+        public double pushes = double.NaN;
+        public double kills = double.NaN;
+        public double run = double.NaN;
+        public double dust = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.burrs[]: a burr stuck on the hero (Репейная элита): time left, where on him, its elite
+    public sealed partial class BurrOn
+    {
+        public double t = double.NaN;
+        public double spot = double.NaN;
+        public double src = double.NaN;
+    }
+
+    // foe.past: Возвратная элита's notes of itself
+    public sealed partial class RewindNote
+    {
+        public double c = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double hp = double.NaN;
+    }
+
+    // s.pend: Маятник
+    public sealed partial class Pendulum
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public double t = double.NaN;
+        public double pass = double.NaN;
+        public List<double> hit;
+        public double heroPass = double.NaN;
+        public double cuts = double.NaN;
+        public double kills = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.caravan: Призрачный караван
+    public sealed partial class Caravan
+    {
+        public double n = double.NaN;
+        public double dir = double.NaN;
+        public double x0 = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double D = double.NaN;
+        public List<Camel> camels;
+        public double knocked = double.NaN;
+        public double total = double.NaN;
+        public double brushT = double.NaN;
+        public bool brushing;
+        public bool end;
+        public double endT = double.NaN;
+        public double bellT = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // one camel of s.caravan
+    public sealed partial class Camel
+    {
+        public double i = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double packs = double.NaN;
+        public double knockAt = double.NaN;
+        public bool dead;
+    }
+
+    // s.shaft: Старая штольня's two mouths (a, b), and the run underground while the hero is in it
+    public sealed partial class Shaft
+    {
+        public double n = double.NaN;
+        public double ax = double.NaN;
+        public double ay = double.NaN;
+        public double bx = double.NaN;
+        public double by = double.NaN;
+        public double t = double.NaN;
+        public double trips = double.NaN;
+        public ShaftRide ride;
+        public double cd = double.NaN;
+        public bool end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+    }
+    public sealed partial class ShaftRide
+    {
+        public double from = double.NaN;
+        public double t = double.NaN;
+        public double dur = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y1 = double.NaN;
+        public double dx = double.NaN;
+        public double dy = double.NaN;
+    }
+
+    // s.rugs[] (Шальной ковёр shot down, tame): its number, where it lies, how long
+    public sealed partial class Rug
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public bool flip;
+    }
+    // s.gaggles[] (Гуси): `st` file, chase, puff, flee, rest, `t` s left of it; `nerve`, `itch`: how long he has walked at them, away
+    // from them; (ux, uy) the way they flee, `no` the flight's number, `hits` knocked aside in it, `n` of them alive
+    public sealed partial class Gaggle
+    {
+        public double id = double.NaN; public string st;
+        public double t = double.NaN, nerve = double.NaN, itch = double.NaN, ux = double.NaN, uy = double.NaN, no = double.NaN, hits = double.NaN, n = double.NaN;
+    }
+    // s.plague (Саранча): `st` stir or fly, `t` s left of it, its middle, its lane (ux, uy, `len`), `n` of them, `hit`: it has struck him
+    public sealed partial class Plague
+    {
+        public double id = double.NaN;
+        public string st;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, len = double.NaN, n = double.NaN;
+        public bool hit;
+    }
+    // s.organ (Хрустальный орган): its middle pipe's foot at x, y; `st` up, count (it calls its strings), play, coda, fall; `tune` the
+    // pipe of each note (0 the deepest), one every `beat` s, `next` the note to come, `notes` those on their way; `got`, `miss`,
+    // `streak` caught in a row; `lit` when each pipe last sang; `full` not one missed; `prize` the chest on its way up
+    public sealed partial class Organ
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public List<double> tune;
+        public double beat = double.NaN, next = double.NaN;
+        public List<OrganNote> notes;
+        public double got = double.NaN, miss = double.NaN, streak = double.NaN;
+        public List<double> lit;
+        public bool full;
+        public GatePrize prize;
+        public double seed = double.NaN;
+    }
+    public sealed partial class StoveBit { public string k; public double x0 = double.NaN, y0 = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, life = double.NaN, v = double.NaN, dmg = double.NaN; }   // a loaf or a coal in the air
+    public sealed partial class OrganNote { public double i = double.NaN, k = double.NaN, y = double.NaN; }   // which note, on which string, how far down
+    // s.gate (Ворота заставы): `st` up, stand, fall; `gs` what the portcullis does: open, arm, drop, shut, lift; `side` the hero's
+    // side of the wall, `into` he is in the gateway; `runs` his runs through, `got` foes crushed; `prize` the chest on its way down
+    public sealed partial class Gate
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public string gs;
+        public double gt = double.NaN, side = double.NaN;
+        public bool into;
+        public double runs = double.NaN, got = double.NaN;
+        public bool rich;
+        public double jolt = double.NaN;
+        public GatePrize prize;
+        public double seed = double.NaN;
+    }
+    public sealed partial class GatePrize { public double x = double.NaN, y = double.NaN, t = double.NaN; }
+    // s.hut (Избушка на курьих ножках): `st` come, stand, down, sit, up, go; `a` the way its door looks; `feet` where they are
+    // planted, `leg` which one is in the air (or kicked last); `spin` radians turned since the last hop; `air` pies in flight
+    public sealed partial class Hut
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN;
+        public string st;
+        public double stT = double.NaN, ux = double.NaN, uy = double.NaN;
+        public List<HutFoot> feet;
+        public double leg = double.NaN, stepT = double.NaN, spin = double.NaN, kickT = double.NaN, kicked = double.NaN, kills = double.NaN, pies = double.NaN;
+        public List<HutPie> air;
+        public double seed = double.NaN;
+    }
+    public sealed partial class HutFoot { public double x = double.NaN, y = double.NaN, ox = double.NaN, oy = double.NaN, tx = double.NaN, ty = double.NaN; }
+    public sealed partial class HutPie { public double x0 = double.NaN, y0 = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; }
+    // s.bkh (Бархан): `st` up, gone; `o` which way its hollow opens, `a` the angle of it; `down` the pieces of crest fallen,
+    // `pour` the slides under way, `got` foes buried
+    public sealed partial class Bkh
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, o = double.NaN, a = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public List<double> down;
+        public List<BkhPour> pour;
+        public double got = double.NaN, kills = double.NaN, seed = double.NaN;
+        public string prize;   // what is coming up out of the sand
+    }
+    public sealed partial class BkhPour { public double i = double.NaN, t = double.NaN; public List<double> hit; }
+    // s.sman (Снеговик): `st` ball, up, man, gone, lost; `q` its size 0…1, `roll` how far it has turned, `ux, uy` the way it
+    // last went, `idle` s since the hero touched it, `run` how far rolled, `tr` its furrow; the snowman's `cd` to the next
+    // throw, `wind` his arm back, `at` whom he throws at
+    public sealed partial class Sman
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN, q = double.NaN, roll = double.NaN, ux = double.NaN, uy = double.NaN;
+        public bool push;
+        public double idle = double.NaN, run = double.NaN, mark = double.NaN, sndT = double.NaN;
+        public List<SmanTrack> tr;
+        public double face = double.NaN, cd = double.NaN, wind = double.NaN, at = double.NaN, hits = double.NaN, kills = double.NaN, drip = double.NaN, seed = double.NaN;
+    }
+    public sealed partial class SmanTrack { public double x = double.NaN, y = double.NaN, r = double.NaN, t = double.NaN; }
+    public sealed partial class SmanBall
+    {
+        public double x0 = double.NaN, y0 = double.NaN, up = double.NaN, x = double.NaN, y = double.NaN, at = double.NaN, q = double.NaN, n = double.NaN, t = double.NaN;
+        public bool dead;
+    }
+    // s.drake (Драконье яйцо): `st` egg, held, hatch, fly, gone, lost; `heat` so far, `fires` near, `part` how cracked; on the
+    // wing `aim` where it breathes, `a` where the breath points now, `blow` s of it left, `cd` s to the next, `sip` to the next fire
+    public sealed partial class Drake
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN, heat = double.NaN, fires = double.NaN, part = double.NaN, face = double.NaN, aim = double.NaN, a = double.NaN, blow = double.NaN, cd = double.NaN, tick = double.NaN, sip = double.NaN, hits = double.NaN, kills = double.NaN, seed = double.NaN;
+    }
+    // s.knives (Волкодлак): the stump at x, y, the knife of the foe `of`: `st` grow, in, fly, gone; `falls` how often the wolf went down; `lie` > 0: it lies at
+    // bx, by for so long yet; kx, ky the knife on its way to tx, ty, `n` struck so far
+    public sealed partial class VlkKnife
+    {
+        public double id = double.NaN, of = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double t = double.NaN, age = double.NaN, falls = double.NaN, lie = double.NaN, bx = double.NaN, by = double.NaN;
+        public bool flip;
+        public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
+    }
+    // s.saw (Подкидная доска): `st` up, gone; `side` which end is down (1 the right one), `sl` s since it was last slammed, `pow` how hard, `was` how many
+    // flew then; `seat` the ids of those who sit; `on` how many; `bait` what draws them. e.sawFly: from where to where, how long, how hard, how many eighths it turns
+    public sealed partial class Seesaw
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st, prize;
+        public double stT = double.NaN, side = double.NaN, sl = double.NaN, pow = double.NaN;
+        public List<double> seat;
+        public double on = double.NaN, was = double.NaN, thrown = double.NaN, kills = double.NaN, flips = double.NaN, seed = double.NaN;
+        public SawBait bait;
+    }
+    public sealed partial class SawBait : LureSpot { public bool saw; }
+    public sealed partial class SawFly { public double t = double.NaN, air = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, pow = double.NaN, spin = double.NaN; }
+    // s.samovar (Самовар): `st` cold, whistle, boil, tea, gone; `a` the bearing of its first jet; `cones` round it
+    public sealed partial class Samovar
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st;
+        public double stT = double.NaN;
+        public List<SamCone> cones;
+        public double fed = double.NaN, a = double.NaN, tick = double.NaN, hits = double.NaN, kills = double.NaN, seed = double.NaN;
+    }
+    // a pine cone by the samovar: `ft` s in the air, −1 while it lies; `hx, hy` from where the hero threw it
+    public sealed partial class SamCone
+    {
+        public double x = double.NaN, y = double.NaN, ft = double.NaN, hx = double.NaN, hy = double.NaN;
+    }
+
+    // s.sundew (Росянка): `prey` whom it leans to (−1 the hero, else a foe's id), `tx, ty` and `meal` where it last snapped and
+    // the sprite of whom it swallowed there, `end` bloom or wither
+    public sealed partial class Sundew
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, cd = double.NaN, ate = double.NaN, xp = double.NaN;
+        public double onHero = double.NaN, prey = double.NaN, snapAt = double.NaN, tx = double.NaN, ty = double.NaN;
+        public string meal;
+        public bool flip;
+        public string end;
+        public double endT = double.NaN, seed = double.NaN;
+    }
+
+    // s.sail
+    public sealed partial class Sail
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double a = double.NaN;
+        public double t = double.NaN;
+        public bool ride;
+        public double rt = double.NaN;
+        public double rams = double.NaN;
+        public double kills = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.plough (Обережная борозда): where it stands (or trails), which way it is pulled, how long it waited, held and for how long,
+    // the furrow it has cut, rings closed and foes they felled, how it ended ("gone" or "dust") and how long ago
+    public sealed partial class LShade
+    {
+        public double n = double.NaN, a0 = double.NaN, dir = double.NaN, t = double.NaN, held = double.NaN, endT = double.NaN;
+        public bool end;
+    }
+    public sealed class ShadeLn { public double x, y, ux, uy, L, k, w0, w1; }
+    public sealed partial class Plough
+    {
+        public double n = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double a = double.NaN;
+        public double t = double.NaN;
+        public bool held;
+        public double ht = double.NaN;
+        public List<FurrowPt> pts;
+        public double rings = double.NaN;
+        public double kills = double.NaN;
+        public string end;
+        public double endT = double.NaN;
+        public double seed = double.NaN;
+    }
+    public sealed partial class FurrowPt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.funnel
+    public sealed partial class Funnel
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double seed = double.NaN;
+        public double ev = double.NaN;
+    }
+
+    // s.herd
+    public sealed partial class Herd
+    {
+        public double id = double.NaN;
+        public double y = double.NaN;
+        public double dir = double.NaN;
+        public double go = double.NaN;
+        public List<HerdDeer> deer;
+        public bool hit;
+        public double x0 = double.NaN;
+        public double x1 = double.NaN;
+    }
+
+    // s.aval
+    public sealed partial class Aval
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+        public double x0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y0 = double.NaN;
+        public double y1 = double.NaN;
+        public List<AvalCrag> crags;
+        public double wy = double.NaN;
+        public bool hit;
+        public double hitT = double.NaN;
+        public double ev = double.NaN;
+    }
+
+    // s.rift
+    public sealed partial class Rift
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+        public List<double[] /*num*/> pts;
+        public double from = double.NaN;
+        public bool hit;
+        public bool open;
+        public double acc = double.NaN;
+        public double kills = double.NaN;
+    }
+
+    // w.swing of the war hammer
+    public sealed class HammerSwing
+    {
+        public double t, a;
+        public bool hit;
+    }
+
+    // geyserPhase(v): where a vent is in its round
+    public sealed class GeyserPhase
+    {
+        public double k, q;
+        public bool tell, blow;
+    }
+
+    // s.vanka: Ванька-встанька: st hop → sway → bow; where he hopped from, which way he leans and how far, how far through the swing, swings of the whirl left
+    public sealed partial class LapBall { public double id = double.NaN, of = double.NaN, t = double.NaN, dur = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, x = double.NaN, y = double.NaN, n = double.NaN, to = double.NaN, dmg = double.NaN; public string st, by; public System.Collections.Generic.List<double> hit; public bool gone; }   // Элита с лаптой: a ball: whose, t of dur s, from, to, where now, how often he has batted it back, the next foe it glances to, those it has struck
+    public sealed partial class Doors { public double id = double.NaN, of = double.NaN, ax = double.NaN, ay = double.NaN, bx = double.NaN, by = double.NaN, t = double.NaN, k = double.NaN, cd = double.NaN, n = double.NaN; public bool open, gone; }   // Элита-привратница: a pair of doors: whose, where (a: they go in, b: they come out), its age, knocks but one, s till the next one in, how many went in
+    public sealed partial class Husk { public double id = double.NaN, x = double.NaN, y = double.NaN, lv = double.NaN, t = double.NaN, of = double.NaN, xp = double.NaN, who = double.NaN; public bool gone; }   // Элита-матрёшка: an empty shell of hers
+    public sealed partial class HuskBurst { public double x = double.NaN, y = double.NaN, lv = double.NaN, t = double.NaN, id = double.NaN; public string how; public bool gone; }   // …and one about to fly to splinters
+    public sealed partial class Vanka : LureSpot
+    {
+        public string st;
+        public double id = double.NaN, t = double.NaN, x0 = double.NaN, y0 = double.NaN, ux = double.NaN, uy = double.NaN, a = double.NaN, ph = double.NaN, n = double.NaN, felled = double.NaN, spin = double.NaN, rest = double.NaN;
+        public bool hit, gone;
+    }
+
+    // s.beads: Стеклянные бусы: c the colour, t s on the ground, n feet that slipped on it, d how far it has rolled
+    public sealed partial class Bead { public double id = double.NaN, c = double.NaN, x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, t = double.NaN, n = double.NaN, d = double.NaN; }
+
+    // s.tale: Сказочница: k wolf | owl | hare; how long it has been out, beats done, a shadow's bite; the wolf: which way and how far, where to next; the hare: its hop
+    public sealed partial class Tale : LureSpot
+    {
+        public string k;
+        public double id = double.NaN, t = double.NaN, n = double.NaN, dmg = double.NaN, a = double.NaN, d = double.NaN, toA = double.NaN, toD = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
+    }
+
+    // s.odd: «Чёт и нечет»: st roll → warn → burn; the two dice, which tiles (0 suns, 1 moons), a double's second fire to come, s of warning
+    public sealed partial class OddRoll
+    {
+        public string st;
+        public double t = double.NaN, a = double.NaN, b = double.NaN, k = double.NaN, warn = double.NaN, beat = double.NaN;
+        public bool more, hit;
+    }
+
+    // s.grief: «Горе верёвочкой»: st lie → haul → neck or spin; s in it, where, how long the rope is, rad he has turned one way, the way he ran a
+    // step ago, s without a turn; the whirl: where it began, which way round, how near it had been let, the rope then, foes struck
+    public sealed partial class Grief
+    {
+        public string st;
+        public bool on;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, rope = double.NaN, acc = double.NaN, pa = double.NaN, idle = double.NaN, a = double.NaN, dir = double.NaN, k = double.NaN, r0 = double.NaN, hit = double.NaN;
+    }
+    // s.apart: «Душа нараспашку»: st open → out; which side of the line it is, the line, the height the sparks hang from, the sparks {how far
+    // from the line, how high, when taken}, how many it has, when it had them all, s till the next bite of the cold; the soul itself, a bait
+    public sealed partial class Apart
+    {
+        public string st;
+        public double t = double.NaN, side = double.NaN, x = double.NaN, y = double.NaN, got = double.NaN, all = double.NaN, tick = double.NaN;
+        public List<ApartMark> marks;
+        public Soul soul;
+    }
+    public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
+    public sealed partial class Soul : LureSpot { }
+
+    // s.giant: «Спящий великан»: st warn → lean → doze; which way the ground leans, how hard, a point of the gully's middle line
+    public sealed partial class Giant
+    {
+        public string st;
+        public double t = double.NaN, a = double.NaN, k = double.NaN, x = double.NaN, y = double.NaN, n = double.NaN;
+        public bool set;
+    }
+
+    // s.belt: «Дырявый пояс»: st slip → fall → lie → home; the weapon, its slot
+    public sealed partial class Belt : LureSpot
+    {
+        public string st;
+        public double t = double.NaN, i = double.NaN, x0 = double.NaN, y0 = double.NaN;
+        public Weapon w;
+        public bool gaped;
+    }
+
+    // s.stare
+    public sealed partial class Stare
+    {
+        public string st;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, beat = double.NaN, cd = double.NaN;
+        public bool seen, lost;
+    }
+
+    // s.swap
+    public sealed partial class Swap
+    {
+        public double by = double.NaN;
+        public double x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
+        public double t = double.NaN;
+    }
+
+    // s.shackle
+    public sealed partial class Shackle
+    {
+        public double by = double.NaN;
+        public double L = double.NaN;
+        public double t = double.NaN;
+        public bool taut;
+        public double tautT = double.NaN;
+        public double age = double.NaN;
+        public double dust = double.NaN;
+    }
+
+    // s.thunder
+    public sealed partial class Thunder
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+        public List<ThunderBolt> bolts;
+        public JsMap<ThunderCell> cells;
+        public List<string> front;
+        public double acc = double.NaN;
+        public double heat = double.NaN;
+        public double next = double.NaN;
+        public bool hit;
+        public double kills = double.NaN;
+        public double @out = double.NaN;
+    }
+
+    // s.hurtFrom
+    public sealed partial class HurtFrom
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+    }
+
+    // s.heel
+    public sealed partial class Heel
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double age = double.NaN;
+        public double face = double.NaN;
+        public bool moving;
+    }
+
+    // s.weapons[].swing
+    public sealed partial class WeaponSwing
+    {
+        public double t = double.NaN;
+        public double a = double.NaN;
+        public bool hit;
+    }
+
+    // s.projectiles[]
+    public sealed partial class Shot : LureSpot
+    {
+        public double a0 = double.NaN;   // a whirling axe's start angle
+        public double chipT = double.NaN;   // a beckoning idol's chip-spark timer
+        public double leechT = double.NaN;  // last time a leeching shot healed
+        public bool ally;                   // an arrow of the Пленный стрелок
+        public string kind;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double dmg = double.NaN;
+        public double pierce = double.NaN;
+        public double life = double.NaN;
+        public HashSet<double> hit;
+        public double kb = double.NaN;
+        public double homing = double.NaN;
+        public bool star;
+        public double seek = double.NaN;
+        public string src;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+        public double slow = double.NaN;
+        public double size = double.NaN;
+        public double sp0 = double.NaN;
+        public double dmg0 = double.NaN;
+        public double edge = double.NaN;
+        public double maxLife = double.NaN;
+        public double rot = double.NaN;
+        public double spin = double.NaN;
+        public Dictionary<double, double> hitT;
+        public double glances = double.NaN;
+        public double flash = double.NaN;
+        public double mirror = double.NaN;
+        public bool pearl;
+        public bool big;
+        public double acc = double.NaN;
+        public double vmax = double.NaN;
+        public bool back;
+        public double vacuum = double.NaN;
+        public bool lagSeen;
+        public bool lag;
+        public double g = double.NaN;
+        public double speed = double.NaN;
+        public Foe target;
+        public double bounces = double.NaN;
+        public double hop = double.NaN;
+        public double ramp = double.NaN;
+        public bool lucky;
+        public double root = double.NaN;
+        public double leech = double.NaN;
+        public double seed = double.NaN;
+        public bool lagged;
+        public double R = double.NaN;
+        public double arm = double.NaN;
+        public double armMax = double.NaN;
+        public double charges = double.NaN;
+        public double rearm = double.NaN;
+        public bool gold;
+        public double born = double.NaN;
+        public double fuse = double.NaN;
+        public double tempered = double.NaN;
+        public double burn = double.NaN;
+        public double tick = double.NaN;
+        public bool lagFree;
+        public double fan = double.NaN;
+        public double dartPierce = double.NaN;
+        public double rate = double.NaN;
+        public double range = double.NaN;
+        public double age = double.NaN;
+        public double shot = double.NaN;
+        public bool lure;
+        public double ox = double.NaN;
+        public double oy = double.NaN;
+        public double tier = double.NaN;    // Гранёный венец: the shard's colour, its life at the start, whether its kills send their crystals home
+        public double life0 = double.NaN;
+        public double home = double.NaN;
+        public double split = double.NaN;   // Княжна: how many splinters it bursts into when it fells a foe; whether it is one
+        public double kid = double.NaN;
+        // Перекати-поле: its first size, how much wider and harder it grows a foe, up to how many, how much slower; the foes it
+        // took; how fast it turns to the foe ahead and when it looks again; its thorns; the young bushes it lets go (Суховей)
+        public double r0 = double.NaN, grow = double.NaN, gain = double.NaN, cap = double.NaN, drag = double.NaN, n = double.NaN, turn = double.NaN, scan = double.NaN;
+        public double burst = double.NaN, burstPer = double.NaN, spray = double.NaN, splitMin = double.NaN, splitA = double.NaN, splitR = double.NaN, splitLife = double.NaN;
+        public bool young;
+        // Гномий бурав: what it is doing ("fly", "bore", "thru", "home") and at whom; its spin (at most `top`, seconds bored),
+        // how long in this foe (and at most), its blow timer; its way; how far on it bursts out (and how hard); the spin it
+        // keeps; whether it never pulls out; its time out; the foes it felled
+        public string st;
+        public double tid = double.NaN, top = double.NaN, spun = double.NaN, held = double.NaN, hold = double.NaN, tk = double.NaN, ux = double.NaN, uy = double.NaN;
+        public double through = double.NaN, thru = double.NaN, left = double.NaN, carry = double.NaN, time = double.NaN, felled = double.NaN;
+        public bool stay;
+    }
+
+    // s.gems[]
+    public sealed partial class Gem : Loot
+    {
+        public double v = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double born = double.NaN;
+        public double gait = double.NaN, breath = double.NaN, pant = double.NaN; public bool run;   // «Пугливые кристаллы»: its own pace and sway, s of breath left, s it still pants, running this step
+        public bool raven;
+        public bool spat;
+        public bool gone;
+        public bool spent;   // Россыпь: it flared already
+    }
+
+    // s.fx[]
+    // a burning tuft a hay rick flung, on its way to where it falls
+    public sealed partial class Ember
+    {
+        public double x = double.NaN, y = double.NaN, tx = double.NaN, ty = double.NaN, t = double.NaN;
+    }
+
+    public sealed partial class Fx
+    {
+        public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
+        public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
+        public bool all;   // vankaslap: all round him, not one side
+        public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
+        public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
+        public double lv = double.NaN;
+        public double dir = double.NaN;   // toyburst: which way round she was wound
+        public bool starve;
+        public string icon;
+        public string id;   // beltgrab: the weapon snatched up
+        public string type;
+        public bool up;   // sewcut: the thread was snapped by the pull
+        public string kind;   // packdrop: what the bundle held
+        public List<FurrowPt> pts;   // furrowring: the ring the furrow closed
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double v = double.NaN;
+        public bool crit;
+        public bool ward;
+        public bool charm;
+        public bool bound;
+        public bool plate;
+        public bool jolt;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public string how;
+        public bool apart;   // die: a knight fell apart, his helmet rolled aside
+        public string sprite;
+        public bool flip;
+        public bool elite;
+        public double r = double.NaN;
+        public double flat = double.NaN;    // Аркан: the landing ring's squash
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public string c;
+        public double face = double.NaN;
+        public double seed = double.NaN;
+        public bool deep;
+        public double foe = double.NaN;     // the foe's id
+        [JsName("foe")] public bool foeHit; // quarrelhit: the bolt struck a foe
+        public bool tick;
+        public double hot = double.NaN;
+        public bool gold;
+        public double a = double.NaN;
+        public bool big;
+        [JsName("big")] public double bigN = double.NaN;   // flailhit: how hard
+        public double r0 = double.NaN;
+        public double n = double.NaN;
+        public double tier = double.NaN;
+        public string trait;
+        public double hop = double.NaN;
+        public bool hit;
+        public string by;
+        public double nx = double.NaN;
+        public double ny = double.NaN;
+        public bool arrow;
+        public bool full;
+        public double ex = double.NaN;
+        public double ey = double.NaN;
+        public bool dark;
+        public bool moon;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+        public bool phx;
+        public double dx = double.NaN;
+        public double dy = double.NaN;
+        public double side = double.NaN;
+        public bool wet;   // skate: rings on the mire
+        public bool pearl;
+        public bool snow;
+        public double arc = double.NaN;
+        public bool ring;
+        public bool dragon;
+        public bool heart;
+        public bool dig;
+        public bool smoke;
+        public bool omen;
+        public double fromX = double.NaN;
+        public double fromY = double.NaN;
+        public bool evo;
+        public bool safe;
+        public bool rage;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public double heat = double.NaN;
+        public bool sand;
+        public bool fire;
+        public double x2 = double.NaN;
+        public double y2 = double.NaN;
+        public bool heal;
+        public double k = double.NaN;
+        public double len = double.NaN;   // Цапля: how far the beak struck
+    }
+
+    // s.weapons[].wells[]
+    public sealed partial class WeaponWell
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double R = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double tick = double.NaN;
+        public double spin = double.NaN;
+    }
+
+    // s.pickups[]
+    public sealed partial class Pickup : Loot
+    {
+        public string kind;
+        public double v = double.NaN;
+        public double life = double.NaN;
+        public double maxLife = double.NaN;
+        public bool big;
+    }
+
+    // s.hazards[]
+    public sealed partial class Hazard
+    {
+        public string kind;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double h0 = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double hop = double.NaN;
+        public string by;
+        public double seed = double.NaN;
+        public bool dead;
+        public bool quill;
+        public bool glass;   // Передразница: a splinter of rose quartz
+        public double dx = double.NaN;
+        public double dy = double.NaN;
+        public double len = double.NaN;
+        public double speed = double.NaN;
+        public double warn = double.NaN;
+        public double up = double.NaN;
+        public double hold = double.NaN;
+        public bool arrow;
+        public bool close;
+        public bool grazed;
+        public double ox = double.NaN;
+        public double oy = double.NaN;
+        public double foeDmg = double.NaN;
+        public double kb = double.NaN;
+        public double from = double.NaN;
+        public List<double> hit;            // ids already struck
+        public double a0 = double.NaN, a = double.NaN, dir = double.NaN;   // Горнодув's jet: first edge, angle now, which way it turns
+        public bool drop;   // Водомерка's spray
+        public bool veiled;   // Туманная вуаль: slowed in the hero's mist
+        public bool hitHero;
+        [JsName("hit")] public bool hitB;   // struck the hero already
+        public bool struck;
+        public double slow = double.NaN;
+        public EnemyDefNumb numb;
+        public EnemyDefRangedStick stick;   // Мёртвый стрелок: the arrow sticks in the first foe on its line
+        public double crush = double.NaN;
+        public bool sap;
+        public bool lit;
+        public double trip = double.NaN;
+        public double R = double.NaN;
+        public double off = double.NaN;
+        public double n = double.NaN;
+        public double gw = double.NaN;
+        public double band = double.NaN;
+        public bool slip;
+        public bool trail;
+        public bool safe;
+        public string mode;
+        public bool sprung;
+        // Солнцелов's spot of sunlight: its pace, how long the hero's feet have stood in it, the burn and singe clocks,
+        // the next scorch mark, when it began to go out (-1 while it burns)
+        public double v = double.NaN;
+        public double inT = double.NaN;
+        public double tick = double.NaN;
+        public double ftick = double.NaN;
+        public double scorch = double.NaN;
+        public double @out = double.NaN;
+        public double src = double.NaN, fly = double.NaN; public bool lay;   // Репейная элита's burr: its elite, how long it flies, lying where it fell
+        public double hurt = double.NaN, foe = double.NaN, burn = double.NaN;   // Огнёвка's flare: to the hero, to foes, their smoulder a tick
+        public double ax = double.NaN, ay = double.NaN, side = double.NaN, ex = double.NaN, ey = double.NaN;   // Жница's sickle: its loop's tip, which way it goes round, her hand
+    }
+
+    // s.thunder.bolts[]
+    public sealed partial class ThunderBolt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double at = double.NaN;
+        public bool hit;
+        public double R = double.NaN;
+    }
+
+    // s.herd.deer[]
+    public sealed partial class HerdDeer
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double ph = double.NaN;
+    }
+
+    // s.enemies[].links[]
+    public sealed partial class FoeLink
+    {
+        public double id = double.NaN;
+        public double t = double.NaN;
+    }
+
+    // s.weapons[].pets[]
+    public sealed partial class WeaponPet
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double cd = double.NaN;
+        public double tgt = double.NaN;
+        public double face = double.NaN;
+        public double bite = double.NaN;
+        public bool run;
+        public WeaponPetLeap leap;
+        public double hop = double.NaN;
+        public double lcd = double.NaN;
+    }
+
+    // s.weapons[].pets[].leap
+    public sealed partial class WeaponPetLeap
+    {
+        public double id = double.NaN;
+        public double k = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+    }
+
+    // s.weapons[].hares (Солнечный зайчик): its hop from x0, y0 to x1, y1
+    // s.clack: how far he has run since the last blow, where he is heading (smoothed), where he was a step ago, who strikes next (0 the peasant, 1 the bear), s till
+    // it can strike again, s he has been standing, when the last blow was, till when nobody can hurt him after it
+    // s.comb: the wood he has thrown: where from, its middle, the way from him to the foes, half its length across that way, half its depth along it, 'fly' | 'stand' | 'fall',
+    // s in that, s it will stand, foes caught, which way the trees fall (1 on along u, −1 back, 0 both ways), whether they have struck, the strawberries left
+    public sealed partial class CombWood { public double id = double.NaN, x0 = double.NaN, y0 = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, hl = double.NaN, dp = double.NaN, t = double.NaN, dur = double.NaN, n = double.NaN, side = double.NaN; public string st; public bool hit; public List<CombBerry> bs; }
+    public sealed partial class CombBerry { public double x = double.NaN, y = double.NaN; }
+    public sealed partial class ClackToy { public double run = double.NaN, ux = double.NaN, uy = double.NaN, x = double.NaN, y = double.NaN, side = double.NaN, rest = double.NaN, idle = double.NaN, at = double.NaN, safe = double.NaN; }
+    // s.gild: s since she turned, foes gilded, where, the last points of her way (x, y, x, y…)
+    public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
+    // s.gildQ: a golden foe felled, s till it flies to pieces, how hard they strike
+    public sealed partial class GildPiece { public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN; }
+    // w.tops: a number, where it is, its speed, which way it curls, s it spins yet, lashes in a row, the number of this dash, s since the last lash, s to its next bite
+    // (to the next puff of dust in a dash), 'spin' | 'down' | 'gone', s in that, s on the spot, 1 when Игрушечник's toy has set it jumping
+    public sealed partial class KubarTop
+    {
+        public double id = double.NaN;
+        public string st;
+        public double x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, dir = double.NaN, sp = double.NaN, row = double.NaN, n = double.NaN, lt = double.NaN, beat = double.NaN, t = double.NaN, zz = double.NaN, tap = double.NaN;
+    }
+    // w.snakes: a number, go (to the ring) → ring (laying it) → squeeze → dive, s in that; where it came out, the middle of the ring, how wide it lies, where on it the
+    // head comes in, which way round, how long the way there is, how far the head has gone, how wide the ring is now, squeezes done, how many are in it
+    public sealed partial class Snake
+    {
+        public double id = double.NaN;
+        public string st;
+        public double t = double.NaN, hx = double.NaN, hy = double.NaN, cx = double.NaN, cy = double.NaN, R = double.NaN, a0 = double.NaN, dir = double.NaN, len = double.NaN, d = double.NaN, rr = double.NaN, k = double.NaN, n = double.NaN;
+    }
+    // w.luch: its number, s since it flared, beats gone, the shadows
+    public sealed partial class LuchFlare
+    {
+        public double id = double.NaN, t = double.NaN, k = double.NaN;
+        public List<LuchShade> L;
+    }
+    // a shadow: its owner's id (0: fallen), where the owner stands and how big it is, the way the shadow lies, how far from the light, how long; loose: the flare's number, s
+    public sealed partial class LuchShade
+    {
+        public double e = double.NaN, x = double.NaN, y = double.NaN, r = double.NaN;
+        public string type;
+        public double ux = double.NaN, uy = double.NaN, d = double.NaN, len = double.NaN, id = double.NaN, t = double.NaN;
+    }
+    // w.tune: its number, the beat it is at, s till that beat, which way the ring goes, dancers at the last beat
+    public sealed partial class JigTune
+    {
+        public double id = double.NaN, k = double.NaN, t = double.NaN, dir = double.NaN, n = double.NaN;
+    }
+    // w.smokes: where, s it has stood, s till it chokes again, how wide, how long, the tune's number
+    public sealed partial class JigSmoke
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, tick = double.NaN, r = double.NaN, life = double.NaN, id = double.NaN;
+    }
+    // w.needles: its own number, where it is and flies, the foe it flies at, fly | pull | gone, its stitches, the heap to be
+    public sealed partial class Needle
+    {
+        public double id = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, to = double.NaN, t = double.NaN, n = double.NaN, cx = double.NaN, cy = double.NaN;
+        public string st;
+        public List<NeedleKnot> k;
+        public bool gold;
+    }
+    public sealed partial class NeedleKnot
+    {
+        public double x = double.NaN, y = double.NaN, r = double.NaN;
+        public bool on;
+    }
+
+    public sealed partial class WeaponHare
+    {
+        public double x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, t = double.NaN;
+        public bool up, flip;
+    }
+
+    // s.waves (Коромысло): where it was tipped and which way it runs, s since then, foes struck
+    public sealed partial class Wave
+    {
+        public double id = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, t = double.NaN, n = double.NaN;
+    }
+
+    // s.quilts (Лоскутница): the middle of where it is to lie, where she threw it from, s since then, how many it covered
+    public sealed partial class Quilt
+    {
+        public double id = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, t = double.NaN, n = double.NaN, seed = double.NaN;
+    }
+
+    // s.glasses (Зеркальщица): n reflections left in it, rest before the next
+    public sealed partial class Glass
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN, rest = double.NaN, seed = double.NaN;
+    }
+
+    // s.weapons[].suns (Солнцеворот)
+    public sealed partial class HareSun
+    {
+        public double x = double.NaN, y = double.NaN, r = double.NaN, t = double.NaN, next = double.NaN;
+    }
+
+    // s.weapons[].sweep (Помело)
+    public sealed partial class WeaponSweep
+    {
+        public double t = double.NaN, R = double.NaN, n = double.NaN, arc = double.NaN, dir = double.NaN, a0 = double.NaN, a = double.NaN, id = double.NaN;
+        public List<double> got;                           // how many foes each broom has taken so far
+        public List<double> leaf;                          // …and heaps of leaves (Метельщица)
+        public bool done;
+    }
+
+    // s.weapons[].gust
+    public sealed partial class WeaponGust
+    {
+        public double t = double.NaN;
+        public double R = double.NaN;
+        public HashSet<double> hit;
+    }
+
+    // s.enemies[].runes[]
+    public sealed partial class FoeRune
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.aval.crags[]
+    public sealed partial class AvalCrag
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.weapons[].kites[]
+    public sealed partial class WeaponKite
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double fxT = double.NaN;
+    }
+
+    // s.enemies[].blink
+    public sealed partial class FoeBlink
+    {
+        public string phase;
+        public double t = double.NaN;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+    }
+
+    // s.mounds[]
+    public sealed partial class Mound
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double seed = double.NaN;
+        public double dam = double.NaN;
+        public double trunk = double.NaN;   // Сухостой: a log of the fallen dead tree `trunk`
+        public double ax = double.NaN;
+        public double ay = double.NaN;
+        public double i = double.NaN;
+    }
+
+    // s.traps[] (Волчий капкан)
+    public sealed partial class Trap
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public bool armed;
+        public double foe = double.NaN;
+        public double shut = double.NaN;
+        public double open = double.NaN;
+        public double bites = double.NaN;
+        public double dmg = double.NaN;
+        public double hold = double.NaN;
+        public double seed = double.NaN;
+        public bool held;
+        public bool dead;
+        public bool wild;     // «Забытые капканы»: an old one laid by the trial
+        public bool hero;     // shut on the hero's leg
+    }
+
+    // s.helms[] (Шлем латника): 'lie', 'fly', 'rest' (or 'gone'); where the plates lie (px, py); how it rolls; whom this kick
+    // struck; the knight's full health and crystal
+    public sealed partial class Helm
+    {
+        public string st, type;
+        public double x = double.NaN, y = double.NaN, px = double.NaN, py = double.NaN, vx = double.NaN, vy = double.NaN;
+        public double t = double.NaN, rot = double.NaN, run = double.NaN, n = double.NaN, hp = double.NaN, xp = double.NaN, seed = double.NaN;
+        public List<double> hits;
+    }
+
+    // s.leaves[] (Метельщица): `dmg` a tick of its fire, `src` the weapon it counts for
+    public sealed partial class Leaf
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN, seed = double.NaN;
+        public string src;
+    }
+
+    // s.stubs[] (Свечница)
+    public sealed partial class Stub
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, seed = double.NaN;
+    }
+
+    // s.place (Место силы)
+    // foe.hurl (Элита-метательница): who threw it, 'lift' or 'air', how long in it, from where to where, the blow it carries
+    public sealed partial class Hurl
+    {
+        public double by = double.NaN;
+        public string ph;
+        public double t = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y1 = double.NaN;
+        public double dmg = double.NaN;
+        public string type;
+    }
+
+    // foe.thrall (Колдовская свирель): the weapon, time left, the bite, how often, how far it looks, how fast it goes, how big a
+    // foe the spell may pass to, whether it passes (Лисья свирель) and how many may be under it at once, the bite and look
+    // timers, the prey's id
+    public sealed partial class Thrall
+    {
+        public string src;
+        public double t = double.NaN;
+        public double dmg = double.NaN;
+        public double rate = double.NaN;
+        public double seek = double.NaN;
+        public double rush = double.NaN;
+        public double big = double.NaN;
+        public double spread = double.NaN;
+        public double cap = double.NaN;
+        public double cd = double.NaN;
+        public double scan = double.NaN;
+        public double tid = double.NaN;
+        public double full = double.NaN;            // Дударь: the spell's full length, what a kill may feed it back up to
+    }
+
+    // foe.lasso (Аркан): the weapon, 'pull' / 'air', how long in it, from where to where, the blow, the ring, the daze,
+    // the bind (Ловчий аркан), how long each phase lasts, a seed for the look
+    public sealed partial class Lasso
+    {
+        public string src;
+        public string ph;
+        public double t = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double x1 = double.NaN;
+        public double y1 = double.NaN;
+        public double dmg = double.NaN;
+        public double r = double.NaN;
+        public double flat = double.NaN;
+        public double spl = double.NaN;
+        public double daze = double.NaN;
+        public double bind = double.NaN;
+        public double pull = double.NaN;
+        public double air = double.NaN;
+        public double seed = double.NaN;
+        public double spin = double.NaN;            // Табунщик: how long his swing round takes (0: none)
+        public double toss = double.NaN;
+        public double edge = double.NaN;
+        public double a = double.NaN;               // the swing: where it started, how far out, which way round, whom it struck
+        public double d = double.NaN;
+        public double dir = double.NaN;
+        public List<double> hit;
+    }
+
+    // s.fork (Распутье): the stone, the bearing of its middle road, the roads in order, the one taken (-1: none) and seconds since
+    public sealed partial class Fork
+    {
+        public double x = double.NaN, y = double.NaN, a = double.NaN, t = double.NaN, got = double.NaN, gt = double.NaN;
+        public string[] kinds;
+    }
+
+    // s.salt (Просыпанная соль): at rest, his hand up, or the pinch in the air, and how long; when he may next throw one, where it is to
+    // fall, the foe there, where it left his hand
+    public sealed partial class Salt { public string st; public double t = double.NaN, at = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, to = double.NaN; }
+    // s.piles, the free-for-alls: they glare at each other ("spat"), then "mill"; how long, its life, how many in it now, all who ever were,
+    // its size, how it rolls, when he may kick it again, till when it rolls from his kick, s to the next blows, how many so far
+    public sealed partial class Pile : LureSpot { public double id = double.NaN, t = double.NaN, life = double.NaN, n = double.NaN, all = double.NaN, vx = double.NaN, vy = double.NaN, boot = double.NaN, roll = double.NaN, beat = double.NaN, low = double.NaN, hits = double.NaN; public string st; public bool dead; }
+
+    // s.comet (Хвостатая звезда): the way her tail lies, the same as a vector, which way she turns, foes felled in the light, s till
+    // the lash, s into it (−1: none), where it began, its number, kills by it, when she rose, till when no foe counts
+    public sealed partial class Comet { public double a = double.NaN, ux = double.NaN, uy = double.NaN, dir = double.NaN, n = double.NaN, full = double.NaN, whip = double.NaN, a0 = double.NaN, id = double.NaN, kills = double.NaN, at = double.NaN, rest = double.NaN; }
+    // s.zodiac (Созвездие): its stars in the order they were lit, when a kill may light the next, when the full figure flares (0: not full)
+    public sealed partial class Zodiac
+    {
+        public List<ZodStar> stars;
+        public double next = double.NaN, shut = double.NaN;
+    }
+    public sealed partial class ZodStar
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN;
+    }
+
+    // s.debt (Отсрочка): the blow, what is still owed of it, when it was written down, who struck, foes felled since
+    public sealed partial class Debt
+    {
+        public double d = double.NaN, left = double.NaN, t0 = double.NaN, n = double.NaN;
+        public string by;
+    }
+
+    // s.cat (Чёрная кошка): where she set off, which way she runs (u) and the way to the foes (n), how long her path is,
+    // how far she has run, how long her trail has lain since, foes tripped
+    public sealed partial class Cat
+    {
+        public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, nx = double.NaN, ny = double.NaN;
+        public double len = double.NaN, d = double.NaN, t = double.NaN, n = double.NaN, seed = double.NaN;
+    }
+
+    public sealed partial class Place
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.weasel (Свисток ласки): where it is, 'home' / 'run' / 'back', time to the next errand, where it runs, which way it looks
+    public sealed partial class Weasel
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public string st;
+        public double cd = double.NaN;
+        public double tx = double.NaN;
+        public double ty = double.NaN;
+        public double face = double.NaN;
+        public double t = double.NaN;
+    }
+
+    // s.bubbles[] and foe.bub (Зачарованные пузыри)
+    public sealed partial class Bubble
+    {
+        public string src;
+        public double r = double.NaN;
+        public double life = double.NaN;
+        public double speed = double.NaN;
+        public double dmg = double.NaN;
+        public double big = double.NaN;
+        public double hold = double.NaN;
+        public double tick = double.NaN;
+        public double sq = double.NaN;
+        public double daze = double.NaN;
+        public double splash = double.NaN;
+        public double spl = double.NaN;
+        public double kids = double.NaN;
+        public double kidR = double.NaN;
+        public double kidLife = double.NaN;
+        public double kidSpeed = double.NaN;
+        public double kidK = double.NaN;
+        public double drift = double.NaN;               // Мыловарка: how fast her captive floats away, and which way
+        public double dx = double.NaN;
+        public double dy = double.NaN;
+        public bool small;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double t = double.NaN;
+        public double tgt = double.NaN;
+        public double seed = double.NaN;
+        public double ht = double.NaN;
+        public double tk = double.NaN;
+        public double px = double.NaN;
+        public double py = double.NaN;
+        public bool dead;
+    }
+
+    // s.stakes[] (Частокол)
+    public sealed partial class Stake
+    {
+        public double row = double.NaN;
+        public double i = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double hp = double.NaN;
+        public double wear = double.NaN;
+        public double dmg = double.NaN;
+        public double rehit = double.NaN;
+        public double kb = double.NaN;
+        public string src;
+        public bool hot;
+        public double splinter = double.NaN;
+        public double burst = double.NaN;
+        public double rise = double.NaN;
+        public double ux = double.NaN;
+        public double uy = double.NaN;
+        public bool up;
+        public double lean = double.NaN;
+        public double seed = double.NaN;
+        public double fxAt = double.NaN;
+        public bool dead;
+    }
+
+    // s.gas[]
+    public sealed partial class GasCloud
+    {
+        public double id = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double life = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public bool lit;
+        public double fuse = double.NaN;
+        public double sx = double.NaN;
+        public double sy = double.NaN;
+        public double seed = double.NaN;
+        public double fuse0 = double.NaN;
+    }
+
+    // s.weapons[].motes[]
+    public sealed partial class WeaponMote
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public string st;
+        public double cd = double.NaN;
+        public double tgt = double.NaN;
+        public double hops = double.NaN;
+        public List<double> hit;
+        public double face = double.NaN;
+    }
+
+    // s.geysers[]
+    public sealed partial class Geyser
+    {
+        public double id = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double t = double.NaN;
+        public double start = double.NaN;
+        public double blows = double.NaN;
+        public double last = double.NaN;
+        public double told = double.NaN;
+        public double flung = double.NaN;
+        public double seed = double.NaN;
+    }
+
+    // s.weapons[].balls[]
+    public sealed partial class WeaponBall
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double vx = double.NaN;
+        public double vy = double.NaN;
+        public double f = double.NaN;
+        public double fxT = double.NaN;
+    }
+
+    // s.weapons[].beams[]
+    public sealed partial class WeaponBeam
+    {
+        public double a0 = double.NaN;
+        public double a1 = double.NaN;
+        public double a = double.NaN;
+        public double t = double.NaN;
+        public bool done;
+        public HashSet<double> hit;
+        public double hits = double.NaN;
+        public double forked = double.NaN;
+    }
+
+    // s.ice[]: a sheet of thin ice cracking (open false) or broken (open true)
+    public sealed partial class IceHole
+    {
+        public double cx = double.NaN, cy = double.NaN, x = double.NaN, y = double.NaN, rx = double.NaN, ry = double.NaN, seed = double.NaN;
+        public bool open;
+        public double t = double.NaN, n = double.NaN;
+    }
+
+    // s.carrion[]: a carcass on the sand (Падаль)
+    public sealed partial class Carrion
+    {
+        public double x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN, eat = double.NaN, seed = double.NaN;
+        public double sides = double.NaN;   // bit 1: a bird on its right, bit 2: on its left
+        public bool big;
+    }
+
+    // s.mfQ[]: an Осечка burst due at a caster's hand
+    public sealed partial class MfBurst
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double dmg = double.NaN;
+        public bool hex;
+    }
+
+    // s.jolts[]
+    public sealed partial class Jolt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public Foe o;
+        public double dmg = double.NaN;
+        public double t = double.NaN;
+        public double hop = double.NaN;
+        public string src;
+        public double n = double.NaN;
+        public bool re;
+    }
+
+    // s.risers[]
+    public sealed partial class Riser
+    {
+        public double t = double.NaN;
+        public Foe e;
+    }
+
+    // s.enemies[].lost
+    public sealed partial class FoeLost
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double wait = double.NaN;
+    }
+
+    // s.enemies[].dam
+    public sealed partial class FoeDam
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double ax = double.NaN;
+        public double ay = double.NaN;
+        public List<FoeDamLog> logs;
+        public double id = double.NaN;
+    }
+
+    // s.enemies[].dam.logs[]
+    public sealed partial class FoeDamLog
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.wisps.pts[]
+    // s.wisps.flare: the flame running back along the path
+    public sealed class WispFlare
+    {
+        public double d, len;
+        public List<WispsPt> pts;
+        public HashSet<double> hit;
+    }
+
+    public sealed partial class WispsPt
+    {
+        public double x = double.NaN;
+        public double y = double.NaN;
+    }
+
+    // s.weapons[].pegs[]
+    public sealed partial class WeaponPeg
+    {
+        public double n = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double x0 = double.NaN;
+        public double y0 = double.NaN;
+        public double age = double.NaN;
+        public double life = double.NaN;
+    }
+
+    // s.weapons[].vines[]
+    public sealed partial class WeaponVine
+    {
+        public double id = double.NaN;
+        public double k = double.NaN;
+        public double tick = double.NaN;
+        public double sips = double.NaN;
+        public double rest = double.NaN;
+        public double fall = double.NaN;
+        public double x = double.NaN;
+        public double y = double.NaN;
+        public double at = double.NaN;
+        public double sipT = double.NaN;
+        public double fk = double.NaN;
+    }
+
+    // s.enemies[].vb
+    public sealed partial class FoeVb
+    {
+        public double hp = double.NaN;
+        public double speed = double.NaN;
+        public double dmg = double.NaN;
+        public double xp = double.NaN;
+    }
+
+    // s.hero.fly
+    public sealed partial class HeroFly
+    {
+        public bool mortar, told;   // Летучая ступа: aboard the flying mortar; the ring where it comes down has shown
+        public bool swap;   // Элита-подменыш: flying to its place
+        public bool rug;   // Шальной ковёр: on a tame one, he steers
+        public bool league, big;   // Сапоги-скороходы: in a stride; a seven-league one
+        public double end = double.NaN;   // …when it comes down
+        public double v = double.NaN;
+        public double t0 = double.NaN;
+        public double air = double.NaN;
+    }
+}

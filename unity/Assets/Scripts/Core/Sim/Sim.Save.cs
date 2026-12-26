@@ -1,0 +1,256 @@
+// core.js 7105–7206: save & resume. A run in progress is saved as JSON so a phone that kills the app does not lose it.
+// Shots and effects live a second or two and are dropped; the random numbers start again from a fresh seed.
+//
+// The JavaScript loadRun also fills in, one by one, the fields an older save of the browser version lacked; a save
+// written by this port always has every field, so only the resets that matter for any save are kept here.
+using System;
+using System.Collections.Generic;
+using static Twilight.Core.Config;
+
+namespace Twilight.Core
+{
+    public static partial class Sim
+    {
+        const double SAVE_VERSION = 1;
+        static readonly HashSet<string> SAVE_SKIP = new HashSet<string> { "rng", "grid", "projectiles", "fx", "events", "boss" };
+
+        public static string saveRun(Game s)
+        {
+            var sb = new System.Text.StringBuilder(1 << 16);
+            sb.Append("{\"v\":").Append(JsNum.ToString(SAVE_VERSION)).Append(",\"s\":");
+            JsJson.Write(sb, s, 0, SAVE_SKIP);
+            sb.Append(",\"boss\":").Append(s.boss != null ? JsNum.ToString(s.boss.id) : "0").Append('}');
+            return sb.ToString();
+        }
+
+        // the run back from saveRun's text, or null when it is not one (or a finished one, or from content that is gone)
+        public static Game loadRun(string json)
+        {
+            JsonObj d;
+            try { d = JsJson.Parse(json) as JsonObj; } catch (FormatException) { return null; }
+            return loadRun(d);
+        }
+
+        // the same from the parsed text (the app keeps the run inside a larger file)
+        public static Game loadRun(JsonObj d)
+        {
+            if (d == null || !(d["v"] is double v) || v != SAVE_VERSION || !(d["s"] is JsonObj so)) return null;
+            Game s;
+            try { s = JsJson.To<Game>(so); } catch (Exception) { return null; }
+            if (s == null || s.over || s.heroId == null || !HEROES.Has(s.heroId) || s.mapId == null || !MAPS.Has(s.mapId) || s.hero == null || s.enemies == null) return null;
+            s.rng = makeRng(((DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond) ^ (long)Math.Floor(s.t * 977)) & 0x7fffffff);
+            s.grid = new Dictionary<double, List<Foe>>(); s.projectiles = new List<Shot>(); s.fx = new List<Fx>(); s.events = new List<string>();
+            // content can change between versions: drop what no longer exists, rebuild weapon stats
+            s.enemies = s.enemies.FindAll(e => e != null && e.type != null && ENEMIES.Has(e.type));
+            // a Рудоед's chosen gem came back as a copy of the one on the ground: let him look again (JavaScript keeps
+            // the copy, so his first bite after a resume misses)
+            foreach (var e in s.enemies) e.gem = null;
+            s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            if (double.IsNaN(s.griefN)) { s.griefN = 0; s.griefUps = 0; s.griefOff = 0; s.griefTime = 0; s.griefK = 0; s.griefHits = 0; s.griefKills = 0; s.griefBest = 0; }   // saves before «Горе верёвочкой» (C341)
+            if (double.IsNaN(s.apartT)) { s.apartT = s.t + CONFIG.apart.first; s.apartLack = 0; s.apartN = 0; s.apartFull = 0; s.apartHalf = 0; s.apartSparks = 0; s.apartBites = 0; s.apartTime = 0; s.apartCold = 0; s.apartHits = 0; s.apartKills = 0; }   // saves before «Душа нараспашку»
+            if (double.IsNaN(s.oddT)) { s.oddT = s.t + CONFIG.odd.first; s.oddSun = s.oddMoon = -1e9; s.oddN = 0; s.oddPairs = 0; s.oddFires = 0; s.oddHits = 0; s.oddFoes = 0; s.oddKills = 0; s.oddBest = 0; }   // saves before «Чёт и нечет»
+            if (double.IsNaN(s.giantT)) { s.giantT = s.t + CONFIG.giant.first; s.leanX = s.leanY = 0; s.hero.tumT = s.hero.tumA = 0; s.giantN = 0; s.giantRolled = 0; s.giantBumps = 0; s.giantBest = 0; s.giantDown = 0; s.giantSnd = 0; }   // saves before «Спящий великан»
+            if (double.IsNaN(s.beltT)) { s.beltT = s.t + CONFIG.belt.first; s.beltLast = ""; s.belts = 0; s.beltGrabs = 0; s.beltHits = 0; s.beltKills = 0; s.beltHome = 0; s.beltOff = 0; s.beltMost = 0; }   // saves before «Дырявый пояс»
+            if (s.belt != null && s.belt.w != null && !(s.belt.w.id != null && WEAPONS.Has(s.belt.w.id))) s.belt = null;
+            if (s.belt != null) { s.belt.i = Math.Min(s.belt.i, s.belt.w != null ? s.weapons.Count : s.weapons.Count - 1); if (s.belt.w != null) restWeapon(s, s.belt.w); }
+            foreach (var w in s.weapons)
+            {
+                restat(s, w);
+                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.echoes = null; w.wells = new List<WeaponWell>();
+                w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null;
+            }
+            s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
+            // a save from before Солнцелов (C218) lacks his counts
+            if (double.IsNaN(s.lastLens)) { s.lastLens = -1e9; s.lensSpots = 0; s.lensBurns = 0; s.lensFoes = 0; s.lensKills = 0; }
+            // and before Горнодув (C220)
+            if (double.IsNaN(s.lastJet)) { s.lastJet = -1e9; s.jetSweeps = 0; s.jetBurns = 0; s.jetFoes = 0; s.jetKills = 0; }
+            if (double.IsNaN(s.skateSeen)) { s.skateSeen = 0; s.skateBites = 0; s.skateTurns = 0; s.skateSprays = 0; s.skateWet = 0; }
+            if (double.IsNaN(s.leopardLeaps)) { s.leopardLeaps = 0; s.leopardBack = 0; s.leopardHits = 0; }   // C237
+            if (double.IsNaN(s.veilShots)) { s.veilShots = 0; s.veilHits = 0; }   // C238
+            if (double.IsNaN(s.strewN)) { s.strewN = 0; s.strewFoes = 0; s.strewKills = 0; }   // C239
+            if (double.IsNaN(s.forkN)) { s.fork = null; s.forkAt = 0; s.forkMight = 0; s.forkWeak = 0; s.forkN = 0; s.forkTook = 0; s.forkM = 0; s.forkG = 0; s.forkH = 0; s.forkToll = 0; s.forkHeal = 0; s.forkCoins = 0; s.forkHot = 0; }   // C300
+            if (s.piles == null) s.piles = new List<Pile>(); if (double.IsNaN(s.saltN)) { s.salt = null; s.pileSeq = 0; s.saltN = 0; s.saltMiss = 0; s.saltTook = 0; s.pileN = 0; s.pileIn = 0; s.pileKills = 0; s.pileKicks = 0; s.pileBest = 0; s.pileDmg = 0; s.pileBig = 0; s.pileFelled = 0; s.pileShots = 0; s.pileSnd = -9; }   // C318
+            if (double.IsNaN(s.cometN)) { s.comet = null; s.cometN = 0; s.cometFelled = 0; s.cometHits = 0; s.cometKills = 0; s.cometBest = 0; s.cometLit = 0; s.cometBlows = 0; }   // C309
+            if (double.IsNaN(s.zodN)) { s.zodiac = null; s.zodN = 0; s.zodStars = 0; s.zodHits = 0; s.zodKills = 0; s.zodDmg = 0; s.zodBest = 0; s.zodGems = 0; }   // C291
+            if (double.IsNaN(s.debtN)) { s.debt = null; s.debtN = 0; s.debtSum = 0; s.debtCut = 0; s.debtPaid = 0; s.debtHalves = 0; s.debtCalled = 0; }   // C281
+            if (double.IsNaN(s.catRuns)) { s.cat = null; s.catAt = 0; s.catRuns = 0; s.catTrips = 0; s.catCrits = 0; s.catKills = 0; s.catSndT = -1e9; }   // C260
+            // and before Частокол (C222)
+            if (double.IsNaN(s.stakeN)) { s.stakeN = 0; s.stakeRows = 0; s.stakeHits = 0; s.stakeRisen = 0; s.stakeFoes = 0; s.stakeBroken = 0; s.stakeTrod = 0; s.stakeSplint = 0; }
+            if (s.stakes == null) s.stakes = new List<Stake>();
+            if (double.IsNaN(s.stakeTwins)) s.stakeTwins = 0;   // and before Порубежник (C223)
+            if (double.IsNaN(s.trapAt)) { s.trapAt = 0; s.trapsSet = 0; s.trapsSprung = 0; s.trapsHeld = 0; s.trapsRusted = 0; s.trapKills = 0; }   // and before Волчий капкан (C224)
+            if (s.bubbles == null) s.bubbles = new List<Bubble>();   // and before Зачарованные пузыри (C228)
+            if (double.IsNaN(s.bubbleN)) { s.bubbleN = 0; s.bubbleCaught = 0; s.bubbleBurst = 0; s.bubbleFaded = 0; s.bubblePops = 0; s.bubbleSplash = 0; s.bubbleKids = 0; s.bubbleSqueeze = 0; s.bubbleHeld = 0; }
+            if (double.IsNaN(s.bubbleDrifted)) s.bubbleDrifted = 0;   // and before Мыловарка (C229)
+            if (double.IsNaN(s.weaselRuns)) { s.weaselRuns = 0; s.weaselGems = 0; s.weaselXp = 0; }   // and before Свисток ласки (C230)
+            if (double.IsNaN(s.stasisT)) { s.stasisT = 0; s.stasisCd = 0; s.stasisAt = 0; s.stasisDur = 0; s.stasisN = 0; s.stasisTime = 0; }   // and before Застывший миг (C233)
+            if (double.IsNaN(s.lassoN)) { s.lassoN = 0; s.lassoCaught = 0; s.lassoHits = 0; s.lassoSplash = 0; s.lassoKills = 0; s.lassoBound = 0; s.lassoGems = 0; }   // and before Аркан (C231)
+            if (double.IsNaN(s.crownShards)) { s.crownShards = 0; s.crownGems = 0; s.crownLost = 0; s.crownHits = 0; s.crownKills = 0; s.crownHome = 0; }   // and before Гранёный венец (C235)
+            if (double.IsNaN(s.lassoSpins)) { s.lassoSpins = 0; s.lassoSwept = 0; }   // and before Табунщик (C232)
+            if (double.IsNaN(s.crownSplits)) { s.crownSplits = 0; s.crownKidKills = 0; s.crownSelfN = 0; }   // and before Княжна (C236)
+            if (double.IsNaN(s.placeAt)) { s.placeAt = 0; s.placeN = 0; s.placeTime = 0; s.placeEnter = 0; }   // and before Место силы (C226)
+            if (double.IsNaN(s.placeLeft)) s.placeLeft = 0;
+            if (double.IsNaN(s.placeGold)) s.placeGold = 0;
+            if (double.IsNaN(s.rewindN)) { s.rewindN = 0; s.rewindHeal = 0; s.rewindBroken = 0; }   // and before Возвратная элита (C241)
+            if (double.IsNaN(s.moleRuns)) { s.moleRuns = 0; s.moleBites = 0; s.moleLost = 0; s.moleRingT = 0; }   // and before Слепыш (C242)
+            if (double.IsNaN(s.strawBurn)) s.strawBurn = 0;   // and before Закатная нива (C243)
+            if (double.IsNaN(s.crowHops)) { s.crowHops = 0; s.crowFreezes = 0; s.crowBites = 0; s.crowSndT = 0; }   // and before Пугало (C244)
+            if (double.IsNaN(s.arrowStuck)) { s.arrowStuck = 0; s.arrowKills = 0; }   // and before arrows stuck in foes (C245)
+            if (double.IsNaN(s.bankShots)) s.bankShots = 0;
+            if (double.IsNaN(s.bankSndT)) s.bankSndT = -9;   // and before the snowbanks (C247)
+            if (double.IsNaN(s.lshadeT)) s.lshadeT = MAPS[s.mapId].longshade ? s.t + 30 : 1e9;
+            if (double.IsNaN(s.lshadeSndT)) s.lshadeSndT = -9;   // and before the long shadow (C248)
+            if (double.IsNaN(s.lshadeN)) { s.lshadeN = 0; s.lshadeHeld = 0; s.lshadeBest = 0; }
+            if (double.IsNaN(s.hatCd)) s.hatCd = CONFIG.hero.hat.first;   // and before Шапка-невидимка (C294)
+            if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
+            if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
+            if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (double.IsNaN(s.blnN)) { s.blnN = 0; s.blnFull = 0; s.blnKicks = 0; s.blnHits = 0; s.blnBangs = 0; s.blnBossed = 0; s.blnKills = 0; s.blnZips = 0; s.blnBites = 0; }   // saves before Надутая элита (C340)
+            if (s.laps == null) { s.laps = new System.Collections.Generic.List<LapBall>(); s.lapN = 0; s.lapServes = 0; s.lapBacks = 0; s.lapOuts = 0; s.lapLate = 0; s.lapWounds = 0; s.lapHits = 0; s.lapKills = 0; }   // before Элита с лаптой (C331)
+            if (s.doors == null) { s.doors = new System.Collections.Generic.List<Doors>(); s.dorN = 0; s.dorOpens = 0; s.dorIn = 0; s.dorSlams = 0; s.dorFalls = 0; s.dorHits = 0; s.dorKills = 0; }   // saves before Элита-привратница
+            s.husks = s.husks ?? new System.Collections.Generic.List<Husk>(); s.huskQ = s.huskQ ?? new System.Collections.Generic.List<HuskBurst>(); if (double.IsNaN(s.matN)) { s.matN = 0; s.matOpens = 0; s.matFelled = 0; s.matIn = 0; s.matFoot = 0; s.matBroke = 0; s.matBursts = 0; s.matHits = 0; s.matKills = 0; }   // saves before Элита-матрёшка (C313)
+            if (double.IsNaN(s.toyBreaks)) { s.toyBreaks = 0; s.toyRuns = 0; s.toyHits = 0; s.toyKills = 0; }   // saves before Заводная элита (C304)
+            if (double.IsNaN(s.swapAt)) { s.swapAt = -1e9; s.swaps = 0; s.swapSnaps = 0; s.swapCrowd = 0; s.swapHurts = 0; }   // saves before Элита-подменыш (C295)
+            if (double.IsNaN(s.hatN)) { s.hatT = 0; s.hatX = 0; s.hatY = 0; s.hatN = 0; s.hatLost = 0; s.hatBest = 0; s.hatHid = 0; }
+            if (double.IsNaN(s.cuckT)) s.cuckT = CONFIG.hero.cuckoo.first;   // and before the cuckoo clock (C285)
+            if (double.IsNaN(s.cuckAt)) s.cuckAt = -1e9;
+            if (double.IsNaN(s.cuckN)) { s.cuckLeft = 0; s.cuckBeat = 0; s.cuckRush = 0; s.cuckTk = 0; s.cuckN = 0; s.cuckCalls = 0; }
+            if (double.IsNaN(s.hornN)) { s.hornN = 0; s.hornBlows = 0; s.hornFoes = 0; s.hornFrights = 0; s.hornBest = 0; }
+            if (double.IsNaN(s.hornAt)) s.hornAt = -1e9;   // and before the hunting horn (C271)
+            if (double.IsNaN(s.tabBeats)) { s.tabBeats = 0; s.tabSurged = 0; s.tabBites = 0; s.tabFalls = 0; s.tabDazed = 0; }   // and before Элита с бубном (C286)
+            if (double.IsNaN(s.leechXp)) { s.leechXp = 0; s.leechT = 0; s.leechSpills = 0; s.leechBack = 0; }
+            if (double.IsNaN(s.leechAt)) s.leechAt = -1e9;   // and before Элита-пиявка (C272)
+            if (double.IsNaN(s.dwT)) s.dwT = MAPS[s.mapId].deadwood ? s.t + 30 : 1e9;   // and before the dead trees (C270)
+            if (double.IsNaN(s.dwN)) { s.dwN = 0; s.dwHits = 0; s.dwFelled = 0; s.dwCrushed = 0; s.dwKills = 0; s.dwHero = 0; s.dwGone = 0; s.dwBest = 0; }
+            if (double.IsNaN(s.organT)) s.organT = MAPS[s.mapId].organ ? s.t + 30 : 1e9;   // and before the crystal organ (C333)
+            if (double.IsNaN(s.organN)) { s.organN = 0; s.organNotes = 0; s.organMiss = 0; s.organBest = 0; s.organHits = 0; s.organKills = 0; s.organRich = 0; s.organFull = 0; s.organLost = 0; }
+            if (double.IsNaN(s.gateT)) s.gateT = MAPS[s.mapId].gate ? s.t + 30 : 1e9;   // and before the fort's gates (C324)
+            if (double.IsNaN(s.gateN)) { s.gateN = 0; s.gateRuns = 0; s.gateSlams = 0; s.gateCrushed = 0; s.gateKills = 0; s.gateBest = 0; s.gateRich = 0; s.gateLost = 0; s.gateBreach = 0; s.gateShots = 0; s.gateStones = 0; s.gateSndT = -9; }
+            if (double.IsNaN(s.hutT)) s.hutT = MAPS[s.mapId].hut ? s.t + 30 : 1e9;   // and before the hut (C315)
+            if (double.IsNaN(s.hutN)) { s.hutN = 0; s.hutSat = 0; s.hutLost = 0; s.hutTrod = 0; s.hutKicks = 0; s.hutThumps = 0; s.hutKills = 0; s.hutPies = 0; s.hutBest = 0; }
+            if (double.IsNaN(s.bkhT)) s.bkhT = MAPS[s.mapId].barkhan ? s.t + 30 : 1e9;   // and before the barkhan (C306)
+            if (double.IsNaN(s.bkhN)) { s.bkhN = 0; s.bkhCuts = 0; s.bkhHits = 0; s.bkhKills = 0; s.bkhBest = 0; s.bkhGot = 0; s.bkhWhole = 0; s.bkhRich = 0; s.bkhLost = 0; }
+            if (double.IsNaN(s.smanT)) s.smanT = MAPS[s.mapId].snowman ? s.t + 30 : 1e9;   // and before the snowman (C297)
+            s.smanBalls = s.smanBalls ?? new List<SmanBall>();
+            if (double.IsNaN(s.smanN)) { s.smanN = 0; s.smanRolled = 0; s.smanUp = 0; s.smanBig = 0; s.smanLost = 0; s.smanShots = 0; s.smanYeti = 0; s.smanNudge = 0; s.smanThrows = 0; s.smanHits = 0; s.smanKills = 0; s.smanSpoilt = 0; s.smanBest = 0; }
+            if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)
+            if (double.IsNaN(s.drakeN)) { s.drakeN = 0; s.drakeTaken = 0; s.drakeLost = 0; s.drakeHatched = 0; s.drakeWarm = 0; s.drakeGulps = 0; s.drakeBlows = 0; s.drakeHits = 0; s.drakeKills = 0; s.drakeBest = 0; s.drakeSips = 0; }
+            s.knives = s.knives ?? new List<VlkKnife>();   // and before Волкодлак (C343)
+            if (double.IsNaN(s.knifeN)) { s.knifeN = 0; s.vlkNext = 0; s.vlkSeen = 0; s.vlkTurns = 0; s.vlkLeaps = 0; s.vlkBites = 0; s.vlkFalls = 0; s.vlkPulls = 0; s.vlkCuts = 0; s.vlkKills = 0; s.vlkBest = 0; s.vlkLapsed = 0; s.vlkSpent = 0; }
+            if (double.IsNaN(s.sawT)) s.sawT = MAPS[s.mapId].seesaw ? s.t + 30 : 1e9;   // and before the plank (C342)
+            if (double.IsNaN(s.sawN)) { s.sawN = 0; s.sawFlips = 0; s.sawThrown = 0; s.sawHits = 0; s.sawKills = 0; s.sawBest = 0; s.sawRich = 0; s.sawLost = 0; s.sawBored = 0; }
+            if (double.IsNaN(s.samT)) s.samT = MAPS[s.mapId].samovar ? s.t + 30 : 1e9;   // and before the samovar (C284)
+            if (double.IsNaN(s.samN)) { s.samN = 0; s.samCones = 0; s.samBoils = 0; s.samCold = 0; s.samHits = 0; s.samKills = 0; s.samBest = 0; s.samShots = 0; s.samTeas = 0; s.briskT = 0; }
+            if (double.IsNaN(s.sundewT)) s.sundewT = MAPS[s.mapId].sundew ? s.t + 30 : 1e9;   // and before the sundew (C278)
+            if (double.IsNaN(s.dewN)) { s.dewN = 0; s.dewEaten = 0; s.dewBites = 0; s.dewHits = 0; s.dewBlooms = 0; s.dewWithers = 0; s.dewXp = 0; }
+            if (double.IsNaN(s.rickT)) s.rickT = MAPS[s.mapId].rick ? s.t + 30 : 1e9;   // and before the hay rick (C262)
+            if (double.IsNaN(s.rickN)) { s.rickN = 0; s.rickLit = 0; s.rickByFoe = 0; s.rickGone = 0; s.rickSet = 0; s.rickKills = 0; s.rickEmbers = 0; s.rickBest = 0; }
+            if (double.IsNaN(s.leafPool)) { s.leafPool = 0; s.leafCalm = 0; s.leafIn = 0; s.leafMended = 0; s.leafMends = 0; }   // and before Подорожник (C263)
+            s.burrs = s.burrs ?? new List<BurrOn>();   // and before Репейная элита (C264)
+            if (double.IsNaN(s.burrSpot)) { s.burrSpot = 0; s.burrThrown = 0; s.burrStuck = 0; s.burrPeak = 0; s.burrExtra = 0; s.burrShed = 0; }
+            if (double.IsNaN(s.pouchSlow)) { s.pouchSlow = 0; s.pouchDrops = 0; }   // and before Тяжёлая сума (C265)
+            if (double.IsNaN(s.stareT)) { s.stareT = s.t + CONFIG.stare.first; s.stares = 0; s.stareSeen = 0; s.stareHits = 0; s.stareTurns = 0; s.stareFoes = 0; s.stareKills = 0; }   // saves before «Око сумрака» (C296)
+            if (double.IsNaN(s.shyRuns)) { s.shyRuns = 0; s.shyTired = 0; s.shyCaught = 0; s.shySndAt = -1e9; }   // and before «Пугливые кристаллы» (C287)
+            if (double.IsNaN(s.scar)) { s.scar = 0; s.scarSum = 0; s.scarPeak = 0; s.scarHeals = 0; }   // and before «Шрамы» (C273)
+            if (double.IsNaN(s.yearT)) { s.yearT = 0; s.yearSeason = -1; s.yearTurns = 0; s.yearSpring = 0; }   // and before Колесо года (C266)
+            if (double.IsNaN(s.harvUps)) { s.harvUps = 0; s.harvThrows = 0; s.harvHits = 0; s.harvCuts = 0; s.harvKills = 0; s.harvDrops = 0; }   // and before Жница (C267)
+            s.ice = s.ice ?? new List<IceHole>(); if (double.IsNaN(s.iceSndT)) s.iceSndT = -9;   // and before the thin ice (C251)
+            if (double.IsNaN(s.iceN)) { s.iceN = 0; s.iceBreaks = 0; s.iceDunks = 0; s.iceKills = 0; }
+            s.carrion = s.carrion ?? new List<Carrion>(); if (double.IsNaN(s.carrionSndT)) s.carrionSndT = -9;   // and before the carrion (C252)
+            if (double.IsNaN(s.carrionN)) { s.carrionN = 0; s.carrionGlides = 0; s.carrionFeeds = 0; s.carrionFelled = 0; }
+            if (double.IsNaN(s.mothSndT)) s.mothSndT = -9; if (double.IsNaN(s.mothLit)) { s.mothLit = 0; s.mothBursts = 0; s.mothHits = 0; s.mothKills = 0; s.mothCaught = 0; }   // and before the fire moths (C253)
+            if (double.IsNaN(s.pipeN)) { s.pipeN = 0; s.thralls = 0; s.thrallBites = 0; s.thrallKills = 0; s.thrallPassed = 0; }   // and before the pipe (C254)
+            if (double.IsNaN(s.tumbleN)) { s.tumbleN = 0; s.tumbleHits = 0; s.tumbleKills = 0; s.tumbleBursts = 0; s.tumbleBurstKills = 0; s.tumbleBest = 0; s.tumbleYoung = 0; }   // and before the tumbleweed (C259)
+            if (double.IsNaN(s.augerN)) { s.augerN = 0; s.augerBores = 0; s.augerKills = 0; s.augerLine = 0; s.augerLineKills = 0; s.augerPulls = 0; s.augerBest = 0; }   // and before the auger (C268)
+            if (s.helms == null) s.helms = new List<Helm>(); if (double.IsNaN(s.helmN)) s.helmN = 0; if (double.IsNaN(s.helmKicks)) s.helmKicks = 0; if (double.IsNaN(s.helmRises)) s.helmRises = 0; if (double.IsNaN(s.helmHits)) s.helmHits = 0; if (double.IsNaN(s.helmKills)) s.helmKills = 0; if (double.IsNaN(s.helmChains)) s.helmChains = 0; if (double.IsNaN(s.helmBest)) s.helmBest = 0;   // and before the knight's helmet (C276)
+            if (s.leaves == null) s.leaves = new List<Leaf>(); if (double.IsNaN(s.leafN)) s.leafN = 0; if (double.IsNaN(s.leafLit)) s.leafLit = 0; if (double.IsNaN(s.leafSwept)) s.leafSwept = 0; if (double.IsNaN(s.leafBlazed)) s.leafBlazed = 0;   // and before Метельщица (C283)
+            if (s.stubs == null) s.stubs = new List<Stub>(); if (double.IsNaN(s.stubN)) s.stubN = 0; if (double.IsNaN(s.stubStuck)) s.stubStuck = 0; if (double.IsNaN(s.stubPricked)) s.stubPricked = 0;   // and before Свечница (C275)
+            if (s.waves == null) s.waves = new List<Wave>(); if (double.IsNaN(s.yokeA)) { s.yokeA = 0; s.yokeB = 0; s.yokeTurn = 0; s.yokeCd = 0; s.yokeDrinkT = 0; s.yokeN = 0; s.yokeHits = 0; s.yokeKills = 0; s.yokeBest = 0; s.yokeDrinks = 0; s.yokeHeal = 0; s.yokeAtA = s.yokeAtB = -1e9; }   // and before Коромысло (C303)
+            if (s.quilts == null) s.quilts = new List<Quilt>(); if (double.IsNaN(s.quiltT)) { s.quiltT = 0; s.scraps = 0; s.quiltN = 0; s.quiltScraps = 0; s.quiltCovered = 0; s.quiltFelled = 0; s.quiltBest = 0; }   // and before Лоскутница (C302)
+            if (s.glasses == null) s.glasses = new List<Glass>(); if (double.IsNaN(s.glassT)) s.glassT = 1; if (double.IsNaN(s.glassN)) s.glassN = 0; if (double.IsNaN(s.glassEchoes)) s.glassEchoes = 0; if (double.IsNaN(s.glassHits)) s.glassHits = 0; if (double.IsNaN(s.glassKills)) s.glassKills = 0; if (double.IsNaN(s.glassBroke)) s.glassBroke = 0;   // and before Зеркальщица (C293)
+            if (double.IsNaN(s.kubarN)) { s.kubarSeq = 0; s.kubarN = 0; s.kubarLash = 0; s.kubarHits = 0; s.kubarGrinds = 0; s.kubarKills = 0; s.kubarBest = 0; s.kubarFell = 0; s.kubarWakes = 0; s.kubarSnd = -9; }   // before the whipped top (C337)
+            if (double.IsNaN(s.snakeN)) { s.snakeSeq = 0; s.snakeN = 0; s.snakeRings = 0; s.snakeIn = 0; s.snakeKills = 0; s.snakeBest = 0; s.snakeGrazed = 0; s.snakeFlew = 0; s.snakeSnd = -9; }   // before the golden snake (C328)
+            if (double.IsNaN(s.luchN)) { s.luchN = 0; s.luchCast = 0; s.luchBeats = 0; s.luchBit = 0; s.luchRan = 0; s.luchKills = 0; s.luchBest = 0; s.luchSnd = -9; }   // before the splinter (C319)
+            if (double.IsNaN(s.gusN)) { s.gusN = 0; s.gusStamps = 0; s.gusDanced = 0; s.gusHits = 0; s.gusKills = 0; s.gusBest = 0; s.gusReek = 0; }   // saves from before the psaltery (C310)
+            if (double.IsNaN(s.vankaCd)) { s.vankaCd = CONFIG.hero.vanka.first; s.vankaN = 0; s.vankaSlaps = 0; s.vankaHits = 0; s.vankaKills = 0; s.vankaBest = 0; s.vankaShoves = 0; }   // …and from before Ванька-встанька (C312)
+            if (s.beads == null) { s.beads = new List<Bead>(); s.beadCd = 0; s.beadRow = 0; s.beadN = 0; s.beadTrips = 0; s.beadFell = 0; s.beadKills = 0; s.beadBest = 0; s.beadGot = 0; s.beadMend = 0; s.beadEased = 0; }   // before Стеклянные бусы (C321)
+            if (double.IsNaN(s.yawnT)) s.yawnT = CONFIG.hero.yawn.first; if (double.IsNaN(s.yawnSnd)) s.yawnSnd = -9; if (double.IsNaN(s.napSnd)) s.napSnd = -9;   // before Сон-трава (C330)
+            if (double.IsNaN(s.yawnW)) { s.yawnW = 0; s.yawnLeft = 0; s.yawnRow = 0; s.yawnF = 0; s.yawnBest = 0; s.napHits = 0; s.napFelled = 0; }
+            if (double.IsNaN(s.dreamN)) { s.dreamN = 0; s.dreamAt = -9; s.dreams = 0; s.dreamSaved = 0; }
+            if (double.IsNaN(s.combN)) { s.combN = 0; s.combHeld = 0; s.combShots = 0; s.combHit = 0; s.combKills = 0; s.combBest = 0; s.combHid = 0; s.combEat = 0; s.combHeal = 0; }   // before Гребень Яги (C339)
+            if (double.IsNaN(s.combT)) s.combT = CONFIG.hero.comb.first; if (double.IsNaN(s.combSnd)) s.combSnd = -9;
+            if (double.IsNaN(s.clackN)) { s.clackN = 0; s.clackFull = 0; s.clackHits = 0; s.clackKills = 0; s.clackBest = 0; s.clackTops = 0; s.clackShots = 0; }   // before Игрушечник (C338)
+            if (s.gildQ == null) s.gildQ = new List<GildPiece>();   // before Змеёвка (C329)
+            if (double.IsNaN(s.gildN)) { s.gildT = CONFIG.hero.gild.first; s.gildN = 0; s.gildG = 0; s.gildBest = 0; s.gildBroke = 0; s.gildHit = 0; s.gildKills = 0; s.gildFed = 0; s.gildMend = 0; s.gildNear = 0; s.gildSnd = -9; }
+            if (double.IsNaN(s.taleN)) { s.taleN = 0; s.taleBites = 0; s.taleBit = 0; s.taleBest = 0; s.taleBlown = 0; s.taleLured = 0; s.taleBonk = 0; s.taleKills = 0; }   // before Сказочница (C320)
+            if (double.IsNaN(s.soloN)) { s.soloN = 0; s.soloKicks = 0; s.soloHit = 0; s.soloKills = 0; s.soloBest = 0; s.soloDone = 0; }   // …and from before Гусляр (C311)
+            if (double.IsNaN(s.needleN)) { s.needleN = 0; s.needleStitch = 0; s.needlePulls = 0; s.needlePulled = 0; s.needleKills = 0; s.needleBest = 0; s.needleHid = 0; }   // saves from before the needle (C301)
+            if (double.IsNaN(s.hareN)) s.hareN = 0; if (double.IsNaN(s.hareHits)) s.hareHits = 0; if (double.IsNaN(s.hareKills)) s.hareKills = 0; if (double.IsNaN(s.hareBest)) s.hareBest = 0;   // and before the sun's hare (C292)
+            if (double.IsNaN(s.broomN)) s.broomN = 0; if (double.IsNaN(s.broomCarried)) s.broomCarried = 0; if (double.IsNaN(s.broomHits)) s.broomHits = 0; if (double.IsNaN(s.broomKills)) s.broomKills = 0; if (double.IsNaN(s.broomGems)) s.broomGems = 0; if (double.IsNaN(s.broomBest)) s.broomBest = 0; if (double.IsNaN(s.broomMend)) s.broomMend = 0;   // and before the besom (C282)
+            if (double.IsNaN(s.dollPins)) s.dollPins = 0; if (double.IsNaN(s.dollHits)) s.dollHits = 0; if (double.IsNaN(s.dollKills)) s.dollKills = 0; if (double.IsNaN(s.dollKinds)) s.dollKinds = 0; if (double.IsNaN(s.dollBest)) s.dollBest = 0;   // and before the wax doll (C274)
+            if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
+            if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
+            if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.depN)) { s.depart = null; s.depN = 0; s.depBroke = 0; s.depSat = 0; s.depBest = 0; s.depShots = 0; s.depRoads = 0; s.depPosts = 0; s.depFull = 0; s.depBack = 0; s.depHits = 0; s.depKills = 0; s.depGlow = 0; s.depMight = 0; }   // C345
+            if (double.IsNaN(s.chinaN)) { s.china = null; s.chinaN = 0; s.chinaMiss = 0; s.chinaPut = 0; s.chinaBroke = 0; s.chinaTouch = 0; s.chinaSlip = 0; s.chinaHits = 0; s.chinaKills = 0; s.chinaBest = 0; s.chinaWhole = 0; s.chinaGlow = 0; s.chinaLuck = 0; }   // C336
+            if (double.IsNaN(s.irisSnd)) { s.iris = null; s.irisSnd = -9; s.frogSnd = -9; s.irisSeq = 0; s.irisN = 0; s.irisMiss = 0; s.irisDrunk = 0; s.irisKills = 0; s.irisPass = 0; s.irisBest = 0; s.irisMight = 0; s.frogN = 0; s.frogKills = 0; }   // C327
+            if (double.IsNaN(s.leagueN)) { s.leagueN = 0; s.leagueSteps = 0; s.leagueFull = 0; s.leagueSevens = 0; s.leagueBest = 0; s.leagueBroke = 0; s.leagueHits = 0; s.leagueKills = 0; s.leagueSolo = 0; s.leagueSoloHits = 0; }   // C335
+            if (double.IsNaN(s.turNoAt)) s.turNoAt = -9; if (double.IsNaN(s.turSeq)) { s.turSeq = 0; s.turN = 0; s.turJoined = 0; s.turTugs = 0; s.turPulls = 0; s.turSelf = 0; s.turFell = 0; s.turHits = 0; s.turKills = 0; s.turBest = 0; s.turSlices = 0; s.turGold = 0; s.turChests = 0; }   // C344
+            if (double.IsNaN(s.clothSnd)) s.clothSnd = -9; if (double.IsNaN(s.clothSeq)) { s.clothSeq = 0; s.clothN = 0; s.clothSat = 0; s.clothFed = 0; s.clothAte = 0; s.clothRolled = 0; s.clothStruck = 0; s.clothKills = 0; s.clothChests = 0; s.clothGold = 0; s.clothBest = 0; s.clothBare = 0; }   // C326
+            if (s.fernPots == null) s.fernPots = new List<FernPot>(); if (s.fernQ == null) s.fernQ = new List<FernBud>(); if (double.IsNaN(s.fernSnd)) s.fernSnd = -9; if (double.IsNaN(s.fernSeq)) { s.fernSeq = 0; s.fernN = 0; s.fernTwined = 0; s.fernBlooms = 0; s.fernHits = 0; s.fernKills = 0; s.fernOuts = 0; s.fernDug = 0; s.fernGold = 0; s.fernChests = 0; s.fernBest = 0; }   // C317
+            if (s.salRows == null) s.salRows = new List<SalRow>(); if (double.IsNaN(s.salOoh)) s.salOoh = -9; if (double.IsNaN(s.salSeq)) { s.salSeq = 0; s.salN = 0; s.salSet = 0; s.salSeen = 0; s.salHits = 0; s.salKills = 0; s.salBirds = 0; s.salBirdHits = 0; s.salBest = 0; }   // C308
+            if (double.IsNaN(s.swordSeq)) { s.swordSeq = 0; s.swordN = 0; s.swordSwings = 0; s.swordHits = 0; s.swordFelled = 0; s.swordShots = 0; s.swordBest = 0; s.swordLong = 0; s.swordThrown = 0; }   // C299
+            if (double.IsNaN(s.seineN)) { s.seineN = 0; s.seineCaught = 0; s.seineFelled = 0; s.seineStored = 0; s.seineGems = 0; s.seineBest = 0; s.seineHauls = 0; }   // C290
+            if (double.IsNaN(s.mortarN)) { s.mortarN = 0; s.mortarLands = 0; s.mortarHits = 0; s.mortarKills = 0; s.mortarBest = 0; }   // C280
+            s.rugs = s.rugs ?? new List<Rug>();   // and before Шальной ковёр (C298)
+            if (double.IsNaN(s.rugN)) { s.rugN = 0; s.rugNext = 0; s.rugLoads = 0; s.rugFlights = 0; s.rugDrops = 0; s.rugBrought = 0; s.rugShot = 0; s.rugFell = 0; s.rugFellKills = 0; s.rugShed = 0; s.rugRides = 0; s.rugLandHits = 0; }
+            s.gaggles = s.gaggles ?? new List<Gaggle>();   // and before Гуси (C307)
+            if (double.IsNaN(s.gaggleN)) { s.gaggleN = 0; s.gooseNext = 0; s.gooseLots = 0; s.gooseChases = 0; s.gooseBites = 0; s.gooseScares = 0; s.gooseHits = 0; s.gooseKills = 0; s.gooseBest = 0; }
+            if (double.IsNaN(s.plagueN)) { s.plagueN = 0; s.plagueT = 0; s.locNext = 0; s.locLots = 0; s.locStirs = 0; s.locBreaks = 0; s.locFlights = 0; s.locHits = 0; s.locBest = 0; s.locFelled = 0; s.locSwept = 0; s.locHunts = 0; s.locPecked = 0; }   // C289
+            if (double.IsNaN(s.packNext)) { s.packNext = 0; s.packHowls = 0; s.packRushes = 0; s.packSprung = 0; s.packBites = 0; s.packCrashes = 0; s.packDowned = 0; s.packBest = 0; s.packFelled = 0; s.packScared = 0; }   // C279
+            if (double.IsNaN(s.castleLast)) s.castleLast = -1e9; if (double.IsNaN(s.castleSeen)) { s.castleSeen = 0; s.castleRuns = 0; s.castleHits = 0; s.castleTrod = 0; s.castleKills = 0; s.castleBest = 0; s.castleCracks = 0; s.castleProps = 0; }   // and before Каменная тура (C316)
+            if (s.stoveAir == null) s.stoveAir = new List<StoveBit>();   // and before the stove (C334)
+            if (double.IsNaN(s.stoveSeen)) { s.stoveT = 0; s.stoveSeen = 0; s.stoveBreaths = 0; s.stoveEaten = 0; s.stoveBites = 0; s.stoveBaked = 0; s.stoveLoaves = 0; s.stoveCoals = 0; s.stoveBurns = 0; s.stoveFull = 0; s.stoveStruck = 0; s.stoveKills = 0; s.stoveHungry = 0; }
+            if (double.IsNaN(s.mimeSeen)) { s.mimeSeen = 0; s.mimeDances = 0; s.mimeCuts = 0; s.mimeKills = 0; s.mimeBroke = 0; s.mimeDashed = 0; s.mimeBumps = 0; s.mimeBursts = 0; s.mimeStruck = 0; s.mimeShards = 0; s.mimeOver = 0; }   // and before Передразница (C325)
+            if (double.IsNaN(s.elkNext)) s.elkNext = 0; if (double.IsNaN(s.elkRages)) s.elkRages = 0; if (double.IsNaN(s.elkCharges)) s.elkCharges = 0; if (double.IsNaN(s.elkGored)) s.elkGored = 0;
+            if (double.IsNaN(s.elkKills)) s.elkKills = 0; if (double.IsNaN(s.elkHits)) s.elkHits = 0; if (double.IsNaN(s.elkLeft)) s.elkLeft = 0; if (double.IsNaN(s.elkCalmed)) s.elkCalmed = 0;   // and before Сохатый (C258)
+            if (double.IsNaN(s.heronFlights)) { s.heronFlights = 0; s.heronJabs = 0; s.heronHits = 0; s.heronFoes = 0; s.heronKills = 0; s.heronGulps = 0; }   // and before Цапля (C256)
+            if (double.IsNaN(s.rookDives)) { s.rookDives = 0; s.rookPecks = 0; }
+            if (double.IsNaN(s.rookSndT)) s.rookSndT = -9;   // and before the rooks at the glow (C250)
+            s.mfQ = new List<MfBurst>(); if (double.IsNaN(s.mfSndT)) s.mfSndT = -9;   // and before the misfire (C249): bursts due are not kept
+            if (double.IsNaN(s.mfN)) { s.mfN = 0; s.mfHits = 0; s.mfKills = 0; }
+            if (double.IsNaN(s.ploughT)) { s.ploughT = MAPS[s.mapId].plough ? s.t + 30 : 1e9; s.ploughN = 0; s.ploughTaken = 0; s.ploughGone = 0; s.ploughRings = 0; s.ploughHits = 0; s.ploughKills = 0; s.ploughBest = 0; }   // and before the ghost plough (C246)
+            if (double.IsNaN(s.pace)) s.pace = 0;
+            if (double.IsNaN(s.hurlGrabs)) { s.hurlGrabs = 0; s.hurls = 0; s.hurlHits = 0; s.hurlFoes = 0; s.hurlKills = 0; s.hurlDrops = 0; }   // and before Элита-метательница (C227)
+            if (double.IsNaN(s.snaresLaid)) { s.snaresLaid = 0; s.snaresHero = 0; s.snaresFoes = 0; s.snareKills = 0; }   // and before «Забытые капканы» (C225)
+            if (s.traps == null) s.traps = new List<Trap>();
+            if (double.IsNaN(s.shaftT)) { s.shaftT = MAPS[s.mapId].shaft ? s.t + 30 : 1e9; s.shaftN = 0; s.shaftTrips = 0; s.shaftHits = 0; s.shaftKills = 0; s.shaftUnused = 0; }   // and before Старая штольня (C234)
+            if (double.IsNaN(s.pendT)) { s.pendT = MAPS[s.mapId].pendulum ? s.t + 30 : 1e9; s.pendN = 0; s.pendCuts = 0; s.pendKills = 0; s.pendBest = 0; s.pendHits = 0; s.pendHurt = 0; }   // and before Маятник (C240)
+            // and before Призрачный караван (C219)
+            if (double.IsNaN(s.caravanT)) {
+                s.caravanT = MAPS[s.mapId].caravan ? s.t + 30 : 1e9;
+                s.caravanN = 0; s.caravanPacks = 0; s.caravanGold = 0; s.caravanXp = 0; s.caravanPotions = 0; s.caravanLost = 0; s.caravanBest = 0; s.caravanFull = 0; s.caravanHeld = 0;
+            }
+            if (s.passives != null) foreach (var id in new List<string>(s.passives.Keys)) if (!PASSIVES.Has(id)) s.passives.Remove(id);
+            s.boons = s.boons ?? new JsMap<double>();
+            foreach (var id in new List<string>(s.boons.Keys)) if (!BOONS.Has(id)) s.boons.Remove(id);
+            s.omens = (s.omens ?? new List<string>()).FindAll(id => OMENS.Has(id));
+            s.omenOffer = s.omenOffer != null && s.omenOffer.TrueForAll(id => OMENS.Has(id)) ? s.omenOffer : null;
+            double bossId = d["boss"] is double b ? b : 0;
+            s.boss = s.enemies.Find(e => e.id == bossId);
+            s.props = (s.props ?? new List<Foe>()).FindAll(p => !p.dead);
+            s.risers = (s.risers ?? new List<Riser>()).FindAll(r => r.e != null && ENEMIES.Has(r.e.type));
+            if (!inMortar(s) && s.swap == null) s.hero.fly = null;
+            s.hero.dashT = 0;
+            if (s.wisps != null && s.wisps.flare != null) s.wisps = null;
+            s.murkCue = -1e9;
+            s.killsSeen = s.kills;
+            if (s.trader == null) s.shop = null;
+            if (s.altar == null) s.vow = null;
+            s.challenges = (s.challenges ?? new List<string>()).FindAll(id => CHALLENGES.Has(id));
+            recalcStats(s);
+            s.buildVersion++;
+            return s;
+        }
+    }
+}

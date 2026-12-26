@@ -1,0 +1,365 @@
+// Loads the JavaScript simulation (src/config.js + src/core.js) headless, as tools/balance.js does, and a plain bot to
+// drive it: runs from the gems it wants and the foes near it, takes the first card, the first omen, never shops.
+'use strict';
+const fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..', '..', '..', '..');
+
+function loadSim() {
+  const src = ['config', 'core'].map(f => fs.readFileSync(path.join(ROOT, 'src', f + '.js'), 'utf8')).join('\n');
+  const names = [...src.matchAll(/^(?:const|function|let) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+  const S = new Function(src + '\nreturn {' + [...new Set(names)].join(',') + '};')();
+  globalThis.__lava = S.lavaPools;   // for the bot (--to-drake); frames.js sets it in the page
+  return S;
+}
+
+// a deterministic bot: flee foes within 80, drift toward the nearest gem
+// `toShaft` (trace/frames --to-shaft): while an old shaft (Старая штольня) is open and will take him, walk into the nearer
+// mouth, so its run underground, the burst and its fall show up in a trace
+// `toEcho` (--to-echo): walk into the nearest ripe echo of a rewind elite (Возвратная элита) within 150, so the
+// echo breaking shows up in a trace
+// `hush` (--hush): a blind digger (Слепыш) running at him within 90: stand still; one listening or sniffing within 60:
+// creep, the stick a quarter out (so its listening, sniffing and the creeping hero show up in a trace)
+// `toPlough` (--to-plough): walk to a ghost plough (Обережная борозда); held, walk round in a ring, the heading turning
+// 1.45 rad a second (kept here, out of the state), so its furrow and the rings it closes show up in a trace
+// `toBurr` (--to-burr): walk onto the nearest burr lying within 60, else toward a burr elite (Репейная элита) within 150
+// that is winding up, so burrs sticking, heavier wounds and burrs falling off show up in a trace
+// `toBall` (--to-ball): rolls the ball of snow (Снеговик) round in a ring
+// `toRug` (--to-rug): waits by a wild carpet shot down, then steps on it and flies in a curve
+// `toFoes` (--to-foes): goes at the nearest foe while he holds a hewing sword
+// `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
+// `toGoose` (--to-goose): two gaggles of three (Гуси) he turns on once they are within 60, so they bolt through the crowd
+// `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
+// `toTurnip` (--to-turnip): keeps by the turnip and takes hold of the row's end: with six in it, with ten, having tugged too soon first; every fourth he keeps away from and leaves to them
+// `toKnife` (--to-knife): treads on Волкодлак's stump: one at once, the next with the wolf lying by, the next after it has got up twice; every fourth he leaves alone
+// `toSaw` (--to-saw): waits near the high end of the plank till 2, 5, 1 or 7 of them sit (in turns), then treads on it, every third time in a dash; every fourth plank he leaves alone
+// `toGrief` (--to-grief): runs its ring with Горе near (one way, then the other), lets it climb on his neck every third time and shakes it off 3 s later; one ring of five he breaks off half-way
+// `toBalloon` (--to-balloon): kicks Надутая элита three times of four, awaits her darts standing still the fourth and steps aside from the second of them
+// `toLapta` (--to-lapta): into the ring of four balls of five that Элита с лаптой bats at him, so he bats them back and she misses; the fifth he awaits standing still
+// `toSoul` (--to-soul): «Душа нараспашку»: to the soul's sparks, then up to the line; every third time with one left behind, every fourth he stays away till he freezes
+// `toBeads` (--to-beads): while he has the health for it, at the nearest foe until Стеклянные бусы snap, then after the beads one by one
+// `toFork` (--to-fork): down a road of each stone of «Распутье»: the sword's, the coins', the heart's, then one stone left alone
+// `toLeech` (--to-leech): walk toward a leech elite (Элита-пиявка) within 160 and stand 24 off it, so its drinking, the
+// drained bar and its spill when it falls show up in a trace
+let plN = -1, plA = 0;
+// `--dash` (trace, frames): a dash every 4 s, and at every second try of an elite to trade places with him (Элита-подменыш;
+// the first it lets through), so dashes and broken threads show up too; recorded as a third number of that step's input
+function botDash(s) {
+  if (s.dashCd > 0 || s.hero.dashT > 0) return false;
+  const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
+  return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
+}
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip) {
+  const h = s.hero;
+  if (toGoose && !h.fly) {
+    let b = null, bd = 60;
+    for (const G of s.gaggles) if (G.id % 3 && G.st !== 'flee' && G.st !== 'rest') for (const e of s.enemies) if (e.gan === G.id && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
+    if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
+  if (s.iris && s.iris.st !== 'rest' && !s.iris.passed && s.iris.id % 3 && !h.fly) {   // Радуга: he runs under two of three
+    const k = s.iris, x = (k.ax + k.bx) / 2 - h.x, y = (k.ay + k.by) / 2 - h.y, d = Math.hypot(x, y), dx = k.bx - k.ax, dy = k.by - k.ay, l = Math.hypot(dx, dy);
+    if (d < 100) return d < 6 ? { x: dy / l * k.side, y: -dx / l * k.side } : { x: x / d, y: y / d };
+  }
+  if (s.comb && s.comb.st !== 'fly' && s.comb.id % 3 && !h.fly) {   // Гребень Яги: of three woods he walks one through for its strawberries, waits in the next till it falls, leaves the third behind him
+    const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
+    if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
+  }
+  if (s.stats.clack > 0 && s.clack && !h.fly) {   // Игрушечник: he turns back when foes are about him, after short runs and long ones, and stands still for 1 s of every 25
+    const C = s.clack, l = Math.hypot(C.ux, C.uy);
+    if (s.t % 25 < 1) return { x: 0, y: 0 };
+    if (l > 0.3 && C.rest <= 0 && C.run >= (s.clackN % 3 === 0 ? 40 : s.clackN % 3 === 1 ? 70 : 100) && (s.enemies.some(e => !e.dead && Math.hypot(e.x - h.x, e.y - h.y) < 30) || s.hazards.some(z => !z.dead && !z.kind && (z.vx || z.vy) && Math.hypot(z.x - h.x, z.y - h.y) < 36))) return { x: -C.ux / l, y: -C.uy / l };
+  }
+  if (s.kubarN && !h.fly && s.t % 20 > 6) {   // Кубарь: he runs up to one that has slowed down, and for 6 s of every 20 leaves them to fall
+    let b = null, bd = 120;
+    for (const w of s.weapons) for (const T of w.tops || []) if (T.st === 'spin' && Math.hypot(T.vx, T.vy) < 70) { const d = Math.hypot(T.x - h.x, T.y - h.y); if (d < bd && d > 12) { bd = d; b = T; } }
+    if (b) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
+  }
+  if (s.depart && s.depart.st !== 'rest' && !h.fly) {   // Присядем на дорожку: he sits down whenever he may; every fifth time he is up too soon, else off he goes, once in four there and back again, once in four no farther than the first milestone
+    const k = s.depart, dx = h.x - k.x, dy = h.y - k.y, d = Math.hypot(dx, dy) || 1, a = k.id * 2.4, z = k.id % 4;
+    if (k.st === 'ready') return { x: 0, y: 0 };
+    if (k.st === 'sit') return k.id % 5 === 4 && k.t > 0.9 ? { x: Math.cos(a), y: Math.sin(a) } : { x: 0, y: 0 };
+    if (z === 1 && (k.n > 1 || k.t > 5)) return { x: -dx / d, y: -dy / d };
+    if (z === 2 && k.n > 0) return k.t % 2 < 1 ? { x: 0, y: 0 } : { x: -dy / d, y: dx / d };
+    return { x: Math.cos(a), y: Math.sin(a) };
+  }
+  if (s.china && s.china.n && s.china.id % 4 && !h.fly) {   // Посуда к счастью: of four sets he runs into the carriers of two, and away from those of the third
+    let b = null, bd = 110;
+    for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
+    if (b) { const m = (s.china.id % 4 === 3 ? -1 : 1) / (bd || 1); return { x: (b.x - h.x) * m, y: (b.y - h.y) * m }; }
+  }
+  if (s.salt && !h.fly) for (const P of s.piles) {   // Просыпанная соль: he runs at two free-for-alls of three to kick them on
+    const d = Math.hypot(P.x - h.x, P.y - h.y);
+    if (P.id % 3 && P.st === 'mill' && s.t >= P.boot && d < 120) return { x: (P.x - h.x) / (d || 1), y: (P.y - h.y) / (d || 1) };
+  }
+  if (s.league && s.league.st === 'worn' && s.leagueN % 4 < 3) {   // Сапоги-скороходы: of four pairs two go for a foe a stride away, one straight on, now and then standing still
+    if (s.leagueN % 4 === 2) return Math.floor(s.t / 1.5) % 3 === 2 ? { x: 0, y: 0 } : { x: Math.cos(s.leagueN), y: Math.sin(s.leagueN) };
+    const st = !!(h.fly && h.fly.league), x = h.x + (st ? h.dashX * h.fly.v * h.dashT : 0), y = h.y + (st ? h.dashY * h.fly.v * h.dashT : 0), len = (s.league.row + (st ? 1 : 0)) % 7 === 6 ? 80 : 54;
+    let b = null, bd = 60;
+    for (const e of s.enemies) if (!e.dead && !e.prop) { const d = Math.abs(Math.hypot(e.x - x, e.y - y) - len); if (d < bd) { bd = d; b = e; } }
+    if (b) { const d = Math.hypot(b.x - x, b.y - y) || 1; return { x: (b.x - x) / d, y: (b.y - y) / d }; }
+  }
+  if (s.leagueN > 0 && !s.league && !h.fly) {   // …and after the first he makes for the next pair, or a lantern in sight
+    let b = null, bd = 220;
+    for (const p of [...s.pickups.filter(p => p.kind === 'league'), ...s.props]) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y) - (p.kind === 'league' ? 60 : 0); if (d < bd) { bd = d; b = p; } }
+    if (b) { const d = Math.hypot(b.x - h.x, b.y - h.y) || 1; return { x: (b.x - h.x) / d, y: (b.y - h.y) / d }; }
+  }
+  if (s.cloth && !h.fly) {   // Скатерть-самобранка: he winds along while it lays itself (every third one he stands still); hurt, he goes for a free dish, else stands in the way of the roll now and then
+    const k = s.cloth;
+    if (k.st === 'lay') { if (k.id % 3 === 0) return { x: 0, y: 0 }; const a = k.id * 1.7 + Math.sin(s.t * 1.3) * 1.1; return { x: Math.cos(a), y: Math.sin(a) }; }
+    let b = null, bd = 150;
+    if (k.st === 'feast' && h.hp < h.maxHp) for (const q of k.seats) if (!q.e && q.left > 0) { const d = Math.hypot(q.tx - h.x, q.ty - h.y - 5); if (d < bd) { bd = d; b = q; } }
+    if (b) return { x: (b.tx - h.x) / (bd || 1), y: (b.ty - h.y - 5) / (bd || 1) };
+  }
+  for (const p of s.pickups) if (p.kind === 'cloth' && !h.fly && Math.hypot(p.x - h.x, p.y - h.y) < 140 && !(s.cloth && s.cloth.st === 'lay')) { const d = Math.hypot(p.x - h.x, p.y - h.y) || 1; return { x: (p.x - h.x) / d, y: (p.y - h.y) / d }; }
+  if (s.clothN > 0 && !s.cloth && !h.fly) {   // …and after the first he makes for lanterns in sight, for more
+    let b = null, bd = 220;
+    for (const p of s.props) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
+  if (s.fern && !h.fly) {   // Цвет папоротника: he keeps his way, winding; of four flowers he glances back with one (not for long enough) and turns right round with another
+    const F = s.fern, a = Math.atan2(F.dy, F.dx) + Math.sin(s.t * 0.9) * 0.5, k = (F.id % 4 === 1 && F.t > 3 && F.t < 3.25) || (F.id % 4 === 3 && F.t > 4) ? -1 : 1;
+    return { x: Math.cos(a) * k, y: Math.sin(a) * k };
+  }
+  for (const p of s.pickups) if (p.kind === 'fern' && !h.fly && Math.hypot(p.x - h.x, p.y - h.y) < 140) { const d = Math.hypot(p.x - h.x, p.y - h.y) || 1; return { x: (p.x - h.x) / d, y: (p.y - h.y) / d }; }
+  if (s.fernN > 0 && !h.fly) {   // …and after the first flower he makes for lanterns in sight, for more
+    let b = null, bd = 220;
+    for (const p of s.props) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
+  if (!h.fly) for (const e of s.enemies) {   // Передразница: he walks up to one that is ready; in the dance now along the line, now to and fro before it; every fifth he steps onto the line
+    if (e.dead || e.mimeCd === undefined) continue;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (!e.state && e.mimeCd < 1 && d > 70 && d < 170) return { x: dx / d, y: dy / d };
+    if (e.state !== 'mime') continue;
+    const off = (h.x - e.mx) * e.mnx + (h.y - e.my) * e.mny, k = s.mimeDances % 5, q = Math.floor(s.t / 1.3) % 4;
+    if (k === 0 && e.stateT < 5) return { x: -e.mnx, y: -e.mny };
+    if (q === 3 && off > 24) return { x: -e.mnx, y: -e.mny };
+    const sg = q === 1 ? -1 : 1; return { x: -e.mny * sg, y: e.mnx * sg };
+  }
+  if (!h.fly) for (const e of s.enemies) {   // Каменная тура: of three he steps off the lane of two and stands in the way of the third; he walks onto the line of one ready to slide
+    if (e.dead || e.rankCd === undefined) continue;
+    const dx = e.x - h.x, dy = e.y - h.y;
+    if (e.state === 'rankset' || e.state === 'rankrun') {
+      const off = e.cdx ? dy : dx;
+      if (Math.abs(off) > 24 || Math.hypot(dx, dy) > 200) continue;
+      if (e.id % 3 === 0) return { x: 0, y: 0 };
+      const sg = off > 0 ? -1 : 1; return e.cdx ? { x: 0, y: sg } : { x: sg, y: 0 };
+    }
+    if (!e.state && e.rankCd < 0.5 && Math.hypot(dx, dy) < 110 && Math.min(Math.abs(dx), Math.abs(dy)) > 3) return Math.abs(dx) < Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+  }
+  if (toToy && !h.fly) {
+    let e = null, bd = 130;
+    for (const q of s.enemies) { if (q.dead || q.trait !== 'toy' || (q.toySt !== 'run' && q.toySt !== 'rest')) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }
+    if (e) { const b = Math.atan2(h.y - e.y, h.x - e.x), r = bd < 38 ? 0.7 : bd > 50 ? -0.7 : 0, x = -Math.sin(b) + Math.cos(b) * r, y = Math.cos(b) + Math.sin(b) * r, m = Math.hypot(x, y); return { x: x / m, y: y / m }; }
+  }
+  if (s.husks.length && !h.fly) {   // Элита-матрёшка: he runs to tread on two of her shells of three
+    let k = null, bd = 140;
+    for (const q of s.husks) if (q.id % 3) { const d = Math.hypot(q.x - h.x, q.y - h.y - 8); if (d < bd) { bd = d; k = q; } }
+    if (k) return { x: (k.x - h.x) / (bd || 1), y: (k.y - h.y - 8) / (bd || 1) };
+  }
+  if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
+    const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
+  }
+  if (s.odd && s.odd.st !== 'roll' && !h.fly && s.oddN % 3) {   // «Чёт и нечет»: he steps off a lit tile (CONFIG.odd.cell) two times of three, and stands still on the third
+    const w = 50, q = 40, y = h.y + 5, u = h.x - Math.floor(h.x / w) * w;
+    if (((Math.floor(h.x / w) + Math.floor(y / q)) & 1) === s.odd.k) return { x: u < w / 2 ? -1 : 1, y: 0 };
+  } else if (s.odd && s.odd.st !== 'roll' && !h.fly) return { x: 0, y: 0 };
+  if (s.giant && s.giant.st !== 'doze' && s.giant.set && s.giantN % 3 === 1 && !h.fly) {   // «Спящий великан»: he steps out of one gully of three, sideways
+    const G = s.giant, nx = -Math.sin(G.a), ny = Math.cos(G.a), la = (h.x - G.x) * nx + (h.y - G.y) * ny, sg = la < 0 ? -1 : 1;
+    if (Math.abs(la) < 40) return { x: nx * sg, y: ny * sg };
+  }
+  if (s.giant && s.giant.st === 'lean' && s.giantN % 3 === 2 && !h.fly) {   // …in the second he stays in the middle, so they run him over
+    const G = s.giant, nx = -Math.sin(G.a), ny = Math.cos(G.a), la = (h.x - G.x) * nx + (h.y - G.y) * ny;
+    return Math.abs(la) > 4 ? { x: -nx * Math.sign(la), y: -ny * Math.sign(la) } : { x: 0, y: 0 };
+  }
+  if (s.belt && s.belt.st === 'lie' && s.belt.t > 1.2 && s.belts % 3 && !h.fly) {   // «Дырявый пояс»: he goes back for two fallen weapons of three
+    const b = s.belt, dx = b.x - h.x, dy = b.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
+  }
+  for (const e of s.enemies) {   // Печь-погорелица: he backs off slowly from one, stands before the next, steps aside from the third, runs from the fourth; half her rings and coals he takes
+    if (e.dead || e.type !== 'stove' || !e.state || h.fly) continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1, k = e.id % 4;
+    if (e.state === 'stovetell' || e.state === 'stovepull') return k === 0 ? { x: dx / d * 0.45, y: dy / d * 0.45 } : k === 1 ? { x: 0, y: 0 } : k === 2 ? { x: -dy / d * 0.7, y: dx / d * 0.7 } : { x: dx / d, y: dy / d };
+    if ((e.state === 'stovefull' || e.state === 'stovecoal') && k % 2) return { x: 0, y: 0 };
+  }
+  if (s.organ && (s.organ.st === 'play' || s.organ.st === 'count') && !h.fly && s.organ.n % 4 !== 0) {   // Хрустальный орган: he plays the first without a miss, lets every fifth note of the second go and every other one of the third, and walks away from the fourth
+    const o = s.organ, gap = [0, 1e9, 5, 2][o.n % 4], z = o.notes.find(z => z.y < h.y + 14 && z.i % gap !== gap - 1), k = z ? z.k : o.next < o.tune.length ? o.tune[o.next] : 2, dx = o.x + (k - 2) * 22 - h.x, dy = o.y + 80 - h.y, m = Math.hypot(dx, dy) || 1;
+    return m > 3 ? { x: dx / m, y: dy / m } : { x: 0, y: 0 };
+  }
+  if (s.organ && s.organ.n % 4 === 0 && !h.fly) return { x: 0, y: 1 };
+  if (s.gate && s.gate.st === 'stand' && !h.fly && (s.gate.n + Math.floor(s.gate.seed * 3)) % 3 && Math.hypot(h.x - s.gate.x, h.y + 5 - s.gate.y) < 200) {   // Ворота заставы: of three gates he runs through two, time and again, and waits for the garrison on the far side
+    const k = s.gate, dx = h.x - k.x, dy = h.y + 5 - k.y, ax = Math.abs(dx), go = (x, y) => { const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; };
+    if (k.gs === 'open') return go(-dx, ax < 9 || k.into ? -k.side * 40 : k.side * 16 - dy);
+    if (Math.hypot(dx, k.side * 40 - dy) > 6) return go(-dx, k.side * 40 - dy);
+  }
+  if (s.hut && !h.fly && (s.hut.n + Math.floor(s.hut.seed * 2)) % 2 && Math.hypot(h.x - s.hut.x, h.y + 5 - s.hut.y) < 160) {   // Избушка на курьих ножках: of two huts he runs round one, and then to its pies
+    const k = s.hut, dx = h.x - k.x, dy = h.y + 5 - k.y, d = Math.hypot(dx, dy) || 1, p = s.pickups.find(p => p.kind === 'pie');
+    if (k.st === 'stand') { const r = d > 40 ? -0.8 : d < 30 ? 0.6 : 0, mx = (-dy + dx * r) / d, my = (dx + dy * r) / d, m = Math.hypot(mx, my) || 1; return { x: mx / m, y: my / m }; }
+    if (p) { const q = Math.hypot(p.x - h.x, p.y - h.y) || 1; return { x: (p.x - h.x) / q, y: (p.y - h.y) / q }; }
+  }
+  if (s.bkh && s.bkh.st === 'up' && s.bkh.n % 3 && !h.fly && s.bkh.t < 30 && s.bkh.down.length < (s.bkh.n % 3 === 1 ? 10 : 5)) {   // Бархан: of three dunes one all down, one half, one left alone; he circles it first, then along its crest from the end that is nearer
+    const k = s.bkh, up = i => i >= 0 && i < 10 && !k.down.includes(i), cx = h.x - k.x, cy = h.y + 5 - k.y, cd = Math.hypot(cx, cy) || 1;
+    if (k.t < 9 && cd < 160) { const r = cd < 48 ? 0.8 : cd > 58 ? -0.8 : 0, x = -cy / cd + cx / cd * r, y = cx / cd + cy / cd * r, m = Math.hypot(x, y); return { x: x / m, y: y / m }; }
+    let b = null, bd = 220;
+    for (let i = 0; i < 10; i++) { if (!up(i) || (up(i - 1) && up(i + 1))) continue; const a = k.a + Math.PI + ((i + 0.5) / 10 - 0.5) * 3.6, x = k.x + Math.cos(a) * 36 - h.x, y = k.y + Math.sin(a) * 36 - 5 - h.y, d = Math.hypot(x, y) || 1; if (d < bd) { bd = d; b = { x: x / d, y: y / d }; } }
+    if (b) return b;
+  }
+  if (s.stare && s.stare.st === 'look' && s.stares % 3) return { x: 0, y: 0 };   // «Око сумрака»: he stands still under two eyes of three
+  if (toRug && !h.fly && s.rugs.length) {   // --to-rug: onto a wild carpet shot down (Шальной ковёр); in the air he turns with the clock
+    const k = s.rugs[0], dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1; return k.t < 1.6 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };
+  }
+  if (toRug && h.fly && h.fly.rug) return { x: Math.cos(s.t * 1.7), y: Math.sin(s.t * 1.7) };
+  if (toFork && s.fork && s.fork.got < 0 && s.forkN % 4) {
+    const k = s.fork, a = k.a + (k.kinds.indexOf(['might', 'gold', 'mend'][s.forkN % 4 - 1]) - 1) * 1.05, dx = k.x + Math.cos(a) * 38 - h.x, dy = k.y + Math.sin(a) * 38 - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (d > 2) return { x: dx / d, y: dy / d };
+  }
+  if (toSoul && !h.fly && s.apart && s.apart.st === 'out') {
+    const w = s.apart; let tx = w.x, ty = h.y, bd = 1e9;
+    if (s.apartN % 4 === 0 && w.t < 12.5) return { x: 0, y: 0 };
+    if (w.got < (s.apartN % 3 ? 3 : 2)) for (const m of w.marks) if (!m.at) { const x = w.x - w.side * m.a, y = w.y + m.b, d = Math.hypot(x - h.x, y - h.y); if (d < bd) { bd = d; tx = x; ty = y; } }
+    const dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
+  }
+  const tu = toTurnip && !h.fly && s.turnip && (s.turnip.st === 'grow' || s.turnip.st === 'row') ? s.turnip : null;
+  if (tu) {
+    const n = tu.row.length, D = 19 + n * 9, z = tu.id % 4, go = tu.st === 'row' && (z === 0 ? n >= 6 : z === 1 ? n >= 10 || tu.t > 13 : z === 2 ? n > 1 : false);
+    const dx = tu.x + (go ? Math.cos(tu.a) * D : 0) - h.x, dy = tu.y + (go ? Math.sin(tu.a) * D : 0) - 5 - h.y, d = Math.hypot(dx, dy) || 1;
+    if (go ? d > 3 : d > 70 && z !== 3) return { x: dx / d, y: dy / d };
+    const ex = h.x - tu.x - Math.cos(tu.a) * D, ey = h.y + 5 - tu.y - Math.sin(tu.a) * D, ed = Math.hypot(ex, ey) || 1;
+    if (z === 3 && ed < 50) return { x: ex / ed, y: ey / ed };
+  }
+  const kn = toKnife && !h.fly ? s.knives.find(k => k.st === 'in' && k.id % 4 !== 3) : null;
+  if (kn) {
+    const go = kn.id % 4 === 1 || (kn.id % 4 === 2 ? kn.lie > 0 : kn.falls > 1), dx = kn.x - h.x, dy = kn.y - 5 - h.y, d = Math.hypot(dx, dy) || 1;
+    if (go || d > 60) return { x: dx / d, y: dy / d };
+    if (d < 24) return { x: -dx / d, y: -dy / d };
+  }
+  if (toSaw && !h.fly && s.saw && s.saw.st === 'up' && s.saw.n % 4 !== 3) {
+    const k = s.saw, go = k.sl >= 0.45 && k.on >= [2, 5, 1, 7][k.flips % 4], dx = k.x - k.side * 29 - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (go) return k.flips % 3 === 1 && d < 26 ? { x: dx / d, y: dy / d, dash: true } : { x: dx / d, y: dy / d };
+    if (d > 40) return { x: dx / d, y: dy / d };
+    if (d < 24) return { x: -dx / d, y: -dy / d };
+  }
+  if (toGrief && !h.fly && s.grief) {
+    const w = s.grief, d = s.griefN % 2 ? -1 : 1, on = w.st === 'neck' ? w.t > 3 : w.st === 'haul' && s.griefN % 3 !== 2 && w.rope < 18;
+    if (on && !(s.griefN % 5 === 3 && w.st === 'haul' && w.rope > 14 && Math.abs(w.acc) > 2.5)) { const a = Math.atan2(h.dirY, h.dirX) + d * 0.1; return { x: Math.cos(a), y: Math.sin(a) }; }
+    if (on) return { x: -h.dirX, y: -h.dirY };
+  }
+  if (toBalloon && !h.fly && s.blnN) {
+    const q = s.enemies.find(e => !e.dead && !e.under && e.blnSt);
+    if (q && q.blnSt === 'ball') { if (s.blnFull % 4 === 0) return { x: 0, y: 0 }; const dx = q.x - h.x, dy = q.y - h.y, d = Math.hypot(dx, dy) || 1; if (d < 150) return { x: dx / d, y: dy / d }; }
+    if (q && (q.blnSt === 'aim' || q.blnSt === 'zip')) return q.blnLeg === 2 ? { x: -q.blnUy, y: q.blnUx } : { x: 0, y: 0 };
+  }
+  if (toLapta && !h.fly && s.laps.length) {
+    const k = s.laps.find(q => q.st === 'out');
+    if (s.lapServes % 5 === 0) return { x: 0, y: 0 };
+    if (k) { const dx = k.x1 - h.x, dy = k.y1 - h.y, d = Math.hypot(dx, dy); return d < 5 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d }; }
+  }
+  if (toDoors && !h.fly && s.dorOpens % 3) for (const k of s.doors) if (k.t > 2.1) {
+    const a = Math.hypot(k.ax - h.x, k.ay - h.y) < Math.hypot(k.bx - h.x, k.by - h.y), dx = (a ? k.ax : k.bx) - h.x, dy = (a ? k.ay : k.by) - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    return { x: dx / d, y: dy / d };
+  }
+  if (toBeads && !h.fly && h.hp > h.maxHp * 0.45) {
+    let to = null, bd = 200; const at = (x, y, o) => { const d = Math.hypot(x - h.x, y - h.y); if (d < bd) { bd = d; to = o; } };
+    if (s.beads.length) for (const b of s.beads) at(b.x, b.y - 4, { x: b.x, y: b.y - 4 }); else if (!s.beadOff) for (const q of s.enemies) if (!q.dead && !q.prop && !q.under && !q.boss) at(q.x, q.y, q);
+    if (to && bd > 1) return { x: (to.x - h.x) / bd, y: (to.y - h.y) / bd };
+  }
+  if (toFoes && !h.fly && s.sword && s.sword.st === 'hold') {   // --to-foes: at the nearest foe while he holds Меч-кладенец
+    let e = null, bd = 160; for (const q of s.enemies) { if (q.dead || q.prop || q.under || q.boss) continue; const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }
+    if (e && bd > 18) return { x: (e.x - h.x) / bd, y: (e.y - h.y) / bd };
+  }
+  if (toBall && s.sman && (s.sman.st === 'ball' || s.sman.st === 'man' && s.sman.stT < 6)) {   // --to-ball: up to the ball of snow (Снеговик) and round with it in a wide ring; every second one is left at a third of its size; then he stands by a while
+    const k = s.sman, dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (k.st === 'man' || s.smanN % 2 === 0 && k.q > 0.33) return { x: 0, y: 0 };
+    if (!k.push) return { x: dx / d, y: dy / d };
+    const a = Math.atan2(dy, dx) + 0.12; return { x: Math.cos(a), y: Math.sin(a) };
+  }
+  if (toDrake && s.drake && (s.drake.st === 'egg' || s.drake.st === 'held')) {   // --to-drake: up to the dragon's egg (Драконье яйцо), then with it to the edge of the nearest fire (every second egg: into it)
+    const k = s.drake, h = s.hero; let to = { x: k.x, y: k.y - 5 }, near = 2;
+    if (k.st === 'held') { to = null; let bd = 1e9; if (s.drakeN > 1 || k.heat > 20) for (const [x, y] of globalThis.__lava(s, h.x, h.y + 5, 120)) { const d = Math.hypot(x - h.x, y - 5 - h.y); if (d < bd) { bd = d; to = { x, y: y - 5 }; near = 14; } } for (const z of s.hazards) if (z.kind === 'ember' && !z.dead) { const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; to = z; near = s.drakeN % 2 ? z.r + 6 : 2; } } }
+    if (to) { const dx = to.x - h.x, dy = to.y - h.y, d = Math.hypot(dx, dy); return d > near ? { x: dx / d, y: dy / d } : { x: 0, y: 0 }; }
+  }
+  if (toTea && s.samovar && s.samovar.st !== 'gone') {   // --to-tea: over the samovar's cones one by one (Самовар), then up to it for the tea
+    const k = s.samovar, h = s.hero; let to = k, bd = 1e9;
+    for (const c of k.cones) { const d = Math.hypot(c.x - h.x, c.y - 9 - h.y); if (c.ft < 0 && d < bd) { bd = d; to = c; } }
+    if (k.st === 'tea' && k.stT < 3) to = { x: k.x + 34, y: k.y };   // it stands ready a while first, so the frames show it
+    const dx = to.x - h.x, dy = to.y - 9 - h.y, d = Math.hypot(dx, dy); return d > 3 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
+  }
+  if (toHelm && s.helms.length) {   // --to-helm: straight at the nearest helmet of a fallen knight (Шлем латника) within 120
+    let m = null, bd = 120;
+    for (const o of s.helms) if (o.st === 'lie') { const d = Math.hypot(o.x - s.hero.x, o.y - s.hero.y - 9); if (d < bd) { bd = d; m = o; } }
+    if (m && bd > 1) return { x: (m.x - s.hero.x) / bd, y: (m.y - s.hero.y - 9) / bd };
+  }
+  if (toLeech) {
+    let best = null, bd = 160;
+    for (const e of s.enemies) { if (e.dead || e.trait !== 'leech') continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = e; } }
+    if (best) return bd > 24 ? { x: (best.x - h.x) / bd, y: (best.y - h.y) / bd } : { x: 0, y: 0 };
+  }
+  if (toBurr) {
+    let best = null, bd = 60;
+    for (const z of s.hazards) { if (z.dead || z.kind !== 'burr' || !z.lay) continue; const d = Math.hypot(z.x - h.x, z.y - h.y); if (d < bd) { bd = d; best = z; } }
+    if (!best) { bd = 150; for (const e of s.enemies) { if (e.dead || e.trait !== 'burr' || !(e.burrT > 0)) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; best = e; } } }
+    if (best && bd > 0.5) return { x: (best.x - h.x) / bd, y: (best.y - h.y) / bd };
+  }
+  if (toPlough && s.plough && !s.plough.end) {
+    const P = s.plough;
+    if (P.held) { if (plN !== P.n) { plN = P.n; plA = Math.atan2(h.dirY, h.dirX); } plA += 1.45 / 60; return { x: Math.cos(plA), y: Math.sin(plA) }; }
+    const dx = P.x - h.x, dy = P.y - h.y - 5, d = Math.hypot(dx, dy);
+    if (d > 0.5) return { x: dx / d, y: dy / d };
+  }
+  let creep = 1;
+  if (hush) {
+    for (const e of s.enemies) {
+      if (e.dead || e.type !== 'mole') continue;
+      const d = Math.hypot(e.x - h.x, e.y - h.y);
+      if (e.state === 'run' && d < 90) return { x: 0, y: 0 };
+      if ((e.state === 'listen' || e.state === 'sniff') && d < 60) creep = 0.25;
+    }
+  }
+  if (toEcho) {
+    let best = null, bd = 150;
+    for (const e of s.enemies) {
+      if (e.trait !== 'rewind' || !e.past || !e.past.length || e.rwClock - e.past[0].c < 1.5) continue;
+      const o = e.past[0], d = Math.hypot(o.x - h.x, o.y - h.y);
+      if (d < bd) { bd = d; best = o; }
+    }
+    if (best && bd > 0.5) return { x: (best.x - h.x) / bd, y: (best.y - h.y) / bd };
+  }
+  if (toShaft && s.shaft && !s.shaft.end && !s.shaft.ride && s.shaft.t >= 0.6 && s.shaft.cd <= 0) {
+    const m = s.shaft, da = Math.hypot(m.ax - h.x, m.ay - h.y - 5), db = Math.hypot(m.bx - h.x, m.by - h.y - 5);
+    const [tx, ty, d] = da <= db ? [m.ax, m.ay, da] : [m.bx, m.by, db];
+    if (d > 0.5) return { x: (tx - h.x) / d, y: (ty - h.y - 5) / d };
+  }
+  let fx = 0, fy = 0;
+  for (const e of s.enemies) {
+    if (e.sleep || e.state === 'hide' || e.state === 'sky') continue;
+    const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) + 1;
+    if (d < 80) { fx += dx / d / d; fy += dy / d / d; }
+  }
+  let gx = 0, gy = 0, gd = 1e9;
+  for (const g of s.gems) {
+    const d = Math.hypot(g.x - h.x, g.y - h.y);
+    if (d < gd) { gd = d; gx = (g.x - h.x) / d; gy = (g.y - h.y) / d; }
+  }
+  fx = fx * 40 + gx * 0.6; fy = fy * 40 + gy * 0.6;
+  const l = Math.hypot(fx, fy);
+  return l > 0.05 ? { x: fx / l * creep, y: fy / l * creep } : { x: 0, y: 0 };
+}
+
+// what the driver does between steps, as a list of actions the C# side replays: ['up', i] takes card i of
+// getUpgradeChoices(s, n), ['evo'] the first evolution, ['omen', i], ['shop'] closes the shop, ['night'] enters endless
+function settle(S, s, acts) {
+  if (s.shop) { S.closeShop(s); acts.push(['shop']); }
+  while (s.pendingLevels || s.pendingChests) {
+    if (s.pendingLevels) {
+      const n = s.stats.luck > 0 && s.rng() < s.stats.luck ? 4 : 3;
+      acts.push(['up', n]);
+      S.applyUpgrade(s, S.getUpgradeChoices(s, n)[0]); s.pendingLevels--; s.kitTurn = false;
+    } else {
+      const ev = S.getEvolutions(s);
+      if (ev.length) { acts.push(['evo']); S.applyUpgrade(s, ev[0]); }
+      else { acts.push(['up', 3]); S.applyUpgrade(s, S.getUpgradeChoices(s, 3)[0]); }
+      s.pendingChests--;
+    }
+  }
+  if (s.omenOffer) { acts.push(['omen', 0]); S.takeOmen(s, 0); }
+}
+
+module.exports = { loadSim, botInput, botDash, settle, ROOT };

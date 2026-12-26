@@ -1,0 +1,193 @@
+# The Android build of the Unity port (unity/), on GitHub's machines: buildalon/unity-setup installs Unity 6.7 with the
+# Android module on the runner, buildalon/activate-unity-license signs in with the Unity account (a free Personal
+# license needs only the email and the password), and the APK comes out as this run's artifact.
+# Secrets (Settings → Secrets and variables → Actions):
+#   UNITY_EMAIL (or UNITY_USERNAME)  the Unity account's email
+#   UNITY_PASSWORD                    its password
+# and, to sign every build with the same key (so a new APK installs over the old one and keeps the saves):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS
+# Without the account secrets the build job is skipped. See unity/README.md, «Сборка на GitHub».
+name: Unity Android build
+
+on:
+  push:
+    branches: [main, claude/project-thread-g7dz21]
+    paths:
+      - 'unity/Assets/**'
+      - 'unity/Packages/**'
+      - 'unity/ProjectSettings/**'
+      - '.github/workflows/unity-android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: unity-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  license:
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - id: check
+        env:
+          UNITY_USER: ${{ secrets.UNITY_EMAIL || secrets.UNITY_USERNAME }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$UNITY_USER" ] && [ -n "$UNITY_PASSWORD" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Unity account yet: add UNITY_EMAIL and UNITY_PASSWORD under Settings → Secrets and variables → Actions (unity/README.md)."
+          fi
+
+  android:
+    needs: license
+    if: needs.license.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Free disk space for the editor
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force
+          df -h /
+
+      - uses: actions/checkout@v7
+
+      - name: Install Unity with the Android module
+        uses: buildalon/unity-setup@v3
+        with:
+          # ProjectVersion.txt has no changeset in it (written by hand), which the action wants from a file: the version
+          # goes in here instead, and the action looks the changeset up. Keep it equal to ProjectVersion.txt.
+          version-file: None
+          unity-version: 6000.7.0f1
+          build-targets: Android
+          cache-installation: true
+
+      - name: Activate the Unity license
+        uses: buildalon/activate-unity-license@v3
+        with:
+          license: personal
+          username: ${{ secrets.UNITY_EMAIL || secrets.UNITY_USERNAME }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
+      - name: Restore the imported assets
+        uses: actions/cache@v6
+        with:
+          path: unity/Library
+          key: Library-Android-${{ hashFiles('unity/Assets/**', 'unity/Packages/**', 'unity/ProjectSettings/**') }}
+          restore-keys: Library-Android-
+
+      # Gradle fetches the Android plugin and its libraries from Google's Maven on every fresh runner, and now and then
+      # the fetch fails («Plugin com.android.application 9.1.1 was not found»: cycles 259 and 261). Kept here, they come
+      # from the cache instead once one build has got them
+      - name: Restore the Gradle downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-6000.7.0f1-${{ hashFiles('unity/ProjectSettings/ProjectSettings.asset') }}
+          restore-keys: gradle-6000.7.0f1-
+
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > unity/twilight.keystore
+            echo "ANDROID_KEYSTORE_NAME=twilight.keystore" >> "$GITHUB_ENV"
+            echo "Signing with the key from the secrets."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64: the APK gets a fresh debug key."
+          fi
+
+      # a fresh checkout has no scene and no player settings: Assets/Editor/ProjectSetup.cs makes them, and the input
+      # handling it switches on counts only from the next start of the editor
+      - name: Set up the project
+        run: |
+          "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -logFile - \
+            -projectPath unity -buildTarget Android \
+            -executeMethod Twilight.EditorTools.ProjectSetup.SetUp
+
+      - name: Build the APK
+        env:
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        # a build that failed only because Gradle couldn't download something is tried again (up to 3 times, a minute
+        # apart); any other failure stops the job at once
+        run: |
+          for try in 1 2 3; do
+            status=0
+            "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -logFile - \
+              -projectPath unity -buildTarget Android \
+              -executeMethod Twilight.EditorTools.ProjectSetup.BuildCi \
+              -customBuildTarget Android \
+              -customBuildPath "$GITHUB_WORKSPACE/build/Android/Twilight.apk" \
+              -buildVersion "0.1.${{ github.run_number }}" \
+              -androidVersionCode "${{ github.run_number }}" \
+              -androidExportType androidPackage 2>&1 | tee unity-build.log || status=$?
+            [ "$status" = 0 ] && break
+            if [ "$try" = 3 ] || ! grep -qE "could not resolve plugin artifact|Could not resolve all|Could not GET|Could not HEAD|Read timed out|Connection reset" unity-build.log; then exit "$status"; fi
+            echo "::warning::Gradle could not download what the build needs (try $try of 3); trying again in 60 s."
+            sleep 60
+          done
+          ls -la build/Android
+
+      # what the launcher gets: the adaptive icon's layers (a mostly clear foreground PNG is the small one) and its XML
+      - name: App icon in the APK
+        # the launcher icons as they went into the APK: each picture's size and its mean colour (the game's icon is a dark
+        # violet night sky; Unity's own is grey and white), so the log shows whether the game's icon made it in
+        run: |
+          python3 - <<'PY'
+          import zipfile, struct, zlib
+          z = zipfile.ZipFile('build/Android/Twilight.apk')
+          # a release build shortens resource paths (res/mipmap-xxhdpi/app_icon.png becomes res/-B.png), so take every
+          # square picture under res/ of a launcher icon's size: 36–192 for the legacy icon, 81–432 for the adaptive layers
+          shown = 0
+          for n in sorted(z.namelist()):
+              b = z.read(n) if n.startswith('res/') else b''
+              named = 'mipmap' in n or 'app_icon' in n or 'ic_launcher' in n
+              if not b.startswith(b'\x89PNG'):
+                  if named and not n.endswith('.xml'): print(n, len(b), 'bytes')
+                  continue
+              w, h, depth, ctype = struct.unpack('>IIBB', b[16:26])
+              if not named and (w != h or w not in (36, 48, 72, 96, 144, 192, 81, 108, 162, 216, 324, 432)): continue
+              shown += 1
+              data, i = b'', 8
+              while i < len(b):
+                  ln, tp = struct.unpack('>I4s', b[i:i + 8]); data += b[i + 8:i + 8 + ln] if tp == b'IDAT' else b''; i += 12 + ln
+              ch = {2: 3, 6: 4}.get(ctype)
+              if depth != 8 or not ch: print(n, w, 'x', h, 'type', ctype); continue
+              raw, rows, prev, st = zlib.decompress(data), [], bytearray(w * ch), w * ch
+              for y in range(h):
+                  f, line = raw[y * (st + 1)], bytearray(raw[y * (st + 1) + 1:(y + 1) * (st + 1)])
+                  for x in range(st):
+                      a = line[x - ch] if x >= ch else 0; up = prev[x]; c = prev[x - ch] if x >= ch else 0
+                      if f == 1: line[x] = (line[x] + a) & 255
+                      elif f == 2: line[x] = (line[x] + up) & 255
+                      elif f == 3: line[x] = (line[x] + (a + up) // 2) & 255
+                      elif f == 4:
+                          p = a + up - c; pa, pb, pc = abs(p - a), abs(p - up), abs(p - c)
+                          line[x] = (line[x] + (a if pa <= pb and pa <= pc else up if pb <= pc else c)) & 255
+                  rows.append(line); prev = line
+              px = [(r[x], r[x + 1], r[x + 2], r[x + 3] if ch == 4 else 255) for r in rows for x in range(0, st, ch)]
+              seen = [p for p in px if p[3] > 0]
+              mean = tuple(sum(p[k] for p in seen) // max(1, len(seen)) for k in range(3))
+              print(n, w, 'x', h, 'opaque', len(seen), 'of', len(px), 'mean rgb', mean)
+          for n in z.namelist():
+              if n.endswith('.xml') and ('anydpi' in n): print(n, len(z.read(n)), 'bytes (binary xml)')
+          print(shown, 'icon-sized pictures of', sum(n.endswith('.png') for n in z.namelist()), 'PNGs in the APK')
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Twilight-Android-0.1.${{ github.run_number }}
+          path: build/Android/Twilight.apk
+          if-no-files-found: error
+          retention-days: 30
