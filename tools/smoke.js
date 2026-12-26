@@ -8941,6 +8941,37 @@ const META = {
   // 1.65 as fast for 4 s,
   // those on the other tiles nothing. A double burns the suns, then the moons 1.15 s later. The next throw comes 7 s after, sooner
   // and with less warning later on; saves, the head-up row, the achievement
+  // «Горе верёвочкой»: when it starts to haul, how soon it is on his neck (sooner if he stands), what it weighs; a ring counts, a lazy bend, a zigzag and
+  // straight back don't; the whirl strikes twice round, harder the nearer it had been let, no farther than the rope; carried off; the save; no trial, no misery
+  const griefCk = await game(() => {
+    const S = window.__sr, C = S.CONFIG.grief, r = {}, f1 = v => +v.toFixed(1), f2 = v => +v.toFixed(2);
+    const mk = ch => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.enemies.length = 0; g.xpNext = 1e9; g.hero.hp = 500; g.hero.maxHp = 500; g.stats.maxHp = 500; return g; };
+    const step = (g, n, a = null, turn = 0) => { const ev = []; for (let i = 0; i < n; i++) { const q = a === null ? 0 : a + turn * i; S.stepGame(g, 1 / 60, a === null ? { x: 0, y: 0 } : { x: Math.cos(q), y: Math.sin(q) }); for (const v of g.events) if (/^grf/.test(v)) ev.push(v); g.events.length = 0; g.enemies = g.enemies.filter(e => e.mine); } return ev.filter((v, i) => v !== ev[i - 1]).join(); };
+    const foe = (g, type, x, y) => { const e = S.spawnEnemy(g, type, x, y); e.mine = true; e.riseT = 0; e.hp = e.maxHp = 1000; e.speed = 0; e.dmg = 0; return e; };
+    const haul = (g, rope = C.rope) => { step(g, 1); Object.assign(g.grief, { st: 'haul', t: 0, rope, acc: 0, on: false }); return g; };
+    const until = (g, st, n, a, turn) => { let i = 0; while (g.grief.st !== st && i < n) { step(g, 1, a === null ? null : a + turn * i); i++; } return i; };
+    { const g = mk(['grief']); r.early = [step(g, 175), g.grief.st, step(g, 10), g.grief.st, g.griefN].join(); const w = g.grief; w.rope = C.rope; g.hero.x += 90; step(g, 1); r.drag = Math.round(Math.hypot(w.x - g.hero.x, w.y - g.hero.y)); }
+    { const g = haul(mk(['grief'])), m0 = g.stats.might, q = haul(mk(['grief'])), x0 = g.hero.x; step(g, 30, 0); const v0 = g.hero.x - x0; r.climb = [f1(until(g, 'neck', 900, 0, 0) / 60 + 0.5), f1(until(q, 'neck', 900, null, 0) / 60)].join(); const x1 = g.hero.x; step(g, 30, 0); r.neck = [f2(g.stats.might / m0), f2((g.hero.x - x1) / v0), g.griefUps, griefHud(g)[1]].join();
+      const e = foe(g, 'skeleton', g.hero.x + 40, g.hero.y + 5); r.off = [f1(until(g, 'spin', 300, 0, 0.1) / 60), g.grief.k, g.griefOff, f2(g.stats.might / m0)].join(); step(g, 60); r.offHit = Math.round(1000 - e.hp); }
+    { const g = haul(mk(['grief'])); r.bend = [step(g, 240, 0, 0.018), g.griefN].join(); const q = haul(mk(['grief'])); for (let i = 0; i < 24; i++) step(q, 10, i % 2 ? 0.7 : -0.7); r.zigzag = q.griefN;
+      const b = haul(mk(['grief'])); step(b, 30, 0, 0.1); const was = b.grief.acc > 2; step(b, 1, 2.9 + Math.PI); r.back = [was, f1(b.grief.acc), b.griefN].join(); const k = haul(mk(['grief'])); r.keys = k.griefN + ',' + (() => { for (let i = 0; i < 8; i++) step(k, 6, i * Math.PI / 4); return k.griefN; })(); }
+    { const g = haul(mk(['grief']), 12), e = foe(g, 'skeleton', g.hero.x + 34, g.hero.y), far = foe(g, 'skeleton', g.hero.x + 80, g.hero.y), b = foe(g, 'golem', g.hero.x - 30, g.hero.y + 10); r.ring = f1(until(g, 'spin', 200, 0, 0.1) / 60); r.near = [f2(g.grief.k), g.grief.dir].join(); r.whirl = step(g, 60).replace(/grfhit\d/g, 'grfhit').replace(/(grfhit,?)+/, 'grfhit,');
+      r.hits = [Math.round(1000 - e.hp), 1000 - far.hp, b.hp < 1000, g.griefHits, g.griefBest, g.grief.st, g.grief.rope].join(); const q = haul(mk(['grief']), 38), o = foe(q, 'skeleton', q.hero.x + 34, q.hero.y); until(q, 'spin', 200, 0, -0.1); r.left = q.grief.dir; step(q, 60); r.weak = (1000 - o.hp) / (1000 - e.hp) < 0.75; r.rest = [until(g, 'haul', 400, null, 0) > 150, step(g, 1)].join(); }
+    { const g = haul(mk(['grief']), 20); step(g, 20, 0, 0.1); g.hero.fly = { t0: g.t, air: 9, end: 1e9 }; griefSystem(g, 1 / 60); const w = g.grief, rope = w.rope; griefSystem(g, 1 / 60); r.fly = [w.acc, w.rope === rope, w.st].join(); }
+    { const g = haul(mk(['grief']), 14); step(g, 20, 0, 0.1); const L = loadRun(saveRun(g)); r.save = L ? [L.grief.st, f1(L.grief.acc) === f1(g.grief.acc)].join() : 'no'; for (const q of [g, L]) step(q, 90, 2, 0.1); r.same = L && L.griefN === g.griefN && g.griefN === 1 && Math.abs(L.hero.x - g.hero.x) < 1e-6;
+      const d = JSON.parse(saveRun(g)); const s = d.s || d.state || d; r.old = 'grief' in s; for (const k of Object.keys(s)) if (/^grief/.test(k)) delete s[k]; const O = loadRun(JSON.stringify(d)); r.oldOk = O ? [step(O, 5), O.griefN, O.grief && O.grief.st].join() : 'no'; }
+    { const g = mk([]); r.none = [step(g, 400), g.grief, g.griefN].join(); }
+    { const g = haul(mk(['grief'])), H = [griefHud(g)[1]]; g.grief.rope = 15; H.push(griefHud(g)[1]); r.hud = H.join(); }
+    r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['grief'] }), { won: true }), { ach: [], gold: 0 }).includes('wonGrief');
+    r.icon = /^data:image/.test(S.renderer.iconURL('iGrief', 3));
+    return r;
+  });
+  check('Горе верёвочкой: на третьей секунде Горе лезет по верёвке к герою, стоячего достаёт вдвое быстрее; на шее оно тормозит и ослабляет; круг раскручивает его, и верёвка дважды сметает врагов вокруг, вблизи сильнее; дуга, зигзаг и разворот не в счёт',
+    griefCk.early === ',lie,grfhaul,haul,0' && griefCk.drag === 40 && griefCk.climb === '9.9,5' && griefCk.neck === '0.8,0.8,1,Горе на шее, кружись: 0%' && griefCk.off === '1.3,0,1,1' && [1, 2].some(k => Math.abs(griefCk.offHit / k - 9.6) < 1.7)
+      && griefCk.bend === 'grfpull,0' && griefCk.zigzag === 0 && griefCk.back === 'true,0,0' && griefCk.keys === '0,1' && griefCk.ring === 0.9 && griefCk.near === '0.94,1' && griefCk.whirl === 'grfhit,grfland'
+      && /^2[1-6],0,true,3,3,lie,40$/.test(griefCk.hits) && griefCk.left === -1 && griefCk.weak && griefCk.rest === 'true,' && griefCk.fly === '0,true,haul' && griefCk.save === 'haul,true' && griefCk.same && griefCk.old
+      && griefCk.oldOk === ',0,lie' && griefCk.none === ',,0' && griefCk.hud === 'Горе лезет к тебе,Пробеги кругом!' && griefCk.won && griefCk.icon, JSON.stringify(griefCk));
   // «Душа нараспашку»: on time, not while he is carried; the soul his reflection in the line; the sparks and what they lack costs; home whole and
   // short; the line and the sparks come along; bitten through it; the cold; carried off; the save; no trial, no soul
   const apartCk = await game(() => {

@@ -207,7 +207,7 @@ namespace Twilight.App
         {
             ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["organ full"] = "#ffd76a", ["china"] = "#a8e8a0", ["league"] = "#ffb08a", ["league big"] = "#ffe08a", ["league solo"] = "#d8b8a0", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
-            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["grief"] = "#9ab4d0", ["grief near"] = "#ffd45a", ["grief up"] = "#ff8a7a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
         string evShown = "";
@@ -258,7 +258,7 @@ namespace Twilight.App
                 : g.chalk != null ? new EvRow("chalk", "Меловой круг", g.t + g.chalk.t, C.props.chalk.t)   // Обережный мел: how long the circle holds yet
                 : g.cache != null ? new EvRow("cache", "Тайник", g.t + g.cache.t, C.props.key.t)   // Ржавый ключ: how long the cache waits yet
                 : g.sman != null && g.sman.st == "ball" ? new EvRow("snowman", "Снежный ком", g.t - g.sman.idle + C.snowman.life, C.snowman.life)   // Снеговик: a ball nobody rolls: how long it lies yet; gives way to all the rest
-                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? (g.chinaGlow > 0 ? chinaBar(g) : null) ?? beltHud(g, true) ?? apartHud(g, true);   // Распутье, last of all
+                : moonHud(g) ?? closeHud(g) ?? forkHud(g) ?? (g.chinaGlow > 0 ? chinaBar(g) : null) ?? beltHud(g, true) ?? apartHud(g, true) ?? griefHud(g);   // Распутье, last of all
             Show(evbar, ev != null);
             if (ev == null) return;
             double left = Math.Max(0, ev.end - g.t);
@@ -323,6 +323,15 @@ namespace Twilight.App
             var C = CONFIG.props.salute; var row = g.salRows.Find(r => r.lit) ?? g.salRows[0]; var last = row.pts[row.pts.Count - 1]; double all = last.d / C.cord + C.rise + C.fall;
             if (row.bird != null) return new EvRow("salute bird", "Жар-птица", g.t + (row.bird.end > 0 ? row.bird.end : C.bird.away + Math.Max(0, row.bird.i + 1) * C.gap / C.bird.speed), C.bird.away + C.n * C.gap / C.bird.speed);
             return new EvRow("salute", row.seen < C.need && row.pts.Count >= C.n ? $"Зрители {row.seen}/{C.need}" : $"Зрители · {row.seen}", g.t + Math.Max(0, last.t < 0 ? (last.d - row.at) / C.cord + C.rise + C.fall : C.rise + C.fall - last.t), all);
+        }
+        // Испытание «Горе верёвочкой»: the row, last of all: how long till it is on his neck; and while it sits there, how much of the ring is run
+        static EvRow griefHud(Game g)
+        {
+            var w = g.grief; var C = CONFIG.grief;
+            if (w == null || (w.st != "haul" && w.st != "neck")) return null;
+            if (w.st == "neck") { double q = Math.Min(1, Math.Abs(w.acc) / Sim.griefNeed(w)); return new EvRow("grief up", $"Горе на шее, кружись: {Math.Floor(q * 100)}%", g.t + q, 1); }
+            bool near = w.rope < C.rope * 0.5;
+            return new EvRow(near ? "grief near" : "grief", near ? "Пробеги кругом!" : "Горе лезет к тебе", g.t + (w.rope - C.grab) * C.haul / C.rope, C.haul);
         }
         // Испытание «Душа нараспашку»: the row while the soul is out: the sparks it has, the seconds till he freezes; last of all the rows (`rest`), what
         // the sparks left behind cost him

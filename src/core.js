@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    grief: null, griefN: 0, griefUps: 0, griefOff: 0, griefTime: 0, griefK: 0, griefHits: 0, griefKills: 0, griefBest: 0,   // «Горе верёвочкой»: it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let (0 … 1), foes struck, felled, most in a whirl
     apart: null, apartT: CONFIG.apart.first, apartLack: 0, apartN: 0, apartFull: 0, apartHalf: 0, apartSparks: 0, apartBites: 0, apartTime: 0, apartCold: 0, apartHits: 0, apartKills: 0,   // «Душа нараспашку»: the soul out of him, when it flies out next, the sparks it lacks; times it flew out, came home whole and not, sparks taken, bites it got, s apart, health the cold took, foes its homecoming struck and felled
     odd: null, oddT: CONFIG.odd.first, oddSun: -1e9, oddMoon: -1e9, oddN: 0, oddPairs: 0, oddFires: 0, oddHits: 0, oddFoes: 0, oddKills: 0, oddBest: 0,   // «Чёт и нечет»: the roll of the dice now on, when the suns and the moons last burned, rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
     giant: null, giantT: CONFIG.giant.first, leanX: 0, leanY: 0, giantN: 0, giantRolled: 0, giantBumps: 0, giantBest: 0, giantDown: 0, giantSnd: 0,   // «Спящий великан»: how he lies now, when he stirs next, how the ground leans; times he stirred, foes set rolling, the hero run over, the most in one heap, foes felled as they rolled or lay
@@ -410,6 +411,7 @@ function recalcStats(s) {
   st.might += chMod(s, 'might', 0, (a, v) => a + v);
   st.might += (s.whets || 0) * CONFIG.trader.wares.whet.per;   // Точильные камни from the merchant
   if (s.forkWeak > 0) st.might *= CONFIG.omen.fork.mend.weak;   // Распутье: the price of the heart's road
+  if (s.grief && s.grief.st === 'neck') st.might *= 1 - CONFIG.grief.weak;   // «Горе верёвочкой»: it weeps on his neck
   if (s.apartLack > 0) st.might *= 1 - CONFIG.apart.weak * s.apartLack;   // «Душа нараспашку»: a soul short of its sparks
   st.maxHp = Math.round(st.maxHp * chMod(s, 'hpMul', 1, (a, v) => a * v) * omenHp);
   st.cd = Math.max(0.4, st.cd);
@@ -484,6 +486,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
+    * (s.grief && s.grief.st === 'neck' ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
   if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore) {   // Ветер в сапогах: a stored dash is back
@@ -574,6 +577,7 @@ function stepGame(s, dt, input) {
   if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
   if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
   if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
+  if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -3452,6 +3456,92 @@ function oddFire(s, w) {
   s.events.push(w.k ? 'oddburn1' : 'oddburn0');
 }
 
+// Испытание «Горе верёвочкой»: `s.grief` {st, t, x, y, rope, acc, pa, on, idle, a, dir, k, r0, hit}: st 'lie' (at the rope's end, dizzy), 'haul' (hand over hand
+// towards him), 'neck' (up there), 'spin' (whirled round him); `t` s in that; `rope` how long it is now; `acc` rad he has turned the same way, `pa` the
+// way he ran a step ago (if `on`), `idle` s without a turn; the whirl: `a` where it began, `dir` which way round, `k` how near it had been let, `r0` the rope then,
+// `hit` how many it has struck
+const griefOn = s => chMod(s, 'grief', 0, Math.max) > 0;
+const griefNeed = w => CONFIG.grief.turn * (w.st === 'neck' ? CONFIG.grief.heavy : 1);   // rad to turn before it lets go
+function griefTurn(s, w, dt) {   // how far round he has run
+  const C = CONFIG.grief, h = s.hero, was = Math.floor(Math.abs(w.acc) / griefNeed(w) * 4);
+  let turned = false;
+  if (h.moving) {
+    const a = Math.atan2(h.dirY, h.dirX), d = Math.atan2(Math.sin(a - w.pa), Math.cos(a - w.pa));
+    if (w.on && Math.abs(d) > 1e-3) {
+      turned = true;
+      if (Math.abs(d) > C.sharp) w.acc = 0;   // a corner or straight back is no way round
+      else w.acc = d * w.acc < 0 && Math.abs(d) > 0.3 ? d : w.acc + d;
+    }
+    w.pa = a;
+  }
+  w.on = h.moving;
+  if (turned) w.idle = 0; else w.idle += dt;
+  w.acc -= Math.sign(w.acc) * Math.min(Math.abs(w.acc), (w.idle > C.idle ? C.fade : C.leak) * dt);   // a wide lazy bend doesn't count, only a ring
+  const now = Math.min(3, Math.floor(Math.abs(w.acc) / griefNeed(w) * 4));
+  if (now > was) s.events.push('grfturn' + now);
+}
+function griefSystem(s, dt) {
+  const C = CONFIG.grief, h = s.hero, w = s.grief || (s.grief = { st: 'lie', t: 0, x: h.x - C.rope * 0.7, y: h.y + 6, rope: C.rope, acc: 0, pa: 0, on: false, idle: 0, a: 0, dir: 1, k: 0, r0: C.rope, hit: 0 });
+  if (h.hp <= 0) return;
+  w.t += dt;
+  if (w.st === 'spin') { griefSpin(s, w, dt); return; }
+  const free = !h.fly && !s.swap && mortarFree(s);   // carried off, he can't run rings, and it can only hold on
+  if (w.st === 'lie') { if (w.t >= (s.griefN ? C.dizzy : C.first)) { w.st = 'haul'; w.t = 0; w.acc = 0; w.on = false; s.events.push('grfhaul'); } }
+  else if (free) {
+    griefTurn(s, w, dt);
+    if (Math.abs(w.acc) >= griefNeed(w)) { griefWhirl(s, w); return; }
+  } else { w.acc = 0; w.on = false; }
+  if (w.st === 'neck') { w.x = h.x; w.y = h.y; s.griefTime += dt; return; }
+  if (w.st === 'haul' && free) {
+    const was = Math.ceil(w.rope / C.rope * 5);
+    w.rope = Math.max(C.grab, w.rope - C.rope / C.haul * (h.moving ? 1 : C.still) * dt);
+    if (Math.ceil(w.rope / C.rope * 5) < was) s.events.push('grfpull');
+  }
+  const dx = w.x - h.x, dy = w.y - h.y, d = Math.hypot(dx, dy) || 1;
+  if (d > w.rope) { w.x = h.x + dx / d * w.rope; w.y = h.y + dy / d * w.rope; }   // the rope is taut: it is dragged along
+  if (w.st === 'haul' && w.rope <= C.grab) {
+    w.st = 'neck'; w.t = 0; w.acc = 0; s.griefUps++; recalcStats(s);
+    addFx(s, { type: 'grfup', x: h.x, y: h.y, t: 0, life: 0.6 });
+    s.events.push('grfup');
+  }
+}
+function griefWhirl(s, w) {   // the ring is run: off it flies
+  const C = CONFIG.grief, h = s.hero, neck = w.st === 'neck', far = Math.hypot(w.x - h.x, w.y - h.y) > 1;
+  w.k = neck ? 0 : Math.min(1, (C.rope - w.rope) / (C.rope - C.grab));
+  w.a = far ? Math.atan2(w.y - h.y, w.x - h.x) : Math.atan2(-h.dirY, -h.dirX); w.dir = w.acc > 0 ? 1 : -1; w.r0 = w.rope;
+  w.st = 'spin'; w.t = 0; w.acc = 0; w.on = false; w.hit = 0;
+  s.griefN++; s.griefK += w.k;
+  if (neck) { s.griefOff++; recalcStats(s); }
+  s.events.push(w.k > 0.7 ? 'grfspin1' : 'grfspin0');
+}
+function griefSpin(s, w, dt) {   // round and round at the rope's end; the rope sweeps up whoever stands in its way, once a time round
+  const C = CONFIG.grief, h = s.hero, q0 = Math.min(1, (w.t - dt) / C.spin), q = Math.min(1, w.t / C.spin), all = Math.PI * 2 * C.spins, step = all * (q - q0), a = w.a + w.dir * all * q0;
+  w.rope = w.r0 + (C.rope - w.r0) * Math.min(1, w.t / 0.2);
+  w.x = h.x + Math.cos(a + w.dir * step) * w.rope; w.y = h.y + Math.sin(a + w.dir * step) * w.rope;
+  const key = s.griefN * 8 + Math.floor(C.spins * q0), R = w.rope + C.reach, src = s.dmgSrc, k0 = s.kills, dmg = C.dmg * (C.low + (1 - C.low) * w.k) * enemyHpMul(s), L = [];
+  forEnemiesNear(s, h.x, h.y, R + 16, e => {
+    if (e.dead || e.prop || e.sleep || e.under || e.blink || e.riseT > 0 || e.calm || e.thrall || e.grfN === key) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > R + e.r) return;
+    let u = (Math.atan2(dy, dx) - a) * w.dir; u -= Math.floor(u / (Math.PI * 2)) * Math.PI * 2;   // rad ahead of the rope
+    if (u <= step + Math.min(0.5, e.r / d)) L.push(e);
+  });
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of L) {
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    e.grfN = key; w.hit++; s.griefHits++;
+    if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze);
+    addFx(s, { type: 'grfhit', x: e.x, y: e.y, t: 0, life: 0.25 });
+    damageEnemy(s, e, dmg, ux * 0.8 - uy * w.dir * 0.6, uy * 0.8 + ux * w.dir * 0.6, C.kb);
+  }
+  s.dmgSrc = src; s.griefKills += s.kills - k0;
+  if (L.length) s.events.push('grfhit' + s.griefHits % 3);
+  if (q < 1) return;
+  s.griefBest = Math.max(s.griefBest, w.hit);
+  w.st = 'lie'; w.t = 0; w.rope = C.rope;
+  addFx(s, { type: 'grfland', x: w.x, y: w.y, t: 0, life: 0.5 });
+  s.events.push('grfland');
+}
 // Испытание «Душа нараспашку»: `s.apart` {st, t, side, x, y, marks, got, all, tick, soul}: st 'open' (his breast opens), 'out' (the soul
 // is his reflection in the line at `x`, on its `side`); `marks`: the sparks {a, b, at}, `a` from the line, `b` from the height `y`, `at` when
 // it was taken (0: it lies there yet); `got` of them, `all` when the last was; `tick` s till the next bite of the cold; `soul` {x, y}
@@ -16072,6 +16162,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.grief = s.grief || null; for (const k of ['griefN', 'griefUps', 'griefOff', 'griefTime', 'griefK', 'griefHits', 'griefKills', 'griefBest']) s[k] = s[k] || 0;   // saves before «Горе верёвочкой» (C341)
   s.apart = s.apart || null; s.apartT = s.apartT ?? s.t + CONFIG.apart.first; for (const k of ['apartLack', 'apartN', 'apartFull', 'apartHalf', 'apartSparks', 'apartBites', 'apartTime', 'apartCold', 'apartHits', 'apartKills']) s[k] = s[k] || 0;   // saves before «Душа нараспашку»
   s.odd = s.odd || null; s.oddT = s.oddT ?? s.t + CONFIG.odd.first; for (const k of ['oddSun', 'oddMoon']) s[k] = s[k] ?? -1e9; for (const k of ['oddN', 'oddPairs', 'oddFires', 'oddHits', 'oddFoes', 'oddKills', 'oddBest']) s[k] = s[k] || 0;   // saves before «Чёт и нечет»
   s.giant = s.giant || null; s.giantT = s.giantT ?? s.t + CONFIG.giant.first; s.leanX = s.leanX || 0; s.leanY = s.leanY || 0; s.hero.tumT = s.hero.tumT || 0; s.hero.tumA = s.hero.tumA || 0; for (const k of ['giantN', 'giantRolled', 'giantBumps', 'giantBest', 'giantDown', 'giantSnd']) s[k] = s[k] || 0;   // «Спящий великан»
@@ -16267,7 +16358,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     castleBest: s.castleBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

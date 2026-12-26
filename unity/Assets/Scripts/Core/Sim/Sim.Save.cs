@@ -46,6 +46,7 @@ namespace Twilight.Core
             // the copy, so his first bite after a resume misses)
             foreach (var e in s.enemies) e.gem = null;
             s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            if (double.IsNaN(s.griefN)) { s.griefN = 0; s.griefUps = 0; s.griefOff = 0; s.griefTime = 0; s.griefK = 0; s.griefHits = 0; s.griefKills = 0; s.griefBest = 0; }   // saves before «Горе верёвочкой» (C341)
             if (double.IsNaN(s.apartT)) { s.apartT = s.t + CONFIG.apart.first; s.apartLack = 0; s.apartN = 0; s.apartFull = 0; s.apartHalf = 0; s.apartSparks = 0; s.apartBites = 0; s.apartTime = 0; s.apartCold = 0; s.apartHits = 0; s.apartKills = 0; }   // saves before «Душа нараспашку»
             if (double.IsNaN(s.oddT)) { s.oddT = s.t + CONFIG.odd.first; s.oddSun = s.oddMoon = -1e9; s.oddN = 0; s.oddPairs = 0; s.oddFires = 0; s.oddHits = 0; s.oddFoes = 0; s.oddKills = 0; s.oddBest = 0; }   // saves before «Чёт и нечет»
             if (double.IsNaN(s.giantT)) { s.giantT = s.t + CONFIG.giant.first; s.leanX = s.leanY = 0; s.hero.tumT = s.hero.tumA = 0; s.giantN = 0; s.giantRolled = 0; s.giantBumps = 0; s.giantBest = 0; s.giantDown = 0; s.giantSnd = 0; }   // saves before «Спящий великан»

@@ -4423,6 +4423,13 @@ const ICON_MAKERS = {
     PF.line(p, 10, 6, 10, 13, R.ice[4]); PF.line(p, 11, 6, 11, 13, R.ice[2]); PF.px(p, 10, 14, '#ffffff'); PF.px(p, 9, 13, '#120a1c'); PF.px(p, 12, 13, '#120a1c');
     for (const y of [7, 9, 11]) { PF.px(p, 9, y, '#120a1c'); PF.px(p, 12, y, '#120a1c'); }
     PF.line(p, 8, 2, 13, 2, R.gold[2]); PF.line(p, 10, 0, 10, 1, R.wood[2]); PF.line(p, 11, 0, 11, 1, R.wood[1]); },
+  iGrief: p => {   // Испытание «Горе верёвочкой»: its long blue face in tears inside a ring of rope, an arrow's head on the end of it
+    for (let i = 0; i < 40; i++) { const a = -0.5 + i / 40 * 5.6, x = Math.round(7.5 + Math.cos(a) * 7), y = Math.round(7.5 + Math.sin(a) * 7); PF.px(p, x, y, i % 3 ? '#e8c86a' : '#a87c30'); }
+    for (const [x, y] of [[9, 0], [10, 1], [11, 2], [10, 3], [9, 4]]) PF.px(p, x, y, '#fff0a0');
+    PF.ellipse(p, 7.5, 8, 4.2, 4.4, ['#3e5070', '#64809e', '#93afc8', '#c4d8e4'], { rim: false, bias: 0.45 });
+    for (const x of [5, 9]) { PF.px(p, x, 7, '#ffffff'); PF.px(p, x + 1, 7, '#1a2238'); PF.px(p, x, 8, '#7ad8ff'); PF.px(p, x, 9, '#7ad8ff'); }
+    PF.px(p, 5, 6, '#2c3a56'); PF.px(p, 6, 5, '#2c3a56'); PF.px(p, 9, 5, '#2c3a56'); PF.px(p, 10, 6, '#2c3a56'); PF.px(p, 7, 8, '#c4d8e4'); PF.px(p, 7, 9, '#a8c0d4'); PF.px(p, 8, 9, '#7c98b4');
+    PF.px(p, 7, 11, '#2a1430'); PF.px(p, 8, 11, '#2a1430'); PF.px(p, 6, 12, '#2a1430'); PF.px(p, 9, 12, '#2a1430'); },
   iApart: p => {   // Испытание «Душа нараспашку»: a dark figure and, across a golden line, his reflection all of light; a heart between them
     const man = (x, A, B) => { PF.ellipse(p, x, 4.4, 2.1, 2.2, A, { rim: false, bias: 0.4 }); PF.poly(p, [[x - 2.6, 7], [x + 2.6, 7], [x + 3, 12.6], [x - 3, 12.6]], A, { rim: false, bias: 0.35 }); PF.px(p, x - 2, 13.4, B); PF.px(p, x + 1, 13.4, B); PF.px(p, x - 2, 14.4, B); PF.px(p, x + 1, 14.4, B); };
     man(3.6, R.blue, '#1a2450'); man(12.4, ['#5ab8f0', '#9ae0ff', '#d0f6ff', '#ffffff'], '#9ae0ff');
@@ -9694,6 +9701,45 @@ function mkLapBall(f) {
   PF.px(p, C - 2, C - 2, '#ffffff');
   return PF.outline(p, { ink: '#2a0a10', amount: 0.9 });
 }
+// Испытание «Горе верёвочкой»: Горе, a grey-blue misery in sackcloth girt with bast, bald, long-nosed, in tears. 0–3 hauling itself along the rope hand over
+// hand; 4, 5 flat on its back, seeing stars; 6, 7 whirled, all four limbs out; 8–11 on his neck, sobbing, its hands over his ears
+function mkGrief(f) {
+  const W = 22, H = 20, p = PF.create(W, H), SKIN = ['#3e5070', '#64809e', '#93afc8', '#c4d8e4'], SACK = ['#3c2c28', '#64503e', '#8c765a', '#b09a78'], BAST = '#e8c86a', TEAR = '#7ad8ff';
+  const face = (x, y, d, wail) => {   // the head: a dome, a droopy nose, brows up in the middle, a mouth turned down
+    PF.ellipse(p, x, y, 5, 4.6, SKIN, { rim: false, bias: 0.45 });
+    PF.px(p, x - 2, y - 5, '#dfe6ea'); PF.px(p, x, y - 6, '#dfe6ea'); PF.px(p, x + 1, y - 5, '#dfe6ea');   // three hairs
+    for (const [u, v, c] of [[-1, -1, '#ffffff'], [0, -1, '#ffffff'], [-1, 0, '#ffffff'], [0, 0, '#141a30'], [3, -1, '#ffffff'], [3, 0, '#141a30'], [-2, -2, '#22304c'], [-1, -3, '#22304c'], [0, -3, '#22304c'], [3, -3, '#22304c'], [4, -2, '#22304c'],
+      [1, 0, '#e89aa4'], [2, 0, '#e89aa4'], [1, 1, '#d8707e'], [2, 1, '#f0b4b8'], [3, 1, '#d8707e'], [2, 2, '#b04e60']]) PF.px(p, x + d * u, y + v, c);   // red-rimmed: it has wept long
+    if (wail) for (const [u, v] of [[0, 3], [1, 3], [0, 4], [1, 4]]) PF.px(p, x + u, y + v, v > 3 ? '#7a3050' : '#2a1430'); else for (const [u, v] of [[0, 3], [1, 3], [-1, 4], [2, 4]]) PF.px(p, x + u, y + v, '#2a1430');
+    PF.px(p, x - d, y + 1, TEAR); PF.px(p, x - d, y + 2, TEAR); PF.px(p, x - d * 2, y + 3, '#c8f4ff');
+  };
+  if (f < 4) {   // facing right, leaning back on its heels
+    const g = [0, 2, 3, 1][f];
+    PF.ellipse(p, 7, 14, 4.6, 4, SACK, { rim: false, bias: 0.4 }); for (let x = 3; x <= 11; x++) PF.px(p, x, 14, x % 3 ? BAST : '#b08c3c');
+    PF.line(p, 4, 18, 6, 18, BAST); PF.line(p, 10, 18, 13, 18, BAST);
+    face(8, 7, 1, false);
+    PF.line(p, 10, 12, 14 + g, 13, SKIN[2]); PF.line(p, 9, 13, 18 - g, 15, SKIN[1]); PF.px(p, 15 + g, 13, SKIN[3]); PF.px(p, 19 - g, 15, SKIN[3]);
+  } else if (f < 6) {   // flat out
+    PF.ellipse(p, 7, 15, 5.4, 3, SACK, { rim: false, bias: 0.4 }); for (let y = 12; y <= 17; y++) PF.px(p, 7, y, y % 2 ? BAST : '#b08c3c');
+    PF.line(p, 1, 14 - (f - 4), 2, 16, BAST); PF.line(p, 1, 17, 3, 18, BAST);
+    PF.ellipse(p, 15, 13, 4.6, 4.4, SKIN, { rim: false, bias: 0.45 });
+    for (const x of [13, 17]) { PF.px(p, x - 1, 11, '#1a2238'); PF.px(p, x + 1, 11, '#1a2238'); PF.px(p, x, 12, '#1a2238'); PF.px(p, x - 1, 13, '#1a2238'); PF.px(p, x + 1, 13, '#1a2238'); }
+    PF.px(p, 15, 13, '#c4d8e4'); PF.px(p, 15, 14, '#a8c0d4'); PF.line(p, 14, 16, 16, 16, '#2a1430'); PF.px(p, 15, 15, '#2a1430');
+    PF.line(p, 8, 17, 12, 18, SKIN[2]);
+  } else if (f < 8) {   // whirled: belly to the rope, arms and legs flung out
+    const g = f - 6;
+    PF.line(p, 5, 9, 1, 4 + g, SKIN[2]); PF.line(p, 6, 13, 1, 17 - g, SKIN[1]); PF.line(p, 12, 9, 14, 3 + g, SKIN[2]); PF.line(p, 12, 13, 15, 18 - g, SKIN[1]);
+    PF.ellipse(p, 8, 11, 5, 3.6, SACK, { rim: false, bias: 0.4 }); for (let y = 8; y <= 14; y++) PF.px(p, 8, y, y % 2 ? BAST : '#b08c3c');
+    face(15, 10, 1, true);
+  } else {   // on his neck: legs down his chest, its hands clasped, sobbing up and down
+    const g = [0, 1, 1, 0][f - 8];
+    PF.line(p, 7, 16, 6, 19, SKIN[1]); PF.line(p, 14, 16, 15, 19, SKIN[1]); PF.px(p, 5, 19, BAST); PF.px(p, 6, 19, BAST); PF.px(p, 15, 19, BAST); PF.px(p, 16, 19, BAST);
+    PF.ellipse(p, 10.5, 14, 4.8, 3.4, SACK, { rim: false, bias: 0.4 }); for (let x = 6; x <= 15; x++) PF.px(p, x, 15, x % 3 ? BAST : '#b08c3c');
+    face(10, 6 + g, 1, f % 2 === 1);
+    PF.line(p, 6, 12, 5, 16, SKIN[2]); PF.line(p, 15, 12, 16, 16, SKIN[2]); PF.px(p, 5, 17, SKIN[3]); PF.px(p, 16, 17, SKIN[3]);
+  }
+  return PF.outline(p, { ink: '#141a2c', amount: 0.9 });
+}
 // Испытание «Душа нараспашку»: aptheart 0 and 1, the two halves of a heart torn down the middle, 2 the whole one; aptspark, the three
 // sparks of a soul, coral, gold and blue (four pictures each): a little tongue of flame round a white star
 function mkAptHeart(f) {
@@ -10514,6 +10560,7 @@ const SPRITES = {
   vanka: { n: 33, make: mkVanka },
   matry: { n: 3, make: mkMatry },
   lapbat: { n: 16, make: mkLapBat }, lapball: { n: 8, make: mkLapBall },
+  grief: { n: 12, make: mkGrief },
   aptheart: { n: 3, make: mkAptHeart }, aptspark: { n: 12, make: mkAptSpark },
   folkdoor: { n: 8, make: mkDoor }, doorvoid: { n: 8, make: mkDoorVoid },
   goose: { n: 4, make: f => mkGoose('walk', f, false) },

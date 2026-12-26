@@ -1221,6 +1221,30 @@ namespace Twilight.Core
                     chill = 0.03,
                     tick = 1.0,
                 },
+                grief = new CfgGrief
+                {
+                    first = 3.0,
+                    rope = 40.0,
+                    haul = 12.0,
+                    still = 2.0,
+                    grab = 7.0,
+                    slow = 0.2,
+                    weak = 0.2,
+                    turn = 4.2,
+                    heavy = 1.5,
+                    sharp = 1.8,
+                    leak = 1.2,
+                    idle = 0.35,
+                    fade = 6.0,
+                    spins = 2.0,
+                    spin = 0.9,
+                    reach = 8.0,
+                    low = 0.4,
+                    dmg = 24.0,
+                    kb = 200.0,
+                    daze = 0.8,
+                    dizzy = 3.0,
+                },
                 giant = new CfgGiant
                 {
                     first = 24.0,
@@ -8059,6 +8083,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще",
                 } },
+                { "grief", new TipDef
+                {
+                    run = true,
+                    text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
+                } },
                 { "apart", new TipDef
                 {
                     run = true,
@@ -8915,6 +8944,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "odd",
                 } },
+                { "wonGrief", new AchDef
+                {
+                    name = "Горе не беда",
+                    text = "Победи Владыку в испытании «Горе верёвочкой»",
+                    stat = "wonGrief",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "grief",
+                } },
                 { "wonApart", new AchDef
                 {
                     name = "Душа на месте",
@@ -9480,6 +9518,13 @@ namespace Twilight.Core
                     text = "Душа ходит зеркально: собери ею искры и верни её",
                     gold = 0.3,
                     mods = new ChalDefMods { apart = 1.0 },
+                } },
+                { "grief", new ChalDef
+                {
+                    name = "Горе верёвочкой",
+                    text = "Горе лезет на шею по верёвке: беги кругом и раскрути его",
+                    gold = 0.25,
+                    mods = new ChalDefMods { grief = 1.0 },
                 } },
             };
         }

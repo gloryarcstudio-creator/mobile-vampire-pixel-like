@@ -696,6 +696,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Grief grief;   // «Горе верёвочкой» (C341): it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let, foes struck, felled, most in a whirl
+        public double griefN = double.NaN, griefUps = double.NaN, griefOff = double.NaN, griefTime = double.NaN, griefK = double.NaN, griefHits = double.NaN, griefKills = double.NaN, griefBest = double.NaN;
         public Apart apart;   // «Душа нараспашку» (C332): the soul out of him; when it flies out next, the sparks it lacks; times out, home whole and not, sparks taken, bites it got, s apart, health the cold took, foes its homecoming struck, felled
         public double apartT = double.NaN, apartLack = double.NaN, apartN = double.NaN, apartFull = double.NaN, apartHalf = double.NaN, apartSparks = double.NaN, apartBites = double.NaN, apartTime = double.NaN, apartCold = double.NaN, apartHits = double.NaN, apartKills = double.NaN;
         public OddRoll odd;   // «Чёт и нечет» (C323): the roll of the dice now on; when the next is, when the suns and the moons last burned; rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
@@ -1312,6 +1314,7 @@ namespace Twilight.Core
         public bool baked, feast;   // eaten by her; burst, with a feast for all
         public double mimeCd = double.NaN, mx = double.NaN, my = double.NaN, mnx = double.NaN, mny = double.NaN, mimeK = double.NaN, mimeV = double.NaN, shardT = double.NaN, beatT = double.NaN, beatN = double.NaN, mimeAt = double.NaN;   // Передразница: s to the next dance, a point of the line and its normal towards the hero, foes cut, her speed, s to the next splinter and the next beat, which beat; on another foe, when she last cut it
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
+        public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
         public string blnSt;   // Надутая элита: ball, kick, aim, zip, or nothing
         public double blnK = double.NaN, blnR = double.NaN, blnT = double.NaN, blnAt = double.NaN, blnFlat = double.NaN, blnUx = double.NaN, blnUy = double.NaN, blnLeg = double.NaN, blnN = double.NaN; public bool blnBit;   // …how much air, her size without it, s left, when last struck, flat till then, which way she flies, darts so far; the kick that struck it; wounded him this dart
         public double lapCd = double.NaN, lapK = double.NaN, lapId = double.NaN, lapAt = double.NaN;   // Элита с лаптой: s till the next ball, s of the throw left, her ball in play, when she last swung
@@ -1910,6 +1913,14 @@ namespace Twilight.Core
         public bool more, hit;
     }
 
+    // s.grief: «Горе верёвочкой»: st lie → haul → neck or spin; s in it, where, how long the rope is, rad he has turned one way, the way he ran a
+    // step ago, s without a turn; the whirl: where it began, which way round, how near it had been let, the rope then, foes struck
+    public sealed partial class Grief
+    {
+        public string st;
+        public bool on;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, rope = double.NaN, acc = double.NaN, pa = double.NaN, idle = double.NaN, a = double.NaN, dir = double.NaN, k = double.NaN, r0 = double.NaN, hit = double.NaN;
+    }
     // s.apart: «Душа нараспашку»: st open → out; which side of the line it is, the line, the height the sparks hang from, the sparks {how far
     // from the line, how high, when taken}, how many it has, when it had them all, s till the next bite of the cold; the soul itself, a bait
     public sealed partial class Apart

@@ -669,6 +669,13 @@ const CONFIG = {
   // (`join`) the two are one again; with all the sparks home a wave of light strikes everyone within `r`: `dmg` (growing with the
   // foes' health), a push `kb` and a daze of `daze` s. Apart for longer than `cold` s he freezes: `chill` of his greatest health every `tick` s
   apart: { first: 18, every: 15, open: 1.1, out: 0.5, line: 22, n: 3, near: 15, far: 35, step: 44, sway: 10, get: 11, weak: 0.12, rope: 38, tall: 66, lure: 30, touch: 1, bite: 0.4, join: 4, r: 58, dmg: 14, kb: 190, daze: 0.9, cold: 10, chill: 0.03, tick: 1 },
+  // Испытание «Горе верёвочкой»: Горе, a small grey misery girt with bast, has tied itself to him. For the `first` s it lies at the end of a `rope` long line,
+  // then hauls itself in, hand over hand: `haul` s for the whole rope, `still` × as fast while he stands. At `grab` it climbs on his neck: he is `slow` slower and
+  // his blows `weak` weaker. He gets rid of it by running round in a ring: `turn` rad the same way (`heavy` × as much with it on his neck). `leak` rad
+  // a second are lost all the while, so a wide lazy bend won't do; `idle` s without a turn, `fade` a second; and a corner of over `sharp` rad starts it anew. Then it flies `spins` times round him in `spin` s at the rope's end, and the rope strikes everyone within
+  // rope + `reach` once a time round: `dmg` (growing with the foes' health) if it was at arm's length, `low` of that if it had hardly begun to haul, or sat on
+  // his neck; a push `kb`, a daze of `daze` s. After that it lies `dizzy` s before it hauls again
+  grief: { first: 3, rope: 40, haul: 12, still: 2, grab: 7, slow: 0.2, weak: 0.2, turn: 4.2, heavy: 1.5, sharp: 1.8, leak: 1.2, idle: 0.35, fade: 6, spins: 2, spin: 0.9, reach: 8, low: 0.4, dmg: 24, kb: 200, daze: 0.8, dizzy: 3 },
   // Испытание «Спящий великан»: the field is the back of a sleeping giant. Every `every` s (from the end of the last time) he
   // stirs: `warn` s of groaning while arrows show which way the ground will lean, a gully sagging under the hero's feet and following
   // him till `set` s before the end. Then for `lean` s the ground slopes that way (`ramp` s to tip and to come back). Plain walkers
@@ -3097,6 +3104,7 @@ const TIPS = {
   pouch: { run: true, text: 'Тяжёлая сума тянет к земле: чем полнее полоска опыта, тем медленнее ты идёшь. Новый уровень опустошает суму, так что не тяни с ним: собирай кристаллы, пока враги не догнали' },
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
+  grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
   apart:  { run: true, text: 'Душа нараспашку: она вылетела из груди и ходит, как отражение в зеркале. Пойдёшь влево, она вправо. Собери ею три искры и подойди к черте, там вы сольётесь. Без искр удары слабее, а кто укусит душу, ранит и тебя' },
   odd:    { run: true, text: 'Поле в клетку: солнце, луна, солнце, луна. Кости над тобой решают, что загорится: чёт, и вспыхнут солнца, нечет, и вспыхнут луны, а дубль зажжёт и те и другие, по очереди. Успей перешагнуть на соседнюю клетку. Врагов огонь тоже не щадит, но с горящими пятками они бегут быстрее' },
   giant:  { run: true, text: 'Ты идёшь по спине спящего великана, и он ворочается! Под тобой проседает лощина, и стрелки показывают, куда всё покатится. Отойди с неё вбок, а то собьют с ног: враги скатятся кубарем и лягут кучей рядом, а встанут злыми' },
@@ -3264,6 +3272,7 @@ const ACHIEVEMENTS = {
   wonBelt:   { name: 'Затяни пояс', text: 'Победи Владыку в испытании «Дырявый пояс»', stat: 'wonBelt', goal: 1, gold: 200, chal: 'belt' },
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
+  wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
   wonApart:  { name: 'Душа на месте', text: 'Победи Владыку в испытании «Душа нараспашку»', stat: 'wonApart', goal: 1, gold: 200, chal: 'apart' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
@@ -3383,5 +3392,7 @@ const CHALLENGES = {
   odd:    { name: 'Чёт и нечет',      text: 'Поле в клетку: кости решают, какие клетки сгорят', gold: 0.3, mods: { odd: 1 } },
   // `apart`: now and then his soul flies out and walks as his reflection in a line on the ground; he gathers its sparks with it (CONFIG.apart)
   apart:  { name: 'Душа нараспашку',  text: 'Душа ходит зеркально: собери ею искры и верни её', gold: 0.3, mods: { apart: 1 } },
+  // `grief`: Горе is tied to him by a rope and hauls itself on to his neck, unless he runs a ring and whirls it off (CONFIG.grief)
+  grief:  { name: 'Горе верёвочкой',  text: 'Горе лезет на шею по верёвке: беги кругом и раскрути его', gold: 0.25, mods: { grief: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

@@ -224,7 +224,7 @@ namespace Twilight.Core
             if (a.gateS != null) { if (gateTall(X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
-            if (a.oddF != 0 || a.apartS) continue;   // «Чёт и нечет»
+            if (a.oddF != 0 || a.apartS || a.griefS) continue;   // «Чёт и нечет»
             if (a.huskS != null) continue;   // Элита-матрёшка: her empty shells lie low
             if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
             if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
@@ -762,6 +762,7 @@ namespace Twilight.Core
             if (T(s.funnel) && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
             if (T(s.watch) && s.watch.end != "out") light(X(s.watch.x), Y(s.watch.y) - 10, T(s.watch.end) ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, T(s.watch.end) ? 1 : 0.8);   // the watch fire lights the ruins round it
             foreach (var p in s.stoveAir) { double q = Min(1, p.t / p.life); light(X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Sin(q * PI) * 30, 18, 0.7); if (p.k == "coal") light(X(p.x), Y(p.y) + 8, 20, 0.6); }   // Печь-погорелица: coals and loaves on their way
+            if (s.grief != null && s.grief.st != "neck" && !s.over) light(X(s.grief.x), Y(s.grief.y), 30, 0.6);   // «Горе верёвочкой»
             if (s.apart != null && !s.over) apartLights(s, X, Y, light);   // «Душа нараспашку»
             if (T(s.oddN)) oddLights(s, X, Y, light);   // «Чёт и нечет»
             if (s.giant != null) giantLights(s, X, Y, light);   // «Спящий великан»
@@ -942,6 +943,8 @@ namespace Twilight.Core
         drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
         drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
         if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+        if (s.grief != null && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
+        if (s.grief != null) foreach (var f in s.fx) if (f.type.StartsWith("grf", StringComparison.Ordinal)) griefFx(f, X, Y);
         if (s.apart != null && !s.over) apartOver(s, X, Y);   // «Душа нараспашку»
         if (T(s.apartN)) foreach (var f in s.fx) if (f.type.StartsWith("apt", StringComparison.Ordinal)) apartFx(f, X, Y);
         if (T(s.oddN) && !s.over) oddOver(s, X, Y);   // «Чёт и нечет»

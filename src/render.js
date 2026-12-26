@@ -7880,6 +7880,81 @@ function createRenderer(canvas) {
     const tear = Math.max(0, (q - 0.45) / 0.55), jig = q < 0.45 ? Math.round(Math.sin(s.t * 60) * 1.2) : 0;
     for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + jig + d * tear * 9, y - 36 + Math.round(tear * tear * 2), false, false, Math.min(1, q * 6));
   }
+  // «Горе верёвочкой». `griefRope`: the bast rope from his belt to it, slack or taut; `drawGrief`: it, hauling, flat out or whirled; `griefNeck`: on his neck, over
+  // him; `griefOver`: the ring he is running (gold, as far as he has got) and two arrows that ask for it; the whirl, over the crowd; `griefFx`: blows, falls, tears
+  function griefRope(s, X, Y) {
+    const w = s.grief, h = s.hero, x0 = X(h.x), y0 = Y(h.y) + 4, x1 = X(w.x), y1 = Y(w.y) + (w.st === 'spin' ? 0 : 5), d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.ceil(d / 3)), sag = w.st === 'spin' ? 0 : Math.max(0, w.rope * PPU - d) * 0.35 + 2;
+    for (const [dy, c, z] of [[1, '#2a1a10', 3], [0, '', 2]]) for (let i = 0; i <= n; i++) {
+      const u = i / n; if (!dy) l.fillStyle = i % 3 ? '#e8c86a' : '#a87c30'; else l.fillStyle = c;
+      l.fillRect(Math.round(x0 + (x1 - x0) * u) - 1, Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * sag) - 1 + dy, z, 2);
+    }
+  }
+  function drawGrief(s, X, Y) {
+    const w = s.grief, h = s.hero, x = Math.round(X(w.x)), y = Math.round(Y(w.y)), flip = h.x < w.x;
+    if (w.st === 'spin') {
+      const im = SP.grief[6 + Math.floor(s.t * 14) % 2], a = Math.atan2(h.y - w.y, h.x - w.x);
+      for (let i = 3; i >= 0; i--) {   // where it was a moment ago
+        const b = a - w.dir * i * 0.24, bx = X(h.x) - Math.cos(b) * w.rope * PPU, by = Y(h.y) - Math.sin(b) * w.rope * PPU;
+        l.globalAlpha = i ? 0.4 - i * 0.1 : 1; l.save(); l.translate(Math.round(bx), Math.round(by)); l.rotate(Math.round((b + w.dir * Math.PI / 2) * 4) / 4); l.drawImage(im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
+      }
+      l.globalAlpha = 1;
+      return;
+    }
+    pxEllipse(l, x, y + 9, 9, 3, 'rgba(12,8,30,0.4)');
+    if (w.st === 'lie') {
+      spr('grief', 4 + Math.floor(s.t * 3) % 2, x, y, flip);
+      for (let i = 0; i < 3; i++) { const a = s.t * 5 + i * 2.1, u = Math.round(x + (flip ? -4 : 4) + Math.cos(a) * 8), v = Math.round(y - 6 + Math.sin(a) * 3); l.fillStyle = Math.sin(a) > 0 ? '#ffe880' : '#b89840'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+      return;
+    }
+    const near = w.rope < CONFIG.grief.rope * 0.5;
+    spr('grief', Math.floor(s.t * (near ? 9 : 6)) % 4, x, y + (Math.floor(s.t * 6) % 2 ? 0 : -1), flip);
+    for (let i = 0; i < 2; i++) { const q = (s.t * 1.4 + i * 0.5) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#7ad8ff'; l.fillRect(x + (flip ? 1 : -2) + Math.round((flip ? 1 : -1) * q * 7), y - 4 + Math.round(q * q * 14 - q * 4), 2, 2); }
+    l.globalAlpha = 1;
+  }
+  function griefNeck(s, sx, sy, fr) {
+    const w = s.grief, f = s.hero.facing < 0;
+    spr('grief', 8 + Math.floor(s.t * 5) % 4, sx - (f ? -1 : 1), sy - 17 + (fr < 4 ? fr % 2 : 0) + (w.t < 0.2 ? -Math.round((0.2 - w.t) * 40) : 0), f);
+    for (let i = 0; i < 4; i++) { const q = (s.t * 1.2 + i * 0.25) % 1, d = i % 2 ? 1 : -1; l.globalAlpha = 1 - q; l.fillStyle = i < 2 ? '#7ad8ff' : '#c8f0ff'; l.fillRect(Math.round(sx + d * (4 + q * 9)), Math.round(sy - 20 + q * q * 26 - q * 8), 2, 3); }
+    l.globalAlpha = 1;
+  }
+  function griefOver(s, X, Y) {
+    const w = s.grief, C = CONFIG.grief, h = s.hero, x = X(h.x), y = Y(h.y) + 4;
+    if (w.st === 'spin') {   // the swept ring: a tail of light behind the rope
+      const R = (w.rope + C.reach) * PPU, a = Math.atan2(w.y - h.y, w.x - h.x), k = 0.4 + 0.6 * w.k, cx = X(h.x), cy = Y(h.y), far = Math.min(1.9, w.t * 9);
+      for (let i = 0; i < 5; i++) {   // five blades of light, the farther behind the paler
+        const b0 = a - w.dir * far * i / 5, b1 = a - w.dir * far * (i + 1) / 5;
+        l.globalAlpha = k * (0.3 - i * 0.05); l.fillStyle = i ? '#ffd84a' : '#fff6c0'; l.beginPath(); l.moveTo(cx, cy); l.arc(cx, cy, R, b0, b1, w.dir > 0); l.closePath(); l.fill();
+        l.globalAlpha = k * (1 - i * 0.19); l.strokeStyle = i ? '#ffe07a' : '#ffffff'; l.lineWidth = i < 2 ? 3 : 2; l.beginPath(); l.arc(cx, cy, R, b0, b1, w.dir > 0); l.stroke();
+      }
+      l.globalAlpha = 1; l.lineWidth = 1;
+      griefRope(s, X, Y); drawGrief(s, X, Y);
+      return;
+    }
+    if (w.st !== 'haul' && w.st !== 'neck') return;
+    const need = griefNeed(w), q = Math.min(1, Math.abs(w.acc) / need), ask = w.st === 'neck' || w.rope < C.rope * 0.5, R = 24, F = 0.62;
+    if (q < 0.08 && !ask) return;
+    const at = (a, c, z) => { l.fillStyle = c; l.fillRect(Math.round(x + Math.cos(a) * R) - (z >> 1), Math.round(y + Math.sin(a) * R * F) - (z >> 1), z, z); };
+    const head = (a, d, c) => { for (let j = 0; j < 4; j++) for (const u of [-1, 1]) { const b = a - d * j * 0.09, r = R + u * j * 2; l.fillStyle = c; l.fillRect(Math.round(x + Math.cos(b) * r) - 1, Math.round(y + Math.sin(b) * r * F) - 1, 3, 3); } };
+    const n = 40, d = w.acc < 0 ? -1 : 1, a1 = w.on ? w.pa - d * Math.PI / 2 : 0;
+    if (q >= 0.08) {   // how much of the ring is run
+      for (let i = 0; i < n; i++) at(a1 - d * i / n * Math.PI * 2 * q, '#4a2a08', 5);
+      for (let i = 0; i < n; i++) at(a1 - d * i / n * Math.PI * 2 * q, i % 2 ? '#ffe060' : '#fff6c0', 3);
+      head(a1 + d * 0.15, d, '#ffffff');
+      return;
+    }
+    const up = w.st === 'neck', c = up ? '#ff9a8a' : '#ffd84a', a0 = s.t * 4;   // two arrows chase each other round him: run a ring
+    l.globalAlpha = 0.72 + 0.28 * Math.sin(s.t * 9);
+    for (const o of [0, Math.PI]) { for (let i = 0; i < 12; i++) at(a0 + o - i * 0.13, '#2a1608', 5); for (let i = 0; i < 12; i++) at(a0 + o - i * 0.13, c, 3); head(a0 + o + 0.1, 1, c); }
+    l.globalAlpha = 1;
+  }
+  function griefFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y);
+    l.globalAlpha = 1 - q;
+    if (f.type === 'grfhit') { for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.x, d = 3 + q * 11; l.fillStyle = i % 2 ? '#ffffff' : '#ffe07a'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d) - 1, 3, 3); } }
+    else if (f.type === 'grfup') { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, d = 5 + (1 - (1 - q) * (1 - q)) * 20; l.fillStyle = i % 2 ? '#7ad8ff' : '#e0f8ff'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y - 14 + Math.sin(a) * d * 0.7 + q * q * 14) - 1, 2, 3); } }
+    else { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, d = 4 + (1 - (1 - q) * (1 - q)) * 14; l.fillStyle = i % 2 ? '#b8a888' : '#8a7a60'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + 8 + Math.sin(a) * d * 0.4 - q * 4) - 1, 3, 2); } }
+    l.globalAlpha = 1;
+  }
   function apartOver(s, X, Y) {
     const C = CONFIG.apart, h = s.hero, w = s.apart, o = w.soul, hx = X(h.x), hy = Y(h.y), ox = X(o.x), n = Math.floor(Math.abs(ox - hx) / 5), all = w.all > 0, cold = w.t > C.cold;
     if (w.st === 'open') { apartOpen(s, X, Y); return; }
@@ -8799,6 +8874,7 @@ function createRenderer(canvas) {
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
+    if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over && !s.gild) griefRope(s, X, Y);   // «Горе верёвочкой»
     if (s.oddN || oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
     if (s.giant) giantGround(s, X, Y);   // «Спящий великан»
     if (s.belt) beltGround(s, X, Y);   // «Дырявый пояс»
@@ -9653,6 +9729,7 @@ function createRenderer(canvas) {
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
+    if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over) actors.push({ grief: true, x: s.grief.x, y: s.grief.y });   // «Горе верёвочкой»
     if (s.apart && s.apart.st === 'out' && !s.over) actors.push({ apart: true, x: s.apart.soul.x, y: s.apart.soul.y + 0.01 });   // «Душа нараспашку»: the soul
     if (s.oddFires) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
@@ -9779,6 +9856,7 @@ function createRenderer(canvas) {
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
+        if (s.grief && s.grief.st === 'neck' && !blink && !s.over) griefNeck(s, sx, sy, fr);   // «Горе верёвочкой»
         if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
         if (s.league && s.league.st === 'worn' && !blink && !s.over && veil < 0.5) { leagueFeet(s, sx, sy); leaguePips(s, sx, sy); }   // Сапоги-скороходы
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
@@ -10064,6 +10142,7 @@ function createRenderer(canvas) {
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
       if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
+      if (a.grief) { drawGrief(s, X, Y); continue; }   // «Горе верёвочкой»
       if (a.apart) { drawSoul(s, X, Y); continue; }   // «Душа нараспашку»
       if (a.oddF) { drawOddFire(s, a, X, Y); continue; }   // «Чёт и нечет»
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
@@ -11046,7 +11125,7 @@ function createRenderer(canvas) {
         if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
-        if (a.oddF || a.apart) continue;   // «Чёт и нечет»
+        if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
@@ -11576,6 +11655,7 @@ function createRenderer(canvas) {
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
         for (const p of s.stoveAir) { const q = Math.min(1, p.t / p.life); light(X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Math.sin(q * Math.PI) * 30, 18, 0.7); if (p.k === 'coal') light(X(p.x), Y(p.y) + 8, 20, 0.6); }   // Печь-погорелица: coals and loaves on their way
+        if (s.grief && s.grief.st !== 'neck' && !s.over) light(X(s.grief.x), Y(s.grief.y), 30, 0.6);   // «Горе верёвочкой»
         if (s.apart && !s.over) apartLights(s, X, Y, light);   // «Душа нараспашку»
         if (s.oddN) oddLights(s, X, Y, light);   // «Чёт и нечет»
         if (s.giant) giantLights(s, X, Y, light);   // «Спящий великан»
@@ -11753,6 +11833,8 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.grief && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
+    if (s.grief) for (const f of s.fx) if (f.type.startsWith('grf')) griefFx(f, X, Y);
     if (s.apart && !s.over) apartOver(s, X, Y);   // «Душа нараспашку»
     if (s.apartN) for (const f of s.fx) if (f.type.startsWith('apt')) apartFx(f, X, Y);
     if (s.oddN && !s.over) oddOver(s, X, Y);   // «Чёт и нечет»

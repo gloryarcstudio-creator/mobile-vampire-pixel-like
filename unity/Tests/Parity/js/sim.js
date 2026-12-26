@@ -29,6 +29,7 @@ function loadSim() {
 // `toToy` (--to-toy): round the nearest wind-up elite (Заводная элита) within 130, so her spring breaks
 // `toGoose` (--to-goose): two gaggles of three (Гуси) he turns on once they are within 60, so they bolt through the crowd
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
+// `toGrief` (--to-grief): runs its ring with Горе near (one way, then the other), lets it climb on his neck every third time and shakes it off 3 s later; one ring of five he breaks off half-way
 // `toBalloon` (--to-balloon): kicks Надутая элита three times of four, awaits her darts standing still the fourth and steps aside from the second of them
 // `toLapta` (--to-lapta): into the ring of four balls of five that Элита с лаптой bats at him, so he bats them back and she misses; the fifth he awaits standing still
 // `toSoul` (--to-soul): «Душа нараспашку»: to the soul's sparks, then up to the line; every third time with one left behind, every fourth he stays away till he freezes
@@ -44,7 +45,7 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -204,6 +205,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (s.apartN % 4 === 0 && w.t < 12.5) return { x: 0, y: 0 };
     if (w.got < (s.apartN % 3 ? 3 : 2)) for (const m of w.marks) if (!m.at) { const x = w.x - w.side * m.a, y = w.y + m.b, d = Math.hypot(x - h.x, y - h.y); if (d < bd) { bd = d; tx = x; ty = y; } }
     const dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d };
+  }
+  if (toGrief && !h.fly && s.grief) {
+    const w = s.grief, d = s.griefN % 2 ? -1 : 1, on = w.st === 'neck' ? w.t > 3 : w.st === 'haul' && s.griefN % 3 !== 2 && w.rope < 18;
+    if (on && !(s.griefN % 5 === 3 && w.st === 'haul' && w.rope > 14 && Math.abs(w.acc) > 2.5)) { const a = Math.atan2(h.dirY, h.dirX) + d * 0.1; return { x: Math.cos(a), y: Math.sin(a) }; }
+    if (on) return { x: -h.dirX, y: -h.dirY };
   }
   if (toBalloon && !h.fly && s.blnN) {
     const q = s.enemies.find(e => !e.dead && !e.under && e.blnSt);

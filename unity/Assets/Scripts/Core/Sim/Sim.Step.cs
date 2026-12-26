@@ -79,6 +79,7 @@ namespace Twilight.Core
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
+                * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
                 * (air ? CONFIG.props.mortar.speed : 1);
             if (s.dashCd > 0) s.dashCd -= dt;
             if (s.spareCd > 0 && (s.spareCd -= dt) <= 0 && s.dashSpare < st.dashMore)
@@ -182,6 +183,7 @@ namespace Twilight.Core
             if (giantOn(s)) giantSystem(s, dt);   // «Спящий великан»
             if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
+            if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
             hungerSystem(s, dt);
             if (s.kitLeft > 0) kitSystem(s);
