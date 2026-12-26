@@ -2988,13 +2988,18 @@ namespace Twilight.Core
         public double thin = double.NaN;
         public double charm = double.NaN;
         public double scale = double.NaN;
+        public double grind = double.NaN;
+        public double crack = double.NaN;
+        public double lull = double.NaN;
+        public double wake = double.NaN;
         public double heap = double.NaN;
         public double clean = double.NaN;
         public double mendAt = double.NaN;
         public double mend = double.NaN;
+        public double drift = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "heap", "clean", "mendAt", "mend" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "heap", "clean", "mendAt", "mend", "drift" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -3135,10 +3140,15 @@ namespace Twilight.Core
                     case "thin": return thin;
                     case "charm": return charm;
                     case "scale": return scale;
+                    case "grind": return grind;
+                    case "crack": return crack;
+                    case "lull": return lull;
+                    case "wake": return wake;
                     case "heap": return heap;
                     case "clean": return clean;
                     case "mendAt": return mendAt;
                     case "mend": return mend;
+                    case "drift": return drift;
                     default: return double.NaN;
                 }
             }
@@ -3278,10 +3288,15 @@ namespace Twilight.Core
                     case "thin": thin = value; return;
                     case "charm": charm = value; return;
                     case "scale": scale = value; return;
+                    case "grind": grind = value; return;
+                    case "crack": crack = value; return;
+                    case "lull": lull = value; return;
+                    case "wake": wake = value; return;
                     case "heap": heap = value; return;
                     case "clean": clean = value; return;
                     case "mendAt": mendAt = value; return;
                     case "mend": mend = value; return;
+                    case "drift": drift = value; return;
                     default: throw new System.ArgumentException("WNums has no field " + key);
                 }
             }

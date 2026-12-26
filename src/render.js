@@ -1532,6 +1532,80 @@ function createRenderer(canvas) {
     }
   }
   function snakeLight(s, w, X, Y, light) { for (const S of w.snakes) { if (S.st === 'go') { const [x, y] = snakeHeadAt(S, X, Y); light(x, y, 34, 0.8); } else light(X(S.cx), Y(S.cy), S.rr * PPU + 26, 0.8 * (S.st === 'dive' ? Math.max(0, 1 - S.t / SNAKE.dive) : 1)); } }
+  // Кубарь (kubarStep in core.js). `kubarGround`: its shadow, the scratches it leaves, and round one that spins on the spot a ring: how near the whip
+  // reaches, and in it, running out, how long it will spin yet. `kubarFore`: the top itself over the crowd, the pips of its lashes in a row, the whip
+  function kubarRing(x, y, r, from, to, step, col) {   // dots along a flattened ring
+    l.fillStyle = col;
+    for (let a = from; a < to; a += step) { const c = Math.sin(a), d = -Math.cos(a); l.fillRect(Math.round(x + c * r) - 1, Math.round(y + d * r * 0.82), 2, 2); }
+  }
+  const kubarSwift = T => T.vx * T.vx + T.vy * T.vy > KUBAR.slow * KUBAR.slow;
+  function kubarGround(s, X, Y) {
+    for (const f of s.fx) if (f.type === 'kubartrack') {
+      const k = 1 - f.t / f.life, x = X(f.x), y = Y(f.y) + 6;
+      l.fillStyle = `rgba(44,26,20,${(0.5 * k).toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 1); l.fillRect(Math.round(x + f.tx * 3), Math.round(y + f.ty * 3), 2, 1);
+      if (k > 0.72) { const q = (1 - k) / 0.28; l.fillStyle = `rgba(236,214,170,${(0.55 * (1 - q)).toFixed(3)})`; for (const m of [-1, 1]) l.fillRect(Math.round(x - f.ty * m * (3 + q * 5)), Math.round(y + f.tx * m * (3 + q * 5) - q * 3), 2, 2); }
+    }
+    for (const w of s.weapons) if (w.tops) for (const T of w.tops) {
+      const x = X(T.x), y = Y(T.y) + 6, W0 = WEAPONS[w.id], ws = weaponStats(w.id, w.level, 0);
+      if (x < -90 || y < -90 || x > W + 90 || y > H + 90) continue;
+      pxEllipse(l, x, y, 9, 3, 'rgba(12,6,20,0.42)');
+      if (T.st !== 'spin' || kubarSwift(T)) continue;
+      const r = ws.reach * s.stats.area * PPU, left = Math.max(0, Math.min(1, T.sp / (ws.spin * s.stats.dur))), hurry = T.sp < KUBAR.warn, up = Math.min(1, T.zz / 0.2);
+      if (W0.evolved) for (let i = 0; i < 3; i++) {   // his hum draws them in
+        const z = (s.t * 0.55 + i / 3) % 1, R = ws.lull * s.stats.area * PPU * (1 - z);
+        l.globalAlpha = 0.4 * up * Math.min(1, z * 4) * (1 - z * 0.6); l.strokeStyle = i ? '#8a9cff' : '#ffe27a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, R, R * 0.82, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      }
+      l.globalAlpha = 0.5 * up; kubarRing(x, y, r, 0, Math.PI * 2, 0.26, '#fff6dc');
+      l.globalAlpha = (hurry && Math.floor(s.t * 8) % 2 ? 0.55 : 0.95) * up; kubarRing(x, y, r, 0, Math.PI * 2 * left, 0.13, left > 0.5 ? '#8ef06a' : left > 0.25 ? '#ffd23a' : '#ff5a3a'); l.globalAlpha = 1;
+    }
+  }
+  function kubarFore(s, X, Y) {
+    for (const w of s.weapons) if (w.tops) for (const T of w.tops) {
+      const king = WEAPONS[w.id].evolved ? 1 : 0, x = X(T.x), y = Y(T.y) + 6;
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      if (T.st === 'down') {   // it rolls over and lies there
+        const q = Math.min(1, T.t / KUBAR.down), roll = 1 - Math.min(1, q * 1.6);
+        spr('kubarlie', king * 4 + Math.floor((1 - roll * roll) * 7) % 4, x + T.dir * (1 - roll * roll) * 7, y - 6, T.dir < 0, false, q > 0.7 ? (1 - q) / 0.3 : 1);
+        continue;
+      }
+      const v = Math.hypot(T.vx, T.vy), swift = kubarSwift(T), reel = swift ? 0 : Math.max(0, 1 - T.sp / KUBAR.warn), full = T.row >= WEAPONS[w.id].base.most;
+      const lean = swift ? Math.round(T.vx / v * 1.6) : Math.round(Math.sin(s.t * 9 + T.id) * reel * 2), f = king * 40 + (lean + 2) * 8, turn = T.dir * Math.floor(s.t * (swift ? 26 : 16 - reel * 8) + T.id * 3);
+      const ox = Math.cos(s.t * 9 + T.id) * reel * 3, oy = -8 + Math.sin(s.t * 9 + T.id) * reel;
+      if (swift) for (let i = 3; i > 0; i--) spr('kubar', f + ((turn - i) % 8 + 8) % 8, x - T.vx * 0.022 * i, y - 8 - T.vy * 0.022 * i, false, false, 0.52 - i * 0.13);
+      if (full || king) { l.globalCompositeOperation = 'lighter'; glow(x, y - 8, 20, full ? 'rgba(255,150,60,A)' : 'rgba(130,150,255,A)', 0.4 + 0.1 * Math.sin(s.t * 12)); l.globalCompositeOperation = 'source-over'; }
+      spr('kubar', f + (turn % 8 + 8) % 8, x + ox, y + oy);
+      l.fillStyle = '#ffffff';   // the air it stirs
+      for (let i = 0; i < 2; i++) { const a = T.dir * s.t * (swift ? 15 : 8) + i * Math.PI; for (let j = 0; j < 6; j++) { l.globalAlpha = (swift ? 0.8 : 0.45) * (1 - j / 6); l.fillRect(Math.round(x + ox + Math.cos(a - T.dir * j * 0.2) * 12), Math.round(y - 9 + Math.sin(a - T.dir * j * 0.2) * 4), 1, 1); } }
+      l.globalAlpha = 1;
+      if (king && !swift && T.zz > 0.4) for (let i = 0; i < 2; i++) {   // fast asleep
+        const z = (s.t * 0.6 + i / 2) % 1, zx = Math.round(x + 7 + z * 7 + Math.sin(z * 9) * 1.5), zy = Math.round(y - 20 - z * 13);
+        l.globalAlpha = Math.min(1, (1 - z) * 2); l.fillStyle = '#141a4a'; l.fillRect(zx - 1, zy - 1, 6, 7); l.fillStyle = '#dfe6ff'; l.fillRect(zx, zy, 4, 1); l.fillRect(zx + 2, zy + 1, 1, 1); l.fillRect(zx + 1, zy + 2, 1, 1); l.fillRect(zx + 1, zy + 3, 1, 1); l.fillRect(zx, zy + 4, 4, 1); l.globalAlpha = 1;
+      }
+      if (T.row > 0) {   // lashes in a row
+        const n = Math.min(WEAPONS[w.id].base.most, T.row), bx = Math.round(x - n * 1.5), by = Math.round(y - 23);
+        l.fillStyle = 'rgba(20,10,26,0.8)'; l.fillRect(bx - 1, by - 1, n * 3 + 1, 4);
+        for (let i = 0; i < n; i++) { l.fillStyle = full ? (Math.floor(s.t * 10) + i) % 3 ? '#ff8a3a' : '#fff2c0' : '#ffd23a'; l.fillRect(bx + i * 3, by, 2, 2); }
+      }
+    }
+    for (const f of s.fx) {
+      if (f.type === 'kubarlash') {   // the whip: it curls out of his hand and cracks at the top
+        const q = f.t / f.life, k = Math.min(1, q / 0.35), x0 = X(s.hero.x), y0 = Y(s.hero.y) - 4, x1 = X(f.tx), y1 = Y(f.ty) - 2, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, bow = f.dir * (14 + d * 0.3) * (1 - k * 0.75);
+        l.globalAlpha = q < 0.5 ? 1 : (1 - q) * 2;
+        const n = Math.max(6, Math.ceil(d * 1.2)), m = Math.ceil(n * k), P = [];
+        for (let i = 0; i <= m; i++) { const u = i / n, b = Math.sin(u * Math.PI) * bow + Math.sin(u * 9 - q * 16) * 2.5 * u; P.push([Math.round(x0 + dx * u - dy / d * b), Math.round(y0 + dy * u + dx / d * b)]); }
+        l.fillStyle = '#4a2414'; for (const [x, y] of P) l.fillRect(x - 1, y, 3, 2);
+        P.forEach(([x, y], i) => { l.fillStyle = i < n * 0.2 ? '#a8602c' : '#fff0c4'; l.fillRect(x, y, i < n * 0.6 ? 2 : 1, 1); });
+        if (q > 0.25 && q < 0.75) { const z = (q - 0.25) / 0.5, R = 5 + z * 12; l.globalAlpha = 1 - z; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3; for (let j = 0; j < (i % 2 ? 3 : 5); j++) { l.fillStyle = j > 2 ? '#ffffff' : f.n > 5 ? '#ff9a3a' : '#ffe27a'; l.fillRect(Math.round(x1 + Math.cos(a) * (R - j)), Math.round(y1 + Math.sin(a) * (R - j)), 1, 1); } } }
+        l.globalAlpha = 1;
+      } else if (f.type === 'kubarwake') {   // Спящий кубарь wakes
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), R = f.r * PPU * e, x = X(f.x), y = Y(f.y) + 2;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 16 + R, 'rgba(110,130,255,A)', 0.5 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; for (const [m, c, z] of [[0, '#ffffff', 2], [-4, '#8a9cff', 2], [-8, '#ffe27a', 1]]) if (R + m > 2) { l.strokeStyle = c; l.lineWidth = z; l.beginPath(); l.ellipse(x, y, R + m, (R + m) * 0.82, 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 16; i++) { const a = i * 2.39996, d = R * (0.5 + 0.5 * hash(i, 11)), sx = Math.round(x + Math.cos(a) * d), sy = Math.round(y + Math.sin(a) * d * 0.82); l.fillStyle = i % 2 ? '#ffe27a' : '#ffffff'; l.fillRect(sx - 1, sy, 3, 1); l.fillRect(sx, sy - 1, 1, 3); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
   const luchHeld = (s, w) => { const h = s.hero, up = w.luch ? Math.min(1, w.luch.t / 0.12) : 0; return [(h.facing < 0 ? -1 : 1) * (WEAPONS[w.id].evolved ? 15 : 11), -9 - Math.round(up * 7) + Math.round(Math.sin(s.t * 2.6))]; };   // aloft while it burns
   function luchGround(s, X, Y) {   // the light on the ground, and the shadows it throws
     const h = s.hero;
@@ -8423,6 +8497,7 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
+    if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -11145,6 +11220,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
+    if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
@@ -11355,6 +11431,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
+        for (const w of s.weapons) if (w.tops) for (const T of w.tops) if (T.st === 'spin') light(X(T.x), Y(T.y), kubarSwift(T) ? 36 : 46, 0.75);   // Кубарь
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.gild) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold
         if (s.gildN) for (const e of s.enemies) if (e.gildT > 0) light(X(e.x), Y(e.y), 22, 0.6);

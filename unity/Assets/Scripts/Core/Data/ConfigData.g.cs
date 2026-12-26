@@ -2958,6 +2958,39 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+7 урона, кольцо ещё шире", mod = new WNums { dmg = 7.0, r = 5.0 } },
                     },
                 } },
+                { "kubar", new WeaponDef
+                {
+                    name = "Кубарь",
+                    icon = "iKubar",
+                    kind = "kubar",
+                    max = 6.0,
+                    desc = "Волчок летит сквозь толпу и кружит врагам головы. Пока не упал, подбеги: кнут подстегнёт его снова, и он ударит сильнее.",
+                    @base = new WNums
+                    {
+                        dmg = 14.0,
+                        cd = 2.5,
+                        count = 1.0,
+                        spin = 4.5,
+                        r = 10.0,
+                        reach = 28.0,
+                        speed = 170.0,
+                        grow = 0.08,
+                        most = 8.0,
+                        kb = 70.0,
+                        beat = 0.25,
+                        grind = 0.4,
+                        crack = 0.6,
+                        drift = 20.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+5 урона", mod = new WNums { dmg = 5.0 } },
+                        new WeaponDefLevel { text = "Кубарь крупнее", mod = new WNums { r = 3.0 } },
+                        new WeaponDefLevel { text = "Вертится дольше", mod = new WNums { spin = 2.0 } },
+                        new WeaponDefLevel { text = "Второй кубарь", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "+6 урона, кнут длиннее", mod = new WNums { dmg = 6.0, reach = 10.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -3686,6 +3719,36 @@ namespace Twilight.Core
                         scale = 0.8,
                     },
                 } },
+                { "sleeptop", new WeaponDef
+                {
+                    name = "Спящий кубарь",
+                    icon = "iSleeptop",
+                    kind = "kubar",
+                    from = "kubar",
+                    needs = "yawn",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Два кубаря вертятся так ровно, будто спят. Гул манит врагов, и они замирают рядом. Удар кнута будит кубарь, и он раскидывает всех.",
+                    @base = new WNums
+                    {
+                        dmg = 38.0,
+                        cd = 1.5,
+                        count = 2.0,
+                        spin = 7.0,
+                        r = 15.0,
+                        reach = 42.0,
+                        speed = 200.0,
+                        grow = 0.08,
+                        most = 10.0,
+                        kb = 70.0,
+                        beat = 0.22,
+                        grind = 0.4,
+                        crack = 0.8,
+                        lull = 52.0,
+                        pull = 34.0,
+                        wake = 56.0,
+                    },
+                } },
                 { "newbroom", new WeaponDef
                 {
                     name = "Новая метла",
@@ -3788,8 +3851,8 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread" },
-                    text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше",
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar" },
+                    text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
                 {
@@ -7703,6 +7766,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха",
+                } },
+                { "kubar", new TipDef
+                {
+                    run = true,
+                    text = "Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт",
                 } },
                 { "league", new TipDef
                 {

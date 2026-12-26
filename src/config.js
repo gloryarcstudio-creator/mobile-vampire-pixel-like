@@ -1722,6 +1722,24 @@ const WEAPONS = {
       { text: '+7 урона, кольцо ещё шире', mod: { dmg: 7, r: 5 } },
     ],
   },
+  // Кубарь: a whipped top. The hero winds one up and it shoots off, `speed` fast, down the lane where the foes stand thickest: each one in its way
+  // (`r` wide) takes `dmg`, is thrown aside (`kb`) and stands dizzy. It loses its speed on a widening curl, then spins on the spot (rolling after
+  // the hero, `drift` a s), grinding whoever is at it for `grind` of a blow every `beat` s. It spins for `spin` s; when he comes within `reach` of it after
+  // that first dash, his whip lashes it (`crack` of a blow to the foes between them) and off it goes again: every lash in a row without letting it fall adds `grow` to its
+  // blows, `most` counted at most. Fallen, it lies there, and a new one is wound up in `cd` s. `count`: tops at once. Спящий кубарь (`lull`): between the
+  // lashes it stands still, as if asleep: foes within `lull` drift to it (`pull` a s) and stand dazed at its side; the lash wakes it with a blow to all within `wake`
+  kubar: {
+    name: 'Кубарь', icon: 'iKubar', kind: 'kubar', max: 6,
+    desc: 'Волчок летит сквозь толпу и кружит врагам головы. Пока не упал, подбеги: кнут подстегнёт его снова, и он ударит сильнее.',
+    base: { dmg: 14, cd: 2.5, count: 1, spin: 4.5, r: 10, reach: 28, speed: 170, grow: 0.08, most: 8, kb: 70, beat: 0.25, grind: 0.4, crack: 0.6, drift: 20 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Кубарь крупнее', mod: { r: 3 } },
+      { text: 'Вертится дольше', mod: { spin: 2 } },
+      { text: 'Второй кубарь', mod: { count: 1 } },
+      { text: '+6 урона, кнут длиннее', mod: { dmg: 6, reach: 10 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -1976,6 +1994,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Два змея в золотых рогах. Кто попал в кольцо, стоит заворожённый, а под конец во все стороны летит золотая чешуя.',
     base: { dmg: 40, cd: 0.7, count: 2, reach: 95, r: 38, speed: 280, squeeze: 4, beat: 0.24, each: 0.08, crowd: 14, graze: 0.3, grow: 0.6, cap: 12, thin: 4, charm: 1, burst: 70, scale: 0.8 },
   },
+  sleeptop: {
+    name: 'Спящий кубарь', icon: 'iSleeptop', kind: 'kubar', from: 'kubar', needs: 'yawn', evolved: true, max: 1,
+    desc: 'Два кубаря вертятся так ровно, будто спят. Гул манит врагов, и они замирают рядом. Удар кнута будит кубарь, и он раскидывает всех.',
+    base: { dmg: 38, cd: 1.5, count: 2, spin: 7, r: 15, reach: 42, speed: 200, grow: 0.08, most: 10, kb: 70, beat: 0.22, grind: 0.4, crack: 0.8, lull: 52, pull: 34, wake: 56 },
+  },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
     desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
@@ -2011,8 +2034,8 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread'],
-            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше' },
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar'],
+            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
   revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
@@ -2991,6 +3014,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
   fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },

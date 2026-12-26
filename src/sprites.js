@@ -2951,6 +2951,49 @@ function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
   }
   return p;
 }
+// Кубарь (`kubar`): a turned and painted top, 8 turns × 5 leans (left to right) × 2 paints (the plain one, and Спящий кубарь: a night sky);
+// `kubarlie`: fallen on its side, 4 rolls × 2 paints. KUBAR_PAINT, from the crown down: rim, belt, teeth on the belt, line, zigzag, its ground, wood: [light, body, shade]
+const KUBAR_PAINT = [
+  { rim: ['#ffe48a', '#e8a62c', '#9a5a10'], belt: ['#ff7a5a', '#d8302c', '#7e1220'], teeth: ['#fff6d8', '#ffe9b0', '#c8a468'], line: ['#ffffff', '#f4dfb0', '#b08850'], zig: ['#8ee06a', '#3a9a3c', '#1c5a2c'], base: ['#fff0c0', '#f0c878', '#a87838'], wood: ['#d8a062', '#a86c34', '#643a1a'] },
+  { rim: ['#ffffff', '#c8d4f4', '#7484b8'], belt: ['#5a6ae0', '#2c3494', '#141a54'], teeth: ['#fff8c0', '#ffe27a', '#c89a3a'], line: ['#e8f0ff', '#a8b8f0', '#5a68b0'], zig: ['#c8a0ff', '#7a4ad0', '#40207e'], base: ['#4a58c8', '#242a7c', '#101444'], wood: ['#a8b0d8', '#6a74a8', '#343c6c'] },
+];
+function kubarSkin(P, v, phi) {   // what is painted at v down from the crown (0–1), at the angle phi round it
+  if (v < 0.12) return P.rim;
+  if (v < 0.42) return Math.abs(((phi / (Math.PI / 2)) % 1 + 1) % 1 - 0.5) * 2 < 0.62 - (v - 0.12) * 1.7 ? P.teeth : P.belt;
+  if (v < 0.5) return P.line;
+  if (v < 0.76) return ((phi / (Math.PI / 4)) % 1 + 1) % 1 < 0.5 === v < 0.63 ? P.zig : P.base;
+  return P.wood;
+}
+function mkKubar(f) {
+  const p = PF.create(27, 21), P = KUBAR_PAINT[f >= 40 ? 1 : 0], lean = (Math.floor(f / 8) % 5 - 2), turn = f % 8 / 8 * Math.PI / 2, tip = 18, top = 5;
+  const mid = y => 13 + lean * (tip - y) * 0.13;
+  for (let y = top; y <= tip - 3; y++) {
+    const v = (y - top) / (tip - 3 - top), r = 7.6 * Math.pow(1 - Math.pow(v, 1.7), 0.75) + 0.9, cx = mid(y);
+    for (let x = Math.ceil(cx - r); x <= cx + r; x++) {
+      const u = Math.max(-1, Math.min(1, (x - cx) / r)), c = kubarSkin(P, v, Math.asin(u) + turn);
+      PF.px(p, x, y, c[u < -0.35 ? 0 : u > 0.45 ? 2 : 1]);
+    }
+  }
+  for (let y = tip - 2; y <= tip; y++) PF.px(p, Math.round(mid(y)), y, y < tip ? '#d8e0ee' : '#8a94b0');   // the nail it spins on
+  const cx = mid(top);   // the crown, seen a little from above
+  for (let y = -2; y <= 2; y++) for (let x = -8; x <= 8; x++) {
+    const d = Math.hypot(x / 8, y / 2.4); if (d > 1) continue;
+    const a = ((Math.atan2(y / 2.4, x / 8) / (Math.PI / 2) + f % 8 / 8) % 1 + 1) % 1;
+    PF.px(p, Math.round(cx + x), top - 1 + y + Math.round(-lean * x * 0.06), d > 0.78 ? P.rim[y < 0 ? 0 : 1] : a < 0.5 ? P.belt[1] : P.base[1]);
+  }
+  const kx = Math.round(mid(1)); PF.px(p, kx, 3, P.rim[1]); PF.px(p, kx + 1, 3, P.rim[2]); PF.px(p, kx, 2, P.rim[0]); PF.px(p, kx + 1, 2, P.rim[1]);   // the knob
+  return PF.outline(p);
+}
+function mkKubarLie(f) {
+  const p = PF.create(21, 17), P = KUBAR_PAINT[f >> 2], turn = f % 4 / 4 * Math.PI / 2;
+  for (let x = 3; x <= 15; x++) {
+    const v = 1 - (x - 3) / 12, w = 1 - v, r = 6.6 * Math.pow(1 - Math.pow(w, 1.7), 0.75) + 0.8;
+    for (let y = Math.ceil(9 - r); y <= 9 + r; y++) { const u = Math.max(-1, Math.min(1, (y - 9) / r)), c = kubarSkin(P, w, Math.asin(u) + turn); PF.px(p, 18 - x, y, c[u < -0.35 ? 0 : u > 0.45 ? 2 : 1]); }
+  }
+  for (let x = 16; x <= 18; x++) PF.px(p, x, 9, '#c8d2e6');
+  PF.px(p, 2, 9, P.rim[0]); PF.px(p, 1, 9, P.rim[1]);
+  return PF.outline(p);
+}
 // Золотой полоз (`snakeseg`, `snakehead`). SNAKE_SKIN: his gold, and the emerald of Змеиный царь with gold on it: [line, shade, body, light, shine, mark, mark's shade]
 const SNAKE_SKIN = [['#3a1c08', '#a8641a', '#e8a42a', '#ffd65a', '#fff6c0', '#c4481e', '#7e2a12'], ['#06241c', '#0f6a4a', '#1fae6c', '#62e29a', '#d8ffe0', '#ffc83a', '#b87818']];
 function mkSnakeSeg(f) {   // 0–5: the dark line round a link 2 … 7 across its half; then for each skin, plain, banded and marked links of the same sizes
@@ -2992,6 +3035,19 @@ function mkSnakeHead(f) {   // 16 ways round (0 to the right, on clockwise), the
   PF.outline(p, { ink: C[0], amount: 0.9 });
   if (king) horns();
   return p;
+}
+function kubarIcon(p, night) {
+  const P = KUBAR_PAINT[night];
+  if (night) { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8) PF.px(p, x, y, d > 7 ? '#6a7ae8' : (x * 7 + y * 5) % 23 === 0 ? '#ffffff' : '#141a4a'); } }
+  for (let y = 4; y <= 12; y++) {
+    const v = (y - 4) / 8.5, r = 5.4 * Math.pow(1 - Math.pow(v, 1.7), 0.75) + 0.7, cx = 7 + (night ? 0.5 : (12 - y) * 0.16);
+    for (let x = Math.ceil(cx - r); x <= cx + r; x++) { const u = Math.max(-1, Math.min(1, (x - cx) / r)); PF.px(p, x, y, kubarSkin(P, v, Math.asin(u) + 0.4)[u < -0.35 ? 0 : u > 0.45 ? 2 : 1]); }
+  }
+  const c = night ? 7.5 : 8.4;
+  for (let y = 2; y <= 4; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot((x - c) / 5.8, (y - 3) / 1.5); if (d <= 1) PF.px(p, x, y, d > 0.72 ? P.rim[0] : P.belt[1]); }
+  PF.px(p, Math.round(c), 1, P.rim[1]); PF.px(p, 7, 13, '#e8f0ff'); PF.px(p, 7, 14, '#9aa4c0');
+  if (night) { for (const [x, y] of [[12, 1], [13, 1], [14, 1], [13, 2], [12, 3], [13, 3], [14, 3], [10, 5], [11, 5], [10, 6], [10, 7], [11, 7]]) PF.px(p, x, y, '#ffffff'); return; }
+  [[1, 15], [2, 14], [3, 13], [2, 12], [1, 11], [1, 10], [2, 9], [3, 9], [4, 10], [6, 11], [8, 11], [10, 11], [12, 10], [13, 11], [14, 12], [14, 13]].forEach(([x, y], i) => { PF.px(p, x, y, i < 3 ? '#8a4a1e' : '#fff2c8'); });   // the whip
 }
 function snakeIcon(p, k) {
   const C = SNAKE_SKIN[k], ball = (x, y, r, m) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < r) PF.px(p, x + i, y + j, m && d < 1.1 ? C[5] : j < -r * 0.4 ? C[3] : j > r * 0.45 ? C[1] : C[2]); else if (d < r + 0.9 && !PF.get(p, x + i, y + j)) PF.px(p, x + i, y + j, C[0]); } };
@@ -3600,6 +3656,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iKubar: p => { kubarIcon(p, 0); },   // Кубарь: a painted top, and the whip curling round it
+  iSleeptop: p => { kubarIcon(p, 1); },   // Спящий кубарь: a night-blue one under the moon, asleep
   iPoloz: p => { snakeIcon(p, 0); },   // Золотой полоз: a golden snake wound in a ring, its head over its tail
   iSnaketsar: p => { snakeIcon(p, 1); for (const [x, y, c] of [[8, 4, 1], [8, 3, 1], [7, 2, 0], [7, 1, 2], [13, 4, 1], [13, 3, 1], [14, 2, 0], [14, 1, 2]]) PF.px(p, x, y, ['#b87818', '#ffc83a', '#fff2b0'][c]); },   // Змеиный царь: with his golden horns
   iShadowplay: p => {   // Театр теней: a lit screen, and on it the shadow of two hands that make a wolf's head
@@ -10279,6 +10337,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь
   snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
   luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
   shadeface: { n: 3, make: mkShadeface },   // …the face burning in a living shadow: grinning, gaping, as it bites

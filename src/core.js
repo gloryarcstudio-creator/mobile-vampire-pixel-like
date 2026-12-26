@@ -116,6 +116,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    kubarSeq: 0, kubarN: 0, kubarLash: 0, kubarHits: 0, kubarGrinds: 0, kubarKills: 0, kubarBest: 0, kubarFell: 0, kubarWakes: 0, kubarSnd: -9,   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
     snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
@@ -3153,7 +3154,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -10597,6 +10598,7 @@ function weaponSystem(s, dt0) {
       case 'gusli': gusliAct(s, w, ws, dt); break;
       case 'luchina': luchinaAct(s, w, ws, dt); break;
       case 'poloz': polozAct(s, w, ws, dt); break;
+      case 'kubar': kubarAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -11342,6 +11344,136 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Кубарь: w.tops, those about now. A top {id, x, y, vx, vy, dir which way it curls, sp s it spins yet, row lashes in a row, n the number of this dash (a
+// foe it has struck carries it: e.kubN), lt s since the last lash, beat s to its next bite on the spot, st 'spin' | 'down' (it lies) | 'gone', t s in that,
+// zz s it has been asleep (Спящий кубарь)}. `slow`: under this speed it spins on the spot; `drag`, `curl`, `coil`: how it loses speed and turns, the more the
+// slower; `rest`: s before it can be lashed again; `lane` × `see`: the way before it that is looked at for foes, of the
+// `look` nearest; `dizzy` s they stand; `far`, `near`: a sleeper left so far behind dashes after him; `near`: it rolls no nearer than this; `warn`: s before it falls it begins to reel;
+// past `leash` from him it curls back, `home` rad a s; off one foe it glances at the next within `hop` ahead, `lose`: speed left after a blow;
+// `stick`: and after a guardian, against whom it comes to rest and grinds with `hard` of a blow
+const KUBAR = { slow: 70, drag: 1.3, curl: 0.9, coil: 2.6, rest: 0.6, lane: 12, see: 95, look: 16, dizzy: 0.45, down: 0.7, warn: 1.2, whip: 14, far: 105, near: 24, leash: 74, home: 5, hop: 60, lose: 0.985, stick: 0.3, hard: 0.55 };
+const kubarFair = o => swordFair(o) && o.state !== 'hide' && o.state !== 'sky';
+const kubarPow = (ws, T) => 1 + ws.grow * Math.min(ws.most, T.row);
+const kubarWide = (s, ws, T) => (ws.r + 0.35 * Math.min(ws.most, T.row)) * s.stats.area;
+function kubarAim(s, x, y) {   // down the lane with the most foes in it, sooner the way he runs
+  const h = s.hero, all = [], hl = Math.hypot(h.dirX, h.dirY) || 1;
+  forEnemiesNear(s, x, y, KUBAR.see, e => { if (kubarFair(e) && !e.prop && inSight(s, e)) all.push([Math.hypot(e.x - x, e.y - y), e]); });
+  all.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  let best = 0, bx = 0, by = 0;
+  for (const [d, c] of all.slice(0, KUBAR.look)) {
+    if (d < 1) continue;
+    const ux = (c.x - x) / d, uy = (c.y - y) / d;
+    let n = 0;
+    for (const [, o] of all) { const ax = o.x - x, ay = o.y - y; if (ax * ux + ay * uy > 0 && Math.abs(ax * uy - ay * ux) < KUBAR.lane + o.r) n += o.boss ? 3 : 1; }
+    if (h.moving && (ux * h.dirX + uy * h.dirY) / hl > 0.8) n *= 1.4;
+    if (n > best) { best = n; bx = ux; by = uy; }
+  }
+  return best > 0 ? [bx, by] : null;
+}
+function kubarOff(s, ws, T, a) {   // away with it
+  T.vx = a[0] * ws.speed; T.vy = a[1] * ws.speed; T.sp = ws.spin * s.stats.dur; T.lt = 0; T.n = ++s.kubarSeq; T.dir = -T.dir; T.beat = ws.beat; T.zz = 0;
+}
+function kubarAct(s, w, ws, dt) {
+  const h = s.hero, K = w.tops || (w.tops = []);
+  for (const T of K) kubarStep(s, ws, T, dt);
+  if (K.some(T => T.st === 'gone')) w.tops = K.filter(T => T.st !== 'gone');
+  if (w.tops.filter(T => T.st === 'spin').length >= ws.count) return;   // none to wind up
+  if ((w.cd -= dt) > 0) return;
+  const a = kubarAim(s, h.x, h.y);
+  if (!a) { w.cd = 0.2; return; }
+  const T = { id: ++s.kubarN, x: h.x + a[0] * 6, y: h.y + a[1] * 6, vx: 0, vy: 0, dir: s.kubarN % 2 ? 1 : -1, sp: 0, row: 0, n: 0, lt: 0, beat: 0, st: 'spin', t: 0, zz: 0 };
+  kubarOff(s, ws, T, a); w.tops.push(T);
+  w.cd = ws.cd * s.stats.cd;
+  s.events.push('kubarthrow');
+}
+function kubarStep(s, ws, T, dt) {
+  const h = s.hero, k0 = s.kills;
+  T.t += dt;
+  if (T.st === 'down') { if (T.t >= KUBAR.down) T.st = 'gone'; return; }
+  T.lt += dt; T.sp -= dt;
+  if (T.sp < KUBAR.warn && T.sp + dt >= KUBAR.warn) s.events.push('kubarwob');
+  let v = Math.hypot(T.vx, T.vy);
+  const dx = h.x - T.x, dy = h.y - T.y, d = Math.hypot(dx, dy) || 1, fast = v > KUBAR.slow, R = kubarWide(s, ws, T), dmg = ws.dmg * kubarPow(ws, T);
+  if (T.sp <= 0) {   // nobody came to it
+    T.st = 'down'; T.t = 0; T.vx = T.vy = 0; s.kubarFell++; s.events.push('kubarfall');
+    return;
+  }
+  if (!fast && T.lt > KUBAR.rest && d < ws.reach * s.stats.area && h.hp > 0 && !h.fly && !(s.shaft && s.shaft.ride)) {   // the whip
+    const a = kubarAim(s, T.x, T.y) || [h.dirX / (Math.hypot(h.dirX, h.dirY) || 1), h.dirY / (Math.hypot(h.dirX, h.dirY) || 1)];
+    T.row++; s.kubarLash++; s.kubarBest = Math.max(s.kubarBest, T.row);
+    const hit = [];
+    forEnemiesNear(s, (h.x + T.x) / 2, (h.y + T.y) / 2, d / 2 + KUBAR.whip + 6, e => {   // those between them
+      if (!kubarFair(e)) return;
+      const ex = e.x - h.x, ey = e.y - h.y, q = Math.max(0, Math.min(1, -(ex * dx + ey * dy) / (d * d)));
+      if (Math.hypot(ex + dx * q, ey + dy * q) < KUBAR.whip + e.r) hit.push(e);
+    });
+    for (const e of hit) { const l = Math.hypot(e.x - h.x, e.y - h.y) || 1; damageEnemy(s, e, ws.dmg * ws.crack, (e.x - h.x) / l, (e.y - h.y) / l, ws.kb); }
+    addFx(s, { type: 'kubarlash', x: h.x, y: h.y, tx: T.x, ty: T.y, n: T.row, dir: T.dir, t: 0, life: 0.3 });
+    s.events.push('kubarlash' + (Math.min(8, T.row) - 1));
+    if (ws.wake && T.zz > 0) {   // Спящий кубарь: rudely woken
+      const W = ws.wake * s.stats.area, all = [];
+      forEnemiesNear(s, T.x, T.y, W, e => { if (kubarFair(e) && Math.hypot(e.x - T.x, e.y - T.y) < W + e.r) all.push(e); });
+      for (const e of all) { const ex = e.x - T.x, ey = e.y - T.y, l = Math.hypot(ex, ey) || 1; damageEnemy(s, e, dmg, ex / l, ey / l, ws.kb * 1.6); }
+      s.kubarWakes++; addFx(s, { type: 'kubarwake', x: T.x, y: T.y, r: W, t: 0, life: 0.5 }); s.events.push('kubarwake');
+    }
+    kubarOff(s, ws, T, a);
+    s.kubarKills += s.kills - k0;
+    return;
+  }
+  if (fast) {
+    if (d > KUBAR.leash && T.vx * dx + T.vy * dy < 0) T.dir = T.vx * dy - T.vy * dx < 0 ? -1 : 1;
+    const turn = T.dir * (d > KUBAR.leash && T.vx * dx + T.vy * dy < 0 ? KUBAR.home : KUBAR.curl + KUBAR.coil * Math.max(0, 1 - v / ws.speed)) * dt, c = Math.cos(turn), n = Math.sin(turn), m = 1 - KUBAR.drag * dt, x0 = T.x, y0 = T.y;
+    [T.vx, T.vy] = [(T.vx * c - T.vy * n) * m, (T.vx * n + T.vy * c) * m];
+    T.x += T.vx * dt; T.y += T.vy * dt;
+    if ((T.beat -= dt) <= 0) { T.beat = 0.07; addFx(s, { type: 'kubartrack', x: x0, y: y0, tx: T.vx / v, ty: T.vy / v, t: 0, life: 1.1 }); }
+    const hit = [];
+    forEnemiesNear(s, T.x, T.y, R + 4, e => { if (kubarFair(e) && e.kubN !== T.n && Math.hypot(e.x - T.x, e.y - T.y) < R + e.r) hit.push(e); });
+    for (const e of hit) {   // aside with it, on the side it stands
+      const side = (e.x - T.x) * -T.vy + (e.y - T.y) * T.vx < 0 ? -1 : 1, nx = (-T.vy * side + T.vx * 0.5) / v, ny = (T.vx * side + T.vy * 0.5) / v;
+      e.kubN = T.n; s.kubarHits++;
+      if (!e.boss && !e.prop) e.luchT = Math.max(e.luchT || 0, KUBAR.dizzy);
+      damageEnemy(s, e, dmg, nx, ny, ws.kb);
+      if (s.t - s.kubarSnd > 0.07) { s.kubarSnd = s.t; s.events.push('kubarhit' + T.n % 3); }
+    }
+    if (hit.some(e => e.boss)) { T.vx *= KUBAR.stick; T.vy *= KUBAR.stick; }
+    else if (hit.length && d < KUBAR.leash) {   // glances off at the next one
+      let b = null, bd = KUBAR.hop;
+      forEnemiesNear(s, T.x, T.y, KUBAR.hop, e => {
+        if (e.kubN === T.n || e.prop || !kubarFair(e)) return;
+        const ex = e.x - T.x, ey = e.y - T.y, l = Math.hypot(ex, ey);
+        if (l < bd && ex * T.vx + ey * T.vy > -0.3 * l * v) { bd = l; b = e; }
+      });
+      const m2 = Math.hypot(T.vx, T.vy) * KUBAR.lose;
+      if (b) { const l = bd || 1; T.vx = (b.x - T.x) / l * m2; T.vy = (b.y - T.y) / l * m2; } else { T.vx *= KUBAR.lose; T.vy *= KUBAR.lose; }
+    }
+    s.kubarKills += s.kills - k0;
+    return;
+  }
+  // on the spot
+  let tx = 0, ty = 0;
+  if (T.zz === 0) s.events.push(ws.lull ? 'kubarsleep' : 'kubarslow');
+  T.zz += dt;
+  if (ws.lull) {
+    if (d > KUBAR.far && T.lt > KUBAR.rest) { kubarOff(s, ws, T, [dx / d, dy / d]); return; }   // left behind: after him
+    forEnemiesNear(s, T.x, T.y, ws.lull * s.stats.area, e => {
+      if (!kubarFair(e) || e.boss || e.prop) return;
+      const ex = T.x - e.x, ey = T.y - e.y, l = Math.hypot(ex, ey);
+      if (l < R + e.r) { e.luchT = Math.max(e.luchT || 0, 0.1); return; }
+      if (l > ws.lull * s.stats.area) return;
+      const m = Math.min(l - R, ws.pull * (e.elite ? 0.5 : 1) * dt) / l; e.x += ex * m; e.y += ey * m;
+    });
+  } else if (d > KUBAR.near) { tx = dx / d * ws.drift; ty = dy / d * ws.drift; }
+  const u = Math.min(1, dt * 3);
+  T.vx += (tx - T.vx) * u; T.vy += (ty - T.vy) * u; T.x += T.vx * dt; T.y += T.vy * dt;
+  if ((T.beat -= dt) > 0) return;
+  T.beat += ws.beat;
+  const L = [];
+  forEnemiesNear(s, T.x, T.y, R + 4, e => { if (kubarFair(e) && Math.hypot(e.x - T.x, e.y - T.y) < R + e.r) L.push(e); });
+  for (const e of L) { s.kubarGrinds++; damageEnemy(s, e, dmg * (e.boss ? KUBAR.hard : ws.grind), 0, 0, 0); }
+  if (L.length && s.t - s.kubarSnd > 0.12) { s.kubarSnd = s.t; s.events.push('kubargrind'); }
+  s.kubarKills += s.kills - k0;
+}
 
 // Золотой полоз: w.snakes, those out now; w.fat how many meals it carries. A snake {id, st 'go' (to the ring) → 'ring' (laying it) → 'squeeze' →
 // 'dive', t s in that, hx, hy where it came out, cx, cy the middle of the ring, R how wide it lies, a0 where on it the head comes in, dir which way
@@ -15817,6 +15949,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['kubarSeq', 'kubarN', 'kubarLash', 'kubarHits', 'kubarGrinds', 'kubarKills', 'kubarBest', 'kubarFell', 'kubarWakes']) s[k] = s[k] || 0; s.kubarSnd = s.kubarSnd ?? -9;   // before the whipped top (C337)
   for (const k of ['snakeSeq', 'snakeN', 'snakeRings', 'snakeIn', 'snakeKills', 'snakeBest', 'snakeGrazed', 'snakeFlew']) s[k] = s[k] || 0; s.snakeSnd = s.snakeSnd ?? -9;   // before the golden snake (C328)
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
   s.luchSnd = s.luchSnd ?? -9;

@@ -2488,6 +2488,24 @@ const WEAPONS = {
       { text: '+7 урона, кольцо ещё шире', mod: { dmg: 7, r: 5 } },
     ],
   },
+  // Кубарь: a whipped top. The hero winds one up and it shoots off, `speed` fast, down the lane where the foes stand thickest: each one in its way
+  // (`r` wide) takes `dmg`, is thrown aside (`kb`) and stands dizzy. It loses its speed on a widening curl, then spins on the spot (rolling after
+  // the hero, `drift` a s), grinding whoever is at it for `grind` of a blow every `beat` s. It spins for `spin` s; when he comes within `reach` of it after
+  // that first dash, his whip lashes it (`crack` of a blow to the foes between them) and off it goes again: every lash in a row without letting it fall adds `grow` to its
+  // blows, `most` counted at most. Fallen, it lies there, and a new one is wound up in `cd` s. `count`: tops at once. Спящий кубарь (`lull`): between the
+  // lashes it stands still, as if asleep: foes within `lull` drift to it (`pull` a s) and stand dazed at its side; the lash wakes it with a blow to all within `wake`
+  kubar: {
+    name: 'Кубарь', icon: 'iKubar', kind: 'kubar', max: 6,
+    desc: 'Волчок летит сквозь толпу и кружит врагам головы. Пока не упал, подбеги: кнут подстегнёт его снова, и он ударит сильнее.',
+    base: { dmg: 14, cd: 2.5, count: 1, spin: 4.5, r: 10, reach: 28, speed: 170, grow: 0.08, most: 8, kb: 70, beat: 0.25, grind: 0.4, crack: 0.6, drift: 20 },
+    levels: [
+      { text: '+5 урона', mod: { dmg: 5 } },
+      { text: 'Кубарь крупнее', mod: { r: 3 } },
+      { text: 'Вертится дольше', mod: { spin: 2 } },
+      { text: 'Второй кубарь', mod: { count: 1 } },
+      { text: '+6 урона, кнут длиннее', mod: { dmg: 6, reach: 10 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2742,6 +2760,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Два змея в золотых рогах. Кто попал в кольцо, стоит заворожённый, а под конец во все стороны летит золотая чешуя.',
     base: { dmg: 40, cd: 0.7, count: 2, reach: 95, r: 38, speed: 280, squeeze: 4, beat: 0.24, each: 0.08, crowd: 14, graze: 0.3, grow: 0.6, cap: 12, thin: 4, charm: 1, burst: 70, scale: 0.8 },
   },
+  sleeptop: {
+    name: 'Спящий кубарь', icon: 'iSleeptop', kind: 'kubar', from: 'kubar', needs: 'yawn', evolved: true, max: 1,
+    desc: 'Два кубаря вертятся так ровно, будто спят. Гул манит врагов, и они замирают рядом. Удар кнута будит кубарь, и он раскидывает всех.',
+    base: { dmg: 38, cd: 1.5, count: 2, spin: 7, r: 15, reach: 42, speed: 200, grow: 0.08, most: 10, kb: 70, beat: 0.22, grind: 0.4, crack: 0.8, lull: 52, pull: 34, wake: 56 },
+  },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
     desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
@@ -2777,8 +2800,8 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread'],
-            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше' },
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar'],
+            text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
   revenge: { name: 'Медальон возмездия', icon: 'iRevenge', max: 5, stat: 'revenge', per: 1, text: 'Каждая рана бьёт в ответ: волна вокруг тебя ранит и отбрасывает врагов' },
@@ -3757,6 +3780,7 @@ const TIPS = {
   mimic:  { run: true, text: 'Фонарь-обманка! Иногда фонарь моргает: это зверь. Побьёшь его, и он рассыплет золото' },
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
+  kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
   fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },
@@ -7195,6 +7219,49 @@ function mkShadeface(f) {   // 21×15: two slanting eyes and a jagged maw
   }
   return p;
 }
+// Кубарь (`kubar`): a turned and painted top, 8 turns × 5 leans (left to right) × 2 paints (the plain one, and Спящий кубарь: a night sky);
+// `kubarlie`: fallen on its side, 4 rolls × 2 paints. KUBAR_PAINT, from the crown down: rim, belt, teeth on the belt, line, zigzag, its ground, wood: [light, body, shade]
+const KUBAR_PAINT = [
+  { rim: ['#ffe48a', '#e8a62c', '#9a5a10'], belt: ['#ff7a5a', '#d8302c', '#7e1220'], teeth: ['#fff6d8', '#ffe9b0', '#c8a468'], line: ['#ffffff', '#f4dfb0', '#b08850'], zig: ['#8ee06a', '#3a9a3c', '#1c5a2c'], base: ['#fff0c0', '#f0c878', '#a87838'], wood: ['#d8a062', '#a86c34', '#643a1a'] },
+  { rim: ['#ffffff', '#c8d4f4', '#7484b8'], belt: ['#5a6ae0', '#2c3494', '#141a54'], teeth: ['#fff8c0', '#ffe27a', '#c89a3a'], line: ['#e8f0ff', '#a8b8f0', '#5a68b0'], zig: ['#c8a0ff', '#7a4ad0', '#40207e'], base: ['#4a58c8', '#242a7c', '#101444'], wood: ['#a8b0d8', '#6a74a8', '#343c6c'] },
+];
+function kubarSkin(P, v, phi) {   // what is painted at v down from the crown (0–1), at the angle phi round it
+  if (v < 0.12) return P.rim;
+  if (v < 0.42) return Math.abs(((phi / (Math.PI / 2)) % 1 + 1) % 1 - 0.5) * 2 < 0.62 - (v - 0.12) * 1.7 ? P.teeth : P.belt;
+  if (v < 0.5) return P.line;
+  if (v < 0.76) return ((phi / (Math.PI / 4)) % 1 + 1) % 1 < 0.5 === v < 0.63 ? P.zig : P.base;
+  return P.wood;
+}
+function mkKubar(f) {
+  const p = PF.create(27, 21), P = KUBAR_PAINT[f >= 40 ? 1 : 0], lean = (Math.floor(f / 8) % 5 - 2), turn = f % 8 / 8 * Math.PI / 2, tip = 18, top = 5;
+  const mid = y => 13 + lean * (tip - y) * 0.13;
+  for (let y = top; y <= tip - 3; y++) {
+    const v = (y - top) / (tip - 3 - top), r = 7.6 * Math.pow(1 - Math.pow(v, 1.7), 0.75) + 0.9, cx = mid(y);
+    for (let x = Math.ceil(cx - r); x <= cx + r; x++) {
+      const u = Math.max(-1, Math.min(1, (x - cx) / r)), c = kubarSkin(P, v, Math.asin(u) + turn);
+      PF.px(p, x, y, c[u < -0.35 ? 0 : u > 0.45 ? 2 : 1]);
+    }
+  }
+  for (let y = tip - 2; y <= tip; y++) PF.px(p, Math.round(mid(y)), y, y < tip ? '#d8e0ee' : '#8a94b0');   // the nail it spins on
+  const cx = mid(top);   // the crown, seen a little from above
+  for (let y = -2; y <= 2; y++) for (let x = -8; x <= 8; x++) {
+    const d = Math.hypot(x / 8, y / 2.4); if (d > 1) continue;
+    const a = ((Math.atan2(y / 2.4, x / 8) / (Math.PI / 2) + f % 8 / 8) % 1 + 1) % 1;
+    PF.px(p, Math.round(cx + x), top - 1 + y + Math.round(-lean * x * 0.06), d > 0.78 ? P.rim[y < 0 ? 0 : 1] : a < 0.5 ? P.belt[1] : P.base[1]);
+  }
+  const kx = Math.round(mid(1)); PF.px(p, kx, 3, P.rim[1]); PF.px(p, kx + 1, 3, P.rim[2]); PF.px(p, kx, 2, P.rim[0]); PF.px(p, kx + 1, 2, P.rim[1]);   // the knob
+  return PF.outline(p);
+}
+function mkKubarLie(f) {
+  const p = PF.create(21, 17), P = KUBAR_PAINT[f >> 2], turn = f % 4 / 4 * Math.PI / 2;
+  for (let x = 3; x <= 15; x++) {
+    const v = 1 - (x - 3) / 12, w = 1 - v, r = 6.6 * Math.pow(1 - Math.pow(w, 1.7), 0.75) + 0.8;
+    for (let y = Math.ceil(9 - r); y <= 9 + r; y++) { const u = Math.max(-1, Math.min(1, (y - 9) / r)), c = kubarSkin(P, w, Math.asin(u) + turn); PF.px(p, 18 - x, y, c[u < -0.35 ? 0 : u > 0.45 ? 2 : 1]); }
+  }
+  for (let x = 16; x <= 18; x++) PF.px(p, x, 9, '#c8d2e6');
+  PF.px(p, 2, 9, P.rim[0]); PF.px(p, 1, 9, P.rim[1]);
+  return PF.outline(p);
+}
 // Золотой полоз (`snakeseg`, `snakehead`). SNAKE_SKIN: his gold, and the emerald of Змеиный царь with gold on it: [line, shade, body, light, shine, mark, mark's shade]
 const SNAKE_SKIN = [['#3a1c08', '#a8641a', '#e8a42a', '#ffd65a', '#fff6c0', '#c4481e', '#7e2a12'], ['#06241c', '#0f6a4a', '#1fae6c', '#62e29a', '#d8ffe0', '#ffc83a', '#b87818']];
 function mkSnakeSeg(f) {   // 0–5: the dark line round a link 2 … 7 across its half; then for each skin, plain, banded and marked links of the same sizes
@@ -7236,6 +7303,19 @@ function mkSnakeHead(f) {   // 16 ways round (0 to the right, on clockwise), the
   PF.outline(p, { ink: C[0], amount: 0.9 });
   if (king) horns();
   return p;
+}
+function kubarIcon(p, night) {
+  const P = KUBAR_PAINT[night];
+  if (night) { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8) PF.px(p, x, y, d > 7 ? '#6a7ae8' : (x * 7 + y * 5) % 23 === 0 ? '#ffffff' : '#141a4a'); } }
+  for (let y = 4; y <= 12; y++) {
+    const v = (y - 4) / 8.5, r = 5.4 * Math.pow(1 - Math.pow(v, 1.7), 0.75) + 0.7, cx = 7 + (night ? 0.5 : (12 - y) * 0.16);
+    for (let x = Math.ceil(cx - r); x <= cx + r; x++) { const u = Math.max(-1, Math.min(1, (x - cx) / r)); PF.px(p, x, y, kubarSkin(P, v, Math.asin(u) + 0.4)[u < -0.35 ? 0 : u > 0.45 ? 2 : 1]); }
+  }
+  const c = night ? 7.5 : 8.4;
+  for (let y = 2; y <= 4; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot((x - c) / 5.8, (y - 3) / 1.5); if (d <= 1) PF.px(p, x, y, d > 0.72 ? P.rim[0] : P.belt[1]); }
+  PF.px(p, Math.round(c), 1, P.rim[1]); PF.px(p, 7, 13, '#e8f0ff'); PF.px(p, 7, 14, '#9aa4c0');
+  if (night) { for (const [x, y] of [[12, 1], [13, 1], [14, 1], [13, 2], [12, 3], [13, 3], [14, 3], [10, 5], [11, 5], [10, 6], [10, 7], [11, 7]]) PF.px(p, x, y, '#ffffff'); return; }
+  [[1, 15], [2, 14], [3, 13], [2, 12], [1, 11], [1, 10], [2, 9], [3, 9], [4, 10], [6, 11], [8, 11], [10, 11], [12, 10], [13, 11], [14, 12], [14, 13]].forEach(([x, y], i) => { PF.px(p, x, y, i < 3 ? '#8a4a1e' : '#fff2c8'); });   // the whip
 }
 function snakeIcon(p, k) {
   const C = SNAKE_SKIN[k], ball = (x, y, r, m) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = Math.hypot(i, j); if (d < r) PF.px(p, x + i, y + j, m && d < 1.1 ? C[5] : j < -r * 0.4 ? C[3] : j > r * 0.45 ? C[1] : C[2]); else if (d < r + 0.9 && !PF.get(p, x + i, y + j)) PF.px(p, x + i, y + j, C[0]); } };
@@ -7844,6 +7924,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iKubar: p => { kubarIcon(p, 0); },   // Кубарь: a painted top, and the whip curling round it
+  iSleeptop: p => { kubarIcon(p, 1); },   // Спящий кубарь: a night-blue one under the moon, asleep
   iPoloz: p => { snakeIcon(p, 0); },   // Золотой полоз: a golden snake wound in a ring, its head over its tail
   iSnaketsar: p => { snakeIcon(p, 1); for (const [x, y, c] of [[8, 4, 1], [8, 3, 1], [7, 2, 0], [7, 1, 2], [13, 4, 1], [13, 3, 1], [14, 2, 0], [14, 1, 2]]) PF.px(p, x, y, ['#b87818', '#ffc83a', '#fff2b0'][c]); },   // Змеиный царь: with his golden horns
   iShadowplay: p => {   // Театр теней: a lit screen, and on it the shadow of two hands that make a wolf's head
@@ -14523,6 +14605,7 @@ const SPRITES = {
   quiltPile: { n: 5, make: mkQuiltPile },
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
+  kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь
   snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
   luchina: { n: 12, make: mkLuchina },   // Лучина (0 the ember, 1–5 alight) and Театр теней's candlestick (6 snuffed, 7–11 alight)
   shadeface: { n: 3, make: mkShadeface },   // …the face burning in a living shadow: grinning, gaping, as it bites
@@ -15016,6 +15099,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    kubarSeq: 0, kubarN: 0, kubarLash: 0, kubarHits: 0, kubarGrinds: 0, kubarKills: 0, kubarBest: 0, kubarFell: 0, kubarWakes: 0, kubarSnd: -9,   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
     snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
     luchN: 0, luchCast: 0, luchBeats: 0, luchBit: 0, luchRan: 0, luchKills: 0, luchBest: 0, luchSnd: -9,   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
     gusN: 0, gusStamps: 0, gusDanced: 0, gusHits: 0, gusKills: 0, gusBest: 0, gusReek: 0,   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
@@ -18053,7 +18137,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -25497,6 +25581,7 @@ function weaponSystem(s, dt0) {
       case 'gusli': gusliAct(s, w, ws, dt); break;
       case 'luchina': luchinaAct(s, w, ws, dt); break;
       case 'poloz': polozAct(s, w, ws, dt); break;
+      case 'kubar': kubarAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -26242,6 +26327,136 @@ function needlePull(s, w, ws, c, sewn, dt) {
 }
 // the thread left behind, falling (`up`: snapped by the pull)
 const needleCut = (c, up) => ({ type: 'sewcut', x: c.x, y: c.y, pts: c.k.filter(p => !up || p.on).map(p => ({ x: p.x, y: p.y })), up, gold: c.gold, t: 0, life: 0.35, seed: c.id % 97 });
+
+// Кубарь: w.tops, those about now. A top {id, x, y, vx, vy, dir which way it curls, sp s it spins yet, row lashes in a row, n the number of this dash (a
+// foe it has struck carries it: e.kubN), lt s since the last lash, beat s to its next bite on the spot, st 'spin' | 'down' (it lies) | 'gone', t s in that,
+// zz s it has been asleep (Спящий кубарь)}. `slow`: under this speed it spins on the spot; `drag`, `curl`, `coil`: how it loses speed and turns, the more the
+// slower; `rest`: s before it can be lashed again; `lane` × `see`: the way before it that is looked at for foes, of the
+// `look` nearest; `dizzy` s they stand; `far`, `near`: a sleeper left so far behind dashes after him; `near`: it rolls no nearer than this; `warn`: s before it falls it begins to reel;
+// past `leash` from him it curls back, `home` rad a s; off one foe it glances at the next within `hop` ahead, `lose`: speed left after a blow;
+// `stick`: and after a guardian, against whom it comes to rest and grinds with `hard` of a blow
+const KUBAR = { slow: 70, drag: 1.3, curl: 0.9, coil: 2.6, rest: 0.6, lane: 12, see: 95, look: 16, dizzy: 0.45, down: 0.7, warn: 1.2, whip: 14, far: 105, near: 24, leash: 74, home: 5, hop: 60, lose: 0.985, stick: 0.3, hard: 0.55 };
+const kubarFair = o => swordFair(o) && o.state !== 'hide' && o.state !== 'sky';
+const kubarPow = (ws, T) => 1 + ws.grow * Math.min(ws.most, T.row);
+const kubarWide = (s, ws, T) => (ws.r + 0.35 * Math.min(ws.most, T.row)) * s.stats.area;
+function kubarAim(s, x, y) {   // down the lane with the most foes in it, sooner the way he runs
+  const h = s.hero, all = [], hl = Math.hypot(h.dirX, h.dirY) || 1;
+  forEnemiesNear(s, x, y, KUBAR.see, e => { if (kubarFair(e) && !e.prop && inSight(s, e)) all.push([Math.hypot(e.x - x, e.y - y), e]); });
+  all.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  let best = 0, bx = 0, by = 0;
+  for (const [d, c] of all.slice(0, KUBAR.look)) {
+    if (d < 1) continue;
+    const ux = (c.x - x) / d, uy = (c.y - y) / d;
+    let n = 0;
+    for (const [, o] of all) { const ax = o.x - x, ay = o.y - y; if (ax * ux + ay * uy > 0 && Math.abs(ax * uy - ay * ux) < KUBAR.lane + o.r) n += o.boss ? 3 : 1; }
+    if (h.moving && (ux * h.dirX + uy * h.dirY) / hl > 0.8) n *= 1.4;
+    if (n > best) { best = n; bx = ux; by = uy; }
+  }
+  return best > 0 ? [bx, by] : null;
+}
+function kubarOff(s, ws, T, a) {   // away with it
+  T.vx = a[0] * ws.speed; T.vy = a[1] * ws.speed; T.sp = ws.spin * s.stats.dur; T.lt = 0; T.n = ++s.kubarSeq; T.dir = -T.dir; T.beat = ws.beat; T.zz = 0;
+}
+function kubarAct(s, w, ws, dt) {
+  const h = s.hero, K = w.tops || (w.tops = []);
+  for (const T of K) kubarStep(s, ws, T, dt);
+  if (K.some(T => T.st === 'gone')) w.tops = K.filter(T => T.st !== 'gone');
+  if (w.tops.filter(T => T.st === 'spin').length >= ws.count) return;   // none to wind up
+  if ((w.cd -= dt) > 0) return;
+  const a = kubarAim(s, h.x, h.y);
+  if (!a) { w.cd = 0.2; return; }
+  const T = { id: ++s.kubarN, x: h.x + a[0] * 6, y: h.y + a[1] * 6, vx: 0, vy: 0, dir: s.kubarN % 2 ? 1 : -1, sp: 0, row: 0, n: 0, lt: 0, beat: 0, st: 'spin', t: 0, zz: 0 };
+  kubarOff(s, ws, T, a); w.tops.push(T);
+  w.cd = ws.cd * s.stats.cd;
+  s.events.push('kubarthrow');
+}
+function kubarStep(s, ws, T, dt) {
+  const h = s.hero, k0 = s.kills;
+  T.t += dt;
+  if (T.st === 'down') { if (T.t >= KUBAR.down) T.st = 'gone'; return; }
+  T.lt += dt; T.sp -= dt;
+  if (T.sp < KUBAR.warn && T.sp + dt >= KUBAR.warn) s.events.push('kubarwob');
+  let v = Math.hypot(T.vx, T.vy);
+  const dx = h.x - T.x, dy = h.y - T.y, d = Math.hypot(dx, dy) || 1, fast = v > KUBAR.slow, R = kubarWide(s, ws, T), dmg = ws.dmg * kubarPow(ws, T);
+  if (T.sp <= 0) {   // nobody came to it
+    T.st = 'down'; T.t = 0; T.vx = T.vy = 0; s.kubarFell++; s.events.push('kubarfall');
+    return;
+  }
+  if (!fast && T.lt > KUBAR.rest && d < ws.reach * s.stats.area && h.hp > 0 && !h.fly && !(s.shaft && s.shaft.ride)) {   // the whip
+    const a = kubarAim(s, T.x, T.y) || [h.dirX / (Math.hypot(h.dirX, h.dirY) || 1), h.dirY / (Math.hypot(h.dirX, h.dirY) || 1)];
+    T.row++; s.kubarLash++; s.kubarBest = Math.max(s.kubarBest, T.row);
+    const hit = [];
+    forEnemiesNear(s, (h.x + T.x) / 2, (h.y + T.y) / 2, d / 2 + KUBAR.whip + 6, e => {   // those between them
+      if (!kubarFair(e)) return;
+      const ex = e.x - h.x, ey = e.y - h.y, q = Math.max(0, Math.min(1, -(ex * dx + ey * dy) / (d * d)));
+      if (Math.hypot(ex + dx * q, ey + dy * q) < KUBAR.whip + e.r) hit.push(e);
+    });
+    for (const e of hit) { const l = Math.hypot(e.x - h.x, e.y - h.y) || 1; damageEnemy(s, e, ws.dmg * ws.crack, (e.x - h.x) / l, (e.y - h.y) / l, ws.kb); }
+    addFx(s, { type: 'kubarlash', x: h.x, y: h.y, tx: T.x, ty: T.y, n: T.row, dir: T.dir, t: 0, life: 0.3 });
+    s.events.push('kubarlash' + (Math.min(8, T.row) - 1));
+    if (ws.wake && T.zz > 0) {   // Спящий кубарь: rudely woken
+      const W = ws.wake * s.stats.area, all = [];
+      forEnemiesNear(s, T.x, T.y, W, e => { if (kubarFair(e) && Math.hypot(e.x - T.x, e.y - T.y) < W + e.r) all.push(e); });
+      for (const e of all) { const ex = e.x - T.x, ey = e.y - T.y, l = Math.hypot(ex, ey) || 1; damageEnemy(s, e, dmg, ex / l, ey / l, ws.kb * 1.6); }
+      s.kubarWakes++; addFx(s, { type: 'kubarwake', x: T.x, y: T.y, r: W, t: 0, life: 0.5 }); s.events.push('kubarwake');
+    }
+    kubarOff(s, ws, T, a);
+    s.kubarKills += s.kills - k0;
+    return;
+  }
+  if (fast) {
+    if (d > KUBAR.leash && T.vx * dx + T.vy * dy < 0) T.dir = T.vx * dy - T.vy * dx < 0 ? -1 : 1;
+    const turn = T.dir * (d > KUBAR.leash && T.vx * dx + T.vy * dy < 0 ? KUBAR.home : KUBAR.curl + KUBAR.coil * Math.max(0, 1 - v / ws.speed)) * dt, c = Math.cos(turn), n = Math.sin(turn), m = 1 - KUBAR.drag * dt, x0 = T.x, y0 = T.y;
+    [T.vx, T.vy] = [(T.vx * c - T.vy * n) * m, (T.vx * n + T.vy * c) * m];
+    T.x += T.vx * dt; T.y += T.vy * dt;
+    if ((T.beat -= dt) <= 0) { T.beat = 0.07; addFx(s, { type: 'kubartrack', x: x0, y: y0, tx: T.vx / v, ty: T.vy / v, t: 0, life: 1.1 }); }
+    const hit = [];
+    forEnemiesNear(s, T.x, T.y, R + 4, e => { if (kubarFair(e) && e.kubN !== T.n && Math.hypot(e.x - T.x, e.y - T.y) < R + e.r) hit.push(e); });
+    for (const e of hit) {   // aside with it, on the side it stands
+      const side = (e.x - T.x) * -T.vy + (e.y - T.y) * T.vx < 0 ? -1 : 1, nx = (-T.vy * side + T.vx * 0.5) / v, ny = (T.vx * side + T.vy * 0.5) / v;
+      e.kubN = T.n; s.kubarHits++;
+      if (!e.boss && !e.prop) e.luchT = Math.max(e.luchT || 0, KUBAR.dizzy);
+      damageEnemy(s, e, dmg, nx, ny, ws.kb);
+      if (s.t - s.kubarSnd > 0.07) { s.kubarSnd = s.t; s.events.push('kubarhit' + T.n % 3); }
+    }
+    if (hit.some(e => e.boss)) { T.vx *= KUBAR.stick; T.vy *= KUBAR.stick; }
+    else if (hit.length && d < KUBAR.leash) {   // glances off at the next one
+      let b = null, bd = KUBAR.hop;
+      forEnemiesNear(s, T.x, T.y, KUBAR.hop, e => {
+        if (e.kubN === T.n || e.prop || !kubarFair(e)) return;
+        const ex = e.x - T.x, ey = e.y - T.y, l = Math.hypot(ex, ey);
+        if (l < bd && ex * T.vx + ey * T.vy > -0.3 * l * v) { bd = l; b = e; }
+      });
+      const m2 = Math.hypot(T.vx, T.vy) * KUBAR.lose;
+      if (b) { const l = bd || 1; T.vx = (b.x - T.x) / l * m2; T.vy = (b.y - T.y) / l * m2; } else { T.vx *= KUBAR.lose; T.vy *= KUBAR.lose; }
+    }
+    s.kubarKills += s.kills - k0;
+    return;
+  }
+  // on the spot
+  let tx = 0, ty = 0;
+  if (T.zz === 0) s.events.push(ws.lull ? 'kubarsleep' : 'kubarslow');
+  T.zz += dt;
+  if (ws.lull) {
+    if (d > KUBAR.far && T.lt > KUBAR.rest) { kubarOff(s, ws, T, [dx / d, dy / d]); return; }   // left behind: after him
+    forEnemiesNear(s, T.x, T.y, ws.lull * s.stats.area, e => {
+      if (!kubarFair(e) || e.boss || e.prop) return;
+      const ex = T.x - e.x, ey = T.y - e.y, l = Math.hypot(ex, ey);
+      if (l < R + e.r) { e.luchT = Math.max(e.luchT || 0, 0.1); return; }
+      if (l > ws.lull * s.stats.area) return;
+      const m = Math.min(l - R, ws.pull * (e.elite ? 0.5 : 1) * dt) / l; e.x += ex * m; e.y += ey * m;
+    });
+  } else if (d > KUBAR.near) { tx = dx / d * ws.drift; ty = dy / d * ws.drift; }
+  const u = Math.min(1, dt * 3);
+  T.vx += (tx - T.vx) * u; T.vy += (ty - T.vy) * u; T.x += T.vx * dt; T.y += T.vy * dt;
+  if ((T.beat -= dt) > 0) return;
+  T.beat += ws.beat;
+  const L = [];
+  forEnemiesNear(s, T.x, T.y, R + 4, e => { if (kubarFair(e) && Math.hypot(e.x - T.x, e.y - T.y) < R + e.r) L.push(e); });
+  for (const e of L) { s.kubarGrinds++; damageEnemy(s, e, dmg * (e.boss ? KUBAR.hard : ws.grind), 0, 0, 0); }
+  if (L.length && s.t - s.kubarSnd > 0.12) { s.kubarSnd = s.t; s.events.push('kubargrind'); }
+  s.kubarKills += s.kills - k0;
+}
 
 // Золотой полоз: w.snakes, those out now; w.fat how many meals it carries. A snake {id, st 'go' (to the ring) → 'ring' (laying it) → 'squeeze' →
 // 'dive', t s in that, hx, hy where it came out, cx, cy the middle of the ring, R how wide it lies, a0 where on it the head comes in, dir which way
@@ -30717,6 +30932,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['kubarSeq', 'kubarN', 'kubarLash', 'kubarHits', 'kubarGrinds', 'kubarKills', 'kubarBest', 'kubarFell', 'kubarWakes']) s[k] = s[k] || 0; s.kubarSnd = s.kubarSnd ?? -9;   // before the whipped top (C337)
   for (const k of ['snakeSeq', 'snakeN', 'snakeRings', 'snakeIn', 'snakeKills', 'snakeBest', 'snakeGrazed', 'snakeFlew']) s[k] = s[k] || 0; s.snakeSnd = s.snakeSnd ?? -9;   // before the golden snake (C328)
   for (const k of ['luchN', 'luchCast', 'luchBeats', 'luchBit', 'luchRan', 'luchKills', 'luchBest']) s[k] = s[k] || 0;   // before the splinter (C319)
   s.luchSnd = s.luchSnd ?? -9;
@@ -32602,6 +32818,80 @@ function createRenderer(canvas) {
     }
   }
   function snakeLight(s, w, X, Y, light) { for (const S of w.snakes) { if (S.st === 'go') { const [x, y] = snakeHeadAt(S, X, Y); light(x, y, 34, 0.8); } else light(X(S.cx), Y(S.cy), S.rr * PPU + 26, 0.8 * (S.st === 'dive' ? Math.max(0, 1 - S.t / SNAKE.dive) : 1)); } }
+  // Кубарь (kubarStep in core.js). `kubarGround`: its shadow, the scratches it leaves, and round one that spins on the spot a ring: how near the whip
+  // reaches, and in it, running out, how long it will spin yet. `kubarFore`: the top itself over the crowd, the pips of its lashes in a row, the whip
+  function kubarRing(x, y, r, from, to, step, col) {   // dots along a flattened ring
+    l.fillStyle = col;
+    for (let a = from; a < to; a += step) { const c = Math.sin(a), d = -Math.cos(a); l.fillRect(Math.round(x + c * r) - 1, Math.round(y + d * r * 0.82), 2, 2); }
+  }
+  const kubarSwift = T => T.vx * T.vx + T.vy * T.vy > KUBAR.slow * KUBAR.slow;
+  function kubarGround(s, X, Y) {
+    for (const f of s.fx) if (f.type === 'kubartrack') {
+      const k = 1 - f.t / f.life, x = X(f.x), y = Y(f.y) + 6;
+      l.fillStyle = `rgba(44,26,20,${(0.5 * k).toFixed(3)})`; l.fillRect(Math.round(x), Math.round(y), 2, 1); l.fillRect(Math.round(x + f.tx * 3), Math.round(y + f.ty * 3), 2, 1);
+      if (k > 0.72) { const q = (1 - k) / 0.28; l.fillStyle = `rgba(236,214,170,${(0.55 * (1 - q)).toFixed(3)})`; for (const m of [-1, 1]) l.fillRect(Math.round(x - f.ty * m * (3 + q * 5)), Math.round(y + f.tx * m * (3 + q * 5) - q * 3), 2, 2); }
+    }
+    for (const w of s.weapons) if (w.tops) for (const T of w.tops) {
+      const x = X(T.x), y = Y(T.y) + 6, W0 = WEAPONS[w.id], ws = weaponStats(w.id, w.level, 0);
+      if (x < -90 || y < -90 || x > W + 90 || y > H + 90) continue;
+      pxEllipse(l, x, y, 9, 3, 'rgba(12,6,20,0.42)');
+      if (T.st !== 'spin' || kubarSwift(T)) continue;
+      const r = ws.reach * s.stats.area * PPU, left = Math.max(0, Math.min(1, T.sp / (ws.spin * s.stats.dur))), hurry = T.sp < KUBAR.warn, up = Math.min(1, T.zz / 0.2);
+      if (W0.evolved) for (let i = 0; i < 3; i++) {   // his hum draws them in
+        const z = (s.t * 0.55 + i / 3) % 1, R = ws.lull * s.stats.area * PPU * (1 - z);
+        l.globalAlpha = 0.4 * up * Math.min(1, z * 4) * (1 - z * 0.6); l.strokeStyle = i ? '#8a9cff' : '#ffe27a'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, R, R * 0.82, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+      }
+      l.globalAlpha = 0.5 * up; kubarRing(x, y, r, 0, Math.PI * 2, 0.26, '#fff6dc');
+      l.globalAlpha = (hurry && Math.floor(s.t * 8) % 2 ? 0.55 : 0.95) * up; kubarRing(x, y, r, 0, Math.PI * 2 * left, 0.13, left > 0.5 ? '#8ef06a' : left > 0.25 ? '#ffd23a' : '#ff5a3a'); l.globalAlpha = 1;
+    }
+  }
+  function kubarFore(s, X, Y) {
+    for (const w of s.weapons) if (w.tops) for (const T of w.tops) {
+      const king = WEAPONS[w.id].evolved ? 1 : 0, x = X(T.x), y = Y(T.y) + 6;
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      if (T.st === 'down') {   // it rolls over and lies there
+        const q = Math.min(1, T.t / KUBAR.down), roll = 1 - Math.min(1, q * 1.6);
+        spr('kubarlie', king * 4 + Math.floor((1 - roll * roll) * 7) % 4, x + T.dir * (1 - roll * roll) * 7, y - 6, T.dir < 0, false, q > 0.7 ? (1 - q) / 0.3 : 1);
+        continue;
+      }
+      const v = Math.hypot(T.vx, T.vy), swift = kubarSwift(T), reel = swift ? 0 : Math.max(0, 1 - T.sp / KUBAR.warn), full = T.row >= WEAPONS[w.id].base.most;
+      const lean = swift ? Math.round(T.vx / v * 1.6) : Math.round(Math.sin(s.t * 9 + T.id) * reel * 2), f = king * 40 + (lean + 2) * 8, turn = T.dir * Math.floor(s.t * (swift ? 26 : 16 - reel * 8) + T.id * 3);
+      const ox = Math.cos(s.t * 9 + T.id) * reel * 3, oy = -8 + Math.sin(s.t * 9 + T.id) * reel;
+      if (swift) for (let i = 3; i > 0; i--) spr('kubar', f + ((turn - i) % 8 + 8) % 8, x - T.vx * 0.022 * i, y - 8 - T.vy * 0.022 * i, false, false, 0.52 - i * 0.13);
+      if (full || king) { l.globalCompositeOperation = 'lighter'; glow(x, y - 8, 20, full ? 'rgba(255,150,60,A)' : 'rgba(130,150,255,A)', 0.4 + 0.1 * Math.sin(s.t * 12)); l.globalCompositeOperation = 'source-over'; }
+      spr('kubar', f + (turn % 8 + 8) % 8, x + ox, y + oy);
+      l.fillStyle = '#ffffff';   // the air it stirs
+      for (let i = 0; i < 2; i++) { const a = T.dir * s.t * (swift ? 15 : 8) + i * Math.PI; for (let j = 0; j < 6; j++) { l.globalAlpha = (swift ? 0.8 : 0.45) * (1 - j / 6); l.fillRect(Math.round(x + ox + Math.cos(a - T.dir * j * 0.2) * 12), Math.round(y - 9 + Math.sin(a - T.dir * j * 0.2) * 4), 1, 1); } }
+      l.globalAlpha = 1;
+      if (king && !swift && T.zz > 0.4) for (let i = 0; i < 2; i++) {   // fast asleep
+        const z = (s.t * 0.6 + i / 2) % 1, zx = Math.round(x + 7 + z * 7 + Math.sin(z * 9) * 1.5), zy = Math.round(y - 20 - z * 13);
+        l.globalAlpha = Math.min(1, (1 - z) * 2); l.fillStyle = '#141a4a'; l.fillRect(zx - 1, zy - 1, 6, 7); l.fillStyle = '#dfe6ff'; l.fillRect(zx, zy, 4, 1); l.fillRect(zx + 2, zy + 1, 1, 1); l.fillRect(zx + 1, zy + 2, 1, 1); l.fillRect(zx + 1, zy + 3, 1, 1); l.fillRect(zx, zy + 4, 4, 1); l.globalAlpha = 1;
+      }
+      if (T.row > 0) {   // lashes in a row
+        const n = Math.min(WEAPONS[w.id].base.most, T.row), bx = Math.round(x - n * 1.5), by = Math.round(y - 23);
+        l.fillStyle = 'rgba(20,10,26,0.8)'; l.fillRect(bx - 1, by - 1, n * 3 + 1, 4);
+        for (let i = 0; i < n; i++) { l.fillStyle = full ? (Math.floor(s.t * 10) + i) % 3 ? '#ff8a3a' : '#fff2c0' : '#ffd23a'; l.fillRect(bx + i * 3, by, 2, 2); }
+      }
+    }
+    for (const f of s.fx) {
+      if (f.type === 'kubarlash') {   // the whip: it curls out of his hand and cracks at the top
+        const q = f.t / f.life, k = Math.min(1, q / 0.35), x0 = X(s.hero.x), y0 = Y(s.hero.y) - 4, x1 = X(f.tx), y1 = Y(f.ty) - 2, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, bow = f.dir * (14 + d * 0.3) * (1 - k * 0.75);
+        l.globalAlpha = q < 0.5 ? 1 : (1 - q) * 2;
+        const n = Math.max(6, Math.ceil(d * 1.2)), m = Math.ceil(n * k), P = [];
+        for (let i = 0; i <= m; i++) { const u = i / n, b = Math.sin(u * Math.PI) * bow + Math.sin(u * 9 - q * 16) * 2.5 * u; P.push([Math.round(x0 + dx * u - dy / d * b), Math.round(y0 + dy * u + dx / d * b)]); }
+        l.fillStyle = '#4a2414'; for (const [x, y] of P) l.fillRect(x - 1, y, 3, 2);
+        P.forEach(([x, y], i) => { l.fillStyle = i < n * 0.2 ? '#a8602c' : '#fff0c4'; l.fillRect(x, y, i < n * 0.6 ? 2 : 1, 1); });
+        if (q > 0.25 && q < 0.75) { const z = (q - 0.25) / 0.5, R = 5 + z * 12; l.globalAlpha = 1 - z; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3; for (let j = 0; j < (i % 2 ? 3 : 5); j++) { l.fillStyle = j > 2 ? '#ffffff' : f.n > 5 ? '#ff9a3a' : '#ffe27a'; l.fillRect(Math.round(x1 + Math.cos(a) * (R - j)), Math.round(y1 + Math.sin(a) * (R - j)), 1, 1); } } }
+        l.globalAlpha = 1;
+      } else if (f.type === 'kubarwake') {   // Спящий кубарь wakes
+        const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), R = f.r * PPU * e, x = X(f.x), y = Y(f.y) + 2;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 16 + R, 'rgba(110,130,255,A)', 0.5 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; for (const [m, c, z] of [[0, '#ffffff', 2], [-4, '#8a9cff', 2], [-8, '#ffe27a', 1]]) if (R + m > 2) { l.strokeStyle = c; l.lineWidth = z; l.beginPath(); l.ellipse(x, y, R + m, (R + m) * 0.82, 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 16; i++) { const a = i * 2.39996, d = R * (0.5 + 0.5 * hash(i, 11)), sx = Math.round(x + Math.cos(a) * d), sy = Math.round(y + Math.sin(a) * d * 0.82); l.fillStyle = i % 2 ? '#ffe27a' : '#ffffff'; l.fillRect(sx - 1, sy, 3, 1); l.fillRect(sx, sy - 1, 1, 3); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
   const luchHeld = (s, w) => { const h = s.hero, up = w.luch ? Math.min(1, w.luch.t / 0.12) : 0; return [(h.facing < 0 ? -1 : 1) * (WEAPONS[w.id].evolved ? 15 : 11), -9 - Math.round(up * 7) + Math.round(Math.sin(s.t * 2.6))]; };   // aloft while it burns
   function luchGround(s, X, Y) {   // the light on the ground, and the shadows it throws
     const h = s.hero;
@@ -39493,6 +39783,7 @@ function createRenderer(canvas) {
     // Саранча: the lane a dark heap is about to fly down, a warm band on the ground with chevrons running along it
     if (s.plague && !(s.freezeT > 0)) plagueLane(s, X, Y);
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
+    if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -42215,6 +42506,7 @@ function createRenderer(canvas) {
     if (!s.over && !(s.shaft && s.shaft.ride)) drawGusli(s, X, Y);   // Гусли-самогуды
     if (s.gusN) gusliSmoke(s, X, Y);
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
+    if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
     if (s.beadN) for (const f of s.fx) beadFx(s, f, X, Y);   // Стеклянные бусы
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
@@ -42425,6 +42717,7 @@ function createRenderer(canvas) {
         for (const w of s.weapons) if (w.echoes) for (const c of w.echoes) light(X(c.x), Y(c.y) - 4, 26, 0.7);
         for (const w of s.weapons) if (w.tune) { const [gx, gy] = gusliAt(s, X, Y); light(gx, gy, 26, 0.6); }   // Гусли-самогуды
         for (const w of s.weapons) if (w.snakes) snakeLight(s, w, X, Y, light);   // Золотой полоз
+        for (const w of s.weapons) if (w.tops) for (const T of w.tops) if (T.st === 'spin') light(X(T.x), Y(T.y), kubarSwift(T) ? 36 : 46, 0.75);   // Кубарь
         for (const w of s.weapons) if (WEAPONS[w.id].kind === 'luchina') luchLight(s, w, X, Y, light);   // Лучина
         if (s.gild) light(X(s.hero.x), Y(s.hero.y) + 4, 40, 0.8);   // Змеёвка: the little snake shines, and so does gold
         if (s.gildN) for (const e of s.enemies) if (e.gildT > 0) light(X(e.x), Y(e.y), 22, 0.6);
@@ -47183,6 +47476,25 @@ function createAudio() {
     solo:       [500, () => { tone(1100, 2300, 0.16, 'sine', 0.014); tone(2300, 1500, 0.2, 'sine', 0.013, 0.17); tone(1650, 3450, 0.16, 'sine', 0.003); [0.3, 0.42].forEach(d => { tone(150, 62, 0.08, 'sine', 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, 'triangle', 0.01, 0.42); }],   // Гусляр: a whistle through two fingers, and out steps the dancer
     solokick:   [120, () => { tone(170, 60, 0.07, 'sine', 0.026); tone(150, 55, 0.07, 'sine', 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, 'triangle', 0.006, 0.02); }],   // …heel and toe, and somebody flies
     soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
+    // Кубарь: wound up and let go, the eight lashes one above another, wood knocking on them, grinding, it slows to a hum, reels, falls over; asleep, rudely woken
+    kubarthrow: [150, () => { [0, 0.05, 0.1].forEach(d => { tone(420, 520, 0.04, 'triangle', 0.018, d); }); hiss(0.12, 0.2, 'bandpass', 1500, 0.03, 0.9, 0.04); tone(240, 620, 0.24, 'triangle', 0.024, 0.12); }],
+    kubarlash0: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.075, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(392, 784, 0.16, 'triangle', 0.026, 0.09); tone(588, 1176, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash1: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.079, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(440, 880, 0.16, 'triangle', 0.026, 0.09); tone(660, 1320, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash2: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.083, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(494, 988, 0.16, 'triangle', 0.026, 0.09); tone(741, 1482, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash3: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.087, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(523, 1046, 0.16, 'triangle', 0.026, 0.09); tone(784, 1569, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash4: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.091, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(587, 1174, 0.16, 'triangle', 0.026, 0.09); tone(880, 1761, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash5: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.095, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(659, 1318, 0.16, 'triangle', 0.026, 0.09); tone(988, 1977, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash6: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.099, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(740, 1480, 0.16, 'triangle', 0.026, 0.09); tone(1110, 2220, 0.12, 'sine', 0.01, 0.11); }],
+    kubarlash7: [80, () => { hiss(0, 0.1, 'highpass', 1800, 0.02, 0.7, 0.05); hiss(0.07, 0.035, 'highpass', 3000, 0.103, 0.8); tone(1900, 300, 0.05, 'square', 0.016, 0.07); tone(784, 1568, 0.16, 'triangle', 0.026, 0.09); tone(1176, 2352, 0.12, 'sine', 0.01, 0.11); }],
+    kubarhit0: [60, () => { tone(620, 250, 0.05, 'triangle', 0.036); tone(1500, 900, 0.03, 'square', 0.009); hiss(0, 0.03, 'bandpass', 1900, 0.028, 1.4); }],
+    kubarhit1: [60, () => { tone(700, 280, 0.05, 'triangle', 0.036); tone(1700, 1000, 0.03, 'square', 0.009); hiss(0, 0.03, 'bandpass', 2200, 0.028, 1.4); }],
+    kubarhit2: [60, () => { tone(540, 220, 0.05, 'triangle', 0.036); tone(1330, 800, 0.03, 'square', 0.009); hiss(0, 0.03, 'bandpass', 1700, 0.028, 1.4); }],
+    kubargrind: [110, () => { hiss(0, 0.07, 'bandpass', 1250, 0.022, 2.4); tone(260, 210, 0.05, 'sawtooth', 0.007); }],
+    kubarslow:  [300, () => { tone(620, 330, 0.42, 'triangle', 0.016); tone(930, 495, 0.34, 'sine', 0.007); }],
+    kubarwob:   [300, () => { [0, 0.16, 0.3, 0.42].forEach(d => { tone(360, 270, 0.09, 'triangle', 0.024, d); tone(720, 560, 0.05, 'sine', 0.007, d); }); }],
+    kubarfall:  [200, () => { [[0, 0.04], [0.11, 0.028], [0.19, 0.018], [0.25, 0.011]].forEach(([d, v]) => { tone(300, 120, 0.06, 'triangle', v, d); hiss(d, 0.025, 'bandpass', 1400, v * 0.8, 1.4); }); tone(330, 150, 0.4, 'sine', 0.012, 0.05); }],
+    kubarsleep: [400, () => { tone(220, 208, 0.7, 'sine', 0.026); tone(330, 312, 0.7, 'sine', 0.012, 0.03); tone(880, 660, 0.4, 'triangle', 0.006, 0.1); }],
+    kubarwake:  [200, () => { tone(150, 46, 0.34, 'sine', 0.085); tone(330, 1320, 0.2, 'triangle', 0.024); tone(1760, 2640, 0.3, 'sine', 0.01, 0.06); hiss(0, 0.3, 'highpass', 2600, 0.045, 0.7); }],
     // Золотой полоз: he comes out of the ground hissing, winds round them, bites his tail, the squeezes, scales grazing a foe, back into the ground, fed, the scales flying
     snakeout:   [300, () => { hiss(0, 0.4, 'highpass', 4200, 0.03, 0.8, 0.08); hiss(0, 0.16, 'lowpass', 500, 0.05); tone(130, 210, 0.22, 'triangle', 0.014); }],
     snakering:  [250, () => { for (let i = 0; i < 5; i++) hiss(i * 0.09, 0.08, 'bandpass', 2400 + i * 240, 0.014, 1.8); tone(300, 420, 0.4, 'sine', 0.008); }],
@@ -47470,9 +47782,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['kubarhit0', 'kubarhit1', 'kubarhit2', 'kubargrind', 'kubarslow', 'lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { chinaset: 500, chinawhole: 800, lgon: 500, lgseven: 500, orgup: 600, orggold: 400, orgfull: 900, orgend: 600, irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, stoveopen: 500, stovefull: 700, stoveburst: 500, stovebite: 400, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -49938,12 +50250,13 @@ const W_NUM_BY = {
   doll: { count: 'Видов за раз', twice: 'Булавок вслед', hold: 'Держит на нитях', gap: '' },
   hare: { count: 'Зайчики', cd: 'Скачет раз в', range: 'Скачет на', r: 'Пятно', kb: '', cross: '', glow: 'Земля пылает', tick: '', after: '' },
   needle: { count: 'Иглы', cd: 'Шьёт раз в', stitch: 'Врагов на нитку', pull: 'За каждого на нитке', range: '', reach: '', speed: '', hide: 'Теряют тебя на' },
+  kubar: { count: 'Кубари', cd: 'Новый через', spin: 'Вертится', r: 'Размер', reach: 'Кнут достаёт на', speed: '', grow: 'За каждый удар кнутом', most: '', kb: '', beat: '', grind: '', crack: '', drift: '', lull: 'Манит с', pull: '', wake: 'Будится взрывом на' },
   poloz: { count: 'Змеев', cd: 'Выползает раз в', reach: 'Ищет толпу на', r: 'Кольцо', speed: '', squeeze: 'Сжимает раз', beat: '', each: 'За каждого в кольце', crowd: '', graze: '', grow: '', cap: 'Растёт на', thin: '', charm: '', burst: 'Чешуя летит на', scale: '' },
   luchina: { count: 'Теней', cd: 'Вспыхивает раз в', reach: 'Светит на', len: 'Длина тени', bites: 'Кусают раз', beat: '', own: '', grip: '', walk: 'Тени бегут', turn: '', pull: '' },
   gusli: { count: 'Пляшут сразу', cd: 'Играют раз в', most: 'Хоровод до', beats: 'Тактов', range: 'Слышно на', beat: '', rise: '', r: '', spl: '', hop: '', fin: '', daze: '', smoke: 'Дым стоит', reek: '', choke: 'Дым душит на', tick: '' },
   broom: { count: 'Помела', cd: 'Метёт раз в', range: 'Метёт на', heap: 'За каждого в куче', arc: '', dur: '', cap: '', big: '', r: '', kb: '', clean: '', mendAt: '', mend: 'Куча лечит на' },
 };
-const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell', 'glow', 'hide', 'smoke']);
+const W_SEC = new Set(['cd', 'tick', 'rate', 'life', 'slow', 'twang', 'rehit', 'hold', 'spell', 'glow', 'hide', 'smoke', 'spin']);
 const W_PCT = new Set(['execute']);   // Чёрный ворон: «Добивает раненых до 15 → 22%»
 const wNum = (k, v, unit) => k === 'size' ? '×' + String(+v.toFixed(2)).replace('.', ',') : String(+v.toFixed(W_SEC.has(k) ? 2 : 1)).replace('.', ',') + (unit && W_SEC.has(k) ? ' с' : unit && W_PCT.has(k) ? '%' : '');   // «1 → 0,8 с»
 const wLabel = (id, k) => { const own = W_NUM_BY[id] || {}; return k in own ? own[k] : W_NUM[k]; };
@@ -50479,7 +50792,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   forkmight: ['Дорога меча: урон +50% на 20 секунд', 'good'],   // Распутье
   forkgold: ['Дорога злата: клад твой, но враги уже идут', 'boss'],
@@ -50751,6 +51064,7 @@ function handleEvents() {
     else if (ev === 'wispup') wantTip('wisps', 0.4);
     else if (ev === 'murkup') wantTip('murk', 1.5);
     else if (ev === 'seineland') wantTip('seine', 0.4);
+    else if (ev === 'kubarslow') wantTip('kubar', 0.2);   // Кубарь: it has slowed down
     else if (ev === 'lgon') wantTip('league', 0.6);   // Сапоги-скороходы
     else if (ev === 'cloth') wantTip('cloth', 0.6);   // Скатерть-самобранка
     else if (ev === 'fern') wantTip('fern', 0.5);   // Цвет папоротника

@@ -4550,6 +4550,44 @@ const META = {
   });
   check('Золотой полоз: выползает к куче из пяти, обвивает её кольцом, никто не выйдет и не войдёт; кусает себя за хвост и трижды сжимает, чем больше в кольце, тем больнее; они не ходят и не кусают; сыт — следующее кольцо шире, голоден — уже; стража не сдвинуть, но ему больно; с Охотничьим рогом «Змеиный царь»: два змея, в кольце стоят заворожённые, под конец летит чешуя',
     JSON.stringify(snakeT) === '{"err":"","start":"1/go/27/42/-1","ring":"6/true/true/0","first":"111111","all":"111111","tight":"true,true,true","dive":"dive/0/true","end":"true/true/1/1/6/6","ev":"snakeout+snakering+snakegraze+snakebite+snakecrunch0+snakecrunch1+snakecrunch2+snakedive","fed":"5/3/1/5","boss":"true/true/true","none":"0/0/true","load":"2/1/true","evo":"2/5/true/true","grow":"-/snaketsar","card":"Урон 16 → 21|Кольцо 27 → 32|Выползает раз в 1,7 → 1,1 с|Сжимает раз 3 → 4|Урон 21 → 28 · Кольцо 32 → 37","icons":"true,true,31,17"}', JSON.stringify(snakeT));
+  // Кубарь: three slimes stand in a row on the right, one alone on the left: it shoots down the row, strikes each of them once for 14, throws them aside and makes
+  // them dizzy, the lone one is left alone. Slowed, it stays where it is and grinds the one at its side for 0.4 of a blow four times a second; the hero is too far for his whip.
+  // He comes up: a lash (0.6 to the one between them), it spins as long as at first again and strikes by 8% harder; twice, by 16%. Left alone it reels, falls and lies, and only
+  // after 2.5 s a new one flies, its row lost. Against a guardian it comes to rest and grinds him with 0.55 of a blow, but he is not made dizzy; with nobody in sight none is thrown; in a loaded run a new one flies. Спящий кубарь:
+  // two of them, asleep, draw a slime to them and hold it, the lash wakes one and it strikes all within 56; left far behind, it dashes after him without losing its row
+  const kubarT = await game(() => {
+    const S = window.__sr, B = weaponStats('kubar', 1, 0), mk = (id, lv) => {
+      const g = createGame(4, { map: 'forest' }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0;
+      for (let L = 1; L <= (lv || 1); L++) S.applyUpgrade(g, { kind: 'weapon', id, level: L });
+      g.stats.crit = -1; g.weapons[0].cd = 0; g.hero.iframes = 1e9;
+      return { g, h, w: g.weapons[0] };
+    };
+    const foe = (g, type, x, y) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.hp = e.maxHp = 1e4; e.speed = 0; e.riseT = 0; return e; };
+    let ev = []; const r = { err: '' }, see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const step = (g, n) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev.push(...g.events.filter(v => /^kubar/.test(v))); g.events.length = 0; } };
+    const till = (g, v, m = 600) => { let k = 0; while (!ev.includes(v) && k++ < m) step(g, 1); see(g); return Math.round(k / 6) / 10; };
+    const lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => Math.abs(lost(e) - d) <= d * 0.12 + 1.5, row = g => [[36, 0], [50, 1], [64, -1]].map(([x, y]) => foe(g, 'slime', x, y)), heal = L => L.forEach(e => { e.hp = e.maxHp; });
+    { const { g, h, w } = mk('kubar'), L = row(g), lone = foe(g, 'slime', -50, 0), X = h.x; step(g, 1); const T = w.tops[0]; r.start = [w.tops.length, T.st, T.vx > 150, Math.abs(T.vy) < 20].join('/'); see(g);
+      step(g, 18); see(g); r.dizzy = L[0].luchT > 0; till(g, 'kubarslow'); r.dash = [L.map(e => +about(e, B.dmg)).join(''), lost(lone), g.kubarHits, L.every(e => Math.abs(e.y - h.y) > 3)].join('/');
+      L.forEach(e => { e.x = h.x + 200; }); step(g, 50); const x0 = T.x; heal(L); const n = foe(g, 'slime', T.x - h.x - 9, T.y - h.y); step(g, 60); r.spot = [lost(n) > B.dmg * B.grind * 2.5 && lost(n) < B.dmg * B.grind * 5.8, Math.abs(T.x - x0) < 21, g.kubarLash, w.tops.length].join('/'); see(g);
+      heal([n]); n.x = T.x - 8; n.y = T.y; L.forEach((e, i) => { e.x = T.x + 24 + i * 12; e.y = T.y; }); h.x = T.x - 20; h.y = T.y; ev = []; step(g, 1); r.lash = [ev[0], T.row, T.sp > B.spin - 0.1, about(n, B.dmg * B.crack), T.vx > 120].join('/'); see(g); step(g, 6); see(g);
+      ev = []; till(g, 'kubarslow'); r.more = L.map(e => +about(e, B.dmg * (1 + B.grow))).join(''); heal(L); L.forEach((e, i) => { e.x = T.x + 24 + i * 12; e.y = T.y; }); n.x = h.x + 300; h.x = T.x - 20; h.y = T.y; ev = []; step(g, 1); till(g, 'kubarslow'); r.twice = [T.row, L.map(e => +about(e, B.dmg * (1 + B.grow * 2))).join('')].join('/');
+      h.x = X - 100; ev = []; till(g, 'kubarwob'); step(g, 20); see(g); till(g, 'kubarfall'); step(g, 12); see(g); r.fall = [T.st, g.kubarFell, g.kubarBest].join('/'); step(g, 40); r.gone = w.tops.length; foe(g, 'slime', 40, 0); ev = []; r.next = [till(g, 'kubarthrow'), w.tops[0].row].join('/'); }
+    { ev = []; const { g } = mk('kubar'), b = foe(g, 'golem', 44, 0), x = b.x; till(g, 'kubarslow'); const l0 = lost(b); step(g, 60); r.boss = [!!b.boss, l0 >= B.dmg * 0.8 && l0 < B.dmg * 1.3, lost(b) - l0 > B.dmg * 0.55 * 2.5, !(b.luchT > 0), Math.abs(b.x - x) < 1].join('/'); }
+    { ev = []; const { g } = mk('kubar'); foe(g, 'slime', 130, 0); step(g, 90); r.none = [g.kubarN, ev.length].join('/'); }
+    { ev = []; const { g } = mk('kubar'); row(g); till(g, 'kubarslow'); const q = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); q.hero.iframes = 1e9; ev = []; till(q, 'kubarslow'); see(q); r.load = [q.kubarN, q.weapons[0].tops.length, ev[0]].join('/'); }
+    { ev = []; const { g, h, w } = mk('sleeptop'), E = weaponStats('sleeptop', 1, 0); row(g); step(g, 1); const T = w.tops[0]; w.cd = 1e9; till(g, 'kubarsleep'); step(g, 50); const p = foe(g, 'slime', T.x - h.x + 40, T.y - h.y), d0 = Math.hypot(p.x - T.x, p.y - T.y); h.x = T.x - 60; h.y = T.y; step(g, 60); see(g); r.lull = [Math.hypot(p.x - T.x, p.y - T.y) < d0 - 12, p.luchT > 0].join('/');
+      const q = foe(g, 'slime', T.x - h.x, T.y - h.y - 45); T.row = 3; h.x = T.x - 25; h.y = T.y; ev = []; step(g, 1); r.wake = [ev.includes('kubarwake'), about(q, E.dmg * (1 + E.grow * 4)), T.row].join('/'); see(g); step(g, 10); see(g); till(g, 'kubarsleep'); step(g, 40); h.x = T.x - 130; h.y = T.y; step(g, 2); r.after = [T.vx < -120, T.row].join('/'); w.cd = 0; foe(g, 'slime', 40, 0); step(g, 2); r.two = w.tops.length; see(g); }
+    { const { g } = mk('kubar', 6), before = getEvolutions(g).map(e => e.id).join(); S.applyUpgrade(g, { kind: 'passive', id: 'yawn', level: 1 }); r.grow = [before || '-', getEvolutions(g).map(e => e.id).join()].join('/'); }
+    { const live = (S.game || {}).stats, am = live && live.amount; if (live) live.amount = 0;
+      r.card = [2, 3, 4, 5, 6].map(L => weaponLine({ kind: 'weapon', id: 'kubar', level: L })).map(x => (x.swap ? '' : '+') + x.html.replace(/<[^>]+>/g, '')).join('|'); if (live) live.amount = am; }
+    r.icons = [/^data:image/.test(S.renderer.iconURL('iKubar', 3)), /^data:image/.test(S.renderer.iconURL('iSleeptop', 3)), S.renderer.sprite('kubar', 79).width, S.renderer.sprite('kubarlie', 7).width].join();
+    return r;
+  });
+  check('Кубарь: летит туда, где враги стоят гуще, каждого бьёт раз, отбрасывает и кружит ему голову; потеряв ход, вертится на месте и точит тех, кто рядом; подойдёшь — кнут подстегнёт его, и удары на 8% сильнее за каждый раз; оставишь — зашатается и упадёт, новый с нуля; в стража упирается и точит его; Спящий кубарь манит, держит, будится взрывом и догоняет',
+    JSON.stringify(kubarT) === '{"err":"","start":"1/spin/true/true","dizzy":true,"dash":"111/0/3/true","spot":"true/true/0/1","lash":"kubarlash0/1/true/true/true","more":"111","twice":"2/111","fall":"down/1/2","gone":0,"next":"1.6/0","boss":"true/true/true/true/true","none":"0/0","load":"2/1/kubarthrow","lull":"true/true","wake":"true/true/4","after":"true/4","two":2,"grow":"-/sleeptop","card":"Урон 14 → 19|Размер 10 → 13|Вертится 4,5 → 6,5 с|Кубари 1 → 2|Урон 19 → 25 · Кнут достаёт на 28 → 38","icons":"true,true,27,21"}', JSON.stringify(kubarT));
   // Лучина: a slime at 40 stands in the light, the two behind it (66) lie under its shadow: 10 a beat to each and they are held by
   // the feet, the one that throws it is dazzled (stands still, bites nobody) and takes half; nobody at 130 is reached, and the lone one on the other side throws
   // a second shadow on nobody. Four beats, and it goes out. The shadow swings round when the hero steps aside; it stays when its

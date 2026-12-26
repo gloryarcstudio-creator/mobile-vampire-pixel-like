@@ -51,6 +51,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.beadN ? `, beads: ${s.beadN}, trod ${s.beadTrips}, fell ${s.beadFell}, most ${s.beadBest}, felled ${s.beadKills}, got ${s.beadGot}, mended ${s.beadMend.toFixed(1)}` : '')
   + (s.taleN ? `, tale: ${s.taleN}, bites ${s.taleBites} on ${s.taleBit}, most ${s.taleBest}, blown ${s.taleBlown}, lured ${s.taleLured}, bonked ${s.taleBonk}, felled ${s.taleKills}` : '')
   + (s.gildN ? `, gild: ${s.gildN}, foes ${s.gildG}, most ${s.gildBest}, broken ${s.gildBroke}, hit ${s.gildHit}, felled ${s.gildKills}, fed ${s.gildFed}, mended ${Math.round(s.gildMend)}` : '')
+  + (s.kubarN ? `, top: ${s.kubarN}, lashed ${s.kubarLash}, most ${s.kubarBest}, fell ${s.kubarFell}, struck ${s.kubarHits}, ground ${s.kubarGrinds}, woken ${s.kubarWakes}, felled ${s.kubarKills}` : '')
   + (s.snakeN ? `, snake: ${s.snakeN}, rings ${s.snakeRings}, held ${s.snakeIn}, most ${s.snakeBest}, grazed ${s.snakeGrazed}, flew ${s.snakeFlew}, felled ${s.snakeKills}` : '')
   + (s.luchN ? `, luch: ${s.luchN}, shadows ${s.luchCast}, beats ${s.luchBeats}, bit ${s.luchBit}, most ${s.luchBest}, loose ${s.luchRan}, felled ${s.luchKills}` : '')
   + (s.chinaN ? `, crockery: ${s.chinaN} sets, for nobody ${s.chinaMiss}, stacks ${s.chinaPut}, smashed ${s.chinaBroke}, by touch ${s.chinaTouch}, slipped ${s.chinaSlip}, struck ${s.chinaHits}, felled ${s.chinaKills}, best ${s.chinaBest}, whole ${s.chinaWhole}` : '')

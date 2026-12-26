@@ -54,6 +54,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.iris, x = (k.ax + k.bx) / 2 - h.x, y = (k.ay + k.by) / 2 - h.y, d = Math.hypot(x, y), dx = k.bx - k.ax, dy = k.by - k.ay, l = Math.hypot(dx, dy);
     if (d < 100) return d < 6 ? { x: dy / l * k.side, y: -dx / l * k.side } : { x: x / d, y: y / d };
   }
+  if (s.kubarN && !h.fly && s.t % 20 > 6) {   // Кубарь: he runs up to one that has slowed down, and for 6 s of every 20 leaves them to fall
+    let b = null, bd = 120;
+    for (const w of s.weapons) for (const T of w.tops || []) if (T.st === 'spin' && Math.hypot(T.vx, T.vy) < 70) { const d = Math.hypot(T.x - h.x, T.y - h.y); if (d < bd && d > 12) { bd = d; b = T; } }
+    if (b) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
+  }
   if (s.china && s.china.n && s.china.id % 4 && !h.fly) {   // Посуда к счастью: of four sets he runs into the carriers of two, and away from those of the third
     let b = null, bd = 110;
     for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }

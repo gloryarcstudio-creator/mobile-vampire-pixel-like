@@ -565,6 +565,7 @@ namespace Twilight.Core
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double kubarSeq = double.NaN, kubarN = double.NaN, kubarLash = double.NaN, kubarHits = double.NaN, kubarGrinds = double.NaN, kubarKills = double.NaN, kubarBest = double.NaN, kubarFell = double.NaN, kubarWakes = double.NaN, kubarSnd = double.NaN;   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
         public double snakeSeq = double.NaN, snakeN = double.NaN, snakeRings = double.NaN, snakeIn = double.NaN, snakeKills = double.NaN, snakeBest = double.NaN, snakeGrazed = double.NaN, snakeFlew = double.NaN, snakeSnd = double.NaN;   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed by the body, thrown by the scales
         public double luchN = double.NaN, luchCast = double.NaN, luchBeats = double.NaN, luchBit = double.NaN, luchRan = double.NaN, luchKills = double.NaN, luchBest = double.NaN, luchSnd = double.NaN;   // Лучина: times it flared, shadows thrown, beats, foes bitten, bitten by a shadow on the run, felled by them, the most in one beat
         public double gusN = double.NaN, gusStamps = double.NaN, gusDanced = double.NaN, gusHits = double.NaN, gusKills = double.NaN, gusBest = double.NaN, gusReek = double.NaN;   // Гусли-самогуды: tunes played, beats stamped, foes that danced, blows by the stamping, felled by it, the most in one ring, blows by the smoke
@@ -912,6 +913,7 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public List<KubarTop> tops;                        // Кубарь: those about now
         public List<Snake> snakes;                         // Золотой полоз: those out now
         public double fat = double.NaN, ate = double.NaN;  // …the meals it carries, those of this ring
         public LuchFlare luch;                             // Лучина: it burns, and those are the shadows
@@ -1321,6 +1323,7 @@ namespace Twilight.Core
         public double topT = double.NaN, topG = double.NaN, topX = double.NaN, topY = double.NaN, downT = double.NaN, downL = double.NaN, beadAt = double.NaN;   // Стеклянные бусы: s until it is knocked over, how far down the row, which way; s it lies on its back yet, of how many; when it last fell
         public double yawnT = double.NaN, yawnW = double.NaN, napT = double.NaN, napD = double.NaN; public bool napF;   // Сон-трава: s of its yawn left, which yawn, s asleep yet, of how many, which way it looks
         public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
+        public double kubN = double.NaN;                   // Кубарь: the number of the dash that struck it last
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
@@ -2362,6 +2365,14 @@ namespace Twilight.Core
     public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
     // s.gildQ: a golden foe felled, s till it flies to pieces, how hard they strike
     public sealed partial class GildPiece { public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN; }
+    // w.tops: a number, where it is, its speed, which way it curls, s it spins yet, lashes in a row, the number of this dash, s since the last lash, s to its next bite
+    // (to the next puff of dust in a dash), 'spin' | 'down' | 'gone', s in that, s on the spot
+    public sealed partial class KubarTop
+    {
+        public double id = double.NaN;
+        public string st;
+        public double x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, dir = double.NaN, sp = double.NaN, row = double.NaN, n = double.NaN, lt = double.NaN, beat = double.NaN, t = double.NaN, zz = double.NaN;
+    }
     // w.snakes: a number, go (to the ring) → ring (laying it) → squeeze → dive, s in that; where it came out, the middle of the ring, how wide it lies, where on it the
     // head comes in, which way round, how long the way there is, how far the head has gone, how wide the ring is now, squeezes done, how many are in it
     public sealed partial class Snake
