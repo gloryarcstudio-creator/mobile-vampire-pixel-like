@@ -2862,6 +2862,7 @@ namespace Twilight.Core
         public CfgOmenIris iris;
         public CfgOmenChina china;
         public CfgOmenDepart depart;
+        public CfgOmenCrane crane;
         public CfgOmenCat cat;
         public CfgOmenYear year;
         public CfgOmenPlace place;
@@ -3196,6 +3197,64 @@ namespace Twilight.Core
         public double step = double.NaN;
         public double gone = double.NaN;
         public double[] gold;
+    }
+
+    public sealed partial class CfgOmenCrane
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double n = double.NaN;
+        public double gap = double.NaN;
+        public double side = double.NaN;
+        public double high = double.NaN;
+        public CfgOmenCranePass pass;
+        public CfgOmenCraneWheel wheel;
+        public CfgOmenCraneHit hit;
+        public CfgOmenCraneRoad road;
+    }
+
+    public sealed partial class CfgOmenCranePass
+    {
+        public double speed = double.NaN;
+        public double from = double.NaN;
+        public double off = double.NaN;
+        public double spread = double.NaN;
+        public double lead = double.NaN;
+        public double reach = double.NaN;
+    }
+
+    public sealed partial class CfgOmenCraneWheel
+    {
+        public double t = double.NaN;
+        public double join = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double low = double.NaN;
+        public double turn = double.NaN;
+    }
+
+    public sealed partial class CfgOmenCraneHit
+    {
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double again = double.NaN;
+        public double boss = double.NaN;
+        public double shot = double.NaN;
+    }
+
+    public sealed partial class CfgOmenCraneRoad
+    {
+        public double form = double.NaN;
+        public double front = double.NaN;
+        public double t = double.NaN;
+        public double speed = double.NaN;
+        public double w = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgOmenCat

@@ -21,6 +21,7 @@ namespace Twilight.App
         static readonly Dictionary<string, string[]> BANNERS = new Dictionary<string, string[]>
         {
             ["swarm"] = new[] { "Стая налетает!", "" },
+            ["crncatch"] = new[] { "Колесом дорога!", "good" },   // Журавлиный клин
             ["sautake"] = new[] { "Катись, яблочко, по блюдечку!", "good" },   // Яблочко на блюдечке
             ["sauripe"] = new[] { "Яблоко налилось: бьёт сильнее, вылечит лучше", "good" },
             ["forkmight"] = new[] { "Дорога меча: урон +50% на 20 секунд", "good" },   // Распутье
@@ -250,7 +251,7 @@ namespace Twilight.App
             ["castleset"] = ("castle", 0.1),
             ["stoveopen"] = ("stove", 0.2),
             ["mimebow"] = ("mime", 0.2),
-            ["jinout"] = ("genie", 0.6), ["sautake"] = ("saucer", 0.8),
+            ["jinout"] = ("genie", 0.6), ["sautake"] = ("saucer", 0.8), ["crnup"] = ("crane", 1.6),
             ["vlkhowl"] = ("volkodlak", 0.4),
             ["whirlup"] = ("convict", 0.1),
             ["siegeaim"] = ("arbalist", 0.1),

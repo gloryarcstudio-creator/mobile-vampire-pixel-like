@@ -1203,6 +1203,19 @@ const CONFIG = {
           // fall over and take it all away. `posts` of them, and the road is behind him: a coin of `gold`
           depart: { first: 3, rest: 8, again: 3, still: 0.3, sit: 2, r: 100, late: 1.1, calm: 0.6, go: 9, speed: 0.2, posts: 5, gap: 50, ahead: 26, side: 12, blow: 36, squash: 0.75, dmg: 14, kb: 170, daze: 0.8, boss: 0.5,
                     might: 0.08, glow: 7, back: 36, step: 9, gone: 0.7, gold: [3, 5] },
+          // Журавлиный клин: `first` s after the omen, and `every` s after the last flock is gone (`again` s, if it was missed), `n` cranes come over in a
+          // wedge, `gap` apart along it and `side` across, `high` above the ground. `pass`: at `speed`, more or less (± `spread` rad) the way he runs, from `from`
+          // behind; their leader will pass `off` to the side of where he will be by then (`lead` of his run counted). His feet within `reach` of the
+          // leader's shadow: «Колесом дорога!», and in `join` s they are round him in a ring (`r`, `squash` as deep as wide), `low` above the ground,
+          // and wheel for `t` s, `turn` rad/s. `hit`: whoever a crane meets (`r`) is beaten back with its wings (`dmg` × the foes' health growth, `kb`,
+          // `daze`), one foe no more often than every `again` s, a guardian or the Lord × `boss`; shots within `shot` of a crane are swept away.
+          // `road`: in `form` s the wedge stands again, its leader `front` before him, turning with him, and rushes off for `t` s at `speed`: all it
+          // covers (± `w`) are struck once for `dmg` and flung off to the sides, the crystals there fly to him
+          crane: { first: 3, every: 16, again: 7, n: 7, gap: 15, side: 13, high: 46,
+                   pass: { speed: 84, from: 200, off: 46, spread: 0.7, lead: 0.6, reach: 22 },
+                   wheel: { t: 8, join: 0.8, r: 56, squash: 0.8, low: 12, turn: 2.8 },
+                   hit: { r: 11, dmg: 14, kb: 85, daze: 0.3, again: 0.5, boss: 0.5, shot: 12 },
+                   road: { form: 0.7, front: 26, t: 1.6, speed: 240, w: 14, dmg: 32, kb: 190, daze: 0.9 } },
           // Чёрная кошка: every `every` s (the first `first` s after the omen) a black cat runs across the screen between the
           // hero and the nearest foe: her path crosses the line to that foe `gap` from him (at 0.6 of the way when the foe is
           // nearer, never under `near`), from `edge` beyond one edge of the screen to as far beyond the other, at `speed`.
@@ -3199,6 +3212,7 @@ const OMENS = {
   iris:  { name: 'Радуга', icon: 'iOmenIris', text: 'Раз в 15 секунд встаёт радуга. Одним концом она пьёт врагов, из другого они сыплются лягушками: скачут, не кусают и ранятся сильнее. Пробеги под ней, и 6 секунд урон +30%' },
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
+  crane: { name: 'Журавлиный клин', icon: 'iOmenCrane', text: 'Раз в 16 секунд летит журавлиный клин. Догони тень вожака, и журавли закружат колесом: собьют крыльями врагов и выстрелы. Потом клин умчится вперёд и расчистит дорогу' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
 
@@ -3236,6 +3250,7 @@ const TIPS = {
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
+  crane: { run: true, text: 'Летят журавли! Встань в золотой круг, в тень вожака, и крикни: «Колесом дорога!» Журавли закружат вокруг тебя, а потом клин расчистит путь туда, куда ты бежишь' },
   depart: { run: true, text: 'Узелок собран! Отпусти стик, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт', desk: 'Узелок собран! Замри, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт' },
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   saucer: { run: true, text: 'Катись, яблочко, по блюдечку! Беги, и блюдечко накренится: яблоко покатится вперёд. Повернёшь или встанешь, и оно полетит назад, прямо в погоню. Чем быстрее катится, тем больнее бьёт. Собьёт 24 врагов, нальётся соком и лучше вылечит' },
@@ -3466,6 +3481,7 @@ const ACHIEVEMENTS = {
   quietHour: { name: 'Тихий час', text: 'Усыпи одной зевотой 20 врагов', stat: 'yawnBest', goal: 20, gold: 120 },
   sevenLeague: { name: 'Семь вёрст не крюк', text: 'Сделай 10 шагов подряд по врагам в Сапогах-скороходах', stat: 'leagueBest', goal: 10, gold: 120 },
   bigPull: { name: 'Тянут-потянут', text: 'Вытяни репку, когда за неё держатся 8 врагов', stat: 'turBest', goal: 8, gold: 120 },
+  wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   appleRoll: { name: 'Катись, яблочко', text: 'Сбей одним яблоком на блюдечке 30 врагов', stat: 'sauBest', goal: 30, gold: 120 },
   bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },
   noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },

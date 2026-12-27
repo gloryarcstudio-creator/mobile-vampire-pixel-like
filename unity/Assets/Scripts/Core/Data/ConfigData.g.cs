@@ -2551,6 +2551,20 @@ namespace Twilight.Core
                         gone = 0.7,
                         gold = new double[] { 3.0, 5.0 },
                     },
+                    crane = new CfgOmenCrane
+                    {
+                        first = 3.0,
+                        every = 16.0,
+                        again = 7.0,
+                        n = 7.0,
+                        gap = 15.0,
+                        side = 13.0,
+                        high = 46.0,
+                        pass = new CfgOmenCranePass { speed = 84.0, from = 200.0, off = 46.0, spread = 0.7, lead = 0.6, reach = 22.0 },
+                        wheel = new CfgOmenCraneWheel { t = 8.0, join = 0.8, r = 56.0, squash = 0.8, low = 12.0, turn = 2.8 },
+                        hit = new CfgOmenCraneHit { r = 11.0, dmg = 14.0, kb = 85.0, daze = 0.3, again = 0.5, boss = 0.5, shot = 12.0 },
+                        road = new CfgOmenCraneRoad { form = 0.7, front = 26.0, t = 1.6, speed = 240.0, w = 14.0, dmg = 32.0, kb = 190.0, daze = 0.9 },
+                    },
                     cat = new CfgOmenCat
                     {
                         first = 2.0,
@@ -8391,6 +8405,12 @@ namespace Twilight.Core
                     icon = "iOmenDepart",
                     text = "Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя",
                 } },
+                { "crane", new OmenDef
+                {
+                    name = "Журавлиный клин",
+                    icon = "iOmenCrane",
+                    text = "Раз в 16 секунд летит журавлиный клин. Догони тень вожака, и журавли закружат колесом: собьют крыльями врагов и выстрелы. Потом клин умчится вперёд и расчистит дорогу",
+                } },
                 { "cat", new OmenDef
                 {
                     name = "Чёрная кошка",
@@ -8484,6 +8504,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт",
+                } },
+                { "crane", new TipDef
+                {
+                    run = true,
+                    text = "Летят журавли! Встань в золотой круг, в тень вожака, и крикни: «Колесом дорога!» Журавли закружат вокруг тебя, а потом клин расчистит путь туда, куда ты бежишь",
                 } },
                 { "depart", new TipDef
                 {
@@ -9633,6 +9658,14 @@ namespace Twilight.Core
                     text = "Вытяни репку, когда за неё держатся 8 врагов",
                     stat = "turBest",
                     goal = 8.0,
+                    gold = 120.0,
+                } },
+                { "wheelRoad", new AchDef
+                {
+                    name = "Колесом дорога",
+                    text = "Ударь врагов 100 раз крыльями одного журавлиного клина",
+                    stat = "crnBest",
+                    goal = 100.0,
                     gold = 120.0,
                 } },
                 { "appleRoll", new AchDef

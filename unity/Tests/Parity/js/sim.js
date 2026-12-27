@@ -51,7 +51,8 @@ function botDash(s) {
 }
 // `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
 // `toSaucer` (--to-saucer): Яблочко на блюдечке: swings the apple at the crowd, runs the way it rolls; with every third saucer he stands, with every fourth he does as he likes
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer) {
+// `toCrane` (--to-crane): Журавлиный клин: every third flock he lets go by, the rest he runs to meet
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -271,6 +272,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (s.sauN % 4 === 3) return { x: 0, y: 0 };
     for (const e of s.enemies) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.dead || e.prop || e.under || d > 130) continue; gap = Math.min(gap, d); ux += x / d / (d + 20); uy += y / d / (d + 20); }
     const l = Math.hypot(ux, uy); if (l > 1e-6) { ux /= l; uy /= l; const on = k.vx * ux + k.vy * uy > 15 || k.x * ux + k.y * uy < -25; if (gap > 30 || !on) return on ? { x: ux, y: uy } : { x: -ux, y: -uy }; }
+  }
+  if (toCrane && !h.fly && s.crane && s.crane.st === 'fly' && s.crane.id % 3) {
+    const k = s.crane, dx = k.x + k.ux * 26 - h.x, dy = k.y + k.uy * 26 - h.y - 8, d = Math.hypot(dx, dy) || 1;
+    if (k.run > 60) return { x: dx / d, y: dy / d };
   }
   const jl = toLamp && !h.fly ? s.jins.find(k => (k.st === 'out' || k.st === 'lie') && k.id % 4 !== 3) : null;
   if (jl) {

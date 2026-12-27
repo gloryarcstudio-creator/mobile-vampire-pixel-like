@@ -1487,6 +1487,7 @@ namespace Twilight.Core
         if (s.omens.Contains("umbra") && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
         if (s.cat != null) catGround(s, X, Y);   // Чёрная кошка: her paw prints
         if (s.china != null || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
+        if (s.crane != null && !s.over) craneGround(s, X, Y);   // Журавлиный клин
         if (s.depart != null && !s.over) departGround(s, X, Y);   // Присядем на дорожку
         if (s.iris != null && !s.over) irisGround(s, X, Y);   // Радуга
         if (s.salt != null && !s.over) saltGround(s, X, Y);   // Просыпанная соль

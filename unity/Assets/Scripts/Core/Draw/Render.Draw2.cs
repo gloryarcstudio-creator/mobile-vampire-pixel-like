@@ -784,6 +784,7 @@ namespace Twilight.Core
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            if (s.crane != null) { var k = s.crane; if (k.st == "fly") light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); foreach (var b in k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
             if (s.depart != null) foreach (var p in s.depart.posts) if (p.st == 0) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
             if (s.china != null) foreach (var e in s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
             foreach (var P in s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits > 0 && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
@@ -913,6 +914,7 @@ namespace Twilight.Core
               else if (f.type == "sewheap") light(X(f.x), Y(f.y), 26 + Min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
               else if (f.type == "hareland") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
               else if (f.type == "lgland") light(X(f.x), Y(f.y), f.r * PPU * 1.1, (T(f.k) ? 0.95 : 0.6) * (1 - f.t / f.life));
+              else if (f.type == "crncatch") light(X(f.x), Y(f.y), 80, 0.95 * (1 - f.t / f.life));
               else if (f.type == "chinasmash") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "turland") light(X(f.x), Y(f.y) - 8, 90, 0.95 * (1 - f.t / f.life));
               else if (f.type == "clothshake") light(X(f.x), Y(f.y) - 14, 70, 0.95 * (1 - f.t / f.life));
@@ -984,6 +986,7 @@ namespace Twilight.Core
         if (s.organ != null) orgAir(s, X, Y);   // Хрустальный орган: its notes
         if (s.gate != null) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
         if (s.turnip != null) turnipOver(s, X, Y);   // Репка: where to take hold
+        if (s.crane != null && !s.over) craneAir(s, X, Y);   // Журавлиный клин
         if (s.jins.Count > 0) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
         if (s.knives.Count > 0) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air

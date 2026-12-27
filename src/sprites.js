@@ -9386,6 +9386,47 @@ function mkTurnip(f) {
   if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Журавлиный клин. `crane`: a grey crane on the wing, f = which way it looks (sixteen, 0 to the right, on round with the sun) × 6 + the beat of its
+// wings (0 up … 3 down, then up again); `craneshade`: its shadow, sixteen ways × 3 (wings wide, half in, in)
+const CRANE_BODY = ['#56607e', '#8a96b4', '#bcc8de', '#e6edf8', '#ffffff'];
+const CRANE_TIP = ['#12121e', '#1e2032', '#343a54'];
+function craneBones(a, w) {   // where its joints are on the picture: `at` along it, across, up
+  const ux = Math.cos(a), uy = Math.sin(a), at = (l, m, z) => [28 + l * ux - m * uy, 28 + (l * uy + m * ux) * 0.8 - z * 0.75];
+  const p1 = 0.12 + 0.62 * Math.cos(w / 6 * Math.PI * 2), p2 = 0.1 + 0.8 * Math.cos((w - 1) / 6 * Math.PI * 2);
+  const wing = m => {
+    const y1 = 1.5 + 9 * Math.cos(p1), z1 = 9 * Math.sin(p1), y2 = y1 + 11.5 * Math.cos(p2), z2 = z1 + 11.5 * Math.sin(p2);
+    return { sh: at(4, m * 1.5, 0), wr: at(6, m * y1, z1), tip: at(1.5, m * y2, z2), tb: at(-3, m * (y2 - 1.5), z2 - 0.5), wb: at(-4.5, m * y1, z1 - 0.5), bb: at(-5.5, m * 1.5, 0), up: p1 };
+  };
+  return { at, wing };
+}
+function mkCrane(f) {
+  const p = PF.create(57, 57), a = Math.floor(f / 6) / 16 * Math.PI * 2, { at, wing } = craneBones(a, f % 6), L = (q, r, c) => PF.line(p, q[0], q[1], r[0], r[1], c), far = Math.cos(a) >= 0 ? -1 : 1;   // which wing is behind
+  const side = m => {
+    const W = wing(m), under = (W.up > 0) === (m === far * -1);   // raised on this side, or lowered on that: its underside
+    PF.poly(p, [W.sh, W.wr, W.wb, W.bb], under ? CRANE_BODY.slice(0, 3) : CRANE_BODY.slice(1), { bias: 0.35, sideShade: 0.2, vShade: 0.3 });
+    PF.poly(p, [W.wr, W.tip, W.tb, W.wb], CRANE_TIP, { bias: 0.3, sideShade: 0.3, vShade: 0.3 });
+    L(W.sh, W.wr, under ? CRANE_BODY[1] : CRANE_BODY[4]);
+    for (const q of [0.35, 0.7]) L([W.wr[0] + (W.tip[0] - W.wr[0]) * q, W.wr[1] + (W.tip[1] - W.wr[1]) * q], [W.wb[0] + (W.tb[0] - W.wb[0]) * q, W.wb[1] + (W.tb[1] - W.wb[1]) * q], CRANE_TIP[2]);   // fingers
+  };
+  side(far);
+  L(at(-6, 0.9, -0.5), at(-15, 0.9, -1), '#2a2430'); L(at(-6, -0.9, -0.5), at(-15, -0.9, -1), '#3c3442');   // legs, stretched out behind
+  const c = (q, r, r0, r1, R, o) => PF.capsule(p, q[0], q[1], r[0], r[1], r0, r1, R, o);
+  c(at(-7, 0, 0.5), at(-4, 0, 0.5), 1.6, 2.4, CRANE_TIP, {});   // its dark tail
+  c(at(-3.5, 0, 0), at(4.5, 0, 0), 3, 2.5, CRANE_BODY, { bias: 0.35 });
+  c(at(5, 0, 0.5), at(13, 0, 2), 1.5, 1.1, CRANE_BODY.slice(1), { bias: 0.4 });
+  L(at(8, 0, 0), at(13, 0, 1.2), CRANE_TIP[1]);   // the dark front of its neck
+  c(at(14, 0, 2.2), at(15, 0, 2.2), 1.6, 1.4, CRANE_BODY.slice(1), { bias: 0.4 });
+  L(at(16.5, 0, 2), at(19.5, 0, 1.4), '#c8a45a');
+  const r = at(14.6, 0, 3.6); PF.px(p, Math.round(r[0]), Math.round(r[1]), '#e0342e'); PF.px(p, Math.round(r[0]) - (Math.cos(a) >= 0 ? 1 : -1), Math.round(r[1]), '#b01e28');
+  side(-far);
+  return PF.outline(p);
+}
+function mkCraneShade(f) {
+  const p = PF.create(57, 57), a = Math.floor(f / 3) / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), k = [1, 0.8, 0.6][f % 3], C = ['#0c0a22', '#0c0a22', '#0c0a22'], at = (l, m) => [28 + l * ux - m * uy, 28 + (l * uy + m * ux) * 0.8];
+  for (const m of [-1, 1]) PF.poly(p, [at(4, m), at(6, m * 10 * k), at(1.5, m * 21.5 * k), at(-3, m * 20 * k), at(-4.5, m * 10 * k), at(-5.5, m)], C);
+  for (const [x, y, r, q] of [[-4, 4, 3, 2.5], [4, 15, 1.6, 1.3], [-14, -5, 0.8, 1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
+  return p;
+}
 // Яблочко на блюдечке. `saucer`: the little one by a broken lantern (f 1: it glints). `sauplate`: the big one, painted in blue, a silver rim, seen
 // from a little above. `sauapple`: the apple, f = ripeness (0 green … 2 ruby, freckled with gold) × 8 + turn (an eighth each); `saubite`: in
 // his hand, f 0 whole, 1 bitten, 2 the core
@@ -11139,6 +11180,8 @@ const SPRITES = {
   league:    { n: 2, make: mkLeague },
   lgboot:    { n: 11, make: mkLgBoot },
   lgfoot:    { n: 11, make: mkLgFoot },
+  crane:     { n: 96, make: mkCrane },
+  craneshade: { n: 48, make: mkCraneShade },
   saucer:    { n: 2, make: mkSaucer },
   sauplate:  { n: 1, make: mkSauPlate },
   sauapple:  { n: 24, make: mkSauApple },
@@ -11506,6 +11549,11 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenCrane: p => { omenSky(p);   // Журавлиный клин: a white crane with raised wings flies past a gold moon
+    PF.ellipse(p, 10.5, 5.5, 2.8, 2.8, R.gold.slice(2, 5), { bias: 0.6, rim: false });
+    const C = { W: '#ffffff', g: '#b4c2e2', k: '#4a4e70', r: '#ff4a3e', y: '#ffd45a' }, M = ['...kk.......', '...kkk......', '...gWk......', '....WWg..r..', '....gWWWWWy.', '.kkgWWWg....', '....gWW.....', '....kk......'];
+    const at = f => M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) f(x + 2, y + 4, C[c]); }));
+    at((x, y) => { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (x + a > 2 && x + a < 13) PF.px(p, x + a, y + b, '#140e28'); }); at((x, y, c) => PF.px(p, x, y, c)); },
   iOmenDepart: p => { omenSky(p);   // Присядем на дорожку: a striped milestone in the night, a red bundle at its foot
     for (let y = 3; y <= 14; y++) for (let x = 9; x <= 11; x++) PF.px(p, x, y, Math.floor((y + x) / 2) % 2 ? (x > 10 ? '#b8c0dc' : '#ffffff') : '#1c1828');
     PF.px(p, 10, 2, '#e04038'); PF.px(p, 9, 3, '#e04038'); PF.px(p, 10, 3, '#ff8a6a'); PF.px(p, 11, 3, '#a81f2c');

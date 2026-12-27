@@ -7000,6 +7000,87 @@ function createRenderer(canvas) {
     }
   }
 
+  // Журавлиный клин. `craneGround`: the birds' shadows, a golden ring round the leader's with the way it goes, the road they are about to clear and the wind
+  // over it; `craneAir`: the birds themselves, over the crowd; `craneFx`: feathers
+  const craneDir = a => ((Math.round(a / (Math.PI / 8)) % 16) + 16) % 16;
+  const craneFlap = (s, k, i) => Math.floor(s.t * (k.st === 'fly' ? 9 : k.st === 'road' ? 16 : 13) + 60 - Math.ceil(i / 2) * 0.8) % 6;   // those behind beat a little later
+  function craneChevron(x, y, a, r, c, w) {
+    const q = Math.cos(a), u = Math.sin(a), at = (f, m) => [x + f * q - m * u, y + (f * u + m * q) * 0.8];
+    l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.moveTo(...at(-r * 0.7, -r)); l.lineTo(...at(0, 0)); l.lineTo(...at(-r * 0.7, r)); l.stroke();
+  }
+  function craneGround(s, X, Y) {
+    const k = s.crane, C = CONFIG.omen.crane;
+    if (k.st === 'rest') return;
+    const a = Math.atan2(k.uy, k.ux);
+    if (k.st === 'fly') {
+      const q = Math.min(1, k.t / 0.4), x = Math.round(X(k.x)), y = Math.round(Y(k.y)), r = C.pass.reach * PPU, p = 0.5 + 0.5 * Math.sin(s.t * 6);
+      for (let i = 0; i < 6; i++) {   // the way it goes, running on ahead
+        const d = r + 12 + ((i + s.t * 2.2) % 6) * 20, e = (d - r) / 132;
+        l.globalAlpha = q * Math.min(1, e * 6, (1 - e) * 2); craneChevron(x + k.ux * d, y + k.uy * d, a, 8, '#5a3c10', 5); craneChevron(x + k.ux * d, y + k.uy * d, a, 8, '#ffe08a', 2);
+      }
+      l.globalAlpha = q; pxEllipse(l, x, y, r, r * 0.8, `rgba(255,206,90,${(0.26 + 0.1 * p).toFixed(3)})`);
+      l.strokeStyle = '#5a3c10'; l.lineWidth = 4; l.beginPath(); l.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = p > 0.5 ? '#fff2c0' : '#ffd45a'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke();
+    } else if (k.st === 'form') {   // the road it will clear
+      const x = X(k.birds[0].x), y = Y(k.birds[0].y), q = Math.min(1, k.t / 0.25);
+      for (let i = 0; i < 5; i++) { l.globalAlpha = q * (1 - i / 5.5) * (0.55 + 0.45 * Math.sin(s.t * 14 - i * 1.3)); const d = 26 + i * 26, w = 12 + i * 3; craneChevron(x + Math.cos(a) * d, y + Math.sin(a) * d, a, w, '#24406a', 5); craneChevron(x + Math.cos(a) * d, y + Math.sin(a) * d, a, w, '#e8f4ff', 3); }
+    } else if (k.st === 'road') {   // wind along both sides of the wedge, dust under it
+      const q = Math.min(1, k.t / 0.15) * Math.min(1, (C.road.t - k.t) / 0.4), L = Math.ceil((C.n - 1) / 2);
+      for (const m of [-1, 1]) for (let j = 0; j < 3; j++) {
+        const at = (g, w) => [X(k.x - k.ux * g - k.uy * m * w), Y(k.y - k.uy * g + k.ux * m * w)], o = j * 5 + C.road.w * 0.6;
+        l.globalAlpha = q * (0.75 - j * 0.2); l.strokeStyle = j ? '#a8c8ec' : '#ffffff'; l.lineWidth = j ? 1 : 2;
+        l.beginPath(); l.moveTo(...at(-6 - j * 3, o * 0.4)); l.lineTo(...at(L * C.gap, L * C.side + o)); l.lineTo(...at(L * C.gap + 40 + 14 * Math.sin(s.t * 20 + j * 2), L * C.side + o + 6)); l.stroke();
+      }
+      for (let i = 0; i < 26; i++) {
+        const g = 6 + hash(i, 81) * 90, w = (hash(i, 83) * 2 - 1) * Math.min(1, g / 45) * L * C.side, b = (s.t * 3 + hash(i, 87)) % 1;
+        l.globalAlpha = q * (1 - b) * 0.8; l.fillStyle = i % 3 ? '#e8dcc0' : '#ffffff'; l.fillRect(Math.round(X(k.x - k.ux * (g + b * 14) - k.uy * w)), Math.round(Y(k.y - k.uy * (g + b * 14) + k.ux * w) - b * 9), i % 3 ? 2 : 3, 2);
+      }
+    }
+    for (const [i, b] of k.birds.entries()) { const w = craneFlap(s, k, i); spr('craneshade', craneDir(b.a) * 3 + [0, 0, 1, 2, 1, 0][w], X(b.x) + 1, Y(b.y), false, false, k.st === 'fly' ? 0.34 : 0.42); }
+    l.globalAlpha = 1;
+  }
+  function craneAir(s, X, Y) {
+    const k = s.crane;
+    if (k.st === 'rest') return;
+    const o = k.birds.map((b, i) => i).sort((i, j) => k.birds[i].y - k.birds[j].y);
+    const W1 = CONFIG.omen.crane.wheel, q = k.st === 'wheel' ? Math.min(1, Math.max(0, k.t / W1.join - 0.7) / 0.3) : 0;
+    if (q > 0) {   // the wind they leave behind them
+      const x = X(s.hero.x), y = Y(s.hero.y + CONFIG.bog.foot) - W1.low * PPU, r = W1.r * PPU;
+      for (let i = 0; i < k.birds.length; i++) for (let j = 0; j < 4; j++) {
+        const a = k.a - k.dir * (i / k.birds.length * Math.PI * 2 + 0.24 + j * 0.13), b = a - k.dir * 0.1, o1 = (j % 2 ? 3 : -3);
+        l.globalAlpha = q * (0.7 - j * 0.16); l.strokeStyle = j % 2 ? '#a8ccf4' : '#ffffff'; l.lineWidth = j < 2 ? 2 : 1;
+        l.beginPath(); l.ellipse(x, y, r + o1, (r + o1) * W1.squash, 0, Math.min(a, b), Math.max(a, b)); l.stroke();
+      }
+    }
+    l.globalAlpha = 1;
+    for (const i of o) { const b = k.birds[i]; spr('crane', craneDir(b.a) * 6 + craneFlap(s, k, i), X(b.x), Y(b.y) - b.z * PPU); }
+  }
+  function craneFx(f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y);
+    if (f.type === 'crncatch') {   // gold runs out from him, feathers go up
+      const R0 = CONFIG.omen.crane.pass.reach * PPU, r = R0 * (1 + 1.1 * e);
+      l.globalCompositeOperation = 'lighter'; if (k < 0.5) glow(x, y - 8, 60, 'rgba(255,220,130,A)', 0.8 * (1 - k * 2)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 1 - k; l.strokeStyle = '#ffe08a'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = '#ffffff'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, r * 0.9, r * 0.72, 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, d = 10 + 34 * e * (0.6 + 0.4 * hash(i, 91)); l.fillStyle = i % 3 ? '#ffffff' : '#ffd45a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8 - Math.sin(k * Math.PI) * 20), i % 2 ? 3 : 2, 2); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'crnshot') {   // swept out of the air
+      l.globalAlpha = 1 - k; l.fillStyle = '#ffffff'; if (k < 0.35) { l.fillRect(Math.round(x) - 5, Math.round(y), 11, 1); l.fillRect(Math.round(x), Math.round(y) - 5, 1, 11); }
+      for (let i = 0; i < 5; i++) { const a = f.a + (i - 2) * 0.35, d = 5 + 20 * e; l.fillStyle = i % 2 ? '#c8a8ff' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
+      l.globalAlpha = 1; return;
+    }
+    if (k < 0.45) {   // a wing across it
+      const r = 11 + 8 * k; l.globalAlpha = 1 - k / 0.45;
+      for (const [c, w, o] of [['#6f9cd8', 5, 0], ['#ffffff', 2, 1]]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.arc(x - Math.cos(f.a) * 7, y - 6 - Math.sin(f.a) * 7, r + o, f.a - 0.9, f.a + 0.9); l.stroke(); }
+    }
+    for (let i = 0; i < 4; i++) {   // feathers, rocking down
+      const a = f.a + (hash(i, 93 + f.seed) - 0.5) * 2.4, d = (6 + 14 * hash(i, 95 + f.seed)) * e; l.globalAlpha = Math.min(1, (1 - k) * 2.5); l.fillStyle = i === 3 ? '#2a2c40' : '#ffffff';
+      l.fillRect(Math.round(x + Math.cos(a) * d + Math.sin(k * 9 + i) * 2), Math.round(y - 8 + Math.sin(a) * d - 8 * e + 16 * k * k), i % 2 ? 3 : 2, 1);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Присядем на дорожку. `departGround`: the way he has come, trodden into the ground, and round his feet how many milestones stand on it; `departPole`: one
   // of them, shooting up, standing, falling over or sinking; `departSeat`: he sits on his bundle, a word unsaid over him; `departBack`: the bundle on his
   // shoulder; `departLow`: how far a foe has sat down (px), `departFeet`: its feet stuck out before it
@@ -10739,6 +10820,7 @@ function createRenderer(canvas) {
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
+    if (s.crane && !s.over) craneGround(s, X, Y);   // Журавлиный клин
     if (s.depart && !s.over) departGround(s, X, Y);   // Присядем на дорожку
     if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
     if (s.salt && !s.over) saltGround(s, X, Y);   // Просыпанная соль
@@ -12926,6 +13008,7 @@ function createRenderer(canvas) {
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        if (s.crane) { const k = s.crane; if (k.st === 'fly') light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); for (const b of k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
         if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
         if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
         for (const P of s.piles) light(X(P.x), Y(P.y) - 6, P.r * PPU + 22, P.hits && CONFIG.omen.salt.beat - P.beat < 0.12 ? 0.8 : 0.55);   // Просыпанная соль: blows spark in the dust
@@ -13054,6 +13137,7 @@ function createRenderer(canvas) {
           else if (f.type === 'glassbreak') light(X(f.x), Y(f.y) - 6, f.r * PPU * 1.2, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'crncatch') light(X(f.x), Y(f.y), 80, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'chinasmash') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'lgland') light(X(f.x), Y(f.y), f.r * PPU * 1.1, (f.k ? 0.95 : 0.6) * (1 - f.t / f.life));
           else if (f.type === 'turland') light(X(f.x), Y(f.y) - 8, 90, 0.95 * (1 - f.t / f.life));
@@ -13123,6 +13207,7 @@ function createRenderer(canvas) {
     if (s.organ) orgAir(s, X, Y);   // Хрустальный орган: its notes
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
+    if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
@@ -13625,6 +13710,8 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
       } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
         chinaFx(f, X, Y);
+      } else if (f.type === 'crnhit' || f.type === 'crnshot' || f.type === 'crncatch') {   // Журавлиный клин
+        craneFx(f, X, Y);
       } else if (f.type === 'depsit' || f.type === 'deppost' || f.type === 'depshot') {   // Присядем на дорожку
         departFx(f, X, Y);
       } else if (f.type === 'irispass' || f.type === 'irisplop' || f.type === 'irisback') {   // Радуга
@@ -16165,6 +16252,7 @@ function createRenderer(canvas) {
     if (s.turnip && s.turnip.st === 'row' && !s.over) { const k = s.turnip, D = turPlace(k, k.row.length); edgeArrow(k.x + Math.cos(k.a) * D, k.y + Math.sin(k.a) * D - 6, k.row.length >= CONFIG.props.turnip.need ? '#b8f06a' : '#ffe07a', 30, 'turslice', 1.1); }   // Репка: the end of the row
     if (!s.over) for (const k of s.jins) if (k.st === 'out' || k.st === 'lie') edgeArrow(k.x, k.y - 8, '#ffd45a', 30, 'jinIcon', 1.1);   // Джинн: where his lamp is
     if (!s.over) for (const k of s.knives) if (k.st === 'in') edgeArrow(k.x, k.y - 8, '#ffbe60', 30, 'vlkknife', 1.1);   // Волкодлак: where his knife is
+    if (s.crane && s.crane.st === 'fly' && !s.over) edgeArrow(s.crane.x, s.crane.y, '#ffe08a', 30, 'iOmenCrane', 1.1);   // Журавлиный клин: where the leader's shadow is
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
     if (s.fork && s.fork.got < 0 && !s.over) edgeArrow(s.fork.x, s.fork.y - 8, '#c8d0f0', 24);   // Распутье: where the stone stands

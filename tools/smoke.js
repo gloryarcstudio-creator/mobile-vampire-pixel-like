@@ -8364,6 +8364,41 @@ const META = {
       && domT.none === 0 && domT.wait === 'wait/true' && domT.short === '3/true/1' && domT.ring === 'true/turn/true/8/false' && domT.boom === '0/true/true/true' && domT.crush === '1/true/0/true'
       && domT.boss === '3/true/true/true/false' && domT.load === '4/1/domup0' && domT.glass === '12/true/true/2/true/true' && domT.grow === '-/crystaldom'
       && domT.card === 'Урон 30 → 44|Плит в ряду 7 → 9|Плита достаёт на 26 → 31 · В ширину 9 → 12|Новый ряд через 1,2 → 0,6 с|Урон 44 → 68 · Плит в ряду 9 → 11' && domT.icons === 'true,true,58,66', JSON.stringify(domT));
+  // Журавлиный клин, the thirty-first omen: 3 s after it is taken seven cranes come over from behind him, their leader's shadow passes 46 to the side;
+  // left alone they are gone and call again 7 s later. The second time he stands in the ring: they come round him, 56 off, low; a foe on their way is
+  // struck, thrown out and dazed, and no more often than twice a second, a guardian takes half and stays, a foe he stands by inside the ring is left
+  // alone, a shot is swept off. A saved run keeps them wheeling. 8.8 s later they fall in before him, turn as he turns, and off they rush: the one ahead
+  // flung aside, the one off the road not touched, a crystal comes to him; then nothing for 16 s
+  const craneT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.omen.crane, foot = S.CONFIG.bog.foot;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.omenN = 9; g.xpNext = 1e9; h.hp = h.maxHp = 1000; h.dirX = 1; h.dirY = 0;
+      if (on) { g.omenOffer = ['crane']; takeOmen(g, 0); }
+      const step = (n, x = 0, y = 0) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); g.stats.crit = -1; ev.push(...g.events.filter(v => /^crn/.test(v))); } };
+      const put = (x, y, type = 'skeleton') => { const e = S.spawnEnemy(g, type, h.x + x, h.y + y); e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1000; return e; };
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); updateHud(g); } catch (x) { r.err += x.message; } }, till = (v, m = 200, x = 0, y = 0) => { let k = 0; ev.length = 0; while (!ev.includes(v) && k++ < m) step(1, x, y); return k; };
+      const k = g.crane || { birds: [] }, n = (a, b = 1) => Math.round(a / b), took = e => n((1000 - e.hp) / enemyHpMul(g) * 10) / 10;
+      r.up = till('crnup', 300); r.from = on ? [k.birds.length, n(Math.hypot(k.x - h.x, k.y - h.y - foot)), n(Math.abs((h.x - k.x) * k.uy - (h.y + foot - k.y) * k.ux)), k.ux > 0.7].join() : ''; step(60); see();
+      r.miss = till('crnmiss', 500); r.gone = [g.crnMiss, k.birds.length].join(); r.next = till('crnup', 500); step(30); see();
+      if (on) { k.x = h.x - k.ux * 40; k.y = h.y + foot - k.uy * 40; } r.met = till('crncatch', 60); see(); step(60);
+      r.ring = k.birds.map(b => n(Math.hypot(b.x - h.x, (b.y - h.y - foot) / C.wheel.squash)) + ':' + n(b.z)).filter((v, i, a) => a.indexOf(v) === i).join(); see();
+      const a = put(56, 6), b = put(20, 0), big = put(-56, 6, 'golem'); big.boss = true; let m = 0; while (g.crnHits < 1 && m++ < 60) step(1); step(1); r.hit = [took(a) || took(big), took(b)].join();
+      a.x = h.x + 56; a.y = h.y + 6; a.kbx = a.kby = 0; a.hp = 1000; a.crnAt = 0; m = 0; while (a.hp === 1000 && m++ < 60) step(1); r.blow = [took(a), a.dazeT > 0.2, a.kbx > 40].join(); step(12);
+      a.x = h.x + 56; a.y = h.y + 6; a.kbx = a.kby = 0; const t0 = g.crnHits; a.hp = 1000; step(10); r.twice = a.hp === 1000; big.hp = 1000; big.crnAt = 0; const bx = big.x; m = 0; while (big.hp === 1000 && m++ < 60) step(1); step(5); r.boss = [took(big), n(big.x - bx)].join(); big.dead = true; a.x = h.x + 300;
+      const hp0 = h.hp; g.hazards.push({ x: h.x + 70, y: h.y, vx: -40, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' }); step(70); r.shot = [g.crnShots, h.hp >= hp0].join(); see();
+      r.saved = (o => o.crane ? [o.crane.st, o.crane.birds.length, o.crane.n === k.n].join() : '')(loadRun(saveRun(g))); b.dead = true;
+      r.form = till('crnform', 600); step(20, 0, 1); r.turn = on ? n(k.uy * 10) : 0; see(); const f = put(10, 100), far = put(150, 100); g.gems.push({ x: h.x - 8, y: h.y + 90, v: 1, age: 0, mag: false });
+      r.go = till('crnroad', 100, 0, 1); see(); f.y = h.y + 80; f.x = h.x + 10; f.crnAt = 0; f.hp = 1000; const fx = f.x; step(12); see(); step(20); r.road = [took(f), f.x > fx + 8, took(far), g.crnRoad, g.crnGems].join(); step(90); r.rest = on ? [k.st, k.birds.length].join() : ''; see();
+      r.again = till('crnup', 1200); r.sum = [g.crnN, g.crnMiss, g.crnCaught, g.crnBest === k.n || g.crnBest > 3, g.crnKills].join();
+      return r;
+    };
+    const sz = (k, i) => (c => c.width + 'x' + c.height)(S.renderer.sprite(k, i));
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenCrane', 2)), sizes: [sz('crane', 95), sz('craneshade', 47)].join(' ') };
+  });
+  check('Журавлиный клин: летит за спиной и мимо; герой встал в круг — журавли кружат рядом, бьют и отбрасывают встречных, стража вполсилы, сметают выстрелы; потом клин поворачивает за героем и расчищает дорогу; без знамения ничего',
+    JSON.stringify(craneT) === '{"off":{"err":"","up":301,"from":"","miss":501,"gone":"0,0","next":501,"met":61,"ring":"","hit":"0,0","blow":"0,false,false","twice":true,"boss":"0,0","shot":"0,true","saved":"","form":601,"turn":0,"go":101,"road":"0,false,0,0,0","rest":"","again":1201,"sum":"0,0,0,false,0"},"on":{"err":"","up":181,"from":"7,205,46,true","miss":298,"gone":"1,0","next":420,"met":13,"ring":"56:12","hit":"7.4,0","blow":"14,true,true","twice":true,"boss":"7.4,0","shot":"1,true","saved":"wheel,7,true","form":361,"turn":10,"go":22,"road":"32.4,true,0,1,1","rest":"rest,0","again":936,"sum":"3,1,1,true,0"},"icon":true,"sizes":"57x57 57x57"}', JSON.stringify(craneT));
   // Присядем на дорожку, the thirtieth omen: 3 s after it is taken his bundle is ready, 0.3 s of standing still and he sits on it, and with him three
   // foes and an elite within 100 (not the guardian, not the one 140 off, till it is put nearer). They do not bite, a shot drops out of the
   // air; a saved run keeps them seated. A step too soon, and there is no road. The next time he sits it out (two dots, then the

@@ -95,6 +95,7 @@ function createGame(seed, opts = {}) {
     heronFlights: 0, heronJabs: 0, heronHits: 0, heronFoes: 0, heronKills: 0, heronGulps: 0,   // Цапля: flights to a pool, strikes, strikes on the hero, on foes, foes felled, swallowed
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
     china: null, chinaN: 0, chinaMiss: 0, chinaPut: 0, chinaBroke: 0, chinaTouch: 0, chinaSlip: 0, chinaHits: 0, chinaKills: 0, chinaBest: 0, chinaWhole: 0, chinaGlow: 0, chinaLuck: 0,   // Посуда к счастью (OMENS): the set about (see chinaStep), sets, looked and found nobody, stacks handed out, smashed, of them by the hero's own touch, slipped off, foes struck by the shards, felled, the longest row, whole sets, s his luck holds yet, how much of it
+    crane: null, crnN: 0, crnMiss: 0, crnCaught: 0, crnHits: 0, crnKills: 0, crnShots: 0, crnRoad: 0, crnGems: 0, crnBest: 0,   // Журавлиный клин: the flock now, how many came, passed by, wheeled, foes beaten, felled, shots swept away, flung off the road, crystals sent to him, most struck by one flock
     depart: null, depN: 0, depBroke: 0, depSat: 0, depBest: 0, depShots: 0, depRoads: 0, depPosts: 0, depFull: 0, depBack: 0, depHits: 0, depKills: 0, depGlow: 0, depMight: 0,   // Присядем на дорожку (OMENS): his bundle, his road (see departStep), times he sat down, got up too soon, foes that sat down, the most at once, shots that fell, roads, milestones, whole roads, times he came back, foes thrown by the milestones, felled, s his blows are heavier yet, by how much
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
@@ -16747,6 +16748,7 @@ function omenSystem(s, dt) {
   if (s.comet && !s.over) cometStep(s, dt);   // Хвостатая звезда
   if (s.iris && !s.over) irisStep(s, dt);   // Радуга
   if (s.china && !s.over) chinaStep(s, dt);   // Посуда к счастью
+  if (s.crane && !s.over) craneStep(s, dt);   // Журавлиный клин
   if (s.depart && !s.over) departStep(s, dt);   // Присядем на дорожку
   if (s.salt && !s.over) saltStep(s, dt);   // Просыпанная соль
   if (hasOmen(s, 'storm') && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
@@ -17079,6 +17081,107 @@ function chinaSmash(s, k, p) {   // to smithereens: the shards fly, the ring run
     if (e.dead) s.chinaKills++;
   }
   s.dmgSrc = src;
+}
+
+// Журавлиный клин (CONFIG.omen.crane). `s.crane`: st 'rest' → 'fly' (over the field) → 'wheel' → 'form' (a wedge again) → 'road', t how long in it, at when
+// the next one comes, id its number, x, y where the leader's shadow is, ux, uy its way, run how far it has flown, a where the ring stands, dir which way
+// round, n foes it has struck; birds: each {x, y its shadow, z how high, a which way it looks, fx, fy, fz where it was as this began (from him)}. On a foe:
+// `e.crnAt` till when no wing strikes it again, `e.crnId` the flock that flung it off the road
+const craneFair = e => swordFair(e) && !e.prop && !e.illusion && e.state !== 'hide' && e.state !== 'sky';
+function craneSlot(k, i) {   // the i-th one's place in the wedge, from its leader
+  const C = CONFIG.omen.crane, q = Math.ceil(i / 2), m = i % 2 ? 1 : -1;
+  return [-k.ux * q * C.gap - k.uy * m * q * C.side, -k.uy * q * C.gap + k.ux * m * q * C.side];
+}
+function craneTo(b, x, y, z) {   // it flies there, and looks where it goes
+  const dx = x - b.x, dy = y - b.y;
+  if (dx * dx + dy * dy > 0.01) b.a = Math.atan2(dy, dx);
+  b.x = x; b.y = y; b.z = z;
+}
+function craneCall(s, k, C) {   // a wedge comes over from behind him
+  const h = s.hero, P = C.pass, l = Math.hypot(h.dirX, h.dirY) || 1, a = Math.atan2(h.dirY, h.dirX) + (s.rng() * 2 - 1) * P.spread, sd = s.rng() < 0.5 ? -1 : 1, go = h.moving ? CONFIG.hero.speed * P.lead * P.from / P.speed : 0;
+  k.st = 'fly'; k.t = 0; k.id++; k.run = 0; k.n = 0; k.ux = Math.cos(a); k.uy = Math.sin(a);
+  k.x = h.x + h.dirX / l * go - k.uy * sd * P.off - k.ux * P.from; k.y = h.y + CONFIG.bog.foot + h.dirY / l * go + k.ux * sd * P.off - k.uy * P.from;
+  k.birds = [];
+  for (let i = 0; i < C.n; i++) { const [x, y] = craneSlot(k, i); k.birds.push({ x: k.x + x, y: k.y + y, z: C.high, a, fx: 0, fy: 0, fz: 0 }); }
+  s.crnN++; s.events.push('crnup');
+}
+function craneTurn(s, k, st) {   // from here each one flies to its new place
+  const h = s.hero;
+  k.st = st; k.t = 0;
+  for (const b of k.birds) { b.fx = b.x - h.x; b.fy = b.y - h.y; b.fz = b.z; }
+}
+function craneBeat(s, k, C) {   // wings against whoever is in the way
+  const H = C.hit, src = s.dmgSrc, dmg = H.dmg * enemyHpMul(s), h = s.hero, near = [];
+  for (const b of k.birds) {
+    near.length = 0;
+    forEnemiesNear(s, b.x, b.y, H.r + 14, e => { if (craneFair(e) && !(e.crnAt > s.t) && Math.hypot(e.x - b.x, (e.y + e.r * 0.8 - b.y) / C.wheel.squash) < H.r + e.r * 0.7) near.push(e); });
+    for (const e of near) if (!e.dead) craneHit(s, k, e, dmg, e.x - h.x, e.y - h.y, H.kb, H.daze);
+    for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - b.x, z.y + 6 - b.y) < H.shot + z.r) {
+      z.dead = true; s.crnShots++; addFx(s, { type: 'crnshot', x: z.x, y: z.y, a: b.a, t: 0, life: 0.4 }); s.events.push('crnshot');
+    }
+  }
+  s.dmgSrc = src;
+}
+function craneHit(s, k, e, dmg, x, y, kb, daze) {
+  const C = CONFIG.omen.crane, K0 = s.kills, d = Math.hypot(x, y) || 1;
+  e.crnAt = s.t + C.hit.again; k.n++; s.crnHits++; s.crnBest = Math.max(s.crnBest, k.n);
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  damageEnemy(s, e, dmg * (e.boss ? C.hit.boss : 1), x / d, y / d, e.boss ? 0 : kb);
+  if (!e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, daze * (e.elite ? 0.5 : 1));
+  s.crnKills += s.kills - K0;
+  addFx(s, { type: 'crnhit', x: e.x, y: e.y, a: Math.atan2(y, x), t: 0, life: 0.45, seed: s.crnHits % 7 });
+  if (inSight(s, e)) s.events.push('crnhit' + s.crnHits % 3);
+}
+function craneRoad(s, k, C) {   // the wedge rushes on over them: off to the sides with them all
+  const R = C.road, q = (C.n - 1) / 2, L = q * C.gap, near = [], src = s.dmgSrc, x = k.x - k.ux * L / 2, y = k.y - k.uy * L / 2;
+  const in_ = (px, py, r) => { const back = (k.x - px) * k.ux + (k.y - py) * k.uy, lat = (py - k.y) * k.ux - (px - k.x) * k.uy; return back > -R.w - r && back < L + R.w && Math.abs(lat) < Math.max(0, back) * C.side / C.gap + R.w + r ? lat < 0 ? -1 : 1 : 0; };
+  forEnemiesNear(s, x, y, L / 2 + q * C.side + R.w + 16, e => { if (craneFair(e) && e.crnId !== k.id && in_(e.x, e.y + e.r * 0.8, e.r * 0.5)) near.push(e); });
+  for (const e of near) {
+    if (e.dead) continue;
+    const m = in_(e.x, e.y + e.r * 0.8, e.r * 0.5); e.crnId = k.id; s.crnRoad++;
+    craneHit(s, k, e, R.dmg * enemyHpMul(s), -k.uy * m + k.ux * 0.3, k.ux * m + k.uy * 0.3, R.kb, R.daze);
+  }
+  s.dmgSrc = src;
+  for (const g of s.gems) if (!g.mag && in_(g.x, g.y, 2)) { g.mag = true; g.age = 0; s.crnGems++; }
+  for (const z of s.hazards) if (flyingShot(z) && in_(z.x, z.y + 6, z.r)) { z.dead = true; s.crnShots++; addFx(s, { type: 'crnshot', x: z.x, y: z.y, a: Math.atan2(k.uy, k.ux), t: 0, life: 0.4 }); s.events.push('crnshot'); }
+}
+function craneStep(s, dt) {
+  const C = CONFIG.omen.crane, k = s.crane, h = s.hero, foot = CONFIG.bog.foot, W = C.wheel, ease = q => q * q * (3 - 2 * q);
+  k.t += dt;
+  if (k.st === 'rest') { if (s.t >= k.at) craneCall(s, k, C); return; }
+  if (k.st === 'fly' || k.st === 'road') {
+    const fly = k.st === 'fly', R = C.road, v = fly ? C.pass.speed : R.speed * Math.min(1, 0.35 + k.t * 2.2);
+    k.x += k.ux * v * dt; k.y += k.uy * v * dt; k.run += v * dt;
+    const z = fly ? C.high : W.low + (C.high - W.low) * Math.max(0, k.t / R.t * 2 - 1);
+    for (const [i, b] of k.birds.entries()) { const [x, y] = craneSlot(k, i); craneTo(b, k.x + x, k.y + y, z); }
+    if (!fly) { craneRoad(s, k, C); if (k.t >= R.t) { k.st = 'rest'; k.t = 0; k.at = s.t + C.every; k.birds = []; } return; }
+    if (h.hp > 0 && Math.hypot(h.x - k.x, h.y + foot - k.y) < C.pass.reach) {   // «Колесом дорога!»
+      const b = k.birds[0]; k.dir = (b.x - h.x) * k.uy - (b.y - h.y) * k.ux > 0 ? -1 : 1; k.a = Math.atan2(k.y - h.y - foot, k.x - h.x);
+      craneTurn(s, k, 'wheel'); s.crnCaught++; s.events.push('crncatch');
+      addFx(s, { type: 'crncatch', x: k.x, y: k.y, t: 0, life: 0.7 });
+    } else if (k.run > C.pass.from * 2 + 100) { k.st = 'rest'; k.t = 0; k.at = s.t + C.again; k.birds = []; s.crnMiss++; s.events.push('crnmiss'); }
+    return;
+  }
+  if (k.st === 'wheel') {
+    k.a += W.turn * k.dir * dt;
+    const q = ease(Math.min(1, k.t / W.join));
+    for (const [i, b] of k.birds.entries()) {
+      const a = k.a - k.dir * i / C.n * Math.PI * 2, x = Math.cos(a) * W.r, y = foot + Math.sin(a) * W.r * W.squash;
+      craneTo(b, h.x + b.fx + (x - b.fx) * q, h.y + b.fy + (y - b.fy) * q, b.fz + (W.low - b.fz) * q);
+    }
+    if (Math.floor(k.t * 2) !== Math.floor((k.t - dt) * 2)) s.events.push('crnflap' + Math.floor(k.t * 2) % 2);
+    craneBeat(s, k, C);
+    if (k.t >= W.t + W.join) { const l = Math.hypot(h.dirX, h.dirY) || 1; k.ux = h.dirX / l; k.uy = h.dirY / l; craneTurn(s, k, 'form'); s.events.push('crnform'); }
+    return;
+  }
+  const l = Math.hypot(h.dirX, h.dirY) || 1, m = Math.min(1, 9 * dt), q = ease(Math.min(1, k.t / C.road.form)); let ux = k.ux + (h.dirX / l - k.ux) * m, uy = k.uy + (h.dirY / l - k.uy) * m;   // 'form': the wedge turns with him
+  const n = Math.hypot(ux, uy) || 1; k.ux = ux / n; k.uy = uy / n;
+  for (const [i, b] of k.birds.entries()) {
+    const [x, y] = craneSlot(k, i), tx = k.ux * C.road.front + x, ty = foot + k.uy * C.road.front + y;
+    craneTo(b, h.x + b.fx + (tx - b.fx) * q, h.y + b.fy + (ty - b.fy) * q, W.low);
+  }
+  craneBeat(s, k, C);
+  if (k.t >= C.road.form) { k.st = 'road'; k.t = 0; k.run = 0; k.x = k.birds[0].x; k.y = k.birds[0].y; s.events.push('crnroad'); }
 }
 
 // Присядем на дорожку (CONFIG.omen.depart). `s.depart`: st 'rest' → 'ready' (his bundle is on his shoulder) → 'sit' → 'go', t how long in it, at when he may
@@ -17459,6 +17562,7 @@ function takeOmen(s, i) {
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
   if (id === 'iris') s.iris = { st: 'rest', t: 0, at: s.t + CONFIG.omen.iris.first, id: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, out: 0, gulp: 0, side: 0, passed: false };   // Радуга
   if (id === 'china') s.china = { at: s.t + CONFIG.omen.china.first, id: 0, n: 0, more: 0, row: 0, last: -9, ring: 0, slip: 0, q: [] };   // Посуда к счастью
+  if (id === 'crane') s.crane = { st: 'rest', t: 0, at: s.t + CONFIG.omen.crane.first, id: 0, x: 0, y: 0, ux: 1, uy: 0, run: 0, a: 0, dir: 1, n: 0, birds: [] };   // Журавлиный клин
   if (id === 'depart') s.depart = { st: 'rest', t: 0, at: s.t + CONFIG.omen.depart.first, id: 0, x: 0, y: 0, sat: 0, best: 0, n: 0, wx: [], wy: [], posts: [] };   // Присядем на дорожку
   if (id === 'salt') s.salt = { st: 'rest', t: 0, at: s.t + CONFIG.omen.salt.first, x: 0, y: 0, x0: 0, y0: 0, to: 0 };   // Просыпанная соль
   if (id === 'fork') s.forkAt = s.t + CONFIG.omen.fork.first;   // Распутье: the first stone soon after
@@ -17758,6 +17862,7 @@ function loadRun(json) {
   for (const k of ['rewindN', 'rewindHeal', 'rewindBroken']) s[k] = s[k] || 0;   // Возвратная элита: steps back, health taken back, echoes broken by the hero
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
   s.china = s.china || null; for (const k of ['chinaN', 'chinaMiss', 'chinaPut', 'chinaBroke', 'chinaTouch', 'chinaSlip', 'chinaHits', 'chinaKills', 'chinaBest', 'chinaWhole', 'chinaGlow', 'chinaLuck']) s[k] = s[k] || 0;   // and before Посуда к счастью (C336)
+  s.crane = s.crane || null; for (const k of ['crnN', 'crnMiss', 'crnCaught', 'crnHits', 'crnKills', 'crnShots', 'crnRoad', 'crnGems', 'crnBest']) s[k] = s[k] || 0;   // and before Журавлиный клин (C354)
   s.depart = s.depart || null; for (const k of ['depN', 'depBroke', 'depSat', 'depBest', 'depShots', 'depRoads', 'depPosts', 'depFull', 'depBack', 'depHits', 'depKills', 'depGlow', 'depMight']) s[k] = s[k] || 0;   // and before Присядем на дорожку (C345)
   s.iris = s.iris || null; s.irisSnd = s.irisSnd ?? -9; s.frogSnd = s.frogSnd ?? -9; for (const k of ['irisSeq', 'irisN', 'irisMiss', 'irisDrunk', 'irisKills', 'irisPass', 'irisBest', 'irisMight', 'frogN', 'frogKills']) s[k] = s[k] || 0;   // and before Радуга (C327)
   s.salt = s.salt || null; s.piles = s.piles || []; s.pileSnd = s.pileSnd ?? -9; for (const k of ['pileSeq', 'saltN', 'saltMiss', 'saltTook', 'pileN', 'pileIn', 'pileKills', 'pileKicks', 'pileBest', 'pileDmg', 'pileBig', 'pileFelled', 'pileShots']) s[k] = s[k] || 0;   // Просыпанная соль (C318)
@@ -17929,7 +18034,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    sauBest: s.sauBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    crnBest: s.crnBest || 0, sauBest: s.sauBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

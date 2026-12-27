@@ -130,6 +130,8 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Crane crane;   // Журавлиный клин: the flock over him (null without the omen)
+        public double crnN = double.NaN, crnMiss = double.NaN, crnCaught = double.NaN, crnHits = double.NaN, crnKills = double.NaN, crnShots = double.NaN, crnRoad = double.NaN, crnGems = double.NaN, crnBest = double.NaN;   // how many flocks came, passed by, wheeled with him, blows struck, foes felled, shots swept off, flung off the road, crystals sent to him, most blows by one flock
         public Depart depart;   // Присядем на дорожку: his bundle and his road (null without the omen)
         public double depN = double.NaN, depBroke = double.NaN, depSat = double.NaN, depBest = double.NaN, depShots = double.NaN, depRoads = double.NaN, depPosts = double.NaN, depFull = double.NaN, depBack = double.NaN, depHits = double.NaN, depKills = double.NaN, depGlow = double.NaN, depMight = double.NaN;
         public China china;   // Посуда к счастью: the sets of crockery (null without the omen)
@@ -1046,6 +1048,10 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.crane: Журавлиный клин: 'rest' | 'fly' (over the field) | 'wheel' | 'form' (a wedge again) | 'road', how long in it, when the next one comes, its number, where the leader's
+    // shadow is, its way, how far it has flown, where the ring stands, which way round, blows struck; the birds: where the shadow is, how high, which way it looks, where it was as this began
+    public sealed partial class Crane { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, run = double.NaN, a = double.NaN, dir = double.NaN, n = double.NaN; public System.Collections.Generic.List<CraneBird> birds; }
+    public sealed partial class CraneBird { public double x = double.NaN, y = double.NaN, z = double.NaN, a = double.NaN, fx = double.NaN, fy = double.NaN, fz = double.NaN; }
     // s.depart: Присядем на дорожку: 'rest' | 'ready' (his bundle is on his shoulder) | 'sit' | 'go', how long in it, when he may sit down again, which time it is, where he sat, how many
     // sat down with him, how far from there he has been, the milestones of this road, the way he has come; the milestones: where, which way the road ran there, which, since when, 0 stands | 1 falls over | 2 sinks
     public sealed partial class Depart { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, sat = double.NaN, best = double.NaN, n = double.NaN; public System.Collections.Generic.List<double> wx, wy; public System.Collections.Generic.List<DepPost> posts; }
@@ -1376,6 +1382,7 @@ namespace Twilight.Core
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
+        public double crnAt = double.NaN, crnId = double.NaN;   // Журавлиный клин: till when no wing strikes it again, the flock that flung it off the road
         public double depT = double.NaN, depA = double.NaN, depN = double.NaN;   // Присядем на дорожку: s it sits yet, for how long it has, which time
         public double chinaT = double.NaN, chinaA = double.NaN, chinaN = double.NaN, chinaK = double.NaN, chinaV = double.NaN, chinaC = double.NaN;   // Посуда к счастью: s it carries its stack yet, since when, the set, which in turn, which stack; till when it does not bite, the stack gone
         public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
