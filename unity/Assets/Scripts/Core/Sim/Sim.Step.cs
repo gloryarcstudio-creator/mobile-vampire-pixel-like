@@ -258,6 +258,7 @@ namespace Twilight.Core
             if (s.stats.gild > 0 || s.gild != null || s.gildQ.Count > 0) gildSystem(s, dt);   // Змеёвка
             if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
             if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
+            if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.tale != null) taleSystem(s, dt);   // Сказочница

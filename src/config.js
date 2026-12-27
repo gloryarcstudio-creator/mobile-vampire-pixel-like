@@ -194,6 +194,15 @@ const CONFIG = {
           // come within `parry` of her from before her, as many as there are
           goat: { least: 28, most: 80, turn: 0.2, lose: 0.6, ease: 0.25, keep: 0.4, rest: 1.2, reach: 13, cone: 0.35, parry: 14, dmg: [24, 48], grow: 0.15, big: 1.8, near: 30, fly: [70, 115], v: 290, edge: 12,
                   pad: 4, share: 0.65, side: 130, daze: 0.9, kb: 150, stagger: 1.2, guard: [0.4, 0.75], row: 3, lull: 9, stomp: { wait: 0.36, r: 62, dmg: 14, kb: 70, daze: 1.3 } },
+          // Кот учёный (stat bayun): «идёт направо — песнь заводит, налево — сказку говорит». `way` units of way to the right fill the right half of the chain at
+          // his feet, as many to the left the left one (only the way sideways counts). Heading right with the right half full, he sings as soon as a foe stands before him
+          // (the cosine to his way over `cone`) within `r`: the song runs ahead at `v`, strikes, throws back, leaves dizzy for `daze` s and breaks enemy shots. Heading left with
+          // the left half full, he tells a tale to the `n` nearest within `r`: they sleep for `nap` s (an elite `elite` of it; Сон-трава's sleep, the first blow at a sleeper is
+          // twice as hard), a guardian walks slowly for `slow` s, shots within `r` fall. `rest`: s from one to the next. A song and a tale within `keep` s of each other:
+          // `wait` s after the second the golden chain runs round him, `r` wide, opening for `open` s and turning for `hold` s: it strikes whoever crosses it, the same
+          // foe not for `again` s, throws it out, and shots break on it (`w`: how thick it is). `grow`: more damage by the minute; `guard`: s when nobody can hurt him as it opens
+          bayun: { way: 180, rest: 0.7, grow: 0.14, guard: 0.45, song: { r: 88, v: 240, cone: 0.5, dmg: 12, kb: 95, daze: 0.4 }, tale: { r: 74, n: 6, nap: 1.8, elite: 0.5, slow: 1.6 },
+                   chain: { keep: 9, wait: 0.45, r: 56, w: 7, open: 0.25, hold: 1.1, again: 0.7, dmg: 15, kb: 45, daze: 0.4 } },
           // Змеёвка (stat gild), the Great Snake's daughter: with `need` foes or more within `near` of her, or wounded (and `every` s gone since the
           // last time) she turns into a little snake for `t` s: `speed` times as fast, out of everyone's reach. Those who pressed her and whom she
           // slips by (within `r`) turn to gold for `hold` s (an elite `elite` of that, a guardian not at all): they stand, bite nobody,
@@ -2293,7 +2302,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3200,6 +3209,13 @@ const HEROES = {
                     ['+', 'Каждый третий раз подряд топочет: враги вокруг оглушены, снаряды падают'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { goat: 1, maxHp: -15 } },
+  // Кот учёный (C356) from the oak by the sea: a learned Siberian in spectacles. To the right he sings, to the left he tells tales, and the two of them
+  // set his golden chain going (`bayun`; CONFIG.hero.bayun)
+  bayun:  { name: 'Кот учёный', sprite: 'bayun', weapon: 'gorodki', cost: 400, alt: 170,
+            perks: [['+', 'Идёт направо — заводит песнь: она сносит врагов впереди и ломает снаряды'],
+                    ['+', 'Идёт налево — говорит сказку: враги рядом засыпают. После обеих кружит златая цепь'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { bayun: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -3267,6 +3283,7 @@ const TIPS = {
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
+  bayun:  { run: true, text: 'Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },

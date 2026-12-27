@@ -3048,6 +3048,80 @@ function mkGoat(f) {
   goatHead(p, 14, 7.6 + b, 0.05 + (f === 5 ? 0.06 : 0));
   return PF.outline(p);
 }
+// Кот учёный of the seashore oak: a brown Siberian on his hind legs, cheeks like a brush, a ringed tail as big as himself, round spectacles with
+// pale blue glass, a dark green waistcoat trimmed with gold, a golden chain across it. 33 high. Frames 0–5 as every hero's; 6–9 he sings on the walk,
+// his head thrown back; 10–13 he tells a tale out of an open book, a claw raised
+const CATFUR = ['#43281e', '#7c5238', '#aa7a4e', '#d0a26c'];
+const CATCREAM = ['#a88a72', '#e6cfa8', '#fff4dc'];
+const CATVEST = ['#08302e', '#115448', '#1f8064', '#58be92'];
+const CATBOOK = ['#4a1430', '#8a2450', '#c84878'];
+const CATGLASS = ['#5aa8dc', '#a8deff', '#ffffff'];
+const CATINK = { d: CATFUR[0], f: CATFUR[1], h: CATFUR[2], H: CATFUR[3], a: CATCREAM[0], c: CATCREAM[1], w: CATCREAM[2], p: '#d88a88', n: '#c8505c', g: '#e8a82a', G: '#ffe27a', b: CATGLASS[0], B: CATGLASS[1], W: '#ffffff', k: '#0c0a12', r: '#8a2438', R: '#e86a7a' };
+const CATHEAD = ['...dd......dd...', '..dhfd....dfhd..', '..dpffd..dfpfd..', '..dppfhdhdfppd..', '..dfhdfHdHfdhfd.', '.dfhhdfHdHfdhHd.', '.dfhhhGGGhhGGhd.', 'dffhhGWBBGhGWBg.', 'ddfhhGBkBgggkBg.',
+  'dffhhgbkbghgkbg.', '.dfhhhgggnnhggf.', 'cffhhhcwwwdwwch.', '.ccfhccwwdwwdwc.', '..wcchcwwwddwwc.', '...wcc.accwwca..'];
+const CATEYES = { shut: ['dffhhGBkBGhGkBg.', 'ddfhhGkBkgggBkg.', 'dffhhgbbbghgbbg.'], sing: [['.ccfhccwrrrrwwc.', '..wcchcwrRRrwwc.', '...wcc.accrrca..'], ['.ccfhccrrrrrwwc.', '..wcchcrRRRRrwc.', '...wcc.arRRRrca.', '........arrraa..']] };
+function catHead(p, x, y, up, song) {   // x, y its corner; `up`: how steeply the face is lifted; song 1, 2: he sings, his eyes shut, his mouth wider and wider
+  const M = CATHEAD.slice(); if (song) { CATEYES.shut.forEach((r, i) => { M[7 + i] = r; }); CATEYES.sing[song - 1].forEach((r, i) => { M[12 + i] = r; }); }
+  const dot = (u, v, c) => PF.px(p, Math.round(x) + u, Math.round(y) + v - Math.round((u - 6) * up), c);
+  M.forEach((r, v) => { for (let u = 0; u < r.length; u++) if (r[u] !== '.') dot(u, v, CATINK[r[u]]); });
+  for (const [u, v, c] of [[16, 11, 2], [17, 10, 1], [16, 13, 2], [17, 13, 1], [-1, 12, 2], [-2, 12, 1]]) dot(u, v, CATCREAM[c]);
+}
+function mkBayun(f) {
+  const p = PF.create(36, 38), song = f >= 6 && f < 10, tell = f >= 10, loud = f === 7 || f === 8, G = heroGait(f < 6 ? f : (f - 6) % 4), { walk, sw, flow } = G, b = G.b + 3, lo = G.b * 0.5 + 3, ink = '#0c0a12';
+  const ty = song ? -2 : f % 2 ? 1 : 0;   // the tail: up behind his back, its tip curls over
+  const TL = [[13, 23.5 + lo], [8, 24.6 + lo], [4.4 - flow * 0.3, 20.6 + b], [4 - flow * 0.5, 15.4 + b + ty], [6.4 - flow * 0.4, 11.2 + b + ty], [9 - flow * 0.3, 11.4 + b + ty]], TW = [1.6, 2.2, 2.6, 2.7, 2.2, 1.2];
+  for (let i = 0; i < 5; i++) PF.capsule(p, ...TL[i], ...TL[i + 1], TW[i], TW[i + 1], CATFUR, { bias: 0.55 });
+  for (const [x, y, w, a] of [[8.4, 24.6 + lo, 2, 1.4], [4.6 - flow * 0.3, 21 + b, 2.4, 0.35], [3.8 - flow * 0.5, 17 + b + ty, 2.5, 0], [4.6 - flow * 0.5, 13.4 + b + ty, 2.2, -0.5]]) PF.line(p, x - Math.cos(a) * w, y - Math.sin(a) * w, x + Math.cos(a) * w, y + Math.sin(a) * w, CATFUR[0]);
+  PF.ellipse(p, 8.8 - flow * 0.3, 11.4 + b + ty, 1.5, 1.3, [CATFUR[0], CATFUR[0], CATFUR[1]]);
+  // the hind legs, cream socks
+  for (const [k, L] of [[-1, CATFUR.slice(0, 3)], [1, CATFUR]]) { const x = 17 + k * (2.3 + sw * 0.8), y = walk && k * sw > 1 ? -0.8 : 0; PF.capsule(p, 17 + k * 2, 24 + lo - 1, x, 28.4 + y, 2.5, 1.7, L); PF.px(p, Math.round(x - 1), Math.round(27 + y), CATFUR[0]); PF.ellipse(p, x + 0.9, 30.8 + y, 2.6, 1.4, CATCREAM); PF.px(p, Math.round(x + 2), Math.round(31 + y), CATCREAM[0]); }
+  // the far arm
+  if (song) { PF.capsule(p, 20.4, 16 + b, 25.4, 11.6 + b, 1.8, 1.4, CATFUR.slice(0, 3)); PF.ellipse(p, 26.4, 10.6 + b, 1.6, 1.5, CATCREAM); }
+  else if (!tell) { PF.capsule(p, 20, 16 + b, 21.4 - sw * 0.4, 20.4 + b, 1.7, 1.4, CATFUR.slice(0, 3)); PF.ellipse(p, 21.6 - sw * 0.4, 21.4 + b, 1.4, 1.3, CATCREAM); }
+  // the body, the cream shirt-front of fur, the waistcoat
+  PF.ellipse(p, 17, 19.4 + (b + lo) / 2, 5.4, 6.2, CATFUR, { bias: 0.55 });
+  PF.poly(p, [[12.2, 13.6 + b], [21, 13.6 + b], [22.6, 18.6 + b], [22.2 + flow * 0.3, 23.6 + lo - 0.6], [12 - flow * 0.3, 23.6 + lo - 0.6], [11.4, 18.6 + b]], CATVEST, { vShade: 0.4, bias: 0.55 });
+  PF.poly(p, [[16.4, 13 + b], [22, 13 + b], [20.4, 18.4 + b]], CATCREAM, { bias: 0.62 }); PF.px(p, 20, 15 + b, CATCREAM[0]); PF.px(p, 19, 16 + b, CATCREAM[1]);
+  PF.line(p, 16, 13.8 + b, 20.2, 18.8 + b, R.gold[2]); PF.line(p, 20.4, 18.8 + b, 20.8, 23 + lo - 0.6, CATVEST[0]); PF.line(p, 12.2 - flow * 0.3, 23.6 + lo - 0.6, 22 + flow * 0.3, 23.6 + lo - 0.6, R.gold[2]);
+  PF.px(p, 19.6, 20.4 + b, R.gold[3]); PF.px(p, 19.8, 22.2 + b, R.gold[3]);
+  for (let i = 0; i < 5; i++) PF.px(p, 14 + i, Math.round(20.2 + b + Math.sin(i / 4 * Math.PI) * 1.4), i % 2 ? R.gold[2] : R.gold[3]);   // the golden link chain across it
+  // the near arm; the book
+  if (tell) {
+    const up = f === 11 || f === 12 ? -1 : 0;
+    PF.capsule(p, 20.4, 16.8 + b, 26, 14.6 + b + up, 1.6, 1.3, CATFUR.slice(0, 3)); PF.ellipse(p, 27.4, 13.6 + b + up, 1.5, 1.4, CATCREAM); PF.px(p, 28, 11.6 + b + up, CATCREAM[2]); PF.px(p, 28, 10.6 + b + up, CATCREAM[2]);   // a claw raised
+    PF.poly(p, [[14.4, 20.4 + b], [20.4, 22 + b], [27, 20.2 + b], [27, 24.4 + b], [20.4, 26.2 + b], [14.4, 24.6 + b]], CATBOOK, { vShade: 0.3 });
+    PF.poly(p, [[15, 19 + b], [20.4, 20.8 + b], [26.4, 18.8 + b], [26.4, 23 + b], [20.4, 24.8 + b], [15, 23.2 + b]], ['#d8c49c', '#f2e6c8', '#fffaf0'], { vShade: 0.2, bias: 0.8 });
+    PF.line(p, 20.4, 21 + b, 20.4, 24.4 + b, '#a08868');
+    for (const [x0, y0, x1, y1] of [[17, 21, 19, 21.6], [22, 21.6, 25, 20.8], [22, 23.4, 24, 22.8]]) PF.line(p, x0, y0 + b, x1, y1 + b, '#9a7a8a');
+    PF.capsule(p, 14, 16.4 + b, 14.2, 21.2 + b, 2, 1.6, CATFUR); PF.ellipse(p, 15.4, 23 + b, 1.7, 1.5, CATCREAM);
+  } else if (song) { PF.capsule(p, 13.6, 16.4 + b, 14.4, 19.4 + b, 2, 1.7, CATFUR); PF.capsule(p, 14.4, 19.4 + b, 17.6, 18.2 + b, 1.7, 1.4, CATFUR); PF.ellipse(p, 18.6, 17.8 + b, 1.6, 1.5, CATCREAM); }
+  else { PF.capsule(p, 13.8, 16.6 + b, 13 + sw * 0.5, 20.4 + b, 2, 1.6, CATFUR); PF.ellipse(p, 13.2 + sw * 0.6, 22 + b, 1.6, 1.5, CATCREAM.slice(1), { bias: 0.7 }); PF.px(p, Math.round(13 + sw * 0.3), Math.round(18.6 + b), CATFUR[0]); }
+  if (song) catHead(p, 10, b + (loud ? 0 : 1), 0.24, loud ? 2 : 1); else catHead(p, 10, 1 + b + (tell ? 0.4 : 0), tell ? -0.08 : 0, 0);
+  return PF.outline(p);
+}
+// a link of his golden chain, 8 ways: 0–7 seen flat, a ring drawn out, 8–15 edge on
+function mkBynlink(f) {
+  const p = PF.create(13, 13), a = f % 8 * Math.PI / 8, c = Math.cos(a), n = Math.sin(a);
+  for (let y = 1; y < 12; y++) for (let x = 1; x < 12; x++) {
+    const X = x - 6, Y = y - 6, u = X * c + Y * n, v = Y * c - X * n, e = Math.hypot(u / 5.1, v / 3.3);
+    if (f < 8 ? e <= 1 && e > 0.5 : Math.abs(u) < 4.3 && Math.abs(v) < 1.3) { const h = (f < 8 ? -(X * 0.5 + Y) / 4 : -v * Math.sign(c || 1)) + (Math.abs(u) > 3.4 ? -0.2 : 0); PF.px(p, x, y, h > 0.5 ? '#fff6c0' : h > 0 ? '#ffd45a' : h > -0.6 ? '#e09a2a' : '#a0601a'); }
+  }
+  return PF.outline(p, { ink: '#3a1c0c' });
+}
+// a note of his song, three shapes in gold, then in coral
+function mkBynnote(f) {
+  const p = PF.create(11, 11), C = f < 3 ? ['#fffbe0', '#ffd45a', '#e8942a'] : ['#fff0e4', '#ff9a6a', '#e0506a'];
+  [['....#...', '....##..', '....###.', '....#.#.', '....#...', '..###...', '.####...', '..##....'], ['..######', '..######', '..#....#', '..#....#', '..#....#', '.##...##', '###..###', '.#....#.'], ['....#...', '....#...', '....#...', '....#...', '.####...', '#####...', '.###....']][f % 3]
+    .forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') PF.px(p, x + 1, y + 1, C[y < 2 ? 0 : y < 5 ? 1 : 2]); });
+  return PF.outline(p, { ink: '#4a1428' });
+}
+// an old letter out of his book: А, Б, Ж, Ѣ, Ѳ
+function mkBynword(f) {
+  const p = PF.create(9, 9);
+  [['..##...', '.#..#..', '.#..#..', '.####..', '#....#.', '##..##.'], ['#####..', '#......', '####...', '#...#..', '#...#..', '####...'], ['#..#..#', '.#.#.#.', '..###..', '.#.#.#.', '#..#..#', '#..#..#'], ['..#....', '#####..', '..#....', '..###..', '..#..#.', '..###..'], ['..###..', '.#...#.', '#######', '#.....#', '.#...#.', '..###..']][f]
+    .forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') PF.px(p, x + 1, y + 1, y < 2 ? '#ffffff' : y < 4 ? '#d4ecff' : '#a4c8ff'); });
+  return PF.outline(p, { ink: '#1c1c5a' });
+}
 // his toy: a peasant and a bear, hammers in hand, an anvil between them, on two bars that slide. `mkClack` draws it `z` times as big, the bars at `q`: 1 the peasant has
 // struck and the bear's hammer is up, −1 the other way round. `clacktoy`: 5 places of the bars; `clackbig`: the same, for the blow itself
 const CLACKWOOD = ['#6a3c14', '#a86a28', '#d89c48', '#f8d488'];
@@ -3819,6 +3893,10 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iBayun: p => {   // Кот учёный: his face in round spectacles, the golden chain under it
+    ['.dd..........dd.', '.dpd........dpd.', '.dppd.dddd.dppd.', '.dphhhdHHdhhhpd.', 'dhhhhhdHHdhhhhhd', 'dhhGGGhHHhGGGhhd', 'dhGWBBGhhGWBBGhd', 'dhGBkBGGGGBkBGhd', 'dhGbkbGhhGbkbGhd', '.dhGGGcnncGGGhd.', 'cchhccwwwwcchhcc',
+      '.dhcwwwdwdwwchd.', '..dccwwwdwwccd..', '.gGddaccccaddGg.', '..GgGgddddgGgG..', '....gGgGgGgG....'].forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, CATINK[r[x]]); });
   },
   iGoat: p => {   // Коза-дереза: two horns in a bow, the ribbon, a white forehead
     PF.ellipse(p, 8, 12.4, 3.6, 3, GOATFUR); PF.px(p, 6, 12, '#0c0a12'); PF.px(p, 10, 12, '#0c0a12'); PF.px(p, 8, 14, '#d88a98');
@@ -11312,6 +11390,10 @@ const SPRITES = {
   glazier:  { n: 6, make: mkGlazier },
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
+  bayun: { n: 14, make: mkBayun },   // Кот учёный
+  bynlink: { n: 16, make: mkBynlink },
+  bynnote: { n: 6, make: mkBynnote },
+  bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
   grdpin: { n: 18, make: mkGrdPin }, grdbat: { n: 32, make: mkGrdBat },   // Городки and Чистая игра
   domino: { n: 90, make: mkDomino },   // Каменное домино and Хрустальное домино
@@ -11689,7 +11771,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { goat: [...GOATFUR, ...GOATHORN, ...GOATGOLD, ...GOATSHIRT, '#0c0a12', '#b88a94', '#e0b4bc', '#f8d8dc', '#d88a98', '#8a4a58', '#e0364a', '#14101c', '#2e2838', '#5a5268'],
+const ALT_KEEP = { bayun: [...Object.values(CATINK), ...CATCREAM, ...CATGLASS, ...R.gold, '#0c0a12', '#d8c49c', '#f2e6c8', '#fffaf0', '#a08868', '#9a7a8a'],
+  goat: [...GOATFUR, ...GOATHORN, ...GOATGOLD, ...GOATSHIRT, '#0c0a12', '#b88a94', '#e0b4bc', '#f8d8dc', '#d88a98', '#8a4a58', '#e0364a', '#14101c', '#2e2838', '#5a5268'],
   toyman: [...R.skin, ...TOYHAIR, ...TOYBAST, ...R.leather, ...R.gold, '#0c0a12', '#8a94b0', '#d8dff0', '#ffffff', '#a8b2cc', '#e8edf8', '#0e1020', '#22263e', '#3c4262', '#5e6688', '#0a0c18', '#e08a7a', '#a84a44', '#ffe8d8'],
   zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],
   teller: [...R.skin, ...TELLSHAWL, ...TELLAPRON, ...TELLBOOT, ...R.gold, '#0c0a12', '#d8f2ff', '#ffd45a', '#8a3038', '#e88a80'],

@@ -4877,6 +4877,40 @@ const META = {
   check('Клубок-путеводник: троих врагов мало, при четверых (или от летящего в героя выстрела) клубок катится прочь от них и сам обходит тех, кто на пути; на красной нити герой бежит быстрее, ни укус, ни выстрел его не задевают, враги у ног падают, а здоровье прибывает; у конца нити клубок катится назад по погоне, тем сильнее, чем больше смотано; брошенная нить пропадает; с уровнем чаще и длиннее; сохраняется вместе с нитью, старые сохранения целы',
     JSON.stringify(clewT) === '{"err":"","call":"ready/0/roll.true.15/143/143/25/roll+lie","dread":"0/0/1/1/true","five":"10.6/172","round":"0/0/0/true","bump":"true/true/true/1/ready+roll+bump+trip0","safe":"1.25/1.true.true/2.true/true/1","off":"0/true","back":"back.true.6.4.12/true/true/0/true/false/2/2/1","evBack":"ready+roll+trip0+lie+catch+hit1+trip1+hit2+end","half":"back/true/true/true","gone":"true//1/0/ready+roll+lie+gone","other":"0//","load":"roll.true.1/lie+catch+end//4/0/0","text":"140 шагов раз в 15 с/172 шагов раз в 10,6 с","frames":"13,19,43,true"}', JSON.stringify(clewT));
 
+  // Кот учёный: starts with Городки, 15 less health. His way to the right fills the right half of the chain at his feet, his way to the left the left one, up and down
+  // neither. Heading right with it full he sings as soon as a foe is before him: the song runs ahead, strikes, shoves and dizzies those before him, breaks their shots,
+  // leaves those behind him alone; with nobody ahead it waits. Heading left he tells a tale: the six nearest fall asleep, an elite for half as long, a guardian only
+  // slows down, shots round him fall, the first blow at a sleeper is twice as hard. A song and a tale within nine seconds set the golden chain going: it runs out from him
+  // and strikes whoever crosses it, one foe not twice at a time, nobody can hurt him as it opens; later than that it does not. The Странник has none of it; a saved run goes on
+  // with the chain, a run saved before him loads
+  const bayunT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.bayun, mk = hero => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0; g.stats.crit = -1; h.iframes = 0; return { g, h };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.riseT = 0; return e; }, r = { err: '' };
+    const shot = (g, x, y) => { const h = g.hero, z = { x: h.x + x, y: h.y + y, vx: -4, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' }; g.hazards.push(z); return z; };
+    let ev = []; const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^byn/.test(v))); g.events.length = 0; } try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const heard = () => { const q = ev.map(v => v.slice(3)).join('+'); ev = []; return q; }, lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => +(Math.abs(lost(e) - d) <= d * 0.12 + 1), way = Math.ceil(K.way / 58 * 60) + 1;
+    { const g = createGame(4, { map: 'forest', hero: 'bayun' }); r.start = [g.weapons.map(w => w.id).join(), g.hero.maxHp, S.HEROES.bayun.perks.length].join('/'); }
+    { const { g, h } = mk('bayun'); step(g, way, 1); const w = [g.bayun.sung, heard()], a = foe(g, 'slime', 60, 0), b = foe(g, 'skeleton', 40, 50), c = foe(g, 'slime', -30, 0), d = foe(g, 'slime', 20, 75), z = shot(g, 50, 10), y = shot(g, -50, 10), x0 = a.x; step(g, 1, 1); const s0 = heard(); step(g, 29);
+      r.song = [w.join(), s0, about(a, K.song.dmg), about(b, K.song.dmg), lost(c), lost(d), a.x - x0 > 9, z.dead, y.dead, g.bayun.sung < 0.1, g.bynHits].join('/'); heard(); }
+    { const { g } = mk('bayun'); step(g, way, 1); foe(g, 'slime', -20, 0).dmg = 0; step(g, 3, 1); const a = heard(); foe(g, 'slime', -60, 0); step(g, 3, -1); const b = [heard(), g.bayun.sung].join(); step(g, 200, 0, 1); r.wait = [a, b, g.bayun.told < 0.1, heard()].join('/'); }
+    { const { g, h } = mk('bayun'); step(g, way, -1); heard(); const L = [20, 28, 36, 44, 52, 60, 68, 90].map((d, i) => foe(g, 'slime', Math.cos(i * 2) * d, Math.sin(i * 2) * d)), G = foe(g, 'golem', 0, -40), z = shot(g, 40, 10); G.boss = true; L[1].elite = true; step(g, 1, -1); const naps = L.map(e => +(e.napT > 0)).join('');
+      r.tale = [heard(), naps, +(L[0].napT / L[1].napT).toFixed(1), G.napT > 0, G.slowBy, z.dead, g.bynSlept].join('/'); S.damageEnemy(g, L[0], 100, 1, 0, 0); S.damageEnemy(g, L[0], 100, 1, 0, 0); r.first = [Math.round(lost(L[0]) / 10), L[0].napT, L[2].napT > 0].join('/'); step(g, 150); r.woke = L.every(e => !(e.napT > 0)); }
+    { const { g, h } = mk('bayun'); step(g, way, 1); const p = foe(g, 'slime', 50, 0); step(g, 2, 1); p.dead = true; step(g, way, -1); heard(); const L = [25, 45, 80].map(d => foe(g, 'slime', 0, d)), q = foe(g, 'slime', -30, 0); step(g, 1, -1); const a = heard(); step(g, 28); const b = [heard(), h.iframes > 0.4, !!g.bayun.ring].join(), z = shot(g, 0, -56); step(g, 24);
+      const c = L.map(e => +(lost(e) > K.chain.dmg)).join(''), n = g.bynStruck; step(g, 90); r.chain = [a, b, c, n, z.dead, heard().split('+').pop(), g.bayun.ring, g.bynChains, g.bynBest].join('/'); }
+    { const { g } = mk('bayun'); step(g, way, 1); const p = foe(g, 'slime', 50, 0); step(g, 2, 1); p.dead = true; step(g, way, -1); g.bayun.songAt -= K.chain.keep; foe(g, 'slime', -30, 0); step(g, 60, -1); r.late = [heard(), g.bynChains].join('/'); }
+    { const { g } = mk('wanderer'); step(g, way, 1); const a = foe(g, 'slime', 50, 0); step(g, 20, 1); r.other = [heard(), lost(a), g.bayun].join('/'); }
+    { const { g } = mk('bayun'); step(g, way, 1); const p = foe(g, 'slime', 50, 0); step(g, 2, 1); p.dead = true; step(g, way, -1); foe(g, 'slime', -30, 0); step(g, 40, -1); const q = loadRun(saveRun(g)); heard(); step(q, 90); const old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^(byn|bayun)/.test(n)) delete old.s[n];
+      const a = heard().split('+').pop(), z = loadRun(JSON.stringify(old)); step(z, 5, 1); r.save = [!!g.bayun.ring, a, q.bynChains, z.bynSongs, z.bayun.sung > 0].join('/'); }
+    r.frames = [S.renderer.sprite('bayun', 5).width, S.renderer.sprite('bayunAlt', 13).width, S.renderer.sprite('bynlink', 15).width, S.renderer.sprite('bynnote', 5).width, S.renderer.sprite('bynword', 4).width, /^data:image/.test(S.renderer.iconURL('iBayun', 3))].join();
+    return r;
+  });
+  check('Кот учёный: вправо копит песню — она сносит врагов впереди и ломает снаряды; влево сказку — шестеро ближних засыпают, первый удар вдвое; обе подряд раскручивают златую цепь; запас ждёт врага; Странник не поёт; сохранение помнит',
+    JSON.stringify(bayunT) === '{"err":"","start":"gorodki/85/3","song":"1,full0/song1/1/1/0/0/true/true/false/true/2","wait":"full0/,1/true/","tale":"tale1/11111100/2/false/bayun/true/6","first":"31/0/true","woke":true,"chain":"tale1/chain,true,true/110/3/true/off//1/4","late":"full0+song1+full1+tale1/0","other":"/0/","save":"true/off/1/0/true","frames":"36,36,13,11,9,true"}', JSON.stringify(bayunT));
+
   // Коза-дереза: starts with Каменное домино, 15 less health. After a straight run her horns are down: the first foe before her cannot bite, it flies on along her
   // way, knocks aside all it meets, dizzy, breaks shots, and takes its own blow on landing; the longer the run, the harder. Too short a run, a foe behind her,
   // standing still: nothing; a sharp turn takes more than half of the run away. Her lowered horns break shots from before her. An elite or a guardian stays, takes more, those behind it are shoved. Three butts in a row and she stamps: all round her are struck and dizzy, shots

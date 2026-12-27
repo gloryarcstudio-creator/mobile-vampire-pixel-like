@@ -124,6 +124,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+    bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
     clew: null, clewT: CONFIG.hero.clew.first, clewOn: 0, clewN: 0, clewFull: 0, clewLost: 0, clewWound: 0, clewMend: 0, clewSpared: 0, clewTrips: 0, clewBump: 0, clewHit: 0, clewKills: 0, clewBest: 0, clewSnd: -9,   // Клубок-путеводник: the ball that is out, s till the next, s he is still on the thread; balls rolled out, wound up to the end, given up, points of thread wound, health from them, blows that missed him, foes that fell over the thread, knocked aside, struck on the way back, felled by it, the most at one go
     clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
@@ -670,6 +671,7 @@ function stepGame(s, dt, input) {
   if (s.stats.gild > 0 || s.gild || s.gildQ.length) gildSystem(s, dt);   // Змеёвка
   if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
   if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
+  if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.tale) taleSystem(s, dt);   // Сказочница
@@ -13442,6 +13444,85 @@ function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
   return true;
 }
 
+// Кот учёный: s.bayun {x where he was a step ago, sung, told how full the right and the left half of the chain at his feet are (0…1), songAt, taleAt s.t of the last song
+// and tale the chain has not used yet, act what he did last ('song' | 'tale' | 'chain'), at since when, rest s till the next one, due s till the chain runs, safe till when
+// nobody can hurt him, wave the song on its way {n which one, x, y from where, ux, uy where to, t, R its reach, dmg}, ring the chain round him {t, n foes struck}}.
+// A foe has e.bynW: the last song that struck it, e.bynAt: when the chain did
+function bayunSystem(s, dt) {
+  const K = CONFIG.hero.bayun, h = s.hero, B = s.bayun || (s.bayun = { x: h.x, sung: 0, told: 0, songAt: -99, taleAt: -99, act: null, at: -99, rest: 0, due: 0, safe: -99, wave: null, ring: null }), dx = h.x - B.x;
+  B.x = h.x;
+  if (B.rest > 0) B.rest -= dt;
+  if (B.wave) bynWave(s, K, B, dt);
+  if (B.ring) bynRing(s, K, B, dt);
+  if (B.due > 0 && (B.due -= dt) <= 0) { B.due = 0; bynChain(s, K, B); }
+  if (clackBusy(s)) return;
+  if (dx > 0 && dx < 12) { const was = B.sung; B.sung = Math.min(1, was + dx / K.way); if (was < 1 && B.sung >= 1) s.events.push('bynfull0'); }
+  if (dx < 0 && dx > -12) { const was = B.told; B.told = Math.min(1, was - dx / K.way); if (was < 1 && B.told >= 1) s.events.push('bynfull1'); }
+  if (B.rest > 0) return;
+  if (h.facing > 0 ? B.sung >= 1 && bynSong(s, K, B) : B.told >= 1 && bynTale(s, K, B)) {
+    B.rest = K.rest; B.at = s.t;
+    if (s.t - B.songAt < K.chain.keep && s.t - B.taleAt < K.chain.keep) { B.songAt = B.taleAt = -99; B.due = K.chain.wait; }
+  }
+}
+const bynShot = (s, z, n, tx, ty) => { z.dead = true; s.bynShots++; addFx(s, { type: 'bynshot', x: z.x, y: z.y, n, tx, ty, t: 0, life: 0.55 }); s.events.push('blowoff'); };
+const bynHit = (s, K, e, dmg, x, y, P) => { if (!e.boss) e.luchT = Math.max(e.luchT || 0, P.daze * (e.elite ? 0.5 : 1)); damageEnemy(s, e, dmg * (1 + K.grow * s.t / 60), x, y, P.kb); };
+function bynSong(s, K, B) {
+  const h = s.hero, P = K.song, l = Math.hypot(h.dirX, h.dirY) || 1, ux = h.dirX / l, uy = h.dirY / l, R = P.r * s.stats.area; let any = false;
+  forEnemiesNear(s, h.x, h.y, R + 20, e => { if (any || !goatFair(e)) return; const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y); if (d - e.r < R * 0.85 && x * ux + y * uy > P.cone * d) any = true; });
+  if (!any) return false;
+  B.wave = { n: ++s.bynSongs, x: h.x, y: h.y, ux, uy, t: 0, R }; B.sung = 0; B.songAt = s.t; B.act = 'song';
+  addFx(s, { type: 'bynsong', x: h.x, y: h.y, nx: ux, ny: uy, r: R, n: s.bynSongs % 3, t: 0, life: R / P.v + 0.3 });
+  s.events.push('bynsong' + s.bynSongs % 3);
+  return true;
+}
+function bynWave(s, K, B, dt) {   // the song runs ahead, a front `w` deep
+  const P = K.song, W = B.wave, r = Math.min(W.R, (W.t += dt) * P.v), src = s.dmgSrc, k0 = s.kills, L = [];
+  forEnemiesNear(s, W.x, W.y, r + 20, e => { const x = e.x - W.x, y = e.y - W.y, d = Math.hypot(x, y); if (e.bynW !== W.n && d - e.r < r && x * W.ux + y * W.uy > P.cone * d - e.r && goatFair(e)) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) { const x = e.x - W.x + W.ux * 20, y = e.y - W.y + W.uy * 20, d = Math.hypot(x, y) || 1; e.bynW = W.n; s.bynHits++; bynHit(s, K, e, P.dmg, x / d, y / d, P); }
+  s.dmgSrc = src; s.bynKills += s.kills - k0;
+  for (const z of s.hazards) if (flyingShot(z)) { const x = z.x - W.x, y = z.y - W.y, d = Math.hypot(x, y); if (d < r + z.r && x * W.ux + y * W.uy > P.cone * d) bynShot(s, z, 0, W.ux, W.uy); }
+  if (r >= W.R) B.wave = null;
+}
+function bynTale(s, K, B) {
+  const h = s.hero, P = K.tale, R = P.r * s.stats.area, L = [], big = [], far = e => Math.hypot(e.x - h.x, e.y - h.y) - e.r;
+  forEnemiesNear(s, h.x, h.y, R + 20, e => { if (far(e) >= R) return; if (e.boss) { if (goatFair(e)) big.push(e); } else if (yawnFit(e)) L.push(e); });
+  if (!L.length && !big.length) return false;
+  L.sort((p, q) => far(p) - far(q) || p.id - q.id); L.length = Math.min(L.length, P.n);
+  for (const e of L) {
+    const S = ENEMIES[e.type].ranged; if (S) e.actCd = Math.max(e.actCd || 0, S.every / 2);
+    e.state = null; e.kbx = e.kby = 0; e.napF = h.x < e.x; e.napT = e.napD = P.nap * (e.elite ? P.elite : 1);
+    addFx(s, { type: 'bynword', x: h.x, y: h.y, tx: e.x - h.x, ty: e.y - h.y, k: e.id % 5, t: 0, life: 0.5 });
+  }
+  for (const e of big) { e.slowT = Math.max(e.slowT || 0, P.slow); e.slowBy = 'bayun'; }
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < R) bynShot(s, z, 1, 0, 1);
+  B.told = 0; B.taleAt = s.t; B.act = 'tale'; s.bynTales++; s.bynSlept += L.length;
+  addFx(s, { type: 'byntale', x: h.x, y: h.y, r: R, n: s.bynTales % 3, t: 0, life: 0.8 });
+  s.events.push('byntale' + s.bynTales % 3);
+  return true;
+}
+function bynChain(s, K, B) {   // a song and a tale: round he goes on his golden chain
+  B.ring = { t: 0, n: 0 }; B.act = 'chain'; B.at = s.t; B.safe = s.t + K.guard; s.hero.iframes = Math.max(s.hero.iframes, K.guard); s.bynChains++;
+  s.events.push('bynchain');
+}
+const bynReach = (s, C, G) => C.r * s.stats.area * Math.min(1, G.t / C.open);
+function bynRing(s, K, B, dt) {
+  const h = s.hero, C = K.chain, G = B.ring, src = s.dmgSrc, k0 = s.kills, L = [];
+  G.t += dt;
+  const R = bynReach(s, C, G);
+  forEnemiesNear(s, h.x, h.y, R + C.w + 20, e => { const d = Math.hypot(e.x - h.x, e.y - h.y); if (Math.abs(d - R) < e.r + C.w && !(s.t - e.bynAt < C.again) && goatFair(e)) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) {
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+    e.bynAt = s.t; G.n++; s.bynStruck++; bynHit(s, K, e, C.dmg, x / d, y / d, C);
+    addFx(s, { type: 'bynhit', x: h.x + x / d * R, y: h.y + y / d * R, nx: x / d, ny: y / d, k: e.id % 3, t: 0, life: 0.3 });
+    s.events.push('bynhit' + G.n % 3);
+  }
+  s.dmgSrc = src; s.bynKills += s.kills - k0; s.bynBest = Math.max(s.bynBest, G.n);
+  for (const z of s.hazards) if (flyingShot(z)) { const x = z.x - h.x, y = z.y - h.y, d = Math.hypot(x, y); if (Math.abs(d - R) < z.r + C.w) bynShot(s, z, 2, x, y); }
+  if (G.t >= C.open + C.hold) { B.ring = null; addFx(s, { type: 'bynoff', x: h.x, y: h.y, r: R, t: 0, life: 0.5 }); s.events.push('bynoff'); }
+}
+
 // Коза-дереза: s.goat {run how far she has run since the last sharp turn or butt, ux, uy where she is heading (smoothed), x, y where she was a step ago, rest s
 // till she can butt again, idle s she has been standing, at s.t of the last butt, safe till when nobody can hurt her after it, row butts in a row, hoof s till
 // the last beat of her stamping}. The foe she has tossed is held in `e.lasso` like one in a noose, so nothing else touches it: ph 'butt', {t, air s of flight, x0, y0,
@@ -18078,6 +18159,7 @@ function loadRun(json) {
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
+  s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
   s.clack = s.clack || null; for (const k of ['clackN', 'clackFull', 'clackHits', 'clackKills', 'clackBest', 'clackTops', 'clackShots']) s[k] = s[k] || 0;   // before Игрушечник (C338)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)

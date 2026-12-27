@@ -691,6 +691,7 @@ namespace Twilight.Core
         if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackGround(s, X, Y);   // Игрушечник
         if (s.goat != null) goatGround(s, X, Y);   // Коза-дереза
+        if (s.bayun != null) bynGround(s, X, Y);   // Кот учёный
         if (T(s.combN)) combGround(s, X, Y);   // Гребень Яги
         if (s.clew != null) clewGround(s, X, Y);   // Клубок-путеводник
         if (T(s.luchN) && !s.over) luchGround(s, X, Y);   // Лучина

@@ -504,6 +504,7 @@ namespace Twilight.Core
                 yawnT = CONFIG.hero.yawn.first, yawnW = 0, yawnLeft = 0, yawnRow = 0, yawnF = 0, yawnBest = 0, napHits = 0, napFelled = 0, dreamN = 0, dreamAt = -9, dreams = 0, dreamSaved = 0, yawnSnd = -9, napSnd = -9,
                 clew = null, clewT = CONFIG.hero.clew.first, clewOn = 0, clewN = 0, clewFull = 0, clewLost = 0, clewWound = 0, clewMend = 0, clewSpared = 0, clewTrips = 0, clewBump = 0, clewHit = 0, clewKills = 0, clewBest = 0, clewSnd = -9,
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
+                bayun = null, bynSongs = 0, bynHits = 0, bynTales = 0, bynSlept = 0, bynChains = 0, bynStruck = 0, bynBest = 0, bynShots = 0, bynKills = 0,
                 goat = null, goatN = 0, goatFull = 0, goatBig = 0, goatBowl = 0, goatBest = 0, goatKills = 0, goatShots = 0, goatParry = 0, goatTop = 0, goatTopHits = 0,
                 clack = null, clackN = 0, clackFull = 0, clackHits = 0, clackKills = 0, clackBest = 0, clackTops = 0, clackShots = 0,
                 gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,

@@ -1867,6 +1867,104 @@ function createRenderer(canvas) {
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
     }
   }
+  // Кот учёный (bayunSystem in core.js). `bynPose`: his frame while he sings (6–9) or tells (10–13), −1 as any hero; `bynGauge`: the chain at his feet, its right half
+  // filling with his way to the right, the left one to the left (`back`: the links behind him), a note beside it while a song waits for its tale, a moon the other
+  // way round; `bynGround`: where the song and the tale reach, the far half of the great chain; `bynAir`: its near half, the song itself, letters to those who
+  // listen, the blows
+  function bynPose(s) {
+    const B = s.bayun, h = s.hero; if (!B || !B.act || h.fly) return -1;
+    const t = s.t - B.at, w = h.moving ? Math.floor(s.t * 9) % 4 : Math.floor(t * 7) % 2 * 2;
+    return B.act === 'song' ? t < 0.6 ? 6 + w : -1 : B.act === 'tale' ? t < 0.75 ? 10 + w : -1 : t < 0.5 ? 6 + w : -1;
+  }
+  function bynMoon(x, y, c) { l.fillStyle = c; for (const [a, b, w] of [[1, 0, 3], [0, 1, 3], [0, 2, 2], [0, 3, 2], [0, 4, 3], [1, 5, 4], [2, 6, 3]]) l.fillRect(x + a, y + b, w, 1); }
+  function bynGauge(s, sx, sy, back) {
+    const B = s.bayun, K = CONFIG.hero.bayun; if (!B || s.hero.fly || B.ring) return;
+    const y0 = sy + 11, two = B.due > 0;
+    for (const [sd, v, at, C] of [[1, B.sung, B.songAt, ['#ff8a5a', '#ffd8b8']], [-1, B.told, B.taleAt, ['#7aa8ff', '#e0ecff']]]) {
+      const left = two ? 9 : K.chain.keep - (s.t - at), kept = left > 0 && (left > 2 || Math.floor(s.t * 8) % 2 === 0), full = v >= 1;
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 2 - sd * (i + 0.5) * Math.PI / 6, z = Math.sin(a); if (z < 0 !== back) continue;
+        const on = v * 6 > i + 0.02, hop = two ? Math.sin(s.t * 30 + i * 2) * 1.5 : full ? Math.max(0, Math.sin(s.t * 9 - i * 0.9)) * 2 : 0, x = Math.round(sx + Math.cos(a) * 19), y = Math.round(y0 + z * 7.5 - hop), w = i % 2 ? 4 : 5, m = i % 2 ? 2 : 3;
+        l.fillStyle = '#1c0c18'; l.fillRect(x - 3, y - 2, w + 2, m + 2);
+        l.fillStyle = on ? kept ? C[0] : full ? '#ffd45a' : '#e8a838' : kept ? C[0] : '#5a4a5e'; l.fillRect(x - 2, y - 1, w, m);
+        l.fillStyle = on ? '#fff6c8' : kept ? C[1] : '#7e6c80'; l.fillRect(x - 2, y - 1, w - 1, 1);
+        if (!(i % 2)) { l.fillStyle = '#1c0c18'; l.fillRect(x, y, 1, 1); }
+      }
+      if (!back && kept) {   // what he remembers
+        const x = Math.round(sx + sd * 25), y = Math.round(y0 - 5 + Math.sin(s.t * 5 + sd) * 1.5);
+        if (sd > 0) spr('bynnote', 3, x, y); else { bynMoon(x - 3, y - 4, '#1c1c5a'); bynMoon(x - 1, y - 3, '#1c1c5a'); bynMoon(x - 2, y - 4, '#d4ecff'); }
+      }
+    }
+  }
+  const bynTurn = G => G.t * 1.5 + 5 * (1 - Math.exp(-G.t * 5));   // it whips round, then goes on steadily
+  function bynLinks(s, X, Y, near) {   // the great chain, its far half or the near one
+    const G = s.bayun.ring, K = CONFIG.hero.bayun.chain, h = s.hero, r = Math.max(4, bynReach(s, K, G) * PPU), x0 = X(h.x), y0 = Y(h.y), N = Math.max(8, Math.round(r * Math.PI * 2 / 15.6) * 2), a0 = bynTurn(G), end = K.open + K.hold - G.t;
+    for (let i = 0; i < N; i++) {
+      const a = a0 + i / N * Math.PI * 2, z = Math.sin(a); if (z >= 0 !== near) continue;
+      const x = x0 + Math.cos(a) * r, y = y0 + z * r, d = ((Math.round((a + Math.PI / 2) / (Math.PI / 8)) % 8) + 8) % 8;
+      if (end < 0.35 && Math.floor(s.t * 20) % 2 && i % 3) continue;
+      if (!near) { l.globalAlpha = 0.35; l.fillStyle = '#140a18'; l.fillRect(Math.round(x) - 4, Math.round(y) + 5, 8, 3); l.globalAlpha = 1; }
+      spr('bynlink', (i % 2) * 8 + d, x, y);
+    }
+    l.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 7; j++) {   // three lights run along it, each with a tail
+      const a = a0 * 1.6 + k * Math.PI * 2 / 3 - j * 0.07, z = Math.sin(a); if (z >= 0 !== near) continue;
+      glow(x0 + Math.cos(a) * r, y0 + z * r, 12 - j, 'rgba(255,214,120,A)', 0.4 * (1 - j / 7));
+    }
+    l.globalCompositeOperation = 'source-over';
+  }
+  function bynGround(s, X, Y) {
+    const B = s.bayun, P = CONFIG.hero.bayun;
+    for (const f of s.fx) {
+      const q = f.t / f.life;
+      if (f.type === 'bynsong') {   // the ground lit before him
+        const x = X(f.x), y = Y(f.y) + 4, r = Math.min(f.r, f.t * P.song.v) * PPU, a = Math.atan2(f.ny, f.nx), w = Math.acos(P.song.cone);
+        l.globalCompositeOperation = 'lighter'; l.fillStyle = '#ff8a4a'; for (const k of [1, 0.93, 0.84]) { l.globalAlpha = 0.055 * (1 - q * q); l.beginPath(); l.moveTo(x, y); l.arc(x, y, r * k, a - w * k, a + w * k); l.closePath(); l.fill(); } l.globalAlpha = 1; l.globalCompositeOperation = 'source-over';
+      } else if (f.type === 'byntale') {   // night falls in a circle round him, stars come out in it
+        const x = X(f.x), y = Y(f.y) + 4, e = 1 - Math.pow(1 - Math.min(1, q * 2), 3), r = f.r * PPU * e, a = Math.min(1, (1 - q) * 1.6);
+        l.globalAlpha = 0.42 * a; l.fillStyle = '#141450'; l.beginPath(); l.arc(x, y, r, 0, Math.PI * 2); l.fill();
+        l.globalAlpha = a; l.lineWidth = 2; l.strokeStyle = '#8ab4ff'; l.beginPath(); l.arc(x, y, r, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1; l.strokeStyle = '#d4ecff'; l.beginPath(); l.arc(x, y, Math.max(1, r - 5), 0, Math.PI * 2); l.stroke();
+        for (let i = 0; i < 26; i++) { const b = i * 2.39996 + q * 0.8, d = r * Math.sqrt((i + 0.5) / 26) * 0.93, u = Math.round(x + Math.cos(b) * d), v = Math.round(y + Math.sin(b) * d), k = 0.5 + 0.5 * Math.sin(f.t * 12 + i * 1.7); l.globalAlpha = a * (0.4 + 0.6 * k); l.fillStyle = i % 3 ? '#e8f2ff' : '#ffe9a0'; l.fillRect(u, v, 1, 1); if (k > 0.6) { l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); } }
+        l.globalAlpha = 1;
+      }
+    }
+    if (B.ring && !s.over) bynLinks(s, X, Y, false);
+  }
+  function bynAir(s, X, Y) {
+    const B = s.bayun, P = CONFIG.hero.bayun;
+    if (B && B.ring && !s.over) bynLinks(s, X, Y, true);
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'bynsong') {   // the song: four trembling waves, notes riding them
+        const r = Math.min(f.r, f.t * P.song.v) * PPU, a0 = Math.atan2(f.ny, f.nx), w = Math.acos(P.song.cone), a = Math.min(1, Math.max(0, (f.life - f.t) / 0.3));
+        for (let j = 3; j >= 0; j--) {
+          const m = r - j * 11; if (m < 8) continue;
+          const path = () => { l.beginPath(); for (let i = 0; i <= 28; i++) { const b = (i / 14 - 1) * w * (1 - j * 0.07), d = m + Math.sin(i * 1.4 + f.t * 34 + j * 2) * 2.2; l.lineTo(x + Math.cos(a0 + b) * d, y + Math.sin(a0 + b) * d); } l.stroke(); };
+          l.globalAlpha = a * (1 - j * 0.18); l.strokeStyle = '#5a1030'; l.lineWidth = j ? 4 : 6; path(); l.strokeStyle = ['#fff6d0', '#ffd45a', '#ff9a5a', '#e0506a'][j]; l.lineWidth = j ? 2 : 3; path();
+        }
+        for (let i = 0; i < 9; i++) { const b = a0 + ((i + 0.5) / 4.5 - 1) * w * 0.9, d = r * (0.45 + 0.5 * hash(i, f.n + 3)) + 6; spr('bynnote', (i + f.n) % 6, x + Math.cos(b) * d, y + Math.sin(b) * d - Math.abs(Math.sin(f.t * 9 + i)) * 5, i % 2 === 1, false, a); }
+        l.globalAlpha = 1; l.lineWidth = 1;
+      } else if (f.type === 'bynword') {   // a letter flies from the book to one who listens
+        const u = Math.min(1, q * 1.25), k = u * u * (3 - 2 * u), px = x + f.tx * PPU * k, py = y - 6 + (f.ty * PPU - 2) * k - Math.sin(k * Math.PI) * 16;
+        for (let j = 1; j < 5; j++) { const v = Math.max(0, k - j * 0.07); l.globalAlpha = (1 - q) * (1 - j / 5); l.fillStyle = j % 2 ? '#8ab4ff' : '#d4ecff'; l.fillRect(Math.round(x + f.tx * PPU * v), Math.round(y - 6 + (f.ty * PPU - 2) * v - Math.sin(v * Math.PI) * 16), 2, 2); }
+        l.globalAlpha = 1; spr('bynword', f.k, px, py, false, false, u < 1 ? 1 : (1 - q) * 5);
+      } else if (f.type === 'byntale') {   // a moon rises over him
+        const u = Math.min(1, q * 3), a = Math.min(1, (1 - q) * 3), mx = Math.round(x) - 5, my = Math.round(y - 30 - u * 8);
+        l.globalAlpha = a; l.globalCompositeOperation = 'lighter'; glow(mx + 5, my + 6, 18, 'rgba(150,190,255,A)', 0.7 * a); l.globalCompositeOperation = 'source-over';
+        pxEllipse(l, mx + 5, my + 6, 7, 7, '#1c1c5a'); pxEllipse(l, mx + 5, my + 6, 6, 6, '#e8f2ff'); pxEllipse(l, mx + 8, my + 4, 5, 5, '#1c1c5a'); l.globalAlpha = 1;
+      } else if (f.type === 'bynhit') {   // struck by the chain
+        const m = Math.round(9 * (1 - q)), u = Math.round(x + f.nx * 6 * e), v = Math.round(y + f.ny * 6 * e);
+        l.fillStyle = '#5a2a0c'; l.fillRect(u - m - 1, v - 1, m * 2 + 3, 3); l.fillRect(u - 1, v - m - 1, 3, m * 2 + 3); l.fillStyle = '#ffe27a'; l.fillRect(u - m, v, m * 2 + 1, 1); l.fillRect(u, v - m, 1, m * 2 + 1); l.fillStyle = '#ffffff'; l.fillRect(u - 1, v - 1, 3, 3);
+        l.globalAlpha = 1 - q; for (let i = 0; i < 5; i++) { const b = Math.atan2(f.ny, f.nx) + (hash(i, f.k) - 0.5) * 2, d = 18 * e * (0.5 + 0.5 * hash(i, f.k + 4)); l.fillStyle = i % 2 ? '#ffd45a' : '#fff6c0'; l.fillRect(Math.round(x + Math.cos(b) * d), Math.round(y + Math.sin(b) * d + q * q * 6), 2, 2); } l.globalAlpha = 1;
+      } else if (f.type === 'bynshot') {   // a shot turned into a note, a letter or a spark of gold
+        const d = Math.hypot(f.tx, f.ty) || 1, a = Math.min(1, (1 - q) * 2), m = Math.round(8 * (1 - q * 2.5));
+        if (m > 0) { l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - m, Math.round(y), m * 2 + 1, 1); l.fillRect(Math.round(x), Math.round(y) - m, 1, m * 2 + 1); }
+        if (f.n === 2) shotBits(f, X, Y); else spr(f.n ? 'bynword' : 'bynnote', f.n ? Math.floor(f.x) & 3 : 3 + (Math.floor(f.x) & 1), x + f.tx / d * 16 * e, y + (f.n ? 10 * q * q : f.ty / d * 16 * e - 14 * e), false, false, a);
+      } else if (f.type === 'bynoff') {   // the chain comes apart, its links drop
+        const r = f.r * PPU; for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2 + 0.7, d = r + 12 * e * hash(i, 5); l.globalAlpha = 1 - q; spr('bynlink', (i * 3 + Math.floor(q * 6)) % 16, x + Math.cos(b) * d, y + Math.sin(b) * d + q * q * 16 - Math.sin(q * Math.PI) * 6, false, false, 1 - q); } l.globalAlpha = 1;
+      }
+    }
+  }
   // Клубок-путеводник (clewSystem in core.js). `clewThread`: the red thread on the ground from its i-th point on, lights running along it to the ball; `clewGround`: that,
   // and the ring round where the ball waits; `drawClew`: the ball; `clewAura`: the loops of wool round him while he is on the thread; `clewHand`: what he has wound up
   // so far, or the ball at his heels, ready to go
@@ -2929,8 +3027,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { goat: ['#ffe27a', '#ff9ab8'], dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { goat: 'rgba(255,170,190,0.36)', dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { bayun: ['#d4ecff', '#8ab4ff'], goat: ['#ffe27a', '#ff9ab8'], dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { bayun: 'rgba(140,180,255,0.4)', goat: 'rgba(255,170,190,0.36)', dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -10117,6 +10215,7 @@ function createRenderer(canvas) {
     if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
     if (s.goat) goatGround(s, X, Y);   // Коза-дереза
+    if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
@@ -11188,7 +11287,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -11201,12 +11300,13 @@ function createRenderer(canvas) {
           }
           l.globalAlpha = 1;
         }
-        const pose = s.goat && !sail && !aloft && !onRug ? goatPose(s) : -1;   // Коза-дереза
+        const pose = sail || aloft || onRug ? -1 : s.goat ? goatPose(s) : s.bayun ? bynPose(s) : -1;   // Коза-дереза, Кот учёный
         const fr = pose >= 0 ? pose : h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
+        if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, true);   // Кот учёный
         if (s.stats.comb > 0 && !s.comb && !(s.combT > 0) && !s.over && !blink) combReady(s, sx, sy);   // Гребень Яги
         if (s.stats.clew > 0 && !s.over && !blink) clewHand(s, sx, sy);   // Клубок-путеводник
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, true);
@@ -11235,6 +11335,7 @@ function createRenderer(canvas) {
         if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
+        if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
           const k = Math.min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)), R = 10 + (1 - k) * 5;
@@ -12935,6 +13036,7 @@ function createRenderer(canvas) {
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
     if (s.goatN) goatAir(s, X, Y);   // Коза-дереза
+    if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
@@ -13096,6 +13198,7 @@ function createRenderer(canvas) {
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
+        if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
         if (s.crane) { const k = s.crane; if (k.st === 'fly') light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); for (const b of k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
         if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
         if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
@@ -13226,6 +13329,8 @@ function createRenderer(canvas) {
           else if (f.type === 'sewheap') light(X(f.x), Y(f.y), 26 + Math.min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
+          else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+          else if (f.type === 'byntale') light(X(f.x), Y(f.y), f.r * PPU * 1.1, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'crncatch') light(X(f.x), Y(f.y), 80, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'chinasmash') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'lgland') light(X(f.x), Y(f.y), f.r * PPU * 1.1, (f.k ? 0.95 : 0.6) * (1 - f.t / f.life));

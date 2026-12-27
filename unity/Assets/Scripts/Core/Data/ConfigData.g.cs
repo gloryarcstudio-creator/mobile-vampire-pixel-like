@@ -342,6 +342,28 @@ namespace Twilight.Core
                         lull = 9.0,
                         stomp = new CfgHeroGoatStomp { wait = 0.36, r = 62.0, dmg = 14.0, kb = 70.0, daze = 1.3 },
                     },
+                    bayun = new CfgHeroBayun
+                    {
+                        way = 180.0,
+                        rest = 0.7,
+                        grow = 0.14,
+                        guard = 0.45,
+                        song = new CfgHeroBayunSong { r = 88.0, v = 240.0, cone = 0.5, dmg = 12.0, kb = 95.0, daze = 0.4 },
+                        tale = new CfgHeroBayunTale { r = 74.0, n = 6.0, nap = 1.8, elite = 0.5, slow = 1.6 },
+                        chain = new CfgHeroBayunChain
+                        {
+                            keep = 9.0,
+                            wait = 0.45,
+                            r = 56.0,
+                            w = 7.0,
+                            open = 0.25,
+                            hold = 1.1,
+                            again = 0.7,
+                            dmg = 15.0,
+                            kb = 45.0,
+                            daze = 0.4,
+                        },
+                    },
                     gild = new CfgHeroGild
                     {
                         first = 5.0,
@@ -4622,6 +4644,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                bayun = 0.0,
                 clew = 0.0,
                 goat = 0.0,
                 comb = 0.0,
@@ -8273,6 +8296,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { goat = 1.0, maxHp = -15.0 },
                 } },
+                { "bayun", new HeroDef
+                {
+                    name = "Кот учёный",
+                    sprite = "bayun",
+                    weapon = "gorodki",
+                    cost = 400.0,
+                    alt = 170.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Идёт направо — заводит песнь: она сносит врагов впереди и ломает снаряды" },
+                        new string[] { "+", "Идёт налево — говорит сказку: враги рядом засыпают. После обеих кружит златая цепь" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { bayun = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -8503,6 +8541,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "bayun", new TipDef
+                {
+                    run = true,
+                    text = "Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь",
                 } },
                 { "goat", new TipDef
                 {
@@ -9419,7 +9462,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 44.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 45.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {
