@@ -3726,6 +3726,138 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Джинн (ENEMIES.genie.jinn). He floats JIN_LIFT render pixels over the ground; the palms hang JIN_PALM over theirs, and close in JIN_SLAM s
+  const JIN_LIFT = 15, JIN_PALM = 21, JIN_SLAM = 0.13;
+  const jinPose = a => a.jin ? 'genie' : 'genlamp';
+  function jinFrame(s, a, ice) {
+    if (!a.jin) { const q = jinHop(s, a); return a.state === 'jinshake' ? 2 : !ice && q >= 0.55 && q < 0.72 ? 1 : 0; }
+    if (a.state === 'jinclap') return a.stateT < JIN_SLAM ? 5 : 4;
+    if (a.state === 'jinrest' && a.stateT > ENEMIES[a.type].jinn.rest - 0.3) return 5;
+    return ice ? 0 : Math.floor(s.t * 5 + a.phase) % 4;
+  }
+  function jinLift(s, a) {
+    if (a.jin) { const k = s.jins.find(q => q.id === a.jinK); return Math.round(JIN_LIFT + (k ? 22 * Math.max(0, 1 - Math.hypot(a.x - k.x, a.y + CONFIG.bog.foot - k.y) / 40) : 0)); }   // higher right over his lamp
+    const q = jinHop(s, a); return a.state || q >= 0.55 ? 0 : Math.round(Math.sin(q / 0.55 * Math.PI) * 9);
+  }
+  function jinTail(s, x0, y0, x1, y1, seed, alpha) {   // his tail of smoke, from the lamp's spout to his waist
+    const dx = x1 - x0, dy = y1 - y0, D = Math.hypot(dx, dy) || 1, n = Math.max(8, Math.min(30, Math.round(D / 5))), P = [];
+    for (let i = 0; i <= n; i++) { const q = i / n, w = Math.sin(s.t * 3.2 - q * 7 + seed) * 5 * Math.sin(q * Math.PI); P.push([x0 + dx * q - dy / D * w, y0 + dy * q + dx / D * w - Math.sin(q * Math.PI) * 6, 1.6 + 5 * q * q]); }
+    l.globalAlpha = 0.9 * alpha; for (const [x, y, r] of P) pxEllipse(l, x, y, r + 1.4, r * 0.9 + 1.2, '#241040');
+    for (const [x, y, r] of P) pxEllipse(l, x, y, r, r * 0.9, '#7a48c0');
+    for (const [x, y, r] of P) if (r > 2) pxEllipse(l, x - r * 0.25, y - r * 0.3, r * 0.55, r * 0.4, '#ab82ea');
+    l.globalAlpha = 1;
+  }
+  function jinRise(s, a, k, sx, sy, X, Y) {   // out of the spout: his turban first, then the rest of him
+    const q = Math.max(0, Math.min(1, 1 - a.stateT / ENEMIES[a.type].jinn.out)), e = 1 - (1 - q) * (1 - q), x0 = Math.round(X(k.x)) + 13 * k.sd, y0 = Math.round(Y(k.y)) - 14, x = Math.round(x0 + (sx - x0) * e), y = Math.round(y0 + 25 + (sy - jinLift(s, a) - y0 - 25) * e);
+    l.globalCompositeOperation = 'lighter'; glow(x0, y0 - 10, 40, 'rgba(150,90,240,A)', 0.5 * (1 - q)); l.globalCompositeOperation = 'source-over';
+    l.save(); l.beginPath(); l.rect(sx - 50, y0 - 90, 100, 92); l.clip();
+    spr('genie', q < 0.7 ? 0 : 4, x, y, s.hero.x < a.x, a.flash > 0);
+    l.restore();
+    if (y + 22 < y0) jinTail(s, x0, y0, x - 3, y + 22, a.id, 1);
+    for (let i = 0; i < 9; i++) { const p = (s.t * 1.7 + i / 9) % 1, r = (3 + 5 * p) * (1 - q * 0.6), dx = Math.sin(i * 2.4 + p * 3) * (3 + 15 * p) * (1 - q * 0.5); l.globalAlpha = 0.95 * (1 - p); pxEllipse(l, x0 + dx, y0 - p * 16, r + 1, r * 0.8 + 1, '#241040'); pxEllipse(l, x0 + dx, y0 - p * 16, r, r * 0.8, i % 3 ? '#7a48c0' : '#ab82ea'); }
+    l.globalAlpha = 1;
+  }
+  const jinInside = (s, k, C) => { const h = s.hero; return !h.fly && jinPalm(k.cx, k.cy, h.x, h.y + CONFIG.bog.foot, C.r, C.w + h.r * 0.4); };
+  function jinMark(s, k, X, Y, air) {   // the strip the palms will close over: pale while they follow him, red once they stand still, gold when they clap for him
+    const J = ENEMIES.genie.jinn, own = k.st === 'serve', C = own ? J.wish : J.clap, set = own || k.ct <= C.lock, r = C.r * PPU, w = C.w * PPU, x = Math.round(X(k.cx) - r), y = Math.round(Y(k.cy) - w), x1 = Math.round(X(k.cx) + r), y1 = Math.round(Y(k.cy) + w), p = 1 - k.ct / C.warn;
+    const col = own ? '#ffd45a' : set ? '#ff4a30' : '#ffe8c8';
+    if (!air) { l.globalAlpha = own ? 0.16 : set ? 0.26 : 0.12; l.fillStyle = col; l.fillRect(x + 3, y, x1 - x - 6, y1 - y); l.fillRect(x, y + 3, 3, y1 - y - 6); l.fillRect(x1 - 3, y + 3, 3, y1 - y - 6); }
+    if (!set) { l.setLineDash([6, 5]); l.lineDashOffset = -s.t * 20; }
+    l.beginPath(); l.moveTo(x + 4, y); l.lineTo(x1 - 4, y); l.lineTo(x1, y + 4); l.lineTo(x1, y1 - 4); l.lineTo(x1 - 4, y1); l.lineTo(x + 4, y1); l.lineTo(x, y1 - 4); l.lineTo(x, y + 4); l.lineTo(x + 4, y);
+    if (!air) { l.globalAlpha = 0.55; l.strokeStyle = '#2a1030'; l.lineWidth = 4; l.stroke(); }   // a dark edge under it, so that it reads on the sand
+    l.globalAlpha = air ? 0.55 : 1; l.strokeStyle = col; l.lineWidth = 2; l.stroke(); l.setLineDash([]);
+    if (!own) { const cx = Math.round(X(k.cx)), b = Math.floor(s.t * 6) % 3; l.fillStyle = '#ffffff'; for (const o of [-1, 1]) for (let i = 0; i < 4; i++) l.fillRect(cx - 4 + i, Math.round(Y(k.cy) + o * (w + 5 + b + i)), 9 - i * 2, 1); }   // out this way
+    if (own || set) { l.globalAlpha = (air ? 0.2 : 0.5) * p; l.fillStyle = col; const g = Math.round((x1 - x) / 2 * p); l.fillRect(x, y + 4, g, y1 - y - 8); l.fillRect(x1 - g, y + 4, g, y1 - y - 8); }   // closing from both sides
+    l.globalAlpha = 1;
+  }
+  function jinPalms(s, k, X, Y) {
+    const J = ENEMIES.genie.jinn, C = k.st === 'serve' ? J.wish : J.clap, r = C.r * PPU, p = 1 - k.ct / C.warn, x = Math.round(X(k.cx)), y = Math.round(Y(k.cy)) - JIN_PALM + Math.round(Math.sin(s.t * 5) * 2);
+    let o = r + 16 + 34 * Math.max(0, 1 - p * 3) + 7 * p; if (k.ct < JIN_SLAM) { const q = 1 - k.ct / JIN_SLAM; o = 11 + (o - 11) * (1 - q * q); }
+    const a = Math.min(1, p * 5);
+    l.globalAlpha = 0.34 * a; for (const d of [-1, 1]) pxEllipse(l, x + d * o, Y(k.cy) + 2, 14, 5, '#160810'); l.globalAlpha = 1;
+    spr('jinpalm', 0, x + o, y, false, false, a); spr('jinpalm', 0, x - o, y, true, false, a);
+  }
+  function jinLamp(s, k, X, Y) {   // the lamp on the ground, a ring round it to step into
+    const J = ENEMIES.genie.jinn, h = s.hero, x = Math.round(X(k.x)), y = Math.round(Y(k.y)), gone = k.st === 'gone' ? Math.min(1, k.t / J.bye) : 0;
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40 || k.st === 'serve' || (k.st === 'gone' && k.n > 0)) return;
+    pxEllipse(l, x, y + 1, 14, 4, `rgba(12,8,18,${(0.4 * (1 - gone)).toFixed(2)})`);
+    if (!gone) {
+      const R = Math.round(J.grab * PPU), q = 0.5 + 0.5 * Math.sin(s.t * 5), near = Math.max(0, Math.min(1, 1.5 - Math.hypot(h.x - k.x, h.y + CONFIG.bog.foot - k.y) / 60));
+      l.strokeStyle = 'rgba(30,8,40,0.5)'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y + 1, R, R * 0.5, 0, 0, Math.PI * 2); l.stroke();
+      l.strokeStyle = `rgba(255,212,96,${(0.55 + 0.4 * q).toFixed(2)})`; l.setLineDash([4, 3]); l.lineDashOffset = -s.t * 10; l.beginPath(); l.ellipse(x, y, R, R * 0.5, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+      if (k.rub > 0) { l.strokeStyle = '#fff6c8'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, R, R * 0.5, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k.rub / J.rub)); l.stroke(); }
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 8, 24, 'rgba(255,190,80,A)', 0.2 + 0.25 * near + 0.08 * q); l.globalCompositeOperation = 'source-over';
+    }
+    const late = k.st === 'lie' && J.lie - k.t < 4, sh = k.rub > 0 ? (Math.floor(s.t * 34) % 2 ? 1 : -1) : 0;
+    l.save(); l.beginPath(); l.rect(x - 24, y - 60, 48, 64); l.clip();
+    spr('genlamp', k.rub > 0 ? 2 : 0, x + sh, y - 8 + Math.round(gone * 20), k.sd < 0, late && Math.floor(s.t * 7) % 2 === 0, gone > 0 ? 1 - gone * 0.6 : undefined);
+    l.restore();
+    if (k.st === 'lie') for (let i = 0; i < 6; i++) { const q = (s.t * 0.5 + i / 6) % 1; l.globalAlpha = 0.7 * (1 - q); pxEllipse(l, x + 13 * k.sd + Math.sin(q * 6 + i) * 3, y - 16 - q * 24, 1.5 + 3 * q, 1.4 + 2.4 * q, i % 2 ? '#ab82ea' : '#7a48c0'); }   // he smokes in it
+    if (gone) for (let i = 0; i < 12; i++) { const a = i * 0.55 + k.id; l.globalAlpha = (1 - gone) * 0.9; l.fillStyle = i % 2 ? '#d8b67e' : '#9c7646'; l.fillRect(Math.round(x + Math.cos(a) * (8 + gone * 12)), Math.round(y - 1 + Math.sin(a) * 5 - Math.sin(gone * Math.PI) * 7), 2, 2); }
+    l.globalAlpha = 1;
+  }
+  function jinGround(s, X, Y) { for (const k of s.jins) if (k.ct > 0) jinMark(s, k, X, Y, false); }
+  function jinAir(s, X, Y) {   // over the crowd: the genie in the hero's service, the great palms
+    const J = ENEMIES.genie.jinn;
+    for (const k of s.jins) {
+      if (k.st === 'serve' || (k.st === 'gone' && k.n > 0)) {
+        const bye = k.st === 'gone' ? Math.min(1, k.t / J.bye) : 0, x = Math.round(X(k.x)), y = Math.round(Y(k.y)) - 10 + Math.round(Math.sin(s.t * 3) * 2), gx = Math.round(X(k.gx)), gy = Math.round(Y(k.gy)) - 12 + Math.round(Math.sin(s.t * 2.6) * 2 - bye * bye * 60), a = 1 - bye * bye;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 20, 'rgba(255,190,80,A)', 0.35 * a); glow(gx, gy, 44, 'rgba(150,90,240,A)', 0.28 * a); l.globalCompositeOperation = 'source-over';
+        jinTail(s, x + 13 * k.sd, y - 7, gx - 3, gy + 22, k.id, a);
+        spr('genlamp', 0, x, y, k.sd < 0, false, a);
+        const f = bye > 0 || k.t < 0.75 ? 6 : k.w ? (k.ct < JIN_SLAM ? 5 : 4) : Math.floor(s.t * 5) % 4;
+        spr('genie', f, gx, gy, s.hero.x < k.gx, false, a);
+        if (!bye) for (let i = 0; i < J.wish.n; i++) {   // a star for every wish still his
+          const px = gx - (J.wish.n - 1) * 5 + i * 10, py = gy - 33, on = i < J.wish.n - k.n; l.fillStyle = '#1c0a30'; l.fillRect(px - 4, py - 1, 9, 3); l.fillRect(px - 1, py - 4, 3, 9); l.fillStyle = on ? '#ffd45a' : '#5a4a70'; l.fillRect(px - 3, py, 7, 1); l.fillRect(px, py - 3, 1, 7); l.fillRect(px - 1, py - 1, 3, 3); if (on) { l.fillStyle = '#fffbe0'; l.fillRect(px, py, 1, 1); }
+        }
+      }
+      if (k.ct <= 0) continue;
+      jinMark(s, k, X, Y, true);
+      jinPalms(s, k, X, Y);
+      const h = s.hero;
+      if (k.st === 'out' && jinInside(s, k, J.clap) && Math.floor(s.t * 10) % 3 < 2) {   // he stands between them
+        const x = Math.round(X(h.x)), y = Math.round(Y(h.y)) - 30; l.fillStyle = '#1a0808'; l.fillRect(x - 3, y - 1, 6, 14); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 4, 7); l.fillStyle = '#ff5a3a'; l.fillRect(x - 1, y, 2, 7); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y + 9, 4, 3);
+      }
+    }
+  }
+  function jinLights(s, X, Y, light) {
+    for (const k of s.jins) {
+      if (k.st === 'gone') continue;
+      light(X(k.x), Y(k.y) - 8, 34, 0.8);
+      if (k.st === 'serve') light(X(k.gx), Y(k.gy) - 10, 46, 0.8);
+      if (k.ct > 0) light(X(k.cx), Y(k.cy) - 12, 60, 0.7);
+    }
+  }
+  function jinHitFx(f, X, Y) {   // they have met: the palms rebound, the air flies out above and below, a star between them
+    const t = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), my = y - JIN_PALM, e = 1 - (1 - t) * (1 - t), own = f.v === 1, w = 11 + (t > 0.35 ? (t - 0.35) * 46 : 0), a = Math.min(1, (1 - t) * 2);
+    l.strokeStyle = own ? '#ffd45a' : '#e2ccff'; l.lineWidth = 3; const g = own ? ENEMIES.genie.jinn.wish.ring * PPU * e : f.r * PPU * (0.5 + 0.8 * e); l.globalAlpha = 0.9 * (1 - t); l.beginPath(); l.ellipse(x, y, g, g * 0.7, 0, 0, Math.PI * 2); l.stroke();
+    spr('jinpalm', 0, x + w, my, false, t < 0.12, a); spr('jinpalm', 0, x - w, my, true, t < 0.12, a);
+    for (let i = 0; i < 22; i++) {   // sand and wind squeezed out
+      const up = i % 2 ? -1 : 1, q = hash(i, f.seed), d = (16 + 40 * hash(i + 30, f.seed)) * e, c = 2 + Math.round(2 * (1 - t)); l.globalAlpha = 1 - t; l.fillStyle = i % 3 ? '#e8cf9a' : '#ffffff';
+      l.fillRect(Math.round(x + (q - 0.5) * 26 * (1 + e)), Math.round((up < 0 ? my - 14 : y - 4) + up * d), 1 + i % 2, c + 2);
+    }
+    if (t < 0.45) { const r = 10 + 30 * t; l.globalAlpha = 1 - t / 0.45; l.globalCompositeOperation = 'lighter'; glow(x, my, 40, own ? 'rgba(255,220,120,A)' : 'rgba(210,170,255,A)', 0.8 * (1 - t / 0.45)); l.globalCompositeOperation = 'source-over'; l.fillStyle = '#ffffff'; for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) l.fillRect(Math.round(x + ux * r) - 1, Math.round(my + uy * r) - 1, 3, 3); }
+    l.globalAlpha = 1;
+  }
+  function jinPuffFx(f, X, Y) {   // violet smoke; gold stars in it if the lamp has a new master
+    const t = f.t / f.life, x = X(f.x), y = Y(f.y) - 8;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + f.x, d = (8 + 22 * hash(i, 5)) * Math.sqrt(t), r = 5 * (1 - t) + 1.5; l.globalAlpha = 0.85 * (1 - t); pxEllipse(l, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7 - 14 * t, r, r * 0.85, i % 3 ? '#7a48c0' : '#ab82ea'); }
+    if (f.n > 0) { const g = ENEMIES.genie.jinn.puff.r * PPU * Math.sqrt(t); l.globalAlpha = 0.9 * (1 - t); l.strokeStyle = '#ab82ea'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y + 6, g, g * 0.72, 0, 0, Math.PI * 2); l.stroke(); }
+    if (f.n > 0) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, d = 34 * Math.sqrt(t); l.globalAlpha = 1 - t; l.fillStyle = i % 2 ? '#ffd45a' : '#fff8d0'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.8) - 1, 3, 3); }
+    l.globalAlpha = 1;
+  }
+  function jinWishFx(f, X, Y) {   // a wish come true: 0 health, 1 riches
+    const t = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), heal = f.v === 0;
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 34, heal ? 'rgba(120,255,170,A)' : 'rgba(255,210,90,A)', 0.6 * (1 - t));
+    for (let m = 0; m < 60; m += 3) { l.fillStyle = (heal ? 'rgba(130,255,180,' : 'rgba(255,214,110,') + (0.26 * (1 - t) * (1 - m / 60)).toFixed(3) + ')'; l.fillRect(x - 12, y + 12 - m, 24, 3); }
+    l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 10; i++) {
+      const q = Math.min(1, t * (1 + 0.5 * hash(i, 9))), px = Math.round(x + (hash(i, 3) - 0.5) * 34), py = Math.round(heal ? y + 14 - q * 40 : y - 40 + q * 54); l.globalAlpha = Math.min(1, 3 * (1 - q));
+      if (heal) { l.fillStyle = '#0a3a20'; l.fillRect(px - 3, py - 1, 7, 3); l.fillRect(px - 1, py - 3, 3, 7); l.fillStyle = '#8affb0'; l.fillRect(px - 2, py, 5, 1); l.fillRect(px, py - 2, 1, 5); }
+      else { l.fillStyle = '#6a3a08'; l.fillRect(px - 2, py - 2, 5, 5); l.fillStyle = i % 2 ? '#ffd45a' : '#fff6c0'; l.fillRect(px - 1, py - 2, 3, 5); }
+    }
+    l.globalAlpha = 1;
+  }
   // Волкодлак (ENEMIES.volkodlak.knife). Which picture he is in, and which frame of it
   const VLK_POSE = { vlkstick: 'vlkstick', vlkflip: 'vlkflip', vlkcrouch: 'vlkcrouch', vlkspring: 'vlkleap', vlkup: 'vlkup', vlkback: 'vlkkneel' };
   const vlkPose = a => VLK_POSE[a.state] || (a.vlk ? 'vlkwolf' : 'volkodlak');
@@ -10154,6 +10286,7 @@ function createRenderer(canvas) {
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].rank && e.state) castleLane(s, e, X, Y);   // Каменная тура: the squares of her slide
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].stove && e.state) stoveGround(s, e, X, Y);   // Печь-погорелица: the draught
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, true);
+    if (s.jins.length) jinGround(s, X, Y);   // Джинн: where his palms will meet
     if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
 
@@ -10704,6 +10837,7 @@ function createRenderer(canvas) {
     const actors = s.enemies.map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
+    for (const k of s.jins) actors.push({ jinS: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Джинн: his lamp
     for (const k of s.knives) { actors.push({ vlkS: k, x: k.x, y: k.y - CONFIG.bog.foot }); if (k.lie > 0) actors.push({ vlkB: k, x: k.bx, y: k.by }); }   // Волкодлак: his stump, and he himself while he lies
     if (s.fork && !s.over) actors.push({ forkS: s.fork, x: s.fork.x, y: s.fork.y - CONFIG.bog.foot });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
@@ -10816,7 +10950,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -11194,6 +11328,7 @@ function createRenderer(canvas) {
         l.globalAlpha = 1;
         continue;
       }
+      if (a.jinS) { jinLamp(s, a.jinS, X, Y); continue; }   // Джинн
       if (a.vlkS) { vlkStump(s, a.vlkS, X, Y); continue; }   // Волкодлак
       if (a.vlkB) { vlkBody(s, a.vlkB, X, Y); continue; }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
@@ -11353,12 +11488,14 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
         continue;
       }
-      const body = d.chain && !a.head ? d.chain.part : d.knife ? vlkPose(a) : d.sprite;   // Жильный многоног: its parts behind the head
+      const body = d.chain && !a.head ? d.chain.part : d.knife ? vlkPose(a) : d.jinn ? jinPose(a) : d.sprite;   // Жильный многоног: its parts behind the head
       const sz = SP[body][0];
       const ice = frozen && !a.boss;
       if (d.lord && a.state === 'arrive') { lordRise(s, a, d, sx, sy, sz); continue; }   // Явление: still rising out of the shadow
       if (a.blink) { shadeBlink(s, a, d, sx, sy); continue; }   // Теневая элита: going into its shadow, gone, or coming up
       if (d.rides) { drawCarpet(s, a, d, sx, sy, ice); if (a.dazeT > 0.1 && !ice) dazeStars(sx, sy - 14, s.t * 5 + a.phase, 2); continue; }   // Шальной ковёр
+      if (a.jin && a.state === 'jinout') { const k = s.jins.find(q => q.id === a.jinK); if (k) { jinRise(s, a, k, sx, sy, X, Y); continue; } }   // Джинн: on his way out of the lamp
+      if (a.jin) { const k = s.jins.find(q => q.id === a.jinK), up = jinLift(s, a); if (k) jinTail(s, X(k.x) + 13 * k.sd, Y(k.y) - 15, sx - 3, sy - up + 22, a.id, 1); }   // Джинн: his tail of smoke
       if (a.rideP === 'on') { /* aboard one: the carpet casts the shadow */ }
       else if (a.illusion) { /* Двоящаяся элита: a double is haze and casts no shadow — the one tell of the real one */ }
       else if (a.state === 'latch' || a.state === 'hide') { /* Лесной клещ on the hero or in the grass: no shadow of its own */ }
@@ -11366,6 +11503,7 @@ function createRenderer(canvas) {
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
+      else if (d.jinn && !a.jin) shadow(sx, sy + 10, 14);   // Джинн: a lamp stands on the ground
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
       if (a.rallyT > 0 && !ice && !a.state) {   // rallied by a banner: crimson streaks flying off behind it as it marches
@@ -11459,6 +11597,7 @@ function createRenderer(canvas) {
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.jinn && !ice ? jinLift(s, a) : 0)   // Джинн: afloat, or in a hop of his lamp
         + (d.knife && a.state && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
@@ -11646,7 +11785,7 @@ function createRenderer(canvas) {
       const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.jinn ? jinFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -12163,7 +12302,7 @@ function createRenderer(canvas) {
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -12682,6 +12821,7 @@ function createRenderer(canvas) {
             if (e.state === 'stovefull') light(X(e.x), Y(e.y) + 9, K.boomR * PPU, 0.7);
             else if (open || e.state === 'stovetell') for (const q of [0.3, 0.55, 0.8]) light(X(e.x + Math.cos(e.face) * K.len * q), Y(e.y + Math.sin(e.face) * K.len * q) + 9, K.len * PPU * Math.tan(K.half) * q + 8, 0.6);
           }
+          else if (ed.jinn) light(X(e.x), Y(e.y) - (e.jin ? 12 : 2), e.jin ? 40 : 22, e.jin ? 0.75 : 0.6);   // Джинн
           else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
           else if (ed.mime && (e.state === 'mime' || e.state === 'mimebow')) {   // Передразница: the crystal glows, and the line
             light(X(e.x), Y(e.y), 26, 0.7);
@@ -12697,6 +12837,7 @@ function createRenderer(canvas) {
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.jins.length) jinLights(s, X, Y, light);   // Джинн
         for (const k of s.knives) {   // Волкодлак: the knife in the stump, or on its way; the one who lies
           if (k.st === 'in') light(X(k.x), Y(k.y) - 14, 34, 0.8); else if (k.st === 'fly') light(X(k.kx), Y(k.ky) - 4, 40, 0.9); else light(X(k.x), Y(k.y) - 6, 20, 0.5);
           if (k.lie > 0) light(X(k.bx), Y(k.by) + 6, 24, 0.5);
@@ -12909,6 +13050,7 @@ function createRenderer(canvas) {
     if (s.organ) orgAir(s, X, Y);   // Хрустальный орган: its notes
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
+    if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
@@ -14333,6 +14475,12 @@ function createRenderer(canvas) {
         stoveBurstFx(f, X, Y);
       } else if (f.type === 'stovecinder') {
         stoveCinderFx(f, X, Y);
+      } else if (f.type === 'jinhit') {   // Джинн
+        jinHitFx(f, X, Y);
+      } else if (f.type === 'jinpuff') {
+        jinPuffFx(f, X, Y);
+      } else if (f.type === 'jinwish') {
+        jinWishFx(f, X, Y);
       } else if (f.type === 'vlkturn') {   // Волкодлак
         vlkTurnFx(f, X, Y);
       } else if (f.type === 'vlkpull') {
@@ -15940,6 +16088,7 @@ function createRenderer(canvas) {
     if (s.cache && !s.over) edgeArrow(s.cache.x, s.cache.y - 4, '#ffd54a', 30, 'key', 1.1);
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.turnip && s.turnip.st === 'row' && !s.over) { const k = s.turnip, D = turPlace(k, k.row.length); edgeArrow(k.x + Math.cos(k.a) * D, k.y + Math.sin(k.a) * D - 6, k.row.length >= CONFIG.props.turnip.need ? '#b8f06a' : '#ffe07a', 30, 'turslice', 1.1); }   // Репка: the end of the row
+    if (!s.over) for (const k of s.jins) if (k.st === 'out' || k.st === 'lie') edgeArrow(k.x, k.y - 8, '#ffd45a', 30, 'jinIcon', 1.1);   // Джинн: where his lamp is
     if (!s.over) for (const k of s.knives) if (k.st === 'in') edgeArrow(k.x, k.y - 8, '#ffbe60', 30, 'vlkknife', 1.1);   // Волкодлак: where his knife is
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы

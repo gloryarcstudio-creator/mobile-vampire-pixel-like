@@ -49,7 +49,8 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil) {
+// `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -263,6 +264,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const go = kn.id % 4 === 1 || (kn.id % 4 === 2 ? kn.lie > 0 : kn.falls > 1), dx = kn.x - h.x, dy = kn.y - 5 - h.y, d = Math.hypot(dx, dy) || 1;
     if (go || d > 60) return { x: dx / d, y: dy / d };
     if (d < 24) return { x: -dx / d, y: -dy / d };
+  }
+  const jl = toLamp && !h.fly ? s.jins.find(k => (k.st === 'out' || k.st === 'lie') && k.id % 4 !== 3) : null;
+  if (jl) {
+    const z = jl.id % 4, dx = jl.x - h.x, dy = jl.y - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (z === 2 && jl.st === 'out') return { x: -dx / d, y: -dy / d };
+    if (z !== 1 || jl.st === 'lie') return d > 4 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
+    if (jl.ct > 0) return { x: 0, y: 0 };
+    if (d > 70) return { x: dx / d, y: dy / d };
   }
   if (toAnvil && !h.fly && s.anv && s.anv.st === 'up' && s.anv.n % 4 !== 3) {
     const k = s.anv, dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1, ex = h.x - k.hx, ey = h.y + 5 - k.hy, e = Math.hypot(ex, ey) || 1;

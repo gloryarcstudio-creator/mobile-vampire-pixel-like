@@ -507,6 +507,8 @@ namespace Twilight.Core
         public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
         public List<VlkKnife> knives;   // Волкодлак (C343): the stumps with a knife in them, when the next may come; how many came, turned, sprang, bit, fell (to rise), knives pulled, foes struck by them and felled, the most by one, spells run out, wolves felled for good without it
         public double knifeN = double.NaN, vlkNext = double.NaN, vlkSeen = double.NaN, vlkTurns = double.NaN, vlkLeaps = double.NaN, vlkBites = double.NaN, vlkFalls = double.NaN, vlkPulls = double.NaN, vlkCuts = double.NaN, vlkKills = double.NaN, vlkBest = double.NaN, vlkLapsed = double.NaN, vlkSpent = double.NaN;
+        public List<JinLamp> jins;   // Джинн (C352): the lamps on the ground or in his service, when the next may come; how many came, got out, clapped, caught him, foes between the palms; lamps rubbed, wishes of each kind, foes under his claps and the most, health given, foes felled, lamps sunk; no wounds till when
+        public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public double anvT = double.NaN;   // Небесная кузня (C351): the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
         public Anvil anv;
         public double anvN = double.NaN, anvBlows = double.NaN, anvForged = double.NaN, anvDone = double.NaN, anvLost = double.NaN, anvHits = double.NaN, anvKills = double.NaN, anvBest = double.NaN, anvHurt = double.NaN, anvTmp = double.NaN, anvEased = double.NaN;
@@ -1282,6 +1284,7 @@ namespace Twilight.Core
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
+        public double jin = double.NaN, jinK = double.NaN, jinCd = double.NaN; public bool jinHis;   // Джинн: a lamp (0) or out of it (1), the lamp's id, how long till he acts; the hero's now, or only a lamp: no death to be seen
         public double sawI = double.NaN, sawW = double.NaN, sawAt = double.NaN, sawNo = double.NaN;   // Подкидная доска: its seat + 1, how long it has sat, when it last did, till when it won't come back
         public SawFly sawFly;                              // …thrown off it: in the air
         public double backCd = double.NaN;                 // Возвратная элита: the next step back, turning its glass, its own clock
@@ -1789,6 +1792,16 @@ namespace Twilight.Core
         public double t = double.NaN, age = double.NaN, falls = double.NaN, lie = double.NaN, bx = double.NaN, by = double.NaN;
         public bool flip;
         public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
+    }
+    // s.jins (Джинн): the lamp at x, y of the genie `of`: `st` out, lie, serve, gone; `rub` how long he has rubbed it; `ct` > 0: palms up over cx, cy, together in so many
+    // seconds; serving him: `n` wishes granted, `wt` s till the next, `w` the wish on its way, `sd` the side he keeps to, gx, gy where he floats
+    public sealed partial class JinLamp
+    {
+        public double id = double.NaN, of = double.NaN, x = double.NaN, y = double.NaN;
+        public string st;
+        public double t = double.NaN, rub = double.NaN, ct = double.NaN, cx = double.NaN, cy = double.NaN, n = double.NaN, wt = double.NaN;
+        public string w;
+        public double sd = double.NaN, gx = double.NaN, gy = double.NaN;
     }
     // s.anv (Небесная кузня): `st` up, thanks, gone; `hx`, `hy` the hammer's shadow, `bt` how far into the beat, `lock` it stands still, `at` s since the last blow (at `lx`, `ly`, `good`
     // on the iron); `step` blows on the iron, `left` blows still to come in thanks, `tx`, `ty` where the next of them goes

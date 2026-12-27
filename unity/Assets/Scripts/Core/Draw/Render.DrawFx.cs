@@ -1380,6 +1380,9 @@ namespace Twilight.Core
           } else if (f.type == "stovegulp") { stoveGulpFx(f, X, Y);   // Печь-погорелица
           } else if (f.type == "stoveburst") { stoveBurstFx(f, X, Y);
           } else if (f.type == "stovecinder") { stoveCinderFx(f, X, Y);
+          } else if (f.type == "jinhit") { jinHitFx(f, X, Y);   // Джинн
+          } else if (f.type == "jinpuff") { jinPuffFx(f, X, Y);
+          } else if (f.type == "jinwish") { jinWishFx(f, X, Y);
           } else if (f.type == "vlkturn") { vlkTurnFx(f, X, Y);   // Волкодлак
           } else if (f.type == "vlkpull") { vlkPullFx(f, X, Y);
           } else if (f.type == "vlkcut") { vlkCutFx(f, X, Y);

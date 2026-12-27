@@ -2,7 +2,7 @@
 // the scenario, the bot's input at every step and the hash of the canonical state after every step (after the
 // driver's choices). With --dump K it also writes the full canonical state after step K (0: just made).
 //   node js/trace.js OUT.json --seed 1 --map forest --hero wanderer --steps 3600 [--chal a,b] [--give bolt:1,might:2]
-//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush] [--to-plough] [--to-burr] [--to-leech] [--to-tea] [--to-drake] [--to-ball] [--to-rug] [--to-foes] [--to-fork] [--to-toy] [--to-goose] [--to-beads] [--to-doors] [--to-lapta] [--to-soul] [--to-balloon] [--to-grief] [--to-saw] [--to-knife] [--to-turnip] [--to-anvil]
+//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush] [--to-plough] [--to-burr] [--to-leech] [--to-tea] [--to-drake] [--to-ball] [--to-rug] [--to-foes] [--to-fork] [--to-toy] [--to-goose] [--to-beads] [--to-doors] [--to-lapta] [--to-soul] [--to-balloon] [--to-grief] [--to-saw] [--to-knife] [--to-turnip] [--to-anvil] [--to-lamp]
 'use strict';
 const fs = require('fs');
 const { loadSim, botInput, botDash, settle } = require('./sim');
@@ -32,7 +32,7 @@ const inputs = [], hashes = [];
 const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
 hashes.push(hash(canon(s))); dump(0);
 for (let k = 1; k <= sc.steps && !s.over; k++) {
-  const inp = botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, process.argv.includes('--to-foes'), process.argv.includes('--to-fork'), process.argv.includes('--to-toy'), process.argv.includes('--to-goose'), process.argv.includes('--to-beads'), process.argv.includes('--to-doors'), process.argv.includes('--to-lapta'), process.argv.includes('--to-soul'), process.argv.includes('--to-balloon'), process.argv.includes('--to-grief'), process.argv.includes('--to-saw'), process.argv.includes('--to-knife'), process.argv.includes('--to-turnip'), process.argv.includes('--to-anvil'));
+  const inp = botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, process.argv.includes('--to-foes'), process.argv.includes('--to-fork'), process.argv.includes('--to-toy'), process.argv.includes('--to-goose'), process.argv.includes('--to-beads'), process.argv.includes('--to-doors'), process.argv.includes('--to-lapta'), process.argv.includes('--to-soul'), process.argv.includes('--to-balloon'), process.argv.includes('--to-grief'), process.argv.includes('--to-saw'), process.argv.includes('--to-knife'), process.argv.includes('--to-turnip'), process.argv.includes('--to-anvil'), process.argv.includes('--to-lamp'));
   if (dash && botDash(s)) inp.dash = true;
   inputs.push(inp.dash ? [inp.x, inp.y, 1] : [inp.x, inp.y]);
   S.stepGame(s, 1 / 60, inp);
@@ -47,6 +47,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.dorN ? `, doors: ${s.dorN} elites, ${s.dorOpens} pairs, ${s.dorIn} through, slammed ${s.dorSlams}, by her fall ${s.dorFalls}, struck ${s.dorHits}, felled ${s.dorKills}` : '')
   + (s.apartN ? `, soul: ${s.apartN}, whole ${s.apartFull}, short ${s.apartHalf}, sparks ${s.apartSparks}, bites ${s.apartBites}, apart ${s.apartTime.toFixed(1)} s, cold ${s.apartCold.toFixed(1)}, struck ${s.apartHits}, felled ${s.apartKills}` : '')
   + (s.turN ? `, turnips: ${s.turN}, took hold ${s.turJoined}, tugs ${s.turTugs}, pulled ${s.turPulls}, by themselves ${s.turSelf}, toppled ${s.turFell}, struck ${s.turHits}, felled ${s.turKills}, most ${s.turBest}, slices ${s.turSlices}, gold ${s.turGold}, chests ${s.turChests}` : '')
+  + (s.jinSeen ? `, lamps: ${s.jinSeen}, out ${s.jinOuts}, clapped ${s.jinClaps}, caught him ${s.jinHit}, foes ${s.jinFoes}, rubbed ${s.jinRubs}, health ${s.jinHeals} (${s.jinHealed.toFixed(1)}), claps ${s.jinSmites} on ${s.jinSmote}, most ${s.jinBest}, riches ${s.jinGifts}, felled ${s.jinKills}, sunk ${s.jinLost}` : '')
   + (s.vlkSeen ? `, knives: seen ${s.vlkSeen}, turned ${s.vlkTurns}, sprang ${s.vlkLeaps}, bit ${s.vlkBites}, fell ${s.vlkFalls}, pulled ${s.vlkPulls}, struck ${s.vlkCuts}, felled ${s.vlkKills}, most ${s.vlkBest}, lapsed ${s.vlkLapsed}, spent ${s.vlkSpent}` : '')
   + (s.sawN ? `, planks: ${s.sawN}, slammed ${s.sawFlips}, thrown ${s.sawThrown}, most ${s.sawBest}, onto ${s.sawHits}, felled ${s.sawKills}, chests ${s.sawRich}, fell apart ${s.sawLost}, bored ${s.sawBored}` : '')
   + (s.grief ? `, misery: whirled ${s.griefN}, near ${(s.griefK / Math.max(1, s.griefN)).toFixed(2)}, struck ${s.griefHits}, felled ${s.griefKills}, best ${s.griefBest}, on the neck ${s.griefUps}, off ${s.griefOff}, ${s.griefTime.toFixed(1)} s` : '')

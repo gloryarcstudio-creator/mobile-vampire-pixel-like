@@ -26,6 +26,7 @@ namespace Twilight.Core
         internal CombWood combC; internal double combI;   // Гребень Яги: a tree of that wood
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар
+        internal JinLamp jinS;   // Джинн: his lamp
         internal VlkKnife vlkS, vlkB;   // Волкодлак: his stump, and he himself while he lies
         internal Anvil anvS;   // Небесная кузня
         internal Seesaw sawS;   // Подкидная доска

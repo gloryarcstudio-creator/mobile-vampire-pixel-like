@@ -88,7 +88,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !T(e.mntSt) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !T(e.mntSt) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && !T(e.jin) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -163,6 +163,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.elk) && T(e.state)) e.state = null;   // an elk scared off or charmed forgets its charge (not its anger)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rank) && T(e.state)) { e.state = null; e.ckA = 0; e.rankCd = def.rank.every; }   // a stone tower scared off, lost or charmed leaves its line
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.stove) && T(e.state) && e.state != "stovefull") { e.state = null; e.stoveCd = def.stove.every; }   // a stove scared off, lost or charmed shuts her door (choking, she has other cares)
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jinn) && (e.state == "jinclap" || e.state == "jinshake")) { var lamp = s.jins.Find(q => q.id == e.jinK); if (lamp != null) lamp.ct = 0; e.state = null; e.jinCd = 1; }   // a genie scared off, lost or charmed lets his hands drop
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.knife) && T(e.state) && e.state != "vlkflip") { if (e.state == "vlkstick") vlkDrop(s, e); e.state = null; e.vlkCd = 2; }   // Волкодлак scared off, lost or charmed forgets the knife (or his spring)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.mime) && T(e.state)) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
@@ -257,6 +258,7 @@ namespace Twilight.Core
                     (vx, vy) = stoveAct(s, e, dt, dx, dy, d, spd);
                     if (e.dead) continue;   // burst
                 }
+                else if (T(def.jinn)) (vx, vy) = jinAct(s, e, dt, dx, dy, d, vx, vy, spd, slow);
                 else if (T(def.knife)) (vx, vy) = vlkAct(s, e, dt, dx, dy, d, vx, vy, slow);
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);

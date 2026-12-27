@@ -8775,6 +8775,50 @@ const META = {
       && JSON.stringify(mimeT.follow) === '[true,33,1,5,1,true]' && JSON.stringify(mimeT.row) === '[8,1,true,true,1,true,48,0,0]' && JSON.stringify(mimeT.bump) === '[1,0,true,15]' && JSON.stringify(mimeT.dash) === '[0,1,true,0]'
       && JSON.stringify(mimeT.elite) === '[false,650,"mimetired"]' && JSON.stringify(mimeT.fear) === '["mime",null]' && mimeT.one === 1 && JSON.stringify(mimeT.shard) === '[true,true,"mime"]' && mimeT.hit && mimeT.cap === 2
       && mimeT.where === 'mines' && mimeT.spr === '23x27,23x27,23x27,23x27,23x27', JSON.stringify(mimeT));
+  // Джинн (dunes, C352): from 3:50, one lamp at a time. It hops; within 116 of the hero it rattles 0.55 s and he pours out of it in 0.8. He
+  // stays 50 from the hero towards the lamp, no farther from it than 98. His palms rise for a second, stand still for the last 0.45,
+  // and squash whoever is within 27 × 12: the hero for 12.8, foes for half their health + 12; a step up or down is enough. Felled, or
+  // felled while still a lamp, he leaves it lying 14 s. The hero by it for 0.3 s: the crowd within 46 thrown back, a second without wounds,
+  // three wishes: 16% of his health when under 65%, a clap (34 × 20, 0.7 of their health + 30) over a crowd of four, else 5 crystals
+  // and 3 coins; then he is gone. «Без зелий» has no wish for health. 230 off, he is a lamp again. Fear drops his hands
+  const jinT = await game(() => {
+    const S = window.__sr, J = S.ENEMIES.genie.jinn, foot = S.CONFIG.bog.foot, r = {};
+    const mk = (o = {}) => { const g = createGame(5, { map: 'dunes', ...o }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.stats.crit = -1; g.stats.magnet = 0; g.props.length = 0; g.rng = () => 0.5; h.dirX = 1; h.dirY = 0; return g; };
+    const lamp = (g, x, y) => { const e = S.spawnEnemy(g, 'genie', g.hero.x + x, g.hero.y + y); e.riseT = 0; return e; };
+    const run = (g, sec, each) => { const ev = []; for (let i = 0; i < Math.round(sec * 60); i++) { S.stepGame(g, 1 / 60, each && each(i) || { x: 0, y: 0 }); for (const k of g.events) if (/^jin/.test(k)) ev.push(k.slice(3) + '@' + (i / 60).toFixed(1)); g.events.length = 0; g.xp = 0; g.offer = null; } return ev.join(); };
+    const foe = (g, x, y, hp = 1000, t = 'skeleton') => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); e.speed = 0; e.dmg = 0; e.riseT = 0; e.hp = e.maxHp = hp; return e; };
+    const fell = (g, e) => { g.pureHit = true; S.damageEnemy(g, e, 1e6, 0, 0, 0); };
+    const out = (g, x, y) => { const e = lamp(g, x, y); e.jinCd = 0; run(g, 1.5); e.jinCd = 1e9; return [e, g.jins[0]]; };
+    { // out of the lamp; between the hero and it; a clap on the hero, one stepped out of
+      const g = mk(), h = g.hero, e = lamp(g, 100, 0); let draws = 0; r.lamp = [e.spr, e.jin];
+      r.ev = run(g, 3.6, i => { if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } }); const k = g.jins[0]; r.out = [e.spr, e.jin, k.st, Math.round(Math.hypot(e.x - h.x, e.y - h.y)), draws > 20];
+      const hp = h.hp; e.jinCd = 0; h.iframes = 0; const ev = run(g, 1.2); r.hit = [ev, +(hp - h.hp).toFixed(1), g.jinHit].join('|');
+      e.jinCd = 0; e.state = null; h.iframes = 0; const hp1 = h.hp; const ev1 = run(g, 1.2, i => i > 33 ? { x: 0, y: -1 } : null); r.miss = [ev1, hp1 - h.hp, g.jinHit].join('|');
+      r.tail = (() => { h.x -= 80; run(g, 3); return Math.round(Math.hypot(e.x - k.x, e.y + foot - k.y)); })(); }
+    { // foes between the palms: a plain one, one above, an elite, a guardian
+      const g = mk(), [e] = out(g, 100, 0), a = foe(g, 12, 2), b = foe(g, 0, 30), el = foe(g, -12, 2), bo = foe(g, 4, 6, 1e4); el.elite = true; bo.boss = true; e.jinCd = 0; run(g, 1.1);
+      r.foes = [a, b, el].map(o => Math.round(1000 - o.hp)).join('/') + '/' + Math.round(1e4 - bo.hp) + ':' + g.jinFoes + ':' + (a.dazeT > 0.5); }
+    { // rubbed: thrown back, no wounds; health, a clap, riches; gone
+      const g = mk(), [e, k] = out(g, 100, 0), h = g.hero, near = foe(g, 20, 0, 1e5), far = foe(g, 90, 60, 1e5); h.hp = 5000; k.x = h.x + 4; k.y = h.y + foot; const n0 = near.x - h.x;
+      const ev = run(g, 0.6); r.rub = [ev, e.dead, k.st, near.x - h.x > n0 + 5, near.dazeT > 0, h.iframes > 0, g.jinRubs, g.kills].join('|'); let drawn = 0;
+      const e2 = run(g, 0.9, i => { if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); drawn++; } }); r.heal = [e2, Math.round(h.hp), g.jinHeals].join('|'); h.hp = h.maxHp; near.x = h.x + 70; near.y = h.y;
+      const crowd = [0, 8, 16, 24].map(x => foe(g, 40 + x, 0, 1e4)); const e3 = run(g, 2); r.clap = [e3, crowd.map(o => Math.round((1e4 - o.hp) / 10) / 100).join('/'), g.jinSmites, g.jinBest].join('|');
+      for (const o of [...crowd, near, far]) o.dead = true; g.gems.length = 0; g.pickups.length = 0; const e4 = run(g, 0.7); r.gold = [e4, g.gems.length, g.pickups.filter(p => p.kind === 'coin').length, g.jinGifts].join('|'); r.bye = [run(g, 3), g.jins.length].join('|'); }
+    { const g = mk(), [e, k] = out(g, 100, 0); fell(g, e); const st = k.st; const ev = run(g, 15.2); r.lie = [st, ev, g.jinLost, g.jins.length].join('|'); }
+    { const g = mk(), e = lamp(g, 100, 0); fell(g, e); const k = g.jins[0], h = g.hero, st = k && k.st; k.x = h.x; k.y = h.y + foot; r.early = [st, run(g, 0.5), g.jinRubs].join('|'); }
+    { const g = mk(), [e, k] = out(g, 100, 0); g.hero.x -= J.far; run(g, 0.05); r.far = [e.jin, e.spr, e.dead || false, Math.round(e.speed), g.jins.filter(q => q.st !== 'gone').length].join('|'); }
+    { const g = mk(), [e, k] = out(g, 100, 0); e.jinCd = 0; run(g, 0.3); const st = e.state, ct = k.ct > 0; e.fearT = 1; run(g, 0.05); r.fear = [st, ct, e.state, k.ct].join('|'); }
+    { const g = mk({ challenges: ['famine'] }), [e, k] = out(g, 100, 0), h = g.hero; h.hp = 3000; k.x = h.x; k.y = h.y + foot; const ev = run(g, 1.6); r.dry = [ev, h.hp, g.jinHeals, g.jinGifts].join('|'); }
+    { const g = mk(), [e, k] = out(g, 100, 0); k.x = g.hero.x; k.y = g.hero.y + foot; run(g, 0.5); const q = loadRun(saveRun(g)); r.save = [q.jins.length, q.jins[0].st, q.jinRubs, q.jinN].join(':'); }
+    { const g = mk(); g.t = 600; g.rng = Math.random; g.spawnAcc = 0; const D = S.ENEMIES.genie, w = D.weight; D.weight = 1e6; let most = 0; for (let i = 0; i < 60 * 30; i++) { g.hero.hp = 1e4; g.spawnAcc += 1; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.xp = 0; g.offer = null; most = Math.max(most, g.enemies.filter(o => !o.dead && o.type === 'genie').length); } D.weight = w; r.cap = [most, g.jinSeen]; }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('genie')).map(([id]) => id).join();
+    r.spr = ['genie', 'genlamp', 'jinpalm', 'jinIcon'].map(n => { const c = S.renderer.sprite(n, 0); return c.width + 'x' + c.height; }).join();
+    return r;
+  });
+  check('Джинн: лампа скачет, в 116 от героя дребезжит и выпускает джинна; он держится между героем и лампой; ладони сходятся там, где стоит герой, шаг вверх спасает; врагов между ними бьёт на половину здоровья; потри лампу, и толпу отбросит, а он исполнит три желания: здоровье, хлопок по толпе, золото; лампа сражённого лежит 14 с; отстал на 230 — снова лампа',
+    JSON.stringify(jinT) === '{"lamp":["genlamp",0],"ev":"shake@0.6,out@1.1,up@3.0","out":[null,1,"out",52,true],"hit":"clap@0.3|12.8|1","miss":"up@0.0,clap@1.0|0|1","tail":98,"foes":"512/0/60/150:3:true","rub":"rub@0.0,serve@0.3|true|serve|true|true|true|1|1","heal":"heal@0.6|6600|1","clap":"up@0.9,smite@1.5|7.03/7.03/7.03/7.03|1|5","gold":"gold@0.7|5|3|1","bye":"bye@1.2|0","lie":"lie|fall@0.0,gone@14.0|1|0","early":"lie|fall@0.0,rub@0.0,serve@0.3|1","far":"0|genlamp|false|24|0","fear":"jinclap|true||0","dry":"rub@0.0,serve@0.3,gold@1.2|3000|0|1","save":"1:serve:1:1","cap":[1,1],"where":"dunes","spr":"56x50,34x22,44x58,20x17"}', JSON.stringify(jinT));
   // Волкодлак (forest, C343): from 3:20, one at a time. Within 112 of the hero he stops, a stump comes up 14 ahead of him, the
   // knife goes in at half of 0.8 s, he goes over it head first and stands up a wolf: half as much health again, 48 a second.
   // Killed while the knife is in, it lies 2.6 s and gets up with half its health, three times over; the fourth is the last. The

@@ -4111,9 +4111,10 @@ namespace Twilight.Core
         public EnemyDefSnare snare;
         public EnemyDefLob lob;
         public EnemyDefElk elk;
+        public bool @float;
+        public EnemyDefJinn jinn;
         public EnemyDefKnife knife;
         public double pack = double.NaN;
-        public bool @float;
         public EnemyDefFrost frost;
         public EnemyDefRoll roll;
         public EnemyDefShield shield;
@@ -4286,6 +4287,83 @@ namespace Twilight.Core
         public double elite = double.NaN;
         public double boss = double.NaN;
         public double kb = double.NaN;
+    }
+
+    public sealed partial class EnemyDefJinn
+    {
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double hop = double.NaN;
+        public double shake = double.NaN;
+        public double @out = double.NaN;
+        public double keep = double.NaN;
+        public double tail = double.NaN;
+        public double fly = double.NaN;
+        public double begin = double.NaN;
+        public double every = double.NaN;
+        public double reach = double.NaN;
+        public EnemyDefJinnClap clap;
+        public double rest = double.NaN;
+        public double grab = double.NaN;
+        public double rub = double.NaN;
+        public double safe = double.NaN;
+        public EnemyDefJinnPuff puff;
+        public double lie = double.NaN;
+        public double far = double.NaN;
+        public double bye = double.NaN;
+        public EnemyDefJinnWish wish;
+    }
+
+    public sealed partial class EnemyDefJinnClap
+    {
+        public double warn = double.NaN;
+        public double @lock = double.NaN;
+        public double lead = double.NaN;
+        public double follow = double.NaN;
+        public double r = double.NaN;
+        public double w = double.NaN;
+        public double hurt = double.NaN;
+        public double cut = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double stun = double.NaN;
+    }
+
+    public sealed partial class EnemyDefJinnPuff
+    {
+        public double r = double.NaN;
+        public double push = double.NaN;
+        public double stun = double.NaN;
+    }
+
+    public sealed partial class EnemyDefJinnWish
+    {
+        public double n = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double warn = double.NaN;
+        public double low = double.NaN;
+        public double heal = double.NaN;
+        public double crowd = double.NaN;
+        public double reach = double.NaN;
+        public double r = double.NaN;
+        public double w = double.NaN;
+        public double cut = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double stun = double.NaN;
+        public double ring = double.NaN;
+        public double push = double.NaN;
+        public double gems = double.NaN;
+        public double gem = double.NaN;
+        public double coins = double.NaN;
+        public double[] gold;
     }
 
     public sealed partial class EnemyDefKnife

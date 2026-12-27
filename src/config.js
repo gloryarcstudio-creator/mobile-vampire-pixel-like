@@ -2329,6 +2329,22 @@ const ENEMIES = {
   // the next one comes into the wood no sooner than `gap` s after the last
   elk:      { name: 'Сохатый',          sprite: 'elk',      hp: 400, speed: 14, dmg: 14, r: 9,  xp: 20, from: 300, weight: 0.5,
               elk: { max: 1, gap: 60, pass: [30, 70], leave: 260, tell: 0.8, lock: 0.3, speed: 150, run: 1.1, snort: 1.2, charges: 3, gore: 30, part: 0.6, elite: 0.3, boss: 0.08, kb: 110 } },
+  // Джинн (dunes, C352): one at a time, `gap` s between them. A brass lamp hops over the sand by itself (a hop every `hop` s); within
+  // `near` of the hero it stops, rattles (`shake` s), and a genie pours out of it (`out` s). He stays between the hero and the lamp,
+  // `keep` from him, no farther from it than his tail of smoke reaches (`tail`), and every `every` s brings two giant palms together
+  // where the hero will be: they follow him, stand still `clap.lock` s before the end of `clap.warn`, then whoever is within `clap.r`
+  // sideways and `clap.w` up or down of the spot is squashed: the hero for `clap.hurt` × his bite, foes for `cut` + `part` of
+  // their health (elites `elite`, guardians `boss`). Felled, he leaves the lamp lying for `lie` s. The hero who stands by the lamp
+  // (`grab`) for `rub` s, the genie out or not, is its master: a puff of smoke throws the crowd back (`puff`), no one can hurt him
+  // for `safe` s, and he has `wish.n` wishes, one each `every` s, whatever he needs most: `heal` of
+  // his health when he is under `low` of it, a clap over the thickest of a crowd of `crowd` or more within `reach`, or crystals and
+  // gold. Left `far` behind, the lamp comes hopping after him again
+  genie:     { name: 'Джинн',           sprite: 'genie', hp: 80, speed: 24, dmg: 8, r: 6.5, xp: 8, from: 230, weight: 1, float: true,
+              jinn: { max: 1, gap: 45, near: 116, first: 0.6, hop: 0.62, shake: 0.55, out: 0.8, keep: 50, tail: 98, fly: 52, begin: 1, every: 3.4, reach: 120,
+                      clap: { warn: 1, lock: 0.45, lead: 0.5, follow: 7, r: 27, w: 12, hurt: 1.6, cut: 12, part: 0.5, elite: 0.06, boss: 0.015, kb: 70, stun: 0.8 },
+                      rest: 0.6, grab: 12, rub: 0.3, safe: 1, puff: { r: 46, push: 130, stun: 0.8 }, lie: 14, far: 230, bye: 0.9,
+                      wish: { n: 3, first: 0.9, every: 1.2, warn: 0.6, low: 0.65, heal: 0.16, crowd: 4, reach: 86, r: 34, w: 20, cut: 30, part: 0.7, elite: 0.1, boss: 0.025,
+                              kb: 150, stun: 1.2, ring: 58, push: 130, gems: 5, gem: 3, coins: 3, gold: [2, 4] } } },
   // Волкодлак (forest, C343): one at a time, `gap` s between them. A man till he is within `near` of the hero: there an old stump comes
   // up `off` units before him, he drives a knife into it (`stick` s, the knife is in at `at` of that) and turns a somersault
   // over it (`flip` s, out of reach). He lands a wolf: `fur` × the health and whole again, `bite` × the bite, `run` fast. Within
@@ -2771,6 +2787,7 @@ const LORE = {
   hedgehog: 'Лесной ёж ростом с барсука, иглы у него как вязальные спицы. Сам по себе неспешен, но стоит его задеть, сворачивается в колючий клубок, иглы встают дыбом, и через миг он выстреливает ими во все стороны. Пока он клубок, держись подальше.',
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   squirrel: 'Рыжая белка с хвостом больше её самой. Сумерки сделали её злой и меткой: держится поодаль, садится столбиком и швыряет шишки. Упав, шишка скачет дальше по полёту, так что уходи от неё вбок, а не назад.',
+  genie: 'Тысячу лет просидел в медной лампе и отлежал себе всё, кроме ладоней. Лампа скачет по дюнам сама, а как увидит героя, выпускает хозяина: хлопнет он ладонями, и от того, кто между ними, мокрого места не останется. Но джинн служит тому, кто лампу потрёт. Проскочи мимо него к лампе, и он поклонится и исполнит три желания.',
   volkodlak: 'Мужик из дальней деревни, что знает старое слово. Воткнёт нож в трухлявый пень, перекинется через него и встанет волком в красной рубахе. Пока нож в пне, его не убить: полежит и поднимется. Но нож помнит хозяина. Выдерни его, и он сам полетит в волка, сквозь всех, кто на пути, и разметает тех, кто бежал с ним рядом.',
   elk: 'Старый лось с рогами как лопаты. Сумерки его не тронули: он бредёт через лес по своим делам и никого не замечает. Но задень его, и он опустит рога и бросится на тебя по прямой, раскидывая всех, кто окажется на пути. Трижды, потом остынет и уйдёт.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
@@ -2895,9 +2912,9 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. А если пробежать по гребню бархана, песок сползёт и засыплет врагов в его ложбине. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Медная лампа скачет по дюнам сама, в ней джинн: потри её, и он исполнит три желания. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. А если пробежать по гребню бархана, песок сползёт и засыплет врагов в его ложбине. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
-    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman', 'carpet'], from: { wraith: 160, troll: 250 },
+    roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman', 'carpet', 'genie'], from: { wraith: 160, troll: 250 },
     swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true, barkhan: true, carrion: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
@@ -3242,6 +3259,7 @@ const TIPS = {
   hedgehog: { run: true, text: 'Колючий ёж свернулся в клубок: сейчас выстрелит иглами во все стороны. Отойди от него подальше' },
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   squirrel: { run: true, text: 'Белка швыряет шишку: где сжимается круг, туда она упадёт и отскочит дальше. Уходи вбок, а не назад' },
+  genie: { run: true, text: 'Джинн хлопает ладонями: шагни вверх или вниз, пока они не сошлись. А добежишь до его лампы и потрёшь её, он исполнит три твоих желания' },
   volkodlak: { run: true, text: 'Волкодлак воткнул нож в пень и стал волком. Пока нож там, он встаёт снова. Добеги до пня и наступи: нож сам полетит в волка и посечёт всех, кто на пути и рядом с ним' },
   elk: { run: true, text: 'Сохатый разозлился: его задело твоё оружие. Сейчас он трижды бросится по прямой и раскидает всех на пути. Поставь между вами врагов, а в последний миг уйди вбок' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
@@ -3471,6 +3489,7 @@ const ACHIEVEMENTS = {
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
+  genieRubs: { name: 'Слушаю и повинуюсь', text: 'Потри три лампы с джинном за один забег', stat: 'jinRubs', goal: 3, gold: 150, maps: ['dunes'] },
   knifeRow:  { name: 'Нож сквозь строй', text: 'Выдерни нож Волкодлака так, чтобы на лету он достал 8 врагов', stat: 'vlkBest', goal: 8, gold: 150, maps: ['forest'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
   duneSong:  { name: 'Голос песков',     text: 'Открой под барханами два сундука за один забег', stat: 'bkhRich', goal: 2, gold: 150, maps: ['dunes'] },

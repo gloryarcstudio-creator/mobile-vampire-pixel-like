@@ -521,6 +521,7 @@ namespace Twilight.Core
           if (T(e.blnSt)) { double bk0 = s.kills; blnBang(s, e); s.blnKills += s.kills - bk0; }   // Надутая элита: felled taut, she bursts
           if (e.trait == "mantle" && !e.mntOff) addFx(s, new Fx { type = "mntdrop", x = e.x, y = e.y, seed = e.id % 97, t = 0, life = 0.8 });   // Элита в мантии: it goes with her
           if (e.trait == "matry" && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
+          if (T(ENEMIES[e.type].jinn)) jinLeft(s, e);   // Джинн: his lamp is left lying
           if (T(e.vlkK) && vlkFall(s, e)) return;   // Волкодлак: with his knife in the stump the wolf only lies down
           var rise = ENEMIES[e.type].rise;
           if (T(rise) && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
@@ -644,7 +645,7 @@ namespace Twilight.Core
             s.pickups.Add(new Pickup { kind = "magnet", x = e.x, y = e.y });
           }
           bool apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
-          if (!tame && !e.baked) addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
+          if (!tame && !e.baked && !e.jinHis) addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
           if (e.elite) addFx(s, new Fx { type = "crown", x = e.x, y = e.y, sprite = Or(e.spr, ENEMIES[e.type].sprite), trait = e.trait, t = 0, life = 0.9 });   // its crown pops off
           addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.6, r = e.r * (e.boss ? 2.5 : 1.4), t = 0, life = e.boss ? 0.7 : 0.4 });
           if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
@@ -688,7 +689,7 @@ namespace Twilight.Core
         }
 
         // the colour of a foe's sparks as it falls
-        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["volkodlak"] = "#b8433a", ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
+        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["genie"] = "#b48cf0", ["volkodlak"] = "#b8433a", ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
             ["convict"] = "#c9bfa6", ["brooder"] = "#ff7a24", ["bloater"] = "#ff8a3a", ["emberEgg"] = "#ff9a40", ["ringer"] = "#9a72e8",
             ["blower"] = "#d8b06a", ["kikimora"] = "#6f7a3e", ["beaver"] = "#8a5a34", ["bannerman"] = "#f6f0e1", ["shieldman"] = "#bfe8ff",
             ["slime"] = "#7be37f", ["bat"] = "#b07cff", ["skeleton"] = "#f6f0e1", ["wraith"] = "#9fe8ff", ["troll"] = "#9aa85a",

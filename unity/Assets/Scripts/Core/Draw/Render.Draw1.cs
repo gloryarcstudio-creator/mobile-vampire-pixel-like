@@ -1094,6 +1094,7 @@ namespace Twilight.Core
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].rank) && T(e.state)) castleLane(s, e, X, Y); }   // Каменная тура: the squares of her slide
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].stove) && T(e.state)) stoveGround(s, e, X, Y); }   // Печь-погорелица: the draught
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, true);
+        if (s.jins.Count > 0) jinGround(s, X, Y);   // Джинн: where his palms will meet
         if (s.knives.Count > 0) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].mime) && T(e.state)) mimeLineOn(s, e, X, Y); }   // Передразница: the line between them
 

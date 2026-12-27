@@ -63,47 +63,48 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
-            ["anvhit0"] = 0.08, ["anvhit1"] = 0.08, ["anvlock0"] = 0.05, ["anvthx"] = 0.06, ["mntsoft"] = 0.1, ["mntslip0"] = 0.06,
-            ["mntslip1"] = 0.06, ["mntslip2"] = 0.06, ["clewbump"] = 0.08, ["clewtrip0"] = 0.08, ["clewtrip1"] = 0.08, ["clewhit0"] = 0.06,
-            ["clewhit1"] = 0.06, ["clewhit2"] = 0.06, ["goatbutt0"] = 0.05, ["goatbutt1"] = 0.04, ["goatbowl0"] = 0.03, ["goatbowl1"] = 0.03,
-            ["goatbowl2"] = 0.03, ["goatbowl3"] = 0.03, ["goatbowl4"] = 0.03, ["goatland"] = 0.08, ["domup0"] = 0.05, ["domup1"] = 0.05,
-            ["domup2"] = 0.05, ["domup3"] = 0.05, ["domfall0"] = 0.03, ["domfall1"] = 0.03, ["domfall2"] = 0.03, ["domfall3"] = 0.03,
-            ["domfall4"] = 0.03, ["domfall5"] = 0.03, ["domfall6"] = 0.03, ["domfall7"] = 0.03, ["domchip"] = 0.08, ["depdot0"] = 0.03,
-            ["depdot1"] = 0.03, ["turbeat0"] = 0.06, ["turbeat1"] = 0.06, ["turfall0"] = 0.05, ["turfall1"] = 0.05, ["turfall2"] = 0.05,
-            ["turfall3"] = 0.05, ["turfall4"] = 0.05, ["turno"] = 0.04, ["vlkstump"] = 0.06, ["vlkcrouch"] = 0.06, ["vlkspring"] = 0.06,
-            ["vlkfall"] = 0.06, ["sawsit0"] = 0.06, ["sawsit1"] = 0.06, ["sawsit2"] = 0.06, ["sawsit3"] = 0.05, ["sawland0"] = 0.1,
-            ["sawland1"] = 0.1, ["sawland2"] = 0.1, ["sawtap"] = 0.05, ["blntap"] = 0.08, ["blnbowl0"] = 0.07, ["blnbowl1"] = 0.07,
-            ["combcatch0"] = 0.1, ["combcatch1"] = 0.1, ["combcatch2"] = 0.1, ["combshot0"] = 0.08, ["combshot1"] = 0.08, ["clackman0"] = 0.06,
-            ["clackman1"] = 0.06, ["clackman2"] = 0.05, ["clackbear0"] = 0.06, ["clackbear1"] = 0.06, ["clackbear2"] = 0.05, ["kubarthrow"] = 0.05,
-            ["kubarhit0"] = 0.08, ["kubarhit1"] = 0.08, ["kubarhit2"] = 0.08, ["kubargrind"] = 0.12, ["kubarslow"] = 0.05, ["kubarfall"] = 0.05,
-            ["chinaslip"] = 0.08, ["lgjump"] = 0.06, ["lgmiss"] = 0.08, ["lgsolo"] = 0.08, ["stovegulp0"] = 0.05, ["stovegulp1"] = 0.05,
-            ["stovegulp2"] = 0.05, ["stovegulp3"] = 0.05, ["stoveloaf"] = 0.08, ["loafland"] = 0.1, ["loaf"] = 0.04, ["stovespit"] = 0.08,
-            ["coalhit"] = 0.1, ["lapbat0"] = 0.06, ["lapbat1"] = 0.06, ["laphit0"] = 0.03, ["laphit1"] = 0.03, ["laphit2"] = 0.03,
-            ["laphit3"] = 0.03, ["lapland"] = 0.08, ["yawn0"] = 0.14, ["yawn1"] = 0.14, ["yawn2"] = 0.12, ["nap0"] = 0.1,
-            ["nap1"] = 0.1, ["napwake"] = 0.1, ["gildtouch0"] = 0.04, ["gildtouch1"] = 0.04, ["gildtouch2"] = 0.04, ["gildoff"] = 0.12,
-            ["gildburst0"] = 0.06, ["gildburst1"] = 0.06, ["gildburst2"] = 0.06, ["gildslip"] = 0.06, ["snakecrunch0"] = 0.08, ["snakecrunch1"] = 0.08,
-            ["snakecrunch2"] = 0.08, ["snakegraze"] = 0.12, ["snakeout"] = 0.08, ["snakering"] = 0.08, ["irisgulp0"] = 0.12, ["irisgulp1"] = 0.12,
-            ["irisgulp2"] = 0.12, ["irisplop0"] = 0.12, ["irisplop1"] = 0.12, ["irisplop2"] = 0.12, ["frogcroak0"] = 0.14, ["frogcroak1"] = 0.14,
-            ["frogcroak2"] = 0.14, ["frogback"] = 0.12, ["clothsit"] = 0.12, ["clothmunch0"] = 0.14, ["clothmunch1"] = 0.14, ["clothmunch2"] = 0.14,
-            ["clothgrab0"] = 0.12, ["clothgrab1"] = 0.12, ["clothgrab2"] = 0.12, ["mimecut"] = 0.1, ["mimeting"] = 0.08, ["mimeshard"] = 0.05,
-            ["mimeburst"] = 0.05, ["gatechip"] = 0.09, ["gateslam"] = 0.03, ["doorin"] = 0.1, ["doorout"] = 0.1, ["beadslip0"] = 0.1,
-            ["beadslip1"] = 0.1, ["beadslip2"] = 0.1, ["talebite"] = 0.08, ["talesnap"] = 0.08, ["taleflap"] = 0.07, ["talehop"] = 0.09,
-            ["pilehit0"] = 0.09, ["pilehit1"] = 0.09, ["pilehit2"] = 0.09, ["pilemore"] = 0.1, ["pilekick"] = 0.05, ["salttoss"] = 0.04,
-            ["ferntwine"] = 0.12, ["fernbloom0"] = 0.07, ["fernbloom1"] = 0.07, ["fernbloom2"] = 0.07, ["fernback"] = 0.05, ["castlehop"] = 0.07,
-            ["castlecrush"] = 0.09, ["castlejam"] = 0.04, ["hutstep"] = 0.07, ["hutkick"] = 0.08, ["huthop"] = 0.06, ["hutpie"] = 0.05,
-            ["pie"] = 0.05, ["matknock"] = 0.08, ["matburst"] = 0.08, ["mattread"] = 0.04, ["matland"] = 0.06, ["matshut"] = 0.05,
-            ["vankatock"] = 0.05, ["vankahit"] = 0.07, ["vankahit2"] = 0.06, ["vankashove"] = 0.05, ["solokick"] = 0.08, ["cometmote"] = 0.12,
-            ["comethit"] = 0.1, ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08, ["salburst1"] = 0.08, ["salburst2"] = 0.05,
-            ["salgasp"] = 0.06, ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08, ["goosescare"] = 0.05,
-            ["bkhhit"] = 0.08, ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1, ["swordhit"] = 0.1,
-            ["swordclang"] = 0.08, ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09,
-            ["seinegrab"] = 0.08, ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06,
-            ["hit"] = 0.07, ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05,
-            ["clank"] = 0.04, ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04,
-            ["propbreak"] = 0.05
+            ["jinshake"] = 0.06, ["jinup"] = 0.05, ["jinclap"] = 0.06, ["jinrub"] = 0.05, ["jinfall"] = 0.05, ["anvhit0"] = 0.08,
+            ["anvhit1"] = 0.08, ["anvlock0"] = 0.05, ["anvthx"] = 0.06, ["mntsoft"] = 0.1, ["mntslip0"] = 0.06, ["mntslip1"] = 0.06,
+            ["mntslip2"] = 0.06, ["clewbump"] = 0.08, ["clewtrip0"] = 0.08, ["clewtrip1"] = 0.08, ["clewhit0"] = 0.06, ["clewhit1"] = 0.06,
+            ["clewhit2"] = 0.06, ["goatbutt0"] = 0.05, ["goatbutt1"] = 0.04, ["goatbowl0"] = 0.03, ["goatbowl1"] = 0.03, ["goatbowl2"] = 0.03,
+            ["goatbowl3"] = 0.03, ["goatbowl4"] = 0.03, ["goatland"] = 0.08, ["domup0"] = 0.05, ["domup1"] = 0.05, ["domup2"] = 0.05,
+            ["domup3"] = 0.05, ["domfall0"] = 0.03, ["domfall1"] = 0.03, ["domfall2"] = 0.03, ["domfall3"] = 0.03, ["domfall4"] = 0.03,
+            ["domfall5"] = 0.03, ["domfall6"] = 0.03, ["domfall7"] = 0.03, ["domchip"] = 0.08, ["depdot0"] = 0.03, ["depdot1"] = 0.03,
+            ["turbeat0"] = 0.06, ["turbeat1"] = 0.06, ["turfall0"] = 0.05, ["turfall1"] = 0.05, ["turfall2"] = 0.05, ["turfall3"] = 0.05,
+            ["turfall4"] = 0.05, ["turno"] = 0.04, ["vlkstump"] = 0.06, ["vlkcrouch"] = 0.06, ["vlkspring"] = 0.06, ["vlkfall"] = 0.06,
+            ["sawsit0"] = 0.06, ["sawsit1"] = 0.06, ["sawsit2"] = 0.06, ["sawsit3"] = 0.05, ["sawland0"] = 0.1, ["sawland1"] = 0.1,
+            ["sawland2"] = 0.1, ["sawtap"] = 0.05, ["blntap"] = 0.08, ["blnbowl0"] = 0.07, ["blnbowl1"] = 0.07, ["combcatch0"] = 0.1,
+            ["combcatch1"] = 0.1, ["combcatch2"] = 0.1, ["combshot0"] = 0.08, ["combshot1"] = 0.08, ["clackman0"] = 0.06, ["clackman1"] = 0.06,
+            ["clackman2"] = 0.05, ["clackbear0"] = 0.06, ["clackbear1"] = 0.06, ["clackbear2"] = 0.05, ["kubarthrow"] = 0.05, ["kubarhit0"] = 0.08,
+            ["kubarhit1"] = 0.08, ["kubarhit2"] = 0.08, ["kubargrind"] = 0.12, ["kubarslow"] = 0.05, ["kubarfall"] = 0.05, ["chinaslip"] = 0.08,
+            ["lgjump"] = 0.06, ["lgmiss"] = 0.08, ["lgsolo"] = 0.08, ["stovegulp0"] = 0.05, ["stovegulp1"] = 0.05, ["stovegulp2"] = 0.05,
+            ["stovegulp3"] = 0.05, ["stoveloaf"] = 0.08, ["loafland"] = 0.1, ["loaf"] = 0.04, ["stovespit"] = 0.08, ["coalhit"] = 0.1,
+            ["lapbat0"] = 0.06, ["lapbat1"] = 0.06, ["laphit0"] = 0.03, ["laphit1"] = 0.03, ["laphit2"] = 0.03, ["laphit3"] = 0.03,
+            ["lapland"] = 0.08, ["yawn0"] = 0.14, ["yawn1"] = 0.14, ["yawn2"] = 0.12, ["nap0"] = 0.1, ["nap1"] = 0.1,
+            ["napwake"] = 0.1, ["gildtouch0"] = 0.04, ["gildtouch1"] = 0.04, ["gildtouch2"] = 0.04, ["gildoff"] = 0.12, ["gildburst0"] = 0.06,
+            ["gildburst1"] = 0.06, ["gildburst2"] = 0.06, ["gildslip"] = 0.06, ["snakecrunch0"] = 0.08, ["snakecrunch1"] = 0.08, ["snakecrunch2"] = 0.08,
+            ["snakegraze"] = 0.12, ["snakeout"] = 0.08, ["snakering"] = 0.08, ["irisgulp0"] = 0.12, ["irisgulp1"] = 0.12, ["irisgulp2"] = 0.12,
+            ["irisplop0"] = 0.12, ["irisplop1"] = 0.12, ["irisplop2"] = 0.12, ["frogcroak0"] = 0.14, ["frogcroak1"] = 0.14, ["frogcroak2"] = 0.14,
+            ["frogback"] = 0.12, ["clothsit"] = 0.12, ["clothmunch0"] = 0.14, ["clothmunch1"] = 0.14, ["clothmunch2"] = 0.14, ["clothgrab0"] = 0.12,
+            ["clothgrab1"] = 0.12, ["clothgrab2"] = 0.12, ["mimecut"] = 0.1, ["mimeting"] = 0.08, ["mimeshard"] = 0.05, ["mimeburst"] = 0.05,
+            ["gatechip"] = 0.09, ["gateslam"] = 0.03, ["doorin"] = 0.1, ["doorout"] = 0.1, ["beadslip0"] = 0.1, ["beadslip1"] = 0.1,
+            ["beadslip2"] = 0.1, ["talebite"] = 0.08, ["talesnap"] = 0.08, ["taleflap"] = 0.07, ["talehop"] = 0.09, ["pilehit0"] = 0.09,
+            ["pilehit1"] = 0.09, ["pilehit2"] = 0.09, ["pilemore"] = 0.1, ["pilekick"] = 0.05, ["salttoss"] = 0.04, ["ferntwine"] = 0.12,
+            ["fernbloom0"] = 0.07, ["fernbloom1"] = 0.07, ["fernbloom2"] = 0.07, ["fernback"] = 0.05, ["castlehop"] = 0.07, ["castlecrush"] = 0.09,
+            ["castlejam"] = 0.04, ["hutstep"] = 0.07, ["hutkick"] = 0.08, ["huthop"] = 0.06, ["hutpie"] = 0.05, ["pie"] = 0.05,
+            ["matknock"] = 0.08, ["matburst"] = 0.08, ["mattread"] = 0.04, ["matland"] = 0.06, ["matshut"] = 0.05, ["vankatock"] = 0.05,
+            ["vankahit"] = 0.07, ["vankahit2"] = 0.06, ["vankashove"] = 0.05, ["solokick"] = 0.08, ["cometmote"] = 0.12, ["comethit"] = 0.1,
+            ["salup"] = 0.14, ["salset"] = 0.06, ["salburst0"] = 0.08, ["salburst1"] = 0.08, ["salburst2"] = 0.05, ["salgasp"] = 0.06,
+            ["salhit"] = 0.1, ["goosehit"] = 0.12, ["goosehiss"] = 0.05, ["goosebite"] = 0.08, ["goosescare"] = 0.05, ["bkhhit"] = 0.08,
+            ["toybump"] = 0.1, ["yokehit"] = 0.1, ["scrap"] = 0.12, ["swordswing"] = 0.1, ["swordhit"] = 0.1, ["swordclang"] = 0.08,
+            ["smanroll"] = 0.1, ["smanbump"] = 0.06, ["smanthrow"] = 0.08, ["smanhit"] = 0.08, ["seinehum"] = 0.09, ["seinegrab"] = 0.08,
+            ["beego"] = 0.1, ["bsting"] = 0.08, ["discglance"] = 0.07, ["fairylit"] = 0.08, ["ricochet"] = 0.06, ["hit"] = 0.07,
+            ["crithit"] = 0.05, ["kill"] = 0.06, ["shoot"] = 0.04, ["bite"] = 0.05, ["cut"] = 0.05, ["clank"] = 0.04,
+            ["crush"] = 0.05, ["flare"] = 0.04, ["runeburst"] = 0.04, ["zap"] = 0.03, ["throw"] = 0.04, ["propbreak"] = 0.05
         };
         static readonly Dictionary<string, double> CUE = new Dictionary<string, double>
         {
+            ["jinout"] = 600, ["jinserve"] = 900, ["jinsmite"] = 400, ["jinheal"] = 300, ["jingold"] = 300, ["jinbye"] = 500,
             ["anvup"] = 600, ["anvclang0"] = 300, ["anvclang1"] = 300, ["anvclang2"] = 350, ["anvclang3"] = 500, ["anvkey"] = 800,
             ["anvcold"] = 600, ["domring"] = 500, ["domboom"] = 500, ["depsit"] = 600, ["depgo"] = 600, ["depfull"] = 700,
             ["depback"] = 500, ["turready"] = 500, ["turpop"] = 400, ["turland"] = 600, ["turprize"] = 700, ["vlkhowl"] = 700,
@@ -754,6 +755,18 @@ namespace Twilight.Core.Sound
                 ["stovebite"] = (300, () => { tone(110, 330, 0.16, "sawtooth", 0.026); hiss(0, 0.3, "bandpass", 2800, 0.05, 0.9); tone(330, 90, 0.26, "square", 0.02, 0.16); }),   // burnt, and out he flies
                 ["stovefull"] = (500, () => { Each(new[] { new double[] { 98, 0 }, new double[] { 110, 0.24 }, new double[] { 131, 0.46 }, new double[] { 156, 0.66 }, new double[] { 185, 0.84 }, new double[] { 220, 1 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 1.12, 0.2, "sawtooth", 0.02, d); }); hiss(0, 1.3, "bandpass", 2200, 0.02, 1.6, 0.5); Each(new[] { new double[] { 0.1, 1700 }, new double[] { 0.5, 2100 }, new double[] { 0.8, 2500 }, new double[] { 1.04, 2900 } }, z => { double d = z[0]; double f = z[1]; hiss(d, 0.05, "highpass", f, 0.05, 0.8); }); }),   // she has overeaten: the brickwork cracks
                 ["stoveburst"] = (300, () => { tone(120, 34, 0.7, "sine", 0.12); hiss(0, 0.7, "lowpass", 620, 0.13, 0.7); hiss(0, 0.2, "highpass", 2000, 0.05, 0.7); Each(new[] { new double[] { 640, 0.2 }, new double[] { 520, 0.3 }, new double[] { 700, 0.36 }, new double[] { 430, 0.46 }, new double[] { 580, 0.6 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.6, 0.06, "square", 0.012, d); hiss(d, 0.05, "bandpass", 1800, 0.03, 1); }); }),   // brick from brick
+                ["jinshake"] = (300, () => { for (int i = 0; i < 9; i++) tone(1500 + (i * 7 % 4) * 210, 1300, 0.05, "square", 0.006 + i * 0.0006, i * 0.055); hiss(0, 0.5, "highpass", 5200, 0.014, 0.8, 0.3); }),   // Джинн: the lamp rattles on the sand
+                ["jinout"] = (600, () => { hiss(0, 0.8, "bandpass", 520, 0.06, 0.8, 0.3); tone(110, 330, 0.7, "sine", 0.05); Each(new[] { new double[] { 196, 0.42 }, new double[] { 175, 0.6 }, new double[] { 147, 0.78 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.86, 0.13, "sawtooth", 0.018, d); tone(f * 2, f * 1.7, 0.12, "triangle", 0.01, d); }); }),   // out he pours, and laughs: ho, ho, ho
+                ["jinup"] = (300, () => { hiss(0, 0.7, "bandpass", 380, 0.035, 0.9, 0.4); tone(165, 262, 0.6, "triangle", 0.02); tone(247, 392, 0.5, "sine", 0.008, 0.12); }),   // two great palms rise
+                ["jinclap"] = (250, () => { hiss(0, 0.05, "bandpass", 1300, 0.12, 0.9); hiss(0.02, 0.24, "lowpass", 900, 0.08, 0.7); tone(120, 46, 0.3, "sine", 0.12); tone(420, 160, 0.07, "square", 0.02); }),   // and clap
+                ["jinsmite"] = (250, () => { hiss(0, 0.05, "bandpass", 1300, 0.12, 0.9); hiss(0.02, 0.3, "lowpass", 900, 0.08, 0.7); tone(120, 42, 0.36, "sine", 0.13); Each(new double[] { 587, 740, 880 }, (f, i) => tone(f, f, 0.24, "triangle", 0.018, 0.04 + i * 0.05)); }),   // the same, for the hero
+                ["jinfall"] = (300, () => { hiss(0, 0.5, "bandpass", 900, 0.05, 0.9); tone(420, 90, 0.5, "sine", 0.04); tone(1760, 1700, 0.2, "triangle", 0.018, 0.42); tone(2330, 2280, 0.16, "triangle", 0.01, 0.5); }),   // sucked back into the lamp, the lid clicks
+                ["jinrub"] = (300, () => { Each(new double[] { 0, 0.1, 0.2 }, (d, i) => { hiss(d, 0.07, "bandpass", 2600 + i * 500, 0.04, 2); tone(900 + i * 160, 1100 + i * 160, 0.06, "triangle", 0.012, d); }); }),   // a sleeve over brass
+                ["jinserve"] = (900, () => { Each(new double[] { 440, 466, 554, 659, 698, 880 }, (f, i) => { tone(f, f, 0.42, "triangle", 0.02, i * 0.065); tone(f * 2, f * 2, 0.3, "sine", 0.006, i * 0.065); }); tone(110, 165, 0.6, "sine", 0.05); hiss(0, 0.5, "bandpass", 700, 0.035, 0.8); }),   // «Слушаю и повинуюсь!»
+                ["jinheal"] = (400, () => { Each(new double[] { 554, 659, 880, 1109 }, (f, i) => tone(f, f * 1.01, 0.34, "sine", 0.024, i * 0.07)); hiss(0, 0.4, "highpass", 5000, 0.01, 0.8, 0.2); }),
+                ["jingold"] = (400, () => { Each(new double[] { 1397, 1760, 1568, 2093, 1760, 2349 }, (f, i) => tone(f, f, 0.09, "triangle", 0.018, i * 0.06)); hiss(0.05, 0.35, "highpass", 6200, 0.014, 0.8); }),
+                ["jinbye"] = (600, () => { Each(new double[] { 880, 698, 659, 554, 466, 440 }, (f, i) => tone(f, f, 0.3, "triangle", 0.015, i * 0.08)); hiss(0.1, 0.7, "bandpass", 600, 0.035, 0.8, 0.3); tone(330, 990, 0.6, "sine", 0.012, 0.2); }),   // free at last, up and away
+                ["jingone"] = (400, () => { hiss(0, 0.6, "lowpass", 700, 0.05, 0.7, 0.2); tone(880, 440, 0.4, "triangle", 0.012); }),   // the sand takes the lamp
                 ["vlkstump"] = (300, () => { hiss(0, 0.4, "lowpass", 520, 0.06, 0.7); Each(new[] { new double[] { 150, 0 }, new double[] { 190, 0.12 }, new double[] { 130, 0.22 } }, z => { double f = z[0]; double d = z[1]; tone(f, f * 0.7, 0.12, "square", 0.012, d); }); }),   // Волкодлак: an old stump grinds up through the leaves
                 ["vlkstab"] = (200, () => { tone(190, 70, 0.14, "triangle", 0.07); hiss(0, 0.05, "bandpass", 1700, 0.07, 1); tone(1480, 1430, 0.5, "sine", 0.012, 0.02); tone(1496, 1420, 0.42, "sine", 0.007, 0.03); }),   // the knife goes in and hums
                 ["vlkflip"] = (300, () => { hiss(0, 0.45, "bandpass", 900, 0.034, 0.8); Each(new double[] { 262, 311, 370, 440 }, (f, i) => tone(f, f * 1.2, 0.1, "triangle", 0.02, i * 0.1)); }),   // head over heels

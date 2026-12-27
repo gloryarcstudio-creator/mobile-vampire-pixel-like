@@ -278,6 +278,10 @@ namespace Twilight.App
                 traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
             }
             if (d.mime != null) { traits.Add(("Танец", JsNum.ToString(d.mime.dur) + " секунд повторяет твои шаги за чертой; кого заденет, режет, а после " + JsNum.ToString(d.mime.need) + " порезов разбивается")); traits.Add(("Черта", "наступишь — потеряешь " + JsNum.ToString(JsMath.Round(d.dmg * d.mime.bump)) + ", а рывок разобьёт её даром")); }
+            if (d.jinn != null) {
+                traits.Add(("Ладони", "сходятся там, куда бежит герой: ранят его на " + JsNum.ToString(JsMath.Round(d.dmg * d.jinn.clap.hurt)) + ", а врагов между ними на половину здоровья"));
+                traits.Add(("Лампа", "потри её, и джинн исполнит " + JsNum.ToString(d.jinn.wish.n) + " желания: вылечит, хлопнет по толпе или осыплет золотом. Лампа сражённого лежит ещё " + JsNum.ToString(d.jinn.lie) + " секунд"));
+            }
             if (d.knife != null) {
                 traits.Add(("Нож", "воткнёт в пень и встанет волком на " + JsNum.ToString(d.knife.dur) + " секунд; пока нож в пне, сражённый волк поднимется до " + JsNum.ToString(d.knife.most) + " раз"));
                 traits.Add(("Выдернешь", "нож сам полетит в волка и сразит его, а всех на пути и рядом с ним ранит на " + JsNum.ToString(d.knife.cut) + " и ещё половину их здоровья"));

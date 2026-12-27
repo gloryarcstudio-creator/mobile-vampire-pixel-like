@@ -139,6 +139,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.anvN)) { s.anvN = 0; s.anvBlows = 0; s.anvForged = 0; s.anvDone = 0; s.anvLost = 0; s.anvHits = 0; s.anvKills = 0; s.anvBest = 0; s.anvHurt = 0; s.anvTmp = 0; s.anvEased = 0; }
             if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)
             if (double.IsNaN(s.drakeN)) { s.drakeN = 0; s.drakeTaken = 0; s.drakeLost = 0; s.drakeHatched = 0; s.drakeWarm = 0; s.drakeGulps = 0; s.drakeBlows = 0; s.drakeHits = 0; s.drakeKills = 0; s.drakeBest = 0; s.drakeSips = 0; }
+            s.jins = s.jins ?? new List<JinLamp>(); if (double.IsNaN(s.jinSafe)) s.jinSafe = -9;   // and before Джинн (C352)
+            if (double.IsNaN(s.jinN)) { s.jinN = 0; s.jinNext = 0; s.jinSeen = 0; s.jinOuts = 0; s.jinClaps = 0; s.jinHit = 0; s.jinFoes = 0; s.jinRubs = 0; s.jinHeals = 0; s.jinSmites = 0; s.jinSmote = 0; s.jinGifts = 0; s.jinBest = 0; s.jinHealed = 0; s.jinKills = 0; s.jinLost = 0; }
             s.knives = s.knives ?? new List<VlkKnife>();   // and before Волкодлак (C343)
             if (double.IsNaN(s.knifeN)) { s.knifeN = 0; s.vlkNext = 0; s.vlkSeen = 0; s.vlkTurns = 0; s.vlkLeaps = 0; s.vlkBites = 0; s.vlkFalls = 0; s.vlkPulls = 0; s.vlkCuts = 0; s.vlkKills = 0; s.vlkBest = 0; s.vlkLapsed = 0; s.vlkSpent = 0; }
             if (double.IsNaN(s.sawT)) s.sawT = MAPS[s.mapId].seesaw ? s.t + 30 : 1e9;   // and before the plank (C342)

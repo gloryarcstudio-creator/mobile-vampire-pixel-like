@@ -4773,6 +4773,75 @@ function mkWolfDown(f) {
   return PF.outline(p);
 }
 
+// ---------- Джинн ----------
+// The genie, an old one, white of beard, in a turban, to the waist; below it only smoke (his tail is drawn by the renderer). `f` 0–3 floating, arms crossed; 4 arms flung
+// wide, 5 brought together before him; 6 a bow, hand on heart. His lamp: 0 as it stands, 1 squashed by a hop, 2 glowing as it is
+// about to open. One of the two great palms (the right one, the left is its mirror), and the small lamp for the arrow and the goals
+const JINB = ['#241040', '#4a2380', '#7a48c0', '#ab82ea', '#e2ccff'], JING = ['#384058', '#7482a0', '#becbe2', '#ffffff'], JINR = ['#0a4a4c', '#128a84', '#30c8b4', '#a8f6e0'], JINW = ['#7a6a72', '#b8aca0', '#e8dfcc', '#fffbf2'];
+const JINL = ['#4a2408', '#8a4c10', '#cc8422', '#f4bc4c', '#fff0b0'];
+function mkGenie(f) {
+  const p = PF.create(56, 50), b = f < 4 ? [0, 0, 1, 1][f] : 0, w = f < 4 ? [0, 1, 0, -1][f] : 0, bow = f === 6 ? 5 : 0, cx = 28;
+  // smoke where the legs would be, thinner and thinner, off to one side
+  for (const [x, y, r] of [[cx - 3 + w, 45, 3], [cx - 1 + w, 41.4, 4.4], [cx, 37.4, 6]]) PF.ellipse(p, x, y + 0.4 * b, r, r * 0.8, JINB.slice(1), { bias: 0.5, rim: false });
+  PF.poly(p, [[cx - 9, 25 + b], [cx + 9, 25 + b], [cx + 6.4, 36], [cx - 6.4, 36]], JINB, { bias: 0.4, sideShade: 0.6 });   // the belly
+  PF.box(p, cx - 7.6, 31 + b, 15.2, 4, JINR, { r: 1.6, bias: 0.5 });   // a turquoise sash, its end flying
+  PF.poly(p, [[cx + 6, 32 + b], [cx + 13, 34 + b + w], [cx + 15, 39 + b + w], [cx + 7, 35.6 + b]], JINR, { bias: 0.45 });
+  PF.box(p, cx - 2, 30.6 + b, 4, 4.8, JING, { r: 1, bias: 0.55 });
+  const arm = (x0, y0, x1, y1, x2, y2) => {   // shoulder, elbow, fist; a silver cuff at the wrist
+    PF.capsule(p, x0, y0, x1, y1, 4.6, 3.6, JINB, { bias: 0.42 }); PF.capsule(p, x1, y1, x2, y2, 3.6, 2.9, JINB, { bias: 0.46 });
+    const l = Math.hypot(x2 - x1, y2 - y1) || 1, q = 1 - 4 / l; PF.ellipse(p, x1 + (x2 - x1) * q, y1 + (y2 - y1) * q, 3.4, 3.4, JING, { bias: 0.5 }); PF.ellipse(p, x2, y2, 3.3, 3.1, JINB.slice(1), { bias: 0.45 });
+  };
+  if (f === 4) { arm(cx - 11, 20, cx - 19, 17, cx - 22, 7); arm(cx + 11, 20, cx + 19, 17, cx + 22, 7); }
+  PF.ellipse(p, cx, 21 + b + bow * 0.5, 13, 7.6, JINB, { bias: 0.42 });   // the chest
+  PF.line(p, cx, 19 + b + bow * 0.5, cx, 26 + b, JINB[1]); PF.line(p, cx - 7, 25 + b, cx - 2, 26 + b, JINB[1]); PF.line(p, cx + 2, 26 + b, cx + 7, 25 + b, JINB[1]);
+  for (const o of [-1, 1]) PF.poly(p, [[cx + o * 4, 15 + b + bow * 0.5], [cx + o * 11, 16 + b + bow * 0.5], [cx + o * 9.4, 29 + b], [cx + o * 5.4, 28 + b]], JINR, { bias: 0.42 });   // an open waistcoat
+  // the head: a great ivory turban with a feather and a stone, eyes like embers, a moustache in curls, a beard down to the chest
+  const hx = cx + (bow ? 1 : 0), hy = 11 + b + bow;
+  for (const o of [-1, 1]) PF.ellipse(p, hx + o * 6.4, hy + 0.8, 1.7, 2.4, JINB, { bias: 0.4 });
+  PF.ellipse(p, hx, hy, 6.2, 6.2, JINB, { bias: 0.46 });
+  if (bow) { PF.line(p, hx - 4, hy + 2, hx - 2, hy + 3, JINB[0]); PF.line(p, hx + 1, hy + 3, hx + 3, hy + 2, JINB[0]); }
+  else for (const o of [-4, 1]) { PF.px(p, hx + o, hy, '#fff6b0'); PF.px(p, hx + o + 1, hy, '#fff6b0'); PF.px(p, hx + o + (o < 0 ? 1 : 0), hy, '#ff9a2a'); PF.line(p, hx + o - (o < 0 ? 1 : 0), hy - 2 + (o < 0 ? 0 : 1), hx + o + (o < 0 ? 1 : 2), hy - 2 + (o < 0 ? 1 : 0), JINW[3]); }   // white brows, drawn together
+  PF.poly(p, [[hx - 5, hy + 3], [hx + 5, hy + 3], [hx + 3.4, hy + 8], [hx + w * 0.8, hy + 14.6], [hx - 3.4, hy + 8]], JINW, { bias: 0.52 });
+  PF.line(p, hx - 1, hy + 7, hx - 1, hy + 11, JINW[1]); PF.line(p, hx + 2, hy + 6, hx + 1, hy + 9, JINW[1]);
+  for (const o of [-1, 1]) { PF.capsule(p, hx + o * 1.4, hy + 3, hx + o * 6.4, hy + 4.4, 1.5, 1, JINW, { bias: 0.6 }); PF.px(p, hx + o * 8 - (o < 0 ? 1 : 0), hy + 3, JINW[3]); PF.px(p, hx + o * 8 - (o < 0 ? 1 : 0), hy + 2, JINW[2]); }
+  if (f === 4 || f === 5) PF.line(p, hx - 1, hy + 5, hx + 1, hy + 5, '#5a1030');   // his mouth, as he claps
+  PF.ellipse(p, hx, hy - 5.4, 8.6, 4.6, JINW, { bias: 0.46 }); PF.ellipse(p, hx - 0.6, hy - 8.4, 5.8, 3.2, JINW, { bias: 0.52 });
+  PF.line(p, hx - 7, hy - 4, hx + 1, hy - 8, JINW[1]); PF.line(p, hx - 3, hy - 3, hx + 6, hy - 7, JINW[1]);
+  PF.capsule(p, hx + 1.4, hy - 6.6, hx + 8, hy - 8.6 - w * 0.5, 1.3, 0.8, JINR, { bias: 0.62 }); PF.ellipse(p, hx + 0.4, hy - 5, 1.9, 1.9, JINR.slice(1), { bias: 0.6 });
+  if (f < 4) { arm(cx - 12, 21 + b, cx - 14, 27 + b, cx + 5, 25 + b); arm(cx + 12, 21 + b, cx + 14, 28 + b, cx - 5, 28 + b); }
+  else if (f === 5) { arm(cx - 12, 20, cx - 11, 27, cx - 2, 21); arm(cx + 12, 20, cx + 11, 27, cx + 2, 21); }
+  else if (f === 6) { arm(cx - 12, 23, cx - 13, 29, cx - 1, 25); arm(cx + 12, 23, cx + 18, 28, cx + 22, 33); }
+  return PF.outline(p, { color: '#120820' });
+}
+function mkGenLamp(f) {
+  const p = PF.create(34, 22), d = f === 1 ? 1.6 : 0, R = f === 2 ? ['#b86a18', '#f0b43a', '#ffe48a', '#fff8d8', '#ffffff'] : JINL, y = 13 + d;
+  PF.poly(p, [[11, 21], [13, 17.4 + d * 0.5], [19, 17.4 + d * 0.5], [21, 21]], R, { bias: 0.35 });   // the foot
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; PF.px(p, 6 + Math.cos(a) * 4, y - 1.4 + Math.sin(a) * 4.4, R[i > 12 ? 3 : 2]); PF.px(p, 6 + Math.cos(a) * 3.2, y - 1.4 + Math.sin(a) * 3.6, R[1]); }   // the handle
+  PF.capsule(p, 20, y + 0.6, 26, y - 2, 3.2, 2, R, { bias: 0.42 }); PF.capsule(p, 26, y - 2, 30, y - 6.4, 2, 1.7, R, { bias: 0.5 });   // the spout
+  PF.ellipse(p, 16, y, 9 + d * 0.6, 5.4 - d * 0.5, R, { bias: 0.42 });
+  PF.ellipse(p, 16, y - 5 + d * 0.4, 5, 2, R, { bias: 0.5 }); PF.ellipse(p, 16, y - 7.6 + d * 0.4, 1.6, 1.7, R, { bias: 0.6 });   // the lid
+  for (let i = 0; i < 5; i++) PF.px(p, 10 + i * 3, y + 1 + (i % 2), i % 2 ? '#3ad0c0' : R[4]);   // a row of turquoise
+  PF.line(p, 9, y - 2, 13, y - 3.4, R[4]);
+  return PF.outline(p, { color: f === 2 ? '#a0480a' : '#2a1204' });
+}
+function mkJinPalm() {   // the right one: its fingers up, its palm to the left, smoke below the cuff
+  const p = PF.create(44, 58), F = JINB;
+  for (const [x, y, r] of [[34, 53, 4], [30, 50, 6], [25, 47, 7]]) PF.ellipse(p, x, y, r, r * 0.76, F.slice(1), { bias: 0.42, rim: false });
+  PF.capsule(p, 21, 45, 20, 36, 6, 6.4, F, { bias: 0.42 });
+  for (const [x0, y0, x1, y1, x2, y2, r] of [[28, 24, 33, 15, 33.6, 8, 3.2], [23.6, 22, 26.6, 11, 26.4, 4.4, 3.4], [18.4, 22, 19.4, 10, 18.6, 3.6, 3.4], [13.4, 24, 12.6, 14, 11.6, 8, 3.2]]) { PF.capsule(p, x0, y0, x1, y1, r + 0.5, r, F, { bias: 0.42 }); PF.capsule(p, x1, y1, x2, y2, r, r - 0.6, F, { bias: 0.48 }); }
+  PF.ellipse(p, 21, 28.6, 11, 10, F, { bias: 0.46 });   // the palm
+  PF.capsule(p, 14, 34, 6.4, 27, 4, 3.4, F, { bias: 0.44 }); PF.capsule(p, 6.4, 27, 4.4, 21, 3.4, 2.6, F, { bias: 0.5 });   // the thumb
+  PF.line(p, 14, 25, 19, 31, F[1]); PF.line(p, 19, 31, 18, 36, F[1]); PF.line(p, 16, 22, 26, 25, F[1]);   // its lines
+  PF.box(p, 13, 38, 16, 5.4, JING, { r: 2, bias: 0.5 }); PF.ellipse(p, 21, 40.6, 2, 2, JINR.slice(1), { bias: 0.5 });   // a silver cuff, a stone in it
+  return PF.outline(p, { color: '#120820' });
+}
+function mkJinIcon() {
+  const p = PF.create(20, 17), R = JINL;
+  PF.poly(p, [[6, 16], [7, 13], [11, 13], [12, 16]], R); PF.capsule(p, 12, 10.6, 17, 7.4, 2, 1.2, R, { bias: 0.46 }); PF.ellipse(p, 9, 10.6, 5.6, 3.6, R, { bias: 0.44 });
+  PF.ellipse(p, 9, 7, 2, 1.4, R, { bias: 0.6 }); PF.line(p, 2, 8, 2, 11, R[2]); PF.px(p, 3, 7, R[3]); PF.px(p, 3, 12, R[1]);
+  for (const [x, y] of [[17, 4], [16, 2], [18, 1], [17, 5]]) PF.px(p, x, y, '#ab82ea');
+  return PF.outline(p, { color: '#2a1204' });
+}
 // ---------- Волкодлак ----------
 // a big dark wolf in what is left of a red shirt, a rope round its middle, amber eyes; and the man it was: the same red shirt, a
 // shaggy black beard, a wolf's pelt over his shoulders
@@ -10843,6 +10912,10 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  genie:     { n: 7, make: mkGenie },   // Джинн
+  genlamp:   { n: 3, make: mkGenLamp },
+  jinpalm:   { n: 1, make: mkJinPalm },
+  jinIcon:   { n: 1, make: mkJinIcon },
   volkodlak: { n: 4, make: f => mkVlkMan(f) },   // Волкодлак
   vlkstick:  { n: 3, make: f => mkVlkMan(f, 'stick') },
   vlkkneel:  { n: 1, make: f => mkVlkMan(f, 'kneel') },
