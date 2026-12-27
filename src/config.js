@@ -158,6 +158,16 @@ const CONFIG = {
           // and passes within `pick` of one gets heal + healPer × (level − 1) health
           comb: { first: 5, every: 13, everyPer: -0.8, need: 4, near: 58, fly: 0.3, back: 14, half: 40, halfPer: 4, deep: 19, grow: 0.3, stand: 4.4, standPer: 0.35, creep: 0.1, elite: 0.35,
                   warn: 0.7, fall: 0.55, blow: 0.4, reach: 26, dmg: 20, dmgPer: 8, up: 0.12, kb: 130, daze: 0.9, berry: 2, berryPer: 0.75, heal: 3, healPer: 0.25, pick: 12 },
+          // Клубок-путеводник (stat clew): with `need` foes or more within `near` of the hero, or a shot that would strike him in `dread` s, a ball of red wool leaps down and rolls off, every +
+          // everyPer × (level − 1) s apart: first the way where the fewest stand within `far` (those to the sides and behind count `away`, his own way `keep`), then every `ask` it looks `look`
+          // ahead and turns aside from whoever is within `see` of there, by `turn` rad/s at most. It rolls at `v`, `len` + lenPer × (level − 1) far, and knocks aside
+          // whom it meets (`r` its radius, bump + bumpPer × (level − 1), dizzy for `daze` s). Behind it lies the thread, a point every `gap`. He winds up each
+          // point he comes within `on` of (what he skips is lost); for `hold` s after each he runs `speed` × faster, no foe's blow or shot can
+          // touch him (`spare` s between two that miss), and whoever is within `trip` of him falls for `down` s. The whole thread gives heal +
+          // healPer × (level − 1) health. All wound up, the ball rolls back over those who chase him, at `back`, big[0]..big[1] in radius and `least`..1 of
+          // dmg + dmgPer × (level − 1) by how much of the thread he wound; all blows are `up` stronger by the minute. Not touched for `wait` s it is gone
+          clew: { first: 4, every: 15, everyPer: -1.1, need: 4, near: 62, dread: 0.3, far: 130, keep: 0.5, away: 0.2, ask: 12, look: 28, see: 36, turn: 7, v: 215, len: 140, lenPer: 8, r: 5, bump: 10, bumpPer: 4, kb: 120, daze: 0.6, gap: 6,
+                  on: 13, hold: 0.45, speed: 1.25, spare: 0.25, trip: 8, down: 1.2, heal: 6, healPer: 1.5, wait: 4.5, back: 165, big: [6, 12], dmg: 24, dmgPer: 9, least: 0.4, up: 0.12, shove: 150 },
           // Сон-трава (stat yawn): with `need` foes or more within `at` of the hero the nearest one yawns, and with it the `casters` nearest
           // shooters within `sees`, every + everyPer × (level − 1) s apart. A yawn takes `yawn` s and catches: `gap` s into it the `fan`
           // nearest within `reach` who haven't yawned yet start yawning too (a shooter counts as `keen` nearer), most + mostPer × (level − 1)
@@ -2188,6 +2198,9 @@ const PASSIVES = {
   // Гребень Яги: a comb thrown at the foes who press him grows into a wood that holds them, then falls on them (CONFIG.hero.comb,
   // combSystem in core.js)
   comb:    { name: 'Гребень Яги', icon: 'iComb', max: 5, stat: 'comb', per: 1, text: 'Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу' },
+  // Клубок-путеводник: a ball of wool finds the way out of the crowd, and on its thread nothing can touch him (CONFIG.hero.clew,
+  // clewSystem in core.js)
+  clew:    { name: 'Клубок-путеводник', icon: 'iClew', max: 5, stat: 'clew', per: 1, text: 'Клубок сам находит дорогу из толпы. Беги по красной нити: на ней тебя не задеть, а здоровье прибывает. Смотаешь всю, и клубок покатится назад по погоне' },
   // Ванька-встанька: a roly-poly doll hops out among the foes; the harder they shove him, the harder he strikes back
   // (CONFIG.hero.vanka, vankaSystem in core.js)
   vanka:   { name: 'Ванька-встанька', icon: 'iVanka', max: 5, stat: 'vanka', per: 1, text: 'Кукла прыгает в толпу и дразнит врагов: чем сильнее её толкают, тем шире она качается и больнее бьёт. Толкни и сам! С уровнем бьёт сильнее и чаще' },
@@ -2200,7 +2213,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3157,6 +3170,7 @@ const TIPS = {
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },
+  clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },

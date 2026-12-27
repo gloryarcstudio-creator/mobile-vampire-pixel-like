@@ -120,6 +120,7 @@ function createGame(seed, opts = {}) {
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
+    clew: null, clewT: CONFIG.hero.clew.first, clewOn: 0, clewN: 0, clewFull: 0, clewLost: 0, clewWound: 0, clewMend: 0, clewSpared: 0, clewTrips: 0, clewBump: 0, clewHit: 0, clewKills: 0, clewBest: 0, clewSnd: -9,   // Клубок-путеводник: the ball that is out, s till the next, s he is still on the thread; balls rolled out, wound up to the end, given up, points of thread wound, health from them, blows that missed him, foes that fell over the thread, knocked aside, struck on the way back, felled by it, the most at one go
     clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
@@ -495,6 +496,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
+    * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
     * (s.grief && s.grief.st === 'neck' ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
     * (air ? CONFIG.props.mortar.speed : 1);
   if (s.dashCd > 0) s.dashCd -= dt;
@@ -655,6 +657,7 @@ function stepGame(s, dt, input) {
   if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
   if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
+  if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -9022,6 +9025,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
   if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
+  if (s.clewOn > 0 && ENEMIES[by]) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
   let d = Math.max(1, dmg - s.stats.armor);
@@ -12630,6 +12634,131 @@ function combHold(s, e, dt) {   // creeping through the brushwood: no bites, no 
   e.x += (h.x - e.x) / d * v; e.y += (h.y - e.y) / d * v;
 }
 
+// Клубок-путеводник: s.clew, the ball that is out {id, st 'roll' | 'lie' | 'back', t s in that (lying: since he last wound any), x, y, a which way it
+// rolls, to which way it wants, ask how far till it looks again, run how far it has rolled, goal how far it will, pts the thread behind it {x, y}, i how much
+// of that is gone, n how many points he wound, mend health they gave, k where on the thread it rolls back, r, dmg its size and blow then, hit whom
+// it has struck}. s.clewOn: s he is still on the thread
+const clewFair = e => swordFair(e) && !e.prop && !e.illusion && e.state !== 'hide' && e.state !== 'sky';
+const clewAngle = a => { const T = Math.PI * 2; a = (a + Math.PI) % T; return (a < 0 ? a + T : a) - Math.PI; };
+function clewSystem(s, dt) {
+  const K = CONFIG.hero.clew, h = s.hero, C = s.clew, lv = Math.max(1, s.stats.clew);
+  if (s.clewOn > 0) s.clewOn = Math.max(0, s.clewOn - dt);
+  if (s.clewT > 0 && (s.clewT -= dt) <= 0) { s.clewT = 0; s.events.push('clewready'); }
+  if (!C) {
+    if (s.clewT > 0 || h.hp <= 0 || s.over || h.fly || (s.shaft && s.shaft.ride)) return;
+    let n = 0;
+    forEnemiesNear(s, h.x, h.y, K.near + 20, e => { if (clewFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < K.near) n++; });
+    if (n < K.need && !s.hazards.some(z => clewDread(s, K, z))) return;
+    const a = clewWay(s, K);
+    s.clewT = K.every + K.everyPer * (lv - 1); s.clewOn = K.hold;
+    s.clew = { id: ++s.clewN, st: 'roll', t: 0, x: h.x, y: h.y, a, to: a, ask: K.ask, run: 0, goal: K.len + K.lenPer * (lv - 1), pts: [{ x: h.x, y: h.y }], i: 0, n: 0, mend: 0, k: 0, r: K.r, dmg: 0, hit: [] };
+    s.events.push('clewroll');
+    return;
+  }
+  C.t += dt;
+  if (C.st === 'back') { clewBack(s, K, C, dt); return; }
+  if (C.st === 'roll') clewRoll(s, K, C, lv, dt);
+  clewWind(s, K, C, lv);
+  if (C.st !== 'lie') return;
+  if (C.i >= C.pts.length) clewCatch(s, K, C, lv);
+  else if (C.t > K.wait) { s.clewLost++; addFx(s, { type: 'clewgone', x: C.x, y: C.y, t: 0, life: 0.5 }); s.events.push('clewgone'); s.clew = null; }
+}
+function clewDread(s, K, z) {   // a shot that will be upon him in a moment
+  if (!flyingShot(z)) return false;
+  const h = s.hero, x = h.x - z.x, y = h.y - z.y, v = Math.hypot(z.vx, z.vy), a = (x * z.vx + y * z.vy) / v;
+  return a > 0 && a < v * K.dread + h.r + z.r && Math.abs(x * z.vy - y * z.vx) / v < h.r + z.r + 1;
+}
+function clewWay(s, K) {   // which way out: where the fewest stand, his own way if it is all the same
+  const h = s.hero, L = [], hl = Math.hypot(h.dirX, h.dirY) || 1;
+  forEnemiesNear(s, h.x, h.y, K.far, e => { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y); if (d > 1 && d < K.far && clewFair(e)) L.push([x / d, y / d, (e.boss ? 4 : 1) * (1 - d / K.far)]); });
+  let best = 0, bq = 1e9;
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, ux = Math.cos(a), uy = Math.sin(a);
+    let q = h.moving ? -K.keep * (ux * h.dirX + uy * h.dirY) / hl : 0;
+    for (const o of L) { const c = o[0] * ux + o[1] * uy; q += o[2] * ((c > 0.5 ? (c - 0.5) * 2 : 0) + c * K.away); }
+    if (q < bq - 1e-9) { bq = q; best = a; }
+  }
+  return clewAngle(best);
+}
+function clewRoll(s, K, C, lv, dt) {
+  const step = K.v * dt, src = s.dmgSrc, k0 = s.kills, L = [];
+  if ((C.ask -= step) <= 0) {   // a look ahead
+    let bq = 1e9; const a0 = C.a; C.ask += K.ask;
+    for (const q of [0, 0.5, -0.5, 1, -1]) {
+      const x = C.x + Math.cos(a0 + q) * K.look, y = C.y + Math.sin(a0 + q) * K.look; let n = Math.abs(q) * 0.25;
+      forEnemiesNear(s, x, y, K.see, e => { const d = Math.hypot(e.x - x, e.y - y); if (d < K.see && clewFair(e)) n += (e.boss ? 4 : 1) * (1 - d / K.see); });
+      if (n < bq - 1e-9) { bq = n; C.to = clewAngle(a0 + q); }
+    }
+  }
+  C.a = clewAngle(C.a + Math.max(-K.turn * dt, Math.min(K.turn * dt, clewAngle(C.to - C.a))));
+  const ux = Math.cos(C.a), uy = Math.sin(C.a);
+  C.x += ux * step; C.y += uy * step; C.run += step;
+  if (C.run >= C.pts.length * K.gap) C.pts.push({ x: C.x, y: C.y });
+  forEnemiesNear(s, C.x, C.y, K.r + 24, e => { if (clewFair(e) && Math.hypot(e.x - C.x, e.y - C.y) < K.r + e.r && !C.hit.includes(e.id)) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) {   // out of the way
+    const m = ux * (e.y - C.y) - uy * (e.x - C.x) < 0 ? -1 : 1;
+    C.hit.push(e.id); s.clewBump++;
+    if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1));
+    damageEnemy(s, e, (K.bump + K.bumpPer * (lv - 1)) * (1 + K.up * s.t / 60), -uy * m, ux * m, K.kb);
+  }
+  s.dmgSrc = src; s.clewKills += s.kills - k0;
+  if (L.length) s.events.push('clewbump');
+  if (C.run >= C.goal) { C.st = 'lie'; C.t = 0; C.pts.push({ x: C.x, y: C.y }); s.events.push('clewlie'); }
+}
+function clewWind(s, K, C, lv) {   // he is on the thread: it winds itself up in his hand
+  const h = s.hero, n = C.pts.length, on = p => Math.hypot(p.x - h.x, p.y - h.y) < K.on;
+  if (h.fly || h.hp <= 0 || (s.shaft && s.shaft.ride)) return;
+  let j = C.i; while (j < n && !on(C.pts[j])) j++;
+  if (j >= n) return;
+  const j0 = j; while (j < n && on(C.pts[j])) j++;
+  const got = j - j0, hp0 = h.hp;
+  C.i = j; C.n += got; s.clewWound += got; s.clewOn = K.hold; if (C.st === 'lie') C.t = 0;
+  h.hp = Math.min(h.maxHp, h.hp + got * (K.heal + K.healPer * (lv - 1)) * K.gap / C.goal); C.mend += h.hp - hp0; s.clewMend += h.hp - hp0;
+  s.events.push('clewwind' + (C.n >> 1) % 4);
+  forEnemiesNear(s, h.x, h.y, h.r + K.trip + 20, e => { if (Math.hypot(e.x - h.x, e.y - h.y) < h.r + K.trip + e.r && beadFit(e) && !(e.dazeT > 0)) { clewFall(s, K, e); s.clewTrips++; } });
+}
+function clewFall(s, K, e) {   // the thread catches it by the feet
+  e.dazeT = Math.max(e.dazeT || 0, e.elite ? K.down / 2 : K.down);
+  if (!e.elite) e.downT = e.downL = K.down;
+  if (e.state === 'cast') { e.state = null; e.actCd = ENEMIES[e.type].ranged.every / 2; }
+  addFx(s, { type: 'clewtrip', x: e.x, y: e.y, seed: e.id % 7, t: 0, life: 0.4 });
+  if (s.t - s.clewSnd > 0.09) { s.clewSnd = s.t; s.events.push('clewtrip' + s.clewTrips % 2); }
+}
+function clewMiss(s, fx, fy) {
+  const h = s.hero, K = CONFIG.hero.clew, x = fx === undefined ? 0 : fx - h.x, y = fx === undefined ? 0 : fy - h.y, d = Math.hypot(x, y) || 1;
+  h.iframes = Math.max(h.iframes, K.spare); s.clewSpared++;
+  addFx(s, { type: 'clewmiss', x: h.x, y: h.y, nx: x / d, ny: y / d, t: 0, life: 0.35 });
+  s.events.push('clewmiss');
+}
+function clewCatch(s, K, C, lv) {   // all of it in his hand: off it rolls, back over them
+  const h = s.hero, q = Math.min(1, C.n * K.gap / C.goal);
+  C.st = 'back'; C.t = 0; C.k = C.pts.length - 1; C.hit = [];
+  C.r = (K.big[0] + (K.big[1] - K.big[0]) * q) * s.stats.area; C.dmg = (K.dmg + K.dmgPer * (lv - 1)) * (K.least + (1 - K.least) * q) * (1 + K.up * s.t / 60);
+  s.clewFull++;
+  addFx(s, { type: 'clewcatch', x: C.x, y: C.y, t: 0, life: 0.5 });
+  if (C.mend >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(C.mend), heal: true, t: 0, life: 0.7 });
+  s.events.push('clewcatch');
+}
+function clewBack(s, K, C, dt) {
+  const src = s.dmgSrc, k0 = s.kills, L = [];
+  C.k = Math.max(0, C.k - K.back * dt / K.gap);
+  const j = Math.floor(C.k), p = C.pts[j], o = C.pts[Math.min(C.pts.length - 1, j + 1)], q = C.k - j, x = p.x + (o.x - p.x) * q, y = p.y + (o.y - p.y) * q, d = Math.hypot(x - C.x, y - C.y);
+  if (d > 0.01) C.a = Math.atan2(y - C.y, x - C.x);
+  C.x = x; C.y = y;
+  const ux = Math.cos(C.a), uy = Math.sin(C.a);
+  forEnemiesNear(s, x, y, C.r + 24, e => { if (clewFair(e) && Math.hypot(e.x - x, e.y - y) < C.r + e.r && !C.hit.includes(e.id)) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) {
+    const m = ux * (e.y - y) - uy * (e.x - x) < 0 ? -1 : 1;
+    C.hit.push(e.id); s.clewHit++;
+    if (beadFit(e)) clewFall(s, K, e);
+    damageEnemy(s, e, C.dmg, (ux - uy * m) * 0.7071, (uy + ux * m) * 0.7071, K.shove);
+  }
+  s.dmgSrc = src; s.clewKills += s.kills - k0; s.clewBest = Math.max(s.clewBest, C.hit.length);
+  if (L.length) s.events.push('clewhit' + C.hit.length % 3);
+  if (C.k <= 0) { addFx(s, { type: 'clewgone', x, y, t: 0, life: 0.5 }); s.events.push('clewend'); s.clew = null; }
+}
 // Игрушечник: s.clack, his toy {run how far he has run since the last blow, ux, uy where he is heading (smoothed), x, y where he was a step ago, side who
 // strikes next: 0 the peasant, 1 the bear, rest s till it can strike again, idle s he has been standing, at s.t of the last blow, safe till when nobody can hurt him after it}
 const clackBusy = s => { const h = s.hero; return h.hp <= 0 || h.fly || h.pullT > 0 || h.tumT > 0 || h.snareT > 0 || s.swap || (s.sail && s.sail.ride && !s.sail.end) || (s.shaft && s.shaft.ride); };
@@ -17116,6 +17245,7 @@ function loadRun(json) {
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
+  s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
   s.clack = s.clack || null; for (const k of ['clackN', 'clackFull', 'clackHits', 'clackKills', 'clackBest', 'clackTops', 'clackShots']) s[k] = s[k] || 0;   // before Игрушечник (C338)
   s.gild = s.gild || null; s.gildQ = s.gildQ || []; s.gildT = s.gildT ?? CONFIG.hero.gild.first; s.gildSnd = s.gildSnd ?? -9; for (const k of ['gildN', 'gildG', 'gildBest', 'gildBroke', 'gildHit', 'gildKills', 'gildFed', 'gildMend', 'gildNear']) s[k] = s[k] || 0;   // before Змеёвка (C329)

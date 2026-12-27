@@ -3823,6 +3823,11 @@ const ICON_MAKERS = {
     for (const k of [-1, 1]) { PF.capsule(p, 8 + k * 1.8, 9.4, 8 + k * 4, 6.4, 1.3, 1.1, GOATHORN); PF.capsule(p, 8 + k * 4, 6.4, 8 + k * 5.4, 3, 1.1, 0.8, GOATHORN); PF.capsule(p, 8 + k * 5.4, 3, 8 + k * 3.6, 1, 0.8, 0.4, GOATHORN); PF.px(p, 8 + Math.round(k * 4), 7, GOATHORN[0]); PF.px(p, 8 + k * 5, 4, GOATHORN[0]); }
     PF.line(p, 6, 10, 10, 10, '#18a888'); PF.px(p, 8, 10, '#5ae0b8');
   },
+  iClew: p => {   // Клубок-путеводник: a ball of red wool, its thread off to a golden spark
+    clewPaint(p, 6.5, 6.5, 6, 0);
+    for (const [x0, y0, x1, y1] of [[7, 13, 9, 14], [9, 14, 12, 14], [12, 14, 14, 12], [14, 12, 13, 10]]) { PF.line(p, x0, y0 + 1, x1, y1 + 1, '#7c0e28'); PF.line(p, x0, y0, x1, y1, '#f0504a'); }
+    for (const [x, y, c] of [[13, 8, '#ffe07a'], [12, 8, '#ffc83a'], [14, 8, '#ffc83a'], [13, 7, '#ffc83a'], [13, 9, '#ffc83a'], [13, 6, '#fff6c8'], [15, 8, '#fff6c8'], [11, 8, '#fff6c8'], [13, 8, '#ffffff']]) PF.px(p, x, y, c);
+  },
   iClack: p => {   // Игрушечник: a hammer over an anvil on two bars
     PF.line(p, 1, 12, 13, 12, '#f8d488'); PF.line(p, 1, 13, 13, 13, '#a86a28'); PF.line(p, 2, 15, 14, 15, '#d89c48'); PF.line(p, 2, 14, 14, 14, '#6a3c14');
     for (const [y, a, c, k] of [[7, 5, 12, '#c8d2e6'], [8, 4, 12, '#8a94b0'], [9, 6, 10, '#8a94b0'], [10, 6, 10, '#5a6484'], [11, 5, 11, '#5a6484']]) PF.line(p, a, y, c, y, k);
@@ -9538,6 +9543,24 @@ function mkFrog(f) {
   }
   return PF.outline(p);
 }
+// Клубок-путеводник: `clew`, the ball of wool in five sizes (radius 5, 8, 12, 16, 20 px) by eight turns as it rolls to the right: three
+// windings, one across another, each strand with its groove
+const CLEWRED = ['#3a0616', '#7c0e28', '#c41e36', '#f0504a', '#ffb09a'], CLEWR = [5, 8, 12, 16, 20];
+function clewPaint(p, cx, cy, R, turn) {
+  const c = Math.cos(turn), n = Math.sin(turn), w = R < 7 ? 2.6 : R < 10 ? 2.9 : 3.3;
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+    const u = (x - cx) / R, v = (y - cy) / R, q = 1 - u * u - v * v;
+    if (q < 0) continue;
+    const z = Math.sqrt(q), u1 = u * 0.88 - v * 0.47, Y = u * 0.47 + v * 0.88, X = u1 * c + z * n, Z = -u1 * n + z * c, a = Math.abs(X), b = Math.abs(Y), d = Math.abs(Z);
+    const s = a > b && a > d ? Y * 0.8 + Z * 0.6 : b > d ? X * 0.6 - Z * 0.8 : X * 0.92 + Y * 0.4, k = s * R / w, g = k - Math.floor(k);
+    PF.px(p, x, y, CLEWRED[Math.max(0, Math.min(4, Math.floor((-u * 0.42 - v * 0.6 + z * 0.68) * 2 + 1.72 + (g < 0.34 ? -1.1 : g > 0.7 ? 0.35 : 0))))]);
+  }
+}
+function mkClew(f) {
+  const R = CLEWR[Math.floor(f / 8)], S = R * 2 + 3, p = PF.create(S, S);
+  clewPaint(p, S / 2 - 0.5, S / 2 - 0.5, R, f % 8 / 8 * Math.PI * 2);
+  return PF.outline(p);
+}
 // Гребень Яги: `combtree`, the wood that springs up from it: a fir, a birch, a hollow old tree that looks at you, each sprouting (0, 1), overshooting (2) and
 // grown (3), its foot 3 px above the bottom edge; `combfly`: the comb itself, turning in eighths
 const COMBFIR = ['#081c30', '#0f4458', '#1c8080', '#46cca4', '#d0ffdc'], COMBGOLD = ['#5a3a08', '#a8740e', '#e8b428', '#ffe678', '#fffbd0'], COMBBARK = ['#1c0e14', '#3e2420', '#6a4030', '#9a6444'];
@@ -10955,6 +10978,7 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
   zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into

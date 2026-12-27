@@ -233,6 +233,47 @@ namespace Twilight.Core
                         healPer = 0.25,
                         pick = 12.0,
                     },
+                    clew = new CfgHeroClew
+                    {
+                        first = 4.0,
+                        every = 15.0,
+                        everyPer = -1.1,
+                        need = 4.0,
+                        near = 62.0,
+                        dread = 0.3,
+                        far = 130.0,
+                        keep = 0.5,
+                        away = 0.2,
+                        ask = 12.0,
+                        look = 28.0,
+                        see = 36.0,
+                        turn = 7.0,
+                        v = 215.0,
+                        len = 140.0,
+                        lenPer = 8.0,
+                        r = 5.0,
+                        bump = 10.0,
+                        bumpPer = 4.0,
+                        kb = 120.0,
+                        daze = 0.6,
+                        gap = 6.0,
+                        on = 13.0,
+                        hold = 0.45,
+                        speed = 1.25,
+                        spare = 0.25,
+                        trip = 8.0,
+                        down = 1.2,
+                        heal = 6.0,
+                        healPer = 1.5,
+                        wait = 4.5,
+                        back = 165.0,
+                        big = new double[] { 6.0, 12.0 },
+                        dmg = 24.0,
+                        dmgPer = 9.0,
+                        least = 0.4,
+                        up = 0.12,
+                        shove = 150.0,
+                    },
                     yawn = new CfgHeroYawn
                     {
                         first = 4.0,
@@ -4347,6 +4388,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу",
                 } },
+                { "clew", new PassiveDef
+                {
+                    name = "Клубок-путеводник",
+                    icon = "iClew",
+                    max = 5.0,
+                    stat = "clew",
+                    per = 1.0,
+                    text = "Клубок сам находит дорогу из толпы. Беги по красной нити: на ней тебя не задеть, а здоровье прибывает. Смотаешь всю, и клубок покатится назад по погоне",
+                } },
                 { "vanka", new PassiveDef
                 {
                     name = "Ванька-встанька",
@@ -4392,6 +4442,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                clew = 0.0,
                 goat = 0.0,
                 comb = 0.0,
                 clack = 0.0,
@@ -8189,6 +8240,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
+                } },
+                { "clew", new TipDef
+                {
+                    run = true,
+                    text = "Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне",
                 } },
                 { "clack", new TipDef
                 {

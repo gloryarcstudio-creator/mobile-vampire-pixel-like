@@ -31,6 +31,7 @@ namespace Twilight.Core
         foreach (var k in s.doors) { actors.Add(new Foe { doorS = k, doorI = 0, x = k.ax, y = k.ay }); actors.Add(new Foe { doorS = k, doorI = 1, x = k.bx, y = k.by }); }   // Элита-привратница: her two doors
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.comb != null && s.comb.st != "fly") { var C = s.comb; double n = combCount(C.hl); for (int i = 0; i < n; i++) { var (px, py, _, _) = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.Add(new Foe { combC = C, combI = i, x = px, y = py }); } }   // Гребень Яги: its trees
+        if (s.clew != null) actors.Add(new Foe { clewC = s.clew, x = s.clew.x, y = s.clew.y });   // Клубок-путеводник
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -133,7 +134,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -153,6 +154,8 @@ namespace Twilight.Core
             poiseRing(s, sx, sy, true);
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
             if (s.stats.comb > 0 && s.comb == null && !(s.combT > 0) && !s.over && !blink) combReady(s, sx, sy);   // Гребень Яги
+            if (s.stats.clew > 0 && !s.over && !blink) clewHand(s, sx, sy);   // Клубок-путеводник
+            if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, true);
             if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (T(s.dreamN)) dreamCloud(s, sx, sy); }   // Сон-трава
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             double veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
@@ -172,6 +175,7 @@ namespace Twilight.Core
             if (s.fern != null && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
             if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
+            if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
             wardBerries(s, X, Y, false);
             if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -411,6 +415,7 @@ namespace Twilight.Core
           if (a.apartS) { drawSoul(s, X, Y); return; }   // «Душа нараспашку»
           if (a.oddF != 0) { drawOddFire(s, a, X, Y); return; }   // «Чёт и нечет»
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
+          if (a.clewC != null) { drawClew(s, a.clewC, X, Y); return; }   // Клубок-путеводник
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо

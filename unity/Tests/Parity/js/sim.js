@@ -63,6 +63,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
     if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   }
+  if (s.clew && s.clew.st !== 'back' && s.clew.i < s.clew.pts.length && !h.fly && s.clew.id % 4) {   // Клубок-путеводник: of four balls he runs along the thread of two at once, joins the third halfway, leaves the fourth
+    const C = s.clew, p = C.id % 4 === 3 && C.n < 1 ? C.pts[Math.min(C.pts.length - 1, 14)] : C.pts[Math.min(C.pts.length - 1, C.i + 2)], x = p.x - h.x, y = p.y - h.y, d = Math.hypot(x, y);
+    if (d > 1 && d < 90) return { x: x / d, y: y / d };
+  }
   if (s.stats.goat > 0 && s.goat && !h.fly) {   // Коза-дереза: she keeps to her way while she takes her run, short and long by turns, then goes for the nearest foe before her; stands still for 0.8 s of every 29
     const G = s.goat, l = Math.hypot(G.ux, G.uy);
     if (s.t % 29 < 0.8) return { x: 0, y: 0 };

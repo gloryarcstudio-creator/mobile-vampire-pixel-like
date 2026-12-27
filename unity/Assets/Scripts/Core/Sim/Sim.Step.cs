@@ -79,6 +79,7 @@ namespace Twilight.Core
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
+                * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
                 * (air ? CONFIG.props.mortar.speed : 1);
             if (s.dashCd > 0) s.dashCd -= dt;
@@ -252,6 +253,7 @@ namespace Twilight.Core
             if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
             if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги
+            if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.tale != null) taleSystem(s, dt);   // Сказочница
             if (s.beadOff || s.beads.Count > 0) beadSystem(s, dt);   // Стеклянные бусы
             if (s.stats.trap > 0 || s.traps.Count > 0 || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»

@@ -1800,6 +1800,81 @@ function createRenderer(canvas) {
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
     }
   }
+  // Клубок-путеводник (clewSystem in core.js). `clewThread`: the red thread on the ground from its i-th point on, lights running along it to the ball; `clewGround`: that,
+  // and the ring round where the ball waits; `drawClew`: the ball; `clewAura`: the loops of wool round him while he is on the thread; `clewHand`: what he has wound up
+  // so far, or the ball at his heels, ready to go
+  const clewAt = (p, j) => [p.x + Math.sin(j * 2.1) * 0.9, p.y + Math.cos(j * 1.7) * 0.9];
+  function clewThread(s, C, i0, X, Y, x0, y0) {
+    const P = []; if (x0 !== undefined) P.push([Math.round(x0), Math.round(y0)]);
+    for (let j = i0; j < C.pts.length; j++) { const [x, y] = clewAt(C.pts[j], j); P.push([Math.round(X(x)), Math.round(Y(y) + 8)]); }
+    if (C.st === 'roll') P.push([Math.round(X(C.x)), Math.round(Y(C.y) + 8)]);
+    const walk = fn => { let n = 0; for (let j = 1; j < P.length; j++) { const [ax, ay] = P[j - 1], [bx, by] = P[j], m = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let q = 0; q < m; q++) fn(Math.round(ax + (bx - ax) * q / m), Math.round(ay + (by - ay) * q / m), n++); } return n; };
+    l.fillStyle = '#2a0410'; walk((x, y) => l.fillRect(x - 1, y - 1, 4, 4));
+    const n = walk((x, y, k) => { l.fillStyle = ['#7c0e28', '#c41e36', '#f0504a', '#ff8a78'][(k >> 1) & 3]; l.fillRect(x, y, 2, 2); if (k % 9 === 4) l.fillRect(x + (k % 2 ? 2 : -1), y - 1, 1, 1); });
+    if (C.st === 'back') return;
+    const o = Math.floor(s.t * 70) % 34, L = [];
+    walk((x, y, k) => { if (k % 34 === o) L.push([x, y]); if (k % 34 >= o - 4 && k % 34 <= o) { l.fillStyle = k % 34 === o ? '#ffffff' : '#ffe07a'; l.fillRect(x, y, 2, 2); } });
+    l.globalCompositeOperation = 'lighter'; for (const [x, y] of L) glow(x + 1, y + 1, 8, 'rgba(255,190,90,A)', 0.6); l.globalCompositeOperation = 'source-over';
+    return n;
+  }
+  function clewGround(s, X, Y) {
+    const C = s.clew, h = s.hero; if (!C) return;
+    if (C.st === 'back') { const j = Math.ceil(C.k); l.globalAlpha = Math.max(0, 1 - C.t * 0.8); clewThread(s, C, j, X, Y, X(C.x), Y(C.y) + 8); l.globalAlpha = 1; return; }
+    const p = C.pts[C.i], near = p && s.clewOn > 0 && Math.hypot(p.x - h.x, p.y - h.y) < 26, dir = h.facing < 0 ? -1 : 1;
+    if (C.st === 'lie') { const k = s.t * 1.2 % 1, x = X(C.x), y = Y(C.y) + 8; l.globalAlpha = 0.75 * (1 - k); l.fillStyle = '#ffd65a'; for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * (9 + k * 15)), Math.round(y + Math.sin(a) * (5 + k * 9)), 2, 1); } l.globalAlpha = 1; }
+    if (C.st === 'lie' && C.t > CONFIG.hero.clew.wait - 1) l.globalAlpha = 0.35 + 0.65 * Math.max(0, CONFIG.hero.clew.wait - C.t);
+    clewThread(s, C, C.i, X, Y, near ? X(h.x) + dir * 9 : undefined, Y(h.y) + 2);
+    l.globalAlpha = 1;
+  }
+  function drawClew(s, C, X, Y) {
+    const x = Math.round(X(C.x)), R = C.r * PPU, k = R < 10 ? 1 : R < 14 ? 2 : R < 18 ? 3 : 4, r = [5, 8, 12, 16, 20][k], left = Math.cos(C.a) < 0, run = C.st === 'back' ? (C.pts.length - C.k) * CONFIG.hero.clew.gap : C.run;
+    const hop = C.st === 'lie' ? Math.abs(Math.sin(s.t * 4)) * 4 : Math.abs(Math.sin(run / 13)) * 3, y = Math.round(Y(C.y) + 9);
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+    pxEllipse(l, x, y, r * 0.9, r * 0.4, 'rgba(24,4,12,0.45)');
+    if (C.st !== 'lie') for (let i = 3; i >= 1; i--) spr('clew', k * 8 + ((Math.floor(run * PPU / r * 1.27 * (left ? -1 : 1)) - i) & 7), x - Math.cos(C.a) * i * r * 0.45, y - r + 2 - hop - Math.sin(C.a) * i * r * 0.45, false, false, 0.34 - i * 0.08);
+    spr('clew', k * 8 + (Math.floor(run * PPU / r * 1.27 * (left ? -1 : 1)) & 7), x, y - r + 2 - hop, false);
+    if (C.st === 'lie') { l.globalCompositeOperation = 'lighter'; glow(x, y - r - hop, 20, 'rgba(255,120,90,A)', 0.35 + 0.2 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over'; }
+  }
+  function clewAura(s, sx, sy, back) {
+    const q = Math.min(1, s.clewOn / CONFIG.hero.clew.hold); if (!(q > 0)) return;
+    l.globalAlpha = q;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 22; i++) {
+      const a = s.t * (9 - j) + j * 2.1 + i * 0.16, y = Math.sin(a), x = Math.round(sx + Math.cos(a) * (15 - j * 1.5)), v = Math.round(sy + 11 - j * 10 + y * 5 - i * 0.12);
+      if (y < 0 !== back) continue;
+      l.fillStyle = '#2a0410'; l.fillRect(x - 1, v - 1, 3, 4); l.fillStyle = i > 18 ? '#fff0d0' : i % 3 ? '#f0504a' : '#c41e36'; l.fillRect(x, v, 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function clewHand(s, sx, sy) {
+    const C = s.clew, dir = s.hero.facing < 0 ? -1 : 1;
+    if (C && C.st !== 'back' && C.n > 2 && s.clewOn > 0) { const k = C.n * CONFIG.hero.clew.gap > C.goal * 0.5 ? 1 : 0; spr('clew', k * 8 + (Math.floor(s.t * 16 * dir) & 7), sx + dir * (11 + k * 2), sy + 1, false); return; }
+    if (C || s.clewT > 0) return;
+    const go = s.hero.moving, x = sx - dir * 14, y = sy + 9 - (go ? Math.abs(Math.sin(s.t * 9)) * 3 : 0);   // at his heels, like a pup
+    pxEllipse(l, Math.round(x), Math.round(sy + 14), 5, 2, 'rgba(24,4,12,0.4)');
+    spr('clew', go ? Math.floor(s.t * 14 * dir) & 7 : 0, x, y, false);
+  }
+  function clewFx(s, X, Y) {
+    for (const f of s.fx) {
+      const q = f.t / f.life, x = X(f.x), y = Y(f.y);
+      if (f.type === 'clewtrip') {   // a loop round its feet, pulled tight
+        const r = 13 - 7 * Math.min(1, q * 2.4); l.globalAlpha = Math.min(1, (1 - q) * 2);
+        for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2 + f.seed; l.fillStyle = '#2a0410'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + 9 + Math.sin(a) * r * 0.45) - 1, 3, 3); }
+        for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2 + f.seed; l.fillStyle = i % 3 ? '#f0504a' : '#ffb09a'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 9 + Math.sin(a) * r * 0.45), 2, 1); }
+        for (let i = 0; i < 5; i++) { const a = -0.5 - i * 0.53, d = 6 + 15 * (1 - (1 - q) * (1 - q)); l.fillStyle = i % 2 ? '#ffe07a' : '#f0504a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + 6 + Math.sin(a) * d * 0.8), 2, 2); }
+      } else if (f.type === 'clewmiss') {   // the blow slides off a whirl of thread
+        const n = Math.atan2(f.ny, f.nx); l.globalAlpha = 1 - q * q;
+        for (let i = -8; i <= 8; i++) { const a = n + i * 0.1 * (1 + q * 0.5), d = 17 + q * 9 - Math.abs(i) * 0.3; l.fillStyle = Math.abs(i) < 3 ? '#ffffff' : Math.abs(i) < 6 ? '#ffb09a' : '#f0504a'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d) - 1, 3, 3); }
+        for (let i = 0; i < 4; i++) { const a = n + (i - 1.5) * 0.7, d = 19 + q * 16; l.fillStyle = '#ffe07a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
+      } else if (f.type === 'clewcatch') {   // the whole of it wound up: a burst of wool and gold
+        const d = 6 + 30 * (1 - (1 - q) * (1 - q)); l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, 34 * (1 - q) + 8, 'rgba(255,140,100,A)', 0.8); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 18; i++) { const a = i * 0.349 + 0.2, r = d * (i % 2 ? 1 : 0.7); l.fillStyle = ['#ffe07a', '#f0504a', '#ffffff'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.8), i % 3 ? 2 : 3, 2); }
+      } else if (f.type === 'clewgone') {   // unwound to the last turn: curls of thread
+        l.globalAlpha = 1 - q;
+        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, r = 3 + 17 * (1 - (1 - q) * (1 - q)), u = Math.round(x + Math.cos(a) * r), v = Math.round(y + 5 + Math.sin(a) * r * 0.6 - Math.sin(q * Math.PI) * 6); l.fillStyle = '#7c0e28'; l.fillRect(u - 1, v + 1, 4, 1); l.fillStyle = i % 2 ? '#f0504a' : '#c41e36'; l.fillRect(u, v, 3, 1); l.fillRect(u + (i % 2 ? 2 : 0), v - 1, 1, 1); }
+      }
+      l.globalAlpha = 1;
+    }
+  }
   // Игрушечник (clackSystem in core.js). `clackToy`: the peasant and the bear over his head, whose hammer is up strikes next; the five pegs in the lower bar light up
   // as he runs; at a blow the toy swells for a moment. `clackGround`: the ground cracks or smokes under the blow; `clackFx`: the shock and the shavings that fly
   function clackToy(s, X, Y) {
@@ -9354,6 +9429,7 @@ function createRenderer(canvas) {
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
     if (s.goat) goatGround(s, X, Y);   // Коза-дереза
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
+    if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -10315,6 +10391,7 @@ function createRenderer(canvas) {
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.comb && s.comb.st !== 'fly') { const C = s.comb, n = combCount(C.hl); for (let i = 0; i < n; i++) { const p = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.push({ combC: C, i, x: p[0], y: p[1] }); } }   // Гребень Яги: its trees
+    if (s.clew) actors.push({ clewC: s.clew, x: s.clew.x, y: s.clew.y });   // Клубок-путеводник
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -10411,7 +10488,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -10431,6 +10508,8 @@ function createRenderer(canvas) {
         poiseRing(s, sx, sy, true);
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
         if (s.stats.comb > 0 && !s.comb && !(s.combT > 0) && !s.over && !blink) combReady(s, sx, sy);   // Гребень Яги
+        if (s.stats.clew > 0 && !s.over && !blink) clewHand(s, sx, sy);   // Клубок-путеводник
+        if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, true);
         if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (s.dreamN) dreamCloud(s, sx, sy); }   // Сон-трава
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
@@ -10450,6 +10529,7 @@ function createRenderer(canvas) {
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
+        if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         wardBerries(s, X, Y, false);
         if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
@@ -10735,6 +10815,7 @@ function createRenderer(canvas) {
       if (a.oddF) { drawOddFire(s, a, X, Y); continue; }   // «Чёт и нечет»
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.combC) { combTree(s, a.combC, a.i, X, Y); continue; }   // Гребень Яги
+      if (a.clewC) { drawClew(s, a.clewC, X, Y); continue; }   // Клубок-путеводник
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
@@ -12134,6 +12215,7 @@ function createRenderer(canvas) {
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
     if (s.goatN) goatAir(s, X, Y);   // Коза-дереза
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
+    if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (s.stats.goat > 0 && !s.over && !(s.shaft && s.shaft.ride)) goatBells(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
@@ -12374,6 +12456,7 @@ function createRenderer(canvas) {
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.comb && s.comb.st !== 'fly') light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
+        if (s.clew) { light(X(s.clew.x), Y(s.clew.y), s.clew.st === 'back' ? 52 : 40, 0.8); if (s.clew.st !== 'back') for (let i = s.clew.i; i < s.clew.pts.length; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
         for (const w of s.weapons) if (w.needles) for (const c of w.needles) { if (c.st === 'fly') light(X(c.x), Y(c.y) - 4, 18, 0.7); for (const p of c.k) if (p.on) light(X(p.x), Y(p.y) - 3, 13, 0.4); }   // Портновская игла
