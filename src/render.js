@@ -8245,6 +8245,114 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Элита в мантии (mntStep, mantleSystem in core.js). `mntCloth`: the cloth along its points, velvet in a gold cord and ermine, `w0` … `w1` px to each side, the cord
+  // bright over `lit` of its length; `mntDrape`, `mntCollar`: what of it hangs behind its wearer and lies round the neck; `mntGround`: the train, the red lane where it will
+  // go; `mntOver`: what must be seen over the crowd's heads: the lane's chevrons, a golden footprint over the place to step on; `mntFx`: pulled from under them, a slip, it falls with her
+  function mntCloth(P, X, Y, foot, w0, w1, lit) {
+    const n = P.length - 1, L = [];
+    let u0 = 0;
+    for (let i = 0; i < n; i++) {
+      const x = X(P[i].x), y = Y(P[i].y) + foot, dx = X(P[i + 1].x) - x, dy = Y(P[i + 1].y) + foot - y, len = Math.hypot(dx, dy);
+      if (len > 0.5) L.push({ x: Math.round(x), y: Math.round(y), a: Math.atan2(dy, dx), len, w: Math.round(w0 + (w1 - w0) * (i + 1) / n), u0, ex: Math.round(x + dx), ey: Math.round(y + dy) });
+      u0 += len;
+    }
+    for (const [m, c] of [[3, 'rgba(24,8,24,0.5)'], [2, '#f6efe2'], [-2, '#b4163a']]) for (const g of L) {
+      l.save(); l.translate(g.x, g.y); l.rotate(g.a); l.fillStyle = c; l.fillRect(0, -g.w - m, g.len, (g.w + m) * 2); l.restore();
+      pxEllipse(l, g.ex, g.ey, g.w + m, g.w + m, c);
+    }
+    for (const g of L) {
+      l.save(); l.translate(g.x, g.y); l.rotate(g.a);
+      l.fillStyle = '#7c0c2a'; l.fillRect(0, -Math.round(g.w * 0.4), g.len, 2); l.fillRect(0, Math.round(g.w * 0.5), g.len, 1);   // folds
+      l.fillStyle = '#e24a68'; l.fillRect(0, -Math.round(g.w * 0.4) + 2, g.len, 1); l.fillRect(0, Math.round(g.w * 0.1), g.len, 1);
+      l.fillStyle = '#1c1424'; for (let u = 10 - g.u0 % 10; u < g.len; u += 10) { l.fillRect(Math.round(u) - 3, -g.w - 1, 3, 2); l.fillRect(Math.round(u) - 8, g.w - 1, 3, 2); }   // the ermine's black tails
+      const on = Math.max(0, Math.min(g.len, lit * u0 - g.u0));
+      l.fillStyle = '#8a5a1c'; l.fillRect(0, -g.w + 2, g.len, 1); l.fillRect(0, g.w - 3, g.len, 1);
+      l.fillStyle = '#ffd84a'; if (on > 0) { l.fillRect(0, -g.w + 2, on, 2); l.fillRect(0, g.w - 4, on, 2); }
+      l.restore();
+    }
+  }
+  function mntDrape(sx, top, dw, dh, sway) {
+    const y0 = Math.round(top + dh * 0.4), y1 = Math.round(top + dh);
+    for (let y = y0; y < y1; y += 2) {
+      const q = (y - y0) / (y1 - y0), w = Math.round(dw * (0.34 + 0.24 * q)), x = Math.round(sx + sway * q * 3);
+      l.fillStyle = '#f6efe2'; l.fillRect(x - w - 2, y, w * 2 + 4, 2); l.fillStyle = '#b4163a'; l.fillRect(x - w, y, w * 2, 2);
+      if (y % 6 < 2) { l.fillStyle = '#1c1424'; l.fillRect(x - w - 2, y, 1, 2); l.fillRect(x + w + 1, y, 1, 2); }
+    }
+  }
+  function mntCollar(sx, top, dw, dh) {
+    const y = Math.round(top + dh * 0.44), w = Math.round(dw * 0.33) + 1, x = Math.round(sx);
+    l.fillStyle = '#2a1424'; l.fillRect(x - w - 1, y - 1, w * 2 + 2, 6); l.fillStyle = '#f6efe2'; l.fillRect(x - w, y - 1, w * 2, 3); l.fillRect(x - w + 2, y + 2, w * 2 - 4, 2);
+    l.fillStyle = '#1c1424'; for (let i = -w + 2; i < w - 1; i += 4) l.fillRect(x + i, y + (i & 4 ? 0 : 1), 1, 2);
+    l.fillStyle = '#ffd84a'; l.fillRect(x - 1, y + 1, 3, 3); l.fillStyle = '#fff6c0'; l.fillRect(x - 1, y + 1, 1, 1);
+  }
+  function mntGround(s, e, X, Y) {
+    const T = CONFIG.elite.traits.mantle, w = T.half * PPU, foot = Math.round(e.r * PPU * 0.8), st = e.mntSt;
+    if (st === 'wind') {
+      const q = 1 - e.mntK / T.wind, L = T.len * PPU;
+      l.save(); l.translate(Math.round(X(e.x)), Math.round(Y(e.y)) + foot); l.rotate(Math.atan2(e.mntUy, e.mntUx));
+      l.globalAlpha = 0.16 + 0.14 * (Math.floor(s.t * 16) % 2); l.fillStyle = '#ff3a3a'; l.fillRect(0, -w, L, w * 2);
+      l.globalAlpha = 0.4; l.fillRect(0, -w, L * q, w * 2); l.globalAlpha = 0.95; l.fillStyle = '#ff8a7a'; l.fillRect(0, -w, L, 1); l.fillRect(0, w - 1, L, 1); l.fillRect(L - 1, -w, 1, w * 2);
+      l.restore(); l.globalAlpha = 1;
+    }
+    mntCloth(e.mntP, X, Y, foot, st === 'roll' || st === 'lie' ? w : w * 0.55, w, st === 'lie' ? Math.max(0, e.mntK / T.lie) : st === 'roll' ? 1 : 0);
+    if (st === 'roll') {   // the bolt it runs out of, smaller and smaller
+      const p = e.mntP[e.mntP.length - 1], R = 4 + 7 * Math.max(0, e.mntK / T.roll);
+      l.save(); l.translate(Math.round(X(p.x)), Math.round(Y(p.y)) + foot); l.rotate(Math.atan2(e.mntUy, e.mntUx));
+      l.fillStyle = '#2a0a1c'; l.fillRect(-R - 1, -w - 3, R * 2 + 2, w * 2 + 6); l.fillStyle = '#d02a4e'; l.fillRect(-R, -w - 2, R * 2, w * 2 + 4); l.fillStyle = '#ff8a9c'; l.fillRect(-R * 0.4, -w - 2, 2, w * 2 + 4); l.fillStyle = '#f6efe2'; l.fillRect(-R, -w - 2, R * 2, 3); l.fillRect(-R, w - 1, R * 2, 3);
+      l.restore();
+    }
+  }
+  const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  function mntOver(s, e, X, Y) {
+    const T = CONFIG.elite.traits.mantle, h = s.hero, foot = Math.round(e.r * PPU * 0.8);
+    if (e.mntSt === 'wind') {
+      for (let i = 0; i < 5; i++) {
+        const u = (i + s.t * 4 % 1) / 5, c = (e.r + u * (T.len - e.r)) * PPU, x = X(e.x) + e.mntUx * c, y = Y(e.y) + foot + e.mntUy * c, ux = e.mntUx, uy = e.mntUy;
+        l.globalAlpha = Math.min(1, u * 5, (1 - u) * 3);
+        for (const [col, w] of [['#3a0610', 8], ['#ff5a4a', 4]]) {
+          l.strokeStyle = col; l.lineWidth = w; l.beginPath();
+          l.moveTo(Math.round(x - ux * 10 - uy * 12), Math.round(y - uy * 10 + ux * 12)); l.lineTo(Math.round(x), Math.round(y)); l.lineTo(Math.round(x - ux * 10 + uy * 12), Math.round(y - uy * 10 - ux * 12)); l.stroke();
+        }
+      }
+      l.lineWidth = 1; l.globalAlpha = 1;
+      return;
+    }
+    if (e.mntSt !== 'lie' || h.fly || h.hp <= 0) return;
+    const p = mntSpot(e.mntP, h.x, h.y, 1), hot = e.mntK < 0.9 && Math.floor(s.t * 12) % 2;
+    if (p.d > 120 || e.mntIn) return;   // (he stands on it as it is: off first)
+    const hem = e.mntP[e.mntP.length - 1], u = Math.hypot(hem.x - p.x, hem.y - p.y) > 24 ? 20 : -20;   // a little further on, or he would stand behind it
+    const x = Math.round(X(p.x + e.mntUx * u)), y = Math.round(Y(p.y + e.mntUy * u)) + foot - 26 - Math.round(Math.abs(Math.sin(s.t * 6)) * 7);
+    for (const [c, m] of [['#3a1a08', 1], [hot ? '#ff7a4a' : '#ffe060', 0]]) {   // a pair of footprints, and a tick under them that says: here
+      l.fillStyle = c;
+      for (let k = 0; k < 2; k++) for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) if (MNT_FOOT[j][k ? 4 - i : i] === '1') l.fillRect(x + (k ? 2 : -12) + i * 2 - m, y - 8 + j * 2 + (k ? 0 : 3) - m, 2 + m * 2, 2 + m * 2);
+      for (let i = 0; i < 4; i++) l.fillRect(x - 4 + i - m, y + 14 + i - m, 8 - i * 2 + m * 2, 1 + m * 2);
+    }
+  }
+  function mntFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'mntslip') {   // heels over head: two arcs, a puff, a scrap of gold cord
+      l.globalAlpha = 1 - q; l.strokeStyle = '#fff4d8'; l.lineWidth = 2;
+      for (let i = 0; i < 2; i++) { const a = -Math.PI / 2 + (i ? 0.5 : -0.5) + (f.ux < 0 ? -1 : 1) * e * 1.6; l.beginPath(); l.arc(Math.round(x), Math.round(y), 9 + i * 5 + e * 4, a, a + 1.1); l.stroke(); }
+      l.lineWidth = 1;
+      for (let i = 0; i < 5; i++) { const a = i * 1.3 + f.seed, d = 5 + e * 13; l.fillStyle = i % 2 ? '#e8d8c0' : '#ffd84a'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + 8 + Math.sin(a) * d * 0.4 - Math.sin(q * Math.PI) * 5) - 1, 3, 2); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'mntdrop') {   // it settles over the place where she fell, and sinks away
+      const R = 12 + e * 14; l.globalAlpha = Math.min(1, (1 - q) * 2);
+      pxEllipse(l, Math.round(x), Math.round(y) + 6, R + 2, R * 0.5 + 2, '#f6efe2'); pxEllipse(l, Math.round(x), Math.round(y) + 6, R - 1, R * 0.5 - 1, '#b4163a');
+      l.fillStyle = '#7c0c2a'; for (let i = 0; i < 5; i++) l.fillRect(Math.round(x - R * 0.6 + i * R * 0.28), Math.round(y + 3 + (i % 2) * 4), 5, 1);
+      l.globalAlpha = 1; return;
+    }
+    const x1 = X(f.x1), y1 = Y(f.y1);   // mntpull: the jerk runs along the cloth to her neck, scraps and gold threads fly
+    if (q < 0.18) { l.globalAlpha = 0.9; pxEllipse(l, Math.round(x), Math.round(y), 16, 11, '#ffffff'); l.globalAlpha = 1; }
+    for (let i = 0; i < 8; i++) { const u = Math.min(1, q * 3) - i * 0.07; if (u < 0 || u > 1) continue; l.globalAlpha = 1 - i / 9; const X1 = x + (x1 - x) * u, Y1 = y + (y1 - y) * u + Math.sin(u * Math.PI) * -14; l.fillStyle = i % 2 ? '#ffd84a' : '#ffffff'; l.fillRect(Math.round(X1) - 3, Math.round(Y1) - 3, 6, 6); }
+    for (let i = 0; i < 16; i++) {
+      const own = i % 2, a = i * 2.39996 + f.seed, d = (8 + 40 * hash(i + f.seed, 7)) * e, cx = own ? x1 : x, cy = own ? y1 : y, z = 2 + i % 3;
+      l.globalAlpha = q < 0.5 ? 1 : (1 - q) * 2; l.fillStyle = ['#d02a4e', '#f6efe2', '#ffd84a', '#8c1030'][i % 4];
+      l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.8 - Math.sin(q * Math.PI) * 12), z + 1, z);
+    }
+    l.globalAlpha = 1;
+  }
   const lapIn = (s, k) => { const T = CONFIG.elite.traits.lapta, h = s.hero; return Math.hypot(k.x1 - h.x, (k.y1 - h.y) / T.flat) < T.catch + h.r; };
   function lapRing(x, y, R, F, n, spin, col) { l.fillStyle = col; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + spin; l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y + Math.sin(a) * R * F) - 1, 2, 2); } }
   function lapGround(s, k, X, Y) {
@@ -8646,7 +8754,7 @@ function createRenderer(canvas) {
   }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+  const ELITE_GLOW = { mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -8668,6 +8776,7 @@ function createRenderer(canvas) {
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    mantle:   ['#ff5a78', ['11...', '111..', '.111.', '.1111', '..111']],   // a train sweeping away, wider to the hem
     balloon:  ['#ff8ac8', ['.111.', '1.111', '11111', '.111.', '..1..']],   // a balloon, a glint on it
     lapta:    ['#e6ff6a', ['1...1', '...11', '..11.', '.11..', '11...']],   // a bat and a ball
     door:     ['#9ab0ff', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // a doorway, somebody in it
@@ -9435,6 +9544,8 @@ function createRenderer(canvas) {
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
     for (const k of s.laps) lapGround(s, k, X, Y);   // Элита с лаптой
     if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) blnGround(s, e, X, Y);   // Надутая элита
+    if (s.mntN) for (const e of s.enemies) if (e.trait === 'mantle' && !e.mntOff && !e.dead && !e.under) mntGround(s, e, X, Y);   // Элита в мантии
+    if (s.mntT > 0 && !h.fly && !s.over) mntCloth(s.mntP, X, Y, Math.round(CONFIG.bog.foot * PPU), 7, CONFIG.elite.traits.mantle.half * PPU, s.mntT < 1.5 && Math.floor(s.t * 8) % 2 ? 0 : s.mntT / CONFIG.elite.traits.mantle.wear);
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
@@ -10513,6 +10624,8 @@ function createRenderer(canvas) {
         if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (s.dreamN) dreamCloud(s, sx, sy); }   // Сон-трава
         if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
         const veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
+        const royal = s.mntT > 0 && !blink && !s.over && !h.fly && !(veil > 0) && !(s.mntT < 1.5 && Math.floor(s.t * 8) % 2);   // Элита в мантии: her mantle on his shoulders
+        if (royal) mntDrape(sx, sy - 13, 24, 26, h.moving ? -h.facing : 0);
         const seat = !!s.depart && s.depart.st === 'sit' && !(veil > 0);   // Присядем на дорожку
         if (s.depart && (s.depart.st === 'ready' || s.depart.st === 'go') && !blink && veil < 0.5 && !aloft) departBack(s, sx, sy, fr);
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -10521,6 +10634,7 @@ function createRenderer(canvas) {
         else if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
         else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 || (s.apart && s.apart.st === 'out' ? 'hollow' : false));
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
+        if (royal) mntCollar(sx, sy - 11, 22, 26);
         if (aloft) mortarTub(s, sx, sy, true);
         if (veil < 0.5) heroCrown(s, sx, sy);
         if (s.grief && s.grief.st === 'neck' && !blink && !s.over) griefNeck(s, sx, sy, fr);   // «Горе верёвочкой»
@@ -11178,6 +11292,7 @@ function createRenderer(canvas) {
         }
         if (a.toySt === 'run' || a.toySt === 'rest') toyKey(Math.round(sx + (flip ? 1 : -1) * dw * 0.3) + (a.toySt === 'rest' && !ice ? Math.floor(s.t * 20) % 2 : 0), Math.round(top + dh * 0.5), flip ? 1 : -1, a.toyKey);   // Заводная элита: the key in her back
         if (whirl) toyWhirl(s, sx, top, im.w * k, dh, false);
+        if (tr === 'mantle' && !a.mntOff) mntDrape(sx, top, dw, dh, ice ? 0 : Math.sin(s.t * 5 + a.phase));   // Элита в мантии
         if (d.ghost) l.globalAlpha = 0.85;
         if (d.chainBall) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, flip, false, k);
         if (doll >= 0) {   // Элита-матрёшка: swaying as she hops, cracked as the shell wears out
@@ -11195,8 +11310,12 @@ function createRenderer(canvas) {
           l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
           l.restore();
           departFeet(s, a, sx, t0 + dh / 2, { w: dw, h: dh });
+        } else if (a.mntFell > s.t) {   // Элита в мантии: pulled off her feet, she lies on her back
+          const q = Math.min(1, (CONFIG.elite.traits.mantle.fell - a.mntFell + s.t) / 0.22);
+          l.save(); l.translate(Math.round(sx), Math.round(top + dh * (0.5 + 0.25 * q) - Math.sin(q * Math.PI) * 14)); l.rotate((flip ? 1 : -1) * Math.round(q * 4) / 4 * Math.PI / 2); l.drawImage(img, -Math.floor(dw / 2), -Math.floor(dh / 2), dw, dh); l.restore();
         } else
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
+        if (tr === 'mantle' && !a.mntOff) mntCollar(sx, top, dw, dh);
         if (bk > 0 && a.blnSt !== 'kick' && a.blnSt !== 'zip') blnSkin(s, a, sx, top, dw, dh, bD);
         l.globalAlpha = 1;
         if (d.stove) stoveOver(s, a, sx, top + dh / 2, ice, k);
@@ -12223,6 +12342,7 @@ function createRenderer(canvas) {
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
     if (s.blnN) for (const e of s.enemies) if (!e.dead && (e.blnSt === 'ball' || e.blnSt === 'aim')) blnArrows(s, e, X, Y);
     if (s.blnN) for (const f of s.fx) if (f.type === 'blnkick' || f.type === 'blnbang') blnFx(f, X, Y);   // Надутая элита
+    if (s.mntN) { for (const e of s.enemies) if (!e.dead && e.mntSt) mntOver(s, e, X, Y); for (const f of s.fx) if (f.type === 'mntslip' || f.type === 'mntpull' || f.type === 'mntdrop') mntFx(f, X, Y); }   // Элита в мантии
     if (s.lapN) for (const f of s.fx) if (f.type.startsWith('lap')) lapFx(f, X, Y);
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
     if (s.yawnW) for (const f of s.fx) if (f.type === 'yawnpuff' || f.type === 'napwake' || f.type === 'napoff' || f.type === 'dreamed') yawnFx(s, f, X, Y);   // Сон-трава
@@ -12429,6 +12549,7 @@ function createRenderer(canvas) {
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
         for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it

@@ -104,7 +104,7 @@ const sc = {
       }
       const c = document.getElementById('c'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let bin = ''; for (let i = 0; i < d.length; i += 8192) bin += String.fromCharCode.apply(null, d.subarray(i, i + 8192));
-      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || ifHazard.split(',').some(w => s[w] > 0 || s.fx.some(f => f.type === w) || (s.grief && s.grief.st === w) || (w === 'sawair' && s.enemies.some(e => e.sawFly)) || (w === 'sawslamming' && s.saw && s.saw.sl < 0.4) || (Array.isArray(s[w]) ? s[w].length > 0 : !!s[w] && typeof s[w] === 'object') || s.enemies.some(e => !e.dead && (e.state === w || e.blnSt === w)) || s.hazards.some(z => !z.dead && (z.kind === w || z[w] === true))) };
+      return { k: window.__k, w: c.width, h: c.height, rgba: btoa(bin), over: s.over, has: !ifHazard || ifHazard.split(',').some(w => s[w] > 0 || s.fx.some(f => f.type === w) || (s.grief && s.grief.st === w) || (w === 'sawair' && s.enemies.some(e => e.sawFly)) || (w === 'sawslamming' && s.saw && s.saw.sl < 0.4) || (Array.isArray(s[w]) ? s[w].length > 0 : !!s[w] && typeof s[w] === 'object') || s.enemies.some(e => !e.dead && (e.state === w || e.blnSt === w || e.mntSt === w)) || s.hazards.some(z => !z.dead && (z.kind === w || z[w] === true))) };
     }, { K, sc, ifHazard });
     at = res.k;
     if (frames.includes(K) && res.k === K && res.has) out.frames.push({ k: res.k, w: res.w, h: res.h, rgba: res.rgba });

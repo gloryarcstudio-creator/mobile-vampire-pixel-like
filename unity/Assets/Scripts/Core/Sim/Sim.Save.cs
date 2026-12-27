@@ -105,6 +105,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (s.mntP == null) { s.mntP = new List<MantlePoint>(); s.mntN = 0; s.mntLays = 0; s.mntHits = 0; s.mntPulls = 0; s.mntFell = 0; s.mntBest = 0; s.mntTrips = 0; s.mntKills = 0; s.mntSaved = 0; s.mntT = 0; s.mntL = 0; }   // saves before Элита в мантии (C349)
             if (double.IsNaN(s.blnN)) { s.blnN = 0; s.blnFull = 0; s.blnKicks = 0; s.blnHits = 0; s.blnBangs = 0; s.blnBossed = 0; s.blnKills = 0; s.blnZips = 0; s.blnBites = 0; }   // saves before Надутая элита (C340)
             if (s.laps == null) { s.laps = new System.Collections.Generic.List<LapBall>(); s.lapN = 0; s.lapServes = 0; s.lapBacks = 0; s.lapOuts = 0; s.lapLate = 0; s.lapWounds = 0; s.lapHits = 0; s.lapKills = 0; }   // before Элита с лаптой (C331)
             if (s.doors == null) { s.doors = new System.Collections.Generic.List<Doors>(); s.dorN = 0; s.dorOpens = 0; s.dorIn = 0; s.dorSlams = 0; s.dorFalls = 0; s.dorHits = 0; s.dorKills = 0; }   // saves before Элита-привратница

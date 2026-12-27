@@ -320,6 +320,7 @@ const CONFIG = {
   //   door     — knocks three times and two doors draw themselves in chalk, one by her crowd, one ahead of the running hero: the crowd walks in at the one and out at the other
   //   lapta    — bats a ball at the hero as in the old game of lapta: where it is to land a ring lights up, and if he stands in it he bats it back, right through her crowd
   //   balloon  — every blow blows her up: taut as a ball she can be kicked through her own crowd by running into her; if nobody does, the air rushes out and she darts at the hero
+  //   mantle   — a royal mantle with a long train: she throws it out at the hero like a red carpet and her court runs along it; step on it, and everybody falls, and the mantle is his for a while
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -458,6 +459,15 @@ const CONFIG = {
              // lane shows where) and darts at `zip` units/s for `leg` s, wounding him for `hurt` × her bite, then lies flat for `tired` s
              balloon:  { name: 'Надутая элита', per: 0.2, gulp: 0.25, dry: 1.6, leak: 0.12, swell: 0.5, slack: 0.4, hold: 4.2, guard: 0.35, touch: 3, speed: 260, fly: 0.36, foe: 0.45, dmg: 20, kb: 170, boss: 0.8,
                          boom: 48, bang: 0.35, reel: 1.2, own: 0.3, daze: 2.2, aim: 0.45, legs: 3, leg: 0.36, zip: 320, hurt: 1, tired: 0.9 },
+             // Элита в мантии: a train of `n` points `seg` apart, `half` wide to each side, trails after her; while it is hers a blow is worth `guard`. Every `every` s
+             // (first after `first`) with the hero `near` … `far` off she stops, gathers it up for `wind` s (a red lane shows where it will go) and throws it out `len` long in
+             // `roll` s: him it catches it wounds for `hurt` × her bite. It lies for `lie` s: foes within `call` of it get onto it (`draw` units/s) and run along it `rush` times as fast, till they are
+             // `leap` from him.
+             // The hero who steps on it (within `touch`), lying or trailing, pulls it from under them all: `foe` of a foe's max HP (at least `dmg`), flat for `daze` s; she loses
+             // `own` of hers and lies for `fell` s. For `wear` s the mantle is his: wounds are lighter by `soft`, and who treads on his train (once in `again` s) slips: `trip` of its
+             // max HP (at least `tripMin`), flat for `slip` s. `reel`: how fast the cloth is drawn in, units/s
+             mantle:   { name: 'Элита в мантии', n: 8, seg: 9, half: 9, guard: 0.55, first: 1.2, every: 3, retry: 0.4, near: 22, far: 108, wind: 0.6, len: 118, roll: 0.24, hurt: 0.9, lie: 2.4, call: 42, draw: 50, leap: 32,
+                         rush: 1.7, touch: 3, foe: 0.4, dmg: 20, kb: 60, daze: 1.5, own: 0.3, fell: 2.4, wear: 8, soft: 0.4, again: 1.8, trip: 0.12, tripMin: 8, slip: 0.9, reel: 60 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -3278,6 +3288,7 @@ const TIPS = {
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
   door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
+  mantle:  { run: true, text: 'Элита раскатала мантию, как ковровую дорожку, и по ней к тебе бежит вся свита! Наступи на неё: все попадают, а мантия достанется тебе' },
   balloon: { run: true, text: 'Элита надулась, как мяч! Беги прямо на неё: улетит туда, куда бежишь ты, сквозь свою же толпу, и лопнет. Не успеешь, сдуется и заносится по тебе' },
   lapta:   { run: true, text: 'Элита с лаптой подаёт тебе мяч! Встань в золотой круг к той секунде, когда мяч упадёт, и отобьёшь его сквозь её же толпу. Отобьёшь дважды подряд, и она промахнётся' },
   matry:   { run: true, text: 'Элита-матрёшка! Упадёт одна, из неё выпрыгнет другая, поменьше и позлее. Наступи на пустые половинки, пока в них не залез кто-нибудь из толпы: они разлетятся щепками по врагам' },

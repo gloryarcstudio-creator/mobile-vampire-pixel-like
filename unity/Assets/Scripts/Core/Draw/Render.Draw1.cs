@@ -694,6 +694,8 @@ namespace Twilight.Core
         if (T(s.gusN) && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
         foreach (var k in s.laps) lapGround(s, k, X, Y);   // Элита с лаптой
         if (T(s.blnN)) foreach (var e in s.enemies) if (T(e.blnSt) && !e.dead) blnGround(s, e, X, Y);   // Надутая элита
+        if (T(s.mntN)) foreach (var e in s.enemies) if (e.trait == "mantle" && !e.mntOff && !e.dead && !e.under) mntGround(s, e, X, Y);   // Элита в мантии
+        if (s.mntT > 0 && h.fly == null && !s.over) mntCloth(s.mntP, X, Y, Round(CONFIG.bog.foot * PPU), 7, CONFIG.elite.traits["mantle"].half * PPU, s.mntT < 1.5 && Floor(s.t * 8) % 2 != 0 ? 0 : s.mntT / CONFIG.elite.traits["mantle"].wear);
         foreach (var k in s.doors) doorGround(s, k, X, Y);   // Элита-привратница
         foreach (var k in s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
         if (s.vanka != null) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька

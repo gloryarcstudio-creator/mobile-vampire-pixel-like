@@ -1089,6 +1089,17 @@ namespace Twilight.Core
         public double reel = double.NaN;
         public double zip = double.NaN;
         public double tired = double.NaN;
+        public double seg = double.NaN;
+        public double half = double.NaN;
+        public double wind = double.NaN;
+        public double roll = double.NaN;
+        public double draw = double.NaN;
+        public double fell = double.NaN;
+        public double wear = double.NaN;
+        public double soft = double.NaN;
+        public double again = double.NaN;
+        public double trip = double.NaN;
+        public double tripMin = double.NaN;
     }
 
     public sealed partial class CfgGold

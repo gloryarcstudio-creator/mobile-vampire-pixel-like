@@ -622,6 +622,8 @@ namespace Twilight.Core
         public double hurlKills = double.NaN;
         public double hurlDrops = double.NaN;
         public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public double mntN = double.NaN, mntLays = double.NaN, mntHits = double.NaN, mntPulls = double.NaN, mntFell = double.NaN, mntBest = double.NaN, mntTrips = double.NaN, mntKills = double.NaN, mntSaved = double.NaN, mntT = double.NaN, mntL = double.NaN;   // Элита в мантии: how many came, times thrown out, wounds from it, pulled from under them, foes felled so (the most at once), slipped on his train, killed by it, harm softened; s it is his yet, how far apart its points are
+        public List<MantlePoint> mntP;   // …the points, from his shoulders on
         public double blnN = double.NaN, blnFull = double.NaN, blnKicks = double.NaN, blnHits = double.NaN, blnBangs = double.NaN, blnBossed = double.NaN, blnKills = double.NaN, blnZips = double.NaN, blnBites = double.NaN;   // Надутая элита: how many came, times taut, kicked, foes struck, bursts, guardians struck, felled so, darts, wounds from them
         public System.Collections.Generic.List<LapBall> laps; public double lapN = double.NaN, lapServes = double.NaN, lapBacks = double.NaN, lapOuts = double.NaN, lapLate = double.NaN, lapWounds = double.NaN, lapHits = double.NaN, lapKills = double.NaN;   // Элита с лаптой: balls in play; such elites, balls she batted, he batted back, she missed, he let fall, that wounded him; foes the balls struck, felled
         public System.Collections.Generic.List<Doors> doors; public double dorN = double.NaN, dorOpens = double.NaN, dorIn = double.NaN, dorSlams = double.NaN, dorFalls = double.NaN, dorHits = double.NaN, dorKills = double.NaN;   // Элита-привратница (C322): her pairs of doors; such elites, pairs opened, foes gone through, slammed by the hero, by her fall, struck by a slam, felled by it
@@ -1338,6 +1340,9 @@ namespace Twilight.Core
         public double mimeCd = double.NaN, mx = double.NaN, my = double.NaN, mnx = double.NaN, mny = double.NaN, mimeK = double.NaN, mimeV = double.NaN, shardT = double.NaN, beatT = double.NaN, beatN = double.NaN, mimeAt = double.NaN;   // Передразница: s to the next dance, a point of the line and its normal towards the hero, foes cut, her speed, s to the next splinter and the next beat, which beat; on another foe, when she last cut it
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
+        public string mntSt;   // Элита в мантии: wind, roll, lie, or nothing: it trails after her
+        public double mntCd = double.NaN, mntK = double.NaN, mntL = double.NaN, mntUx = double.NaN, mntUy = double.NaN, mntFell = double.NaN; public bool mntIn, mntHit, mntOff; public List<MantlePoint> mntP;   // …s till the next throw, s left in this, how far apart its points are, where it goes, till when she lies; the hero is on it already, it has struck him, it is off her; its points
+        public double mntRush = double.NaN, mntAt = double.NaN;   // …a foe on it runs till then, when it slipped on the hero's train
         public string blnSt;   // Надутая элита: ball, kick, aim, zip, or nothing
         public double blnK = double.NaN, blnR = double.NaN, blnT = double.NaN, blnAt = double.NaN, blnFlat = double.NaN, blnUx = double.NaN, blnUy = double.NaN, blnLeg = double.NaN, blnN = double.NaN; public bool blnBit;   // …how much air, her size without it, s left, when last struck, flat till then, which way she flies, darts so far; the kick that struck it; wounded him this dart
         public double lapCd = double.NaN, lapK = double.NaN, lapId = double.NaN, lapAt = double.NaN;   // Элита с лаптой: s till the next ball, s of the throw left, her ball in play, when she last swung
@@ -2186,6 +2191,7 @@ namespace Twilight.Core
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
         public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
         public bool all;   // vankaslap: all round him, not one side
+        public double x1 = double.NaN, y1 = double.NaN;   // mntpull: where she stood when it was pulled off her
         public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
         public double d = double.NaN, w = double.NaN;   // domslam: how long the fallen slab is, half its width
@@ -2436,6 +2442,7 @@ namespace Twilight.Core
     // s.clew: the ball: 'roll' | 'lie' | 'back', s in that (lying: since he last wound any), where it is, which way it rolls and wants to, how far till it looks again, how far it has rolled and will,
     // the thread behind it, how much of that is gone, points he wound, health they gave, where on the thread it rolls back, its size and blow then, whom it has struck
     public sealed partial class ClewRun { public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN, to = double.NaN, ask = double.NaN, run = double.NaN, goal = double.NaN, i = double.NaN, n = double.NaN, mend = double.NaN, k = double.NaN, r = double.NaN, dmg = double.NaN; public string st; public List<ClewPoint> pts; public List<double> hit; }
+    public sealed partial class MantlePoint { public double x = double.NaN, y = double.NaN; }   // Элита в мантии: a point of the train
     public sealed partial class ClewPoint { public double x = double.NaN, y = double.NaN; }
     // s.goat: how far she has run since the last sharp turn or butt, where she is heading (smoothed), where she was a step ago, s till she can butt again, s she has been
     // standing, when the last butt was, till when nobody can hurt her after it, butts in a row, s till the last beat of her stamping

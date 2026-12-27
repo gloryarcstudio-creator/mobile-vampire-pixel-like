@@ -137,7 +137,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 61' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 62' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 36,Дары элиты · 1 из 25' && evCodex.cards === 36 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 36,Дары элиты · 1 из 26' && evCodex.cards === 36 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -229,7 +229,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 25 && gifts.dark === 24 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 26 && gifts.dark === 25 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -961,7 +961,7 @@ const META = {
     const stood = +gone(A.g, a1, 60).toFixed(1);
     const B = rig(200); const b1 = foe(B.g, B.el.x + 25, B.h.y); step(B.g, 240); const off = [B.g.tabBeats, B.el.tabCd >= 1.2 || B.el.tabCd === 1.6, b1.hushT > 0].join();
     const C = rig(); step(C.g, 60); const c0 = C.el.tabCd < 0.7; C.el.fearT = 0.2; step(C.g, 6); const scared = [c0, C.el.tabCd >= 1.19].join();
-    const cnt = {}; for (const ty of ['worm', 'magpie', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 300; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'tabor') cnt[ty]++; e.dead = true; } }
+    const cnt = {}; for (const ty of ['worm', 'magpie', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 600; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'tabor') cnt[ty]++; e.dead = true; } }
     return { walk, hush, at, beat, far, again, dz, stood, off, scared, cnt: Object.values(cnt).join(), ev: [...new Set(ev)].sort().join(' '), sign: /^data:image/.test(S.renderer.giftIconURL('tabor', 2)) };
   });
   check('Элита с бубном: 0,9 с до удара толпа в её круге почти стоит, удар волной бежит от неё, и каждый, до кого он дошёл, прыгает к герою; когда она падает, толпа стоит оглушённая',
@@ -1027,6 +1027,39 @@ const META = {
   });
   check('Элита с лаптой: подбрасывает мяч и бьёт в круг впереди героя, удары по ней вдвое слабее; из круга герой отбивает мяч сквозь её толпу, первый она возвращает, второй пропускает: теряет треть здоровья, стоит оглушённая, а мяч скачет по врагам, не больше восьми; упавший мяч подскакивает и ранит героя, если не отойти; сохранения целы',
     JSON.stringify(laptaCk) === '{"serve":"true/0/laptoss+lapbat0/out/1.3/29/94/true","guard":"true/true","first":"1/back/1/0.41/0/1/out/1/1.09/false laptoss+lapbat0+lapback0+laphit0+lapbat1","second":"2/1/28/true/4","pin":"0/7/true/0/true lapback1+laphit0+lapout+laphit0+laphit0+laphit1+laphit1+laphit2+laphit2+laphit3+laphit3","miss":"hop/1/true/1/9/0/0/true laptoss+lapbat0+lapland","dodge":"0/true/0","cut":"0/0/true/1/1/1/0/0.44/0","save":"1/1/true/0/0","cnt":"0,0,true","sign":true,"drawn":1}', JSON.stringify(laptaCk));
+  // Элита в мантии: the train drags after her, blows sink into it (55%). She stops, a red lane lights up for 0.6 s, and the train runs out 118 long: caught on it, the hero
+  // is wounded for 0.9 of her bite and has to step off before he can pull it; foes near it get onto it and run along it 1.7 times as fast, leaving it 32 from him. His foot on it: 40% off everybody on it,
+  // down for 1.5 s, she loses 30% and lies, and for 8 s it trails after him: wounds lighter by 40%, who treads on it slips (12%, once in 1.8 s). Behind her back it can be
+  // pulled too. Stunned as she gathers it up she drops it; felled in it she takes it with her
+  const mantleT = await game(() => {
+    const S = window.__sr, T = S.CONFIG.elite.traits.mantle, out = {}; let ev = [];
+    const mk = () => { const g = createGame(5, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.props.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.stats.crit = -1; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^mnt/.test(v))); g.events.length = 0; } };
+    const put = (g, x, y, type = 'slime', sp = 0) => { const o = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); o.speed = sp; o.dmg = 0; o.hp = o.maxHp = 1000; o.riseT = 0; o.wob = 0; return o; };
+    const rig = (at = 60, sp = 0) => { const g = mk(), h = g.hero, el = makeElite(g, put(g, at, 0, 'skeleton', sp), 'mantle'); h.moving = false; el.dmg = 10; el.mntCd = 1e9; step(g, 1); ev = []; return { g, h, el }; };
+    const till = (g, f, n = 400, x = 0, y = 0) => { while (n-- > 0 && !f()) step(g, 1, x, y); };
+    const heard = () => { const q = ev.join('+'); ev = []; return q; }, frac = o => Math.round((1 - o.hp / o.maxHp) * 100) / 100, hem = el => el.mntP[T.n - 1], R = Math.round;
+    const lay = (el, g, h, dy = 40) => { el.mntCd = 0; till(g, () => el.mntSt === 'wind'); h.y += dy; till(g, () => el.mntSt === 'lie'); };   // she aims at where he was, he has stepped aside
+    { const { g, el } = rig(150, 40), x = el.x; step(g, 90); out.train = [R(x - el.x) > 40, R(hem(el).x - el.x), el.mntSt === ''].join('/'); const n = el.hp; g.dmgSrc = 'bolt'; damageEnemy(g, el, el.maxHp * 0.1, 0, 0, 0); g.dmgSrc = null; ev.push(...g.events.filter(v => /^mnt/.test(v))); out.guard = [R((n - el.hp) / el.maxHp * 1000), heard()].join('/'); }
+    { const { g, h, el } = rig(60, 40), x = el.x; el.mntCd = 0; step(g, 1); const a = [el.mntSt, heard()]; h.y += 40; step(g, 30); a.push(el.mntSt, R(hem(el).x - el.x)); till(g, () => el.mntSt === 'lie'); a.push(R(hem(el).x - el.x), R(hem(el).y - el.y), R(x - el.x), g.mntHits, el.mntIn, heard()); step(g, 2); a.push(el.mntIn); till(g, () => el.mntSt === ''); step(g, 60); a.push(R(Math.hypot(hem(el).x - el.x, hem(el).y - el.y)), heard(), g.mntPulls); out.lay = a.join('/'); }
+    { const { g, h, el } = rig(60); el.mntCd = 0; const hp = h.hp; step(g, 60); const a = [hp - h.hp, g.mntHits, el.mntIn]; step(g, 6, -1, 0); a.push(g.mntPulls); step(g, 30, 0, 1); a.push(el.mntIn); step(g, 30, 0, -1); a.push(g.mntPulls); out.hit = a.join('/'); }
+    { const { g, h, el } = rig(60), o = put(g, 40, -30), n = put(g, 0, 20), far = put(g, 0, -60), p = put(g, 90, 0, 'slime', 20); lay(el, g, h); const y = o.y, y1 = n.y; step(g, 30); const a = [R(o.y - y), R(n.y - y1), R(far.y - h.y)]; p.x = h.x + 55; p.y = el.y; step(g, 20); a.push((h.x + 55 - p.x).toFixed(1)); out.court = a.join('/'); }
+    { const { g, h, el } = rig(60), L = [put(g, 40, 4), put(g, 10, -4, 'skeleton'), put(g, -30, 0), put(g, 20, -70)], b = put(g, 30, 0, 'golem'); b.boss = true; lay(el, g, h); heard(); const hp = el.hp; till(g, () => g.mntPulls, 90, 0, -1);
+      out.pull = [L.map(frac).join(), L.map(o => o.downT > 1).join(), L.map(o => o.dazeT > 1).join(), frac(b), b.dazeT > 0, R((hp - el.hp) / el.maxHp * 100), el.dazeT > 2, el.mntOff, g.mntFell, g.mntBest, g.mntT, heard()].join('/');
+      const n = el.hp; g.dmgSrc = 'bolt'; damageEnemy(g, el, el.maxHp * 0.1, 0, 0, 0); g.dmgSrc = null; const h0 = h.hp; h.iframes = 0; hurtHero(g, 100, 'slime'); const a = [Math.abs((n - el.hp) / el.maxHp - 0.1) < 0.011, R(h0 - h.hp), R(g.mntSaved)];
+      for (const o of g.enemies) if (o !== el) o.dead = true; step(g, 90, -1, 0); heard(); const o = put(g, 34, 0), c = put(g, 20, 0, 'golem'); c.boss = true; step(g, 3); a.push(frac(o), o.downT > 0.7, frac(c)); step(g, 60); a.push(frac(o)); step(g, 60); a.push(frac(o), g.mntTrips, heard()); till(g, () => !(g.mntT > 0), 600); a.push(heard(), R(hem({ mntP: g.mntP }).x - h.x)); const m = g.mntTrips; step(g, 120); a.push(g.mntTrips === m); out.wear = a.join('/'); }
+    { const { g, h, el } = rig(150, 40); step(g, 90); h.x = el.x + 34; h.y = el.y + 30; for (const p of el.mntP) p.y = el.y; el.speed = 0; step(g, 2); const a = [g.mntPulls]; till(g, () => g.mntPulls, 60, 0, -1); a.push(g.mntPulls, h.y - el.y > 5, R(g.mntL)); out.behind = a.join('/'); }
+    { const { g, h, el } = rig(60); el.mntCd = 0; step(g, 10); el.dazeT = 1; step(g, 30); const a = [el.mntSt === '', g.mntLays, el.mntCd > 2]; const b = rig(60); lay(b.el, b.g, b.h); heard(); damageEnemy(b.g, b.el, 1e6, 0, 0, 0); a.push(b.g.fx.some(f => f.type === 'mntdrop'), b.g.mntT); step(b.g, 30, 0, -1); a.push(b.g.mntPulls); const c = rig(60); c.el.mntCd = 0; c.el.x = c.h.x + 130; step(c.g, 10); a.push(c.el.mntSt === ''); out.not = a.join('/'); }
+    { const { g, h, el } = rig(60); put(g, 20, 0); lay(el, g, h); const q = loadRun(saveRun(g)); q.view = { w: 260, h: 460 }; step(g, 60, 0, -1); step(q, 60, 0, -1); const e2 = q.enemies.find(e => e.trait === 'mantle'), z2 = loadRun(saveRun(g)), old = JSON.parse(saveRun(mk())); for (const n of Object.keys(old.s)) if (/^mnt/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); step(z, 5); out.save = [g.mntPulls, e2.hp === el.hp, q.mntP[7].x === g.mntP[7].x, z2.mntT === g.mntT, z.mntN, z.mntT, z.mntP.length].join('/'); }
+    const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'mantle') cnt[ty]++; e.dead = true; } }
+    out.cnt = [cnt.worm, cnt.boar, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('mantle', 2));
+    { const { g, h, el } = rig(60); put(g, 40, 0); el.mntCd = 0; const seen = new Set(); for (let i = 0; i < 150; i++) { step(g, 5, 0, i < 10 ? 1 : i < 20 ? 0 : g.mntPulls ? 0 : -1); seen.add(el.mntSt + (g.mntT > 0 ? '+' : '')); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); } out.drawn = [...seen].join(); } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
+    return out;
+  });
+  check('Элита в мантии: шлейф тянется за ней, удары вязнут; красная полоса, и она раскатывает его к герою: попался, рана, сперва сойди; свита сбегается на дорожку и бежит по ней чуть не вдвое быстрее; наступил, и все на ней падают, элита без трети здоровья, мантия восемь секунд на герое, раны легче, за шлейф запинаются; можно наступить и сзади; оглушённая роняет, упавшая уносит; забег сохраняется',
+    JSON.stringify(mantleT) === '{"train":"true/52/true","guard":"57/mntsoft","lay":"wind/mntwind/wind/0/-118/0/0/0/true/mntroll+mntlie/false/45/mntback/0","hit":"9/1/true/0/false/1","court":"25/0/-100/9.0","pull":"0.37,0.39,0.41,0/true,true,true,false/true,true,true,false/0/false/30/true/true/3/3/8/mntpull+mntfall0","wear":"true/60/40/0.12/true/0/0.12/0.23/2/mntslip1+mntslip2/mntslip0+mntslip1+mntgone/62/true","behind":"0/1/true/9","not":"true/0/true/true/0/0/true","save":"1/true/true/true/0/0/0","cnt":"0,0,true","sign":true,"drawn":"wind,roll,lie,+,"}', JSON.stringify(mantleT));
   // Надутая элита: each blow blows her up by its share of 20% of her health, a quarter at most; round and slow, let be she shrinks. Taut she hangs for 4.2 s:
   // bites nobody, blows are worth 35%. The hero running into her kicks her through her crowd (45% of the health of everyone on her way, once each), she bursts,
   // loses 30% and lies flat; a guardian on the way stops her. Nobody kicked her: three darts along a red lane, then flat too. Felled while taut she bursts as well

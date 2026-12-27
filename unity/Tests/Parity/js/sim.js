@@ -63,6 +63,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
     if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   }
+  const me = s.mntN && !h.fly ? s.enemies.find(e => !e.dead && e.mntSt && Math.hypot(e.x - h.x, e.y - h.y) < 170) : null;
+  if (me) {   // Элита в мантии: he steps out of the red lane and back onto the cloth when a second of it is left; every fourth throw he waits for standing still, then leaves it
+    const dx = h.x - me.x, dy = h.y - me.y, b = dy * me.mntUx - dx * me.mntUy, m = b >= 0 ? 1 : -1, no = me.mntSt === 'wind' ? s.mntLays + 1 : s.mntLays;
+    if (me.mntSt === 'wind' || me.mntSt === 'roll') return no % 4 === 3 ? { x: 0, y: 0 } : { x: -me.mntUy * m, y: me.mntUx * m };
+    if (me.mntIn) return { x: -me.mntUy * m, y: me.mntUx * m };
+    if (me.mntK < 1 && no % 4 !== 3) return { x: me.mntUy * m, y: -me.mntUx * m };
+    if (me.mntK >= 1) return { x: 0, y: 0 };
+  }
   if (s.clew && s.clew.st !== 'back' && s.clew.i < s.clew.pts.length && !h.fly && s.clew.id % 4) {   // Клубок-путеводник: of four balls he runs along the thread of two at once, joins the third halfway, leaves the fourth
     const C = s.clew, p = C.id % 4 === 3 && C.n < 1 ? C.pts[Math.min(C.pts.length - 1, 14)] : C.pts[Math.min(C.pts.length - 1, C.i + 2)], x = p.x - h.x, y = p.y - h.y, d = Math.hypot(x, y);
     if (d > 1 && d < 90) return { x: x / d, y: y / d };

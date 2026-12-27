@@ -159,6 +159,8 @@ namespace Twilight.Core
             if (s.stats.yawn > 0 && !s.over && !blink) { dreamHerb(s, sx, sy); if (T(s.dreamN)) dreamCloud(s, sx, sy); }   // Сон-трава
             if (s.yearSeason >= 0 && !s.over) yearWheel(s, sx, sy);   // Колесо года at his feet
             double veil = hatVeil(s);   // Шапка-невидимка: he and all he wears go out of sight
+            bool royal = s.mntT > 0 && !blink && !s.over && h.fly == null && !(veil > 0) && !(s.mntT < 1.5 && Floor(s.t * 8) % 2 != 0);   // Элита в мантии: her mantle on his shoulders
+            if (royal) mntDrape(sx, sy - 13, 24, 26, h.moving ? -h.facing : 0);
             bool seat = s.depart != null && s.depart.st == "sit" && !(veil > 0);   // Присядем на дорожку
             if (s.depart != null && (s.depart.st == "ready" || s.depart.st == "go") && !blink && veil < 0.5 && !aloft) departBack(s, sx, sy, fr);
             if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
@@ -167,6 +169,7 @@ namespace Twilight.Core
             else if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
             else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 ? "white" : s.apart != null && s.apart.st == "out" ? "hollow" : null);
             if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr("quiltPile", quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Sin(s.t * 12) > 0.6);   // Лоскутница's scraps
+            if (royal) mntCollar(sx, sy - 11, 22, 26);
             if (aloft) mortarTub(s, sx, sy, true);
             if (veil < 0.5) heroCrown(s, sx, sy);
             if (s.grief != null && s.grief.st == "neck" && !blink && !s.over) griefNeck(s, sx, sy, fr);   // «Горе верёвочкой»
@@ -768,6 +771,7 @@ namespace Twilight.Core
             }
             if (a.toySt == "run" || a.toySt == "rest") toyKey(Round(sx + (eflip ? 1 : -1) * dw * 0.3) + (a.toySt == "rest" && !ice ? Floor(s.t * 20) % 2 : 0), Round(top + dh * 0.5), eflip ? 1 : -1, a.toyKey);   // Заводная элита: the key in her back
             if (whirl) toyWhirl(s, sx, top, im.w * k, dh, false);
+            if (tr == "mantle" && !a.mntOff) mntDrape(sx, top, dw, dh, ice ? 0 : Sin(s.t * 5 + a.phase));   // Элита в мантии
             if (d.ghost) l.globalAlpha = 0.85;
             if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, false, k);
             if (doll >= 0) {   // Элита-матрёшка: swaying as she hops, cracked as the shell wears out
@@ -785,8 +789,12 @@ namespace Twilight.Core
               l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
               l.restore();
               departFeet(a, sx, t0 + dh / 2, dw, dh);
+            } else if (a.mntFell > s.t) {   // Элита в мантии: pulled off her feet, she lies on her back
+              double q = Min(1, (CONFIG.elite.traits["mantle"].fell - a.mntFell + s.t) / 0.22);
+              l.save(); l.translate(Round(sx), Round(top + dh * (0.5 + 0.25 * q) - Sin(q * PI) * 14)); l.rotate((eflip ? 1 : -1) * Round(q * 4) / 4 * PI / 2); l.drawImage(img, -Floor(dw / 2), -Floor(dh / 2), dw, dh); l.restore();
             } else
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
+            if (tr == "mantle" && !a.mntOff) mntCollar(sx, top, dw, dh);
             if (bk > 0 && a.blnSt != "kick" && a.blnSt != "zip") blnSkin(s, a, sx, top, dw, dh, bD);
             l.globalAlpha = 1;
             if (T(d.stove)) stoveOver(s, a, sx, top + dh / 2, ice, k);
