@@ -49,6 +49,7 @@ namespace Twilight.Core
         internal League leagueK;   // Сапоги-скороходы, by themselves
         internal Saucer sauA;   // Яблочко на блюдечке
         internal Turnip turB;   // Репка
+        internal GrdFig grdF; internal int grdK;   // Городки: a figure that stands, the gilded one
         internal DomSlab domP; internal DomRow domR; internal int domK;   // Каменное домино: a slab, its row, the crystal one
         internal DepPost depP;   // Присядем на дорожку
         internal Cloth clothK;   // Скатерть-самобранка: the roll, the knot

@@ -3454,6 +3454,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+24 урона, +2 плиты", mod = new WNums { dmg = 24.0, count = 2.0 } },
                     },
                 } },
+                { "gorodki", new WeaponDef
+                {
+                    name = "Городки",
+                    icon = "iGorodki",
+                    kind = "gorodki",
+                    max = 6.0,
+                    desc = "Среди врагов встаёт фигура из деревянных рюх, и герой бьёт по ней битой. Рюхи разлетаются в толпу. Отбежишь за белую черту, удар будет сильнее.",
+                    @base = new WNums { dmg = 14.0, cd = 4.2, count = 5.0, figs = 1.0, bat = 8.0, fly = 44.0, kb = 35.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+7 урона рюх", mod = new WNums { dmg = 7.0 } },
+                        new WeaponDefLevel { text = "Рюхи летят дальше", mod = new WNums { fly = 13.0 } },
+                        new WeaponDefLevel { text = "+2 рюхи в фигуре", mod = new WNums { count = 2.0 } },
+                        new WeaponDefLevel { text = "Новая фигура чаще", mod = new WNums { cd = -1.0 } },
+                        new WeaponDefLevel { text = "+12 урона рюх, бита бьёт сильнее", mod = new WNums { dmg = 12.0, bat = 17.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -4211,6 +4228,18 @@ namespace Twilight.Core
                         pull = 34.0,
                         wake = 56.0,
                     },
+                } },
+                { "cleangame", new WeaponDef
+                {
+                    name = "Чистая игра",
+                    icon = "iCleangame",
+                    kind = "gorodki",
+                    from = "gorodki",
+                    needs = "clew",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Встают сразу три золочёные фигуры. Бита на нитке одним броском выбивает все три и возвращается в руку. Каждый удар силён, как из-за черты.",
+                    @base = new WNums { dmg = 46.0, cd = 2.0, count = 7.0, figs = 3.0, bat = 42.0, fly = 60.0, kb = 60.0, home = 1.0 },
                 } },
                 { "crystaldom", new WeaponDef
                 {
@@ -8494,6 +8523,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
+                } },
+                { "gorodki", new TipDef
+                {
+                    run = true,
+                    text = "Герой ставит городки! Успей отбежать за белую черту: оттуда рюхи бьют в полтора раза сильнее и летят дальше",
                 } },
                 { "kubar", new TipDef
                 {

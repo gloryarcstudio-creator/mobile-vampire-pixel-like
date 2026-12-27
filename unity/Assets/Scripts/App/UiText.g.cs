@@ -254,6 +254,7 @@ namespace Twilight.App
             ["doll"] = new Dictionary<string, string> { ["count"] = "Видов за раз", ["twice"] = "Булавок вслед", ["hold"] = "Держит на нитях", ["gap"] = "" },
             ["hare"] = new Dictionary<string, string> { ["count"] = "Зайчики", ["cd"] = "Скачет раз в", ["range"] = "Скачет на", ["r"] = "Пятно", ["kb"] = "", ["cross"] = "", ["glow"] = "Земля пылает", ["tick"] = "", ["after"] = "" },
             ["needle"] = new Dictionary<string, string> { ["count"] = "Иглы", ["cd"] = "Шьёт раз в", ["stitch"] = "Врагов на нитку", ["pull"] = "За каждого на нитке", ["range"] = "", ["reach"] = "", ["speed"] = "", ["hide"] = "Теряют тебя на" },
+            ["gorodki"] = new Dictionary<string, string> { ["dmg"] = "Урон рюхи", ["cd"] = "Новая фигура через", ["count"] = "Рюх в фигуре", ["figs"] = "", ["bat"] = "Урон биты", ["fly"] = "Рюхи летят на", ["kb"] = "", ["home"] = "" },
             ["domino"] = new Dictionary<string, string> { ["count"] = "Плит в ряду", ["cd"] = "Новый ряд через", ["gap"] = "", ["len"] = "Плита достаёт на", ["wide"] = "В ширину", ["puff"] = "", ["dust"] = "", ["beat"] = "", ["ring"] = "", ["crush"] = "", ["boom"] = "", ["kb"] = "", ["both"] = "", ["slip"] = "Лежат", ["share"] = "" },
             ["kubar"] = new Dictionary<string, string> { ["count"] = "Кубари", ["cd"] = "Новый через", ["spin"] = "Вертится", ["r"] = "Размер", ["reach"] = "Кнут достаёт на", ["speed"] = "", ["grow"] = "За каждый удар кнутом", ["most"] = "", ["kb"] = "", ["beat"] = "", ["grind"] = "", ["crack"] = "", ["drift"] = "", ["lull"] = "Манит с", ["pull"] = "", ["wake"] = "Будится взрывом на" },
             ["poloz"] = new Dictionary<string, string> { ["count"] = "Змеев", ["cd"] = "Выползает раз в", ["reach"] = "Ищет толпу на", ["r"] = "Кольцо", ["speed"] = "", ["squeeze"] = "Сжимает раз", ["beat"] = "", ["each"] = "За каждого в кольце", ["crowd"] = "", ["graze"] = "", ["grow"] = "", ["cap"] = "Растёт на", ["thin"] = "", ["charm"] = "", ["burst"] = "Чешуя летит на", ["scale"] = "" },
@@ -305,6 +306,7 @@ namespace Twilight.App
             ["poloz"] = new[] { new[] { "dmg" }, new[] { "r" }, new[] { "cd" }, new[] { "squeeze" }, new[] { "dmg", "r" } },
             ["kubar"] = new[] { new[] { "dmg" }, new[] { "r" }, new[] { "spin" }, new[] { "count" }, new[] { "dmg", "reach" } },
             ["domino"] = new[] { new[] { "dmg" }, new[] { "count" }, new[] { "len", "wide" }, new[] { "cd" }, new[] { "dmg", "count" } },
+            ["gorodki"] = new[] { new[] { "dmg" }, new[] { "fly" }, new[] { "count" }, new[] { "cd" }, new[] { "dmg", "bat" } },
             ["broom"] = new[] { new[] { "dmg" }, new[] { "arc", "range" }, new[] { "heap" }, new[] { "cd" }, new[] { "count" } },
         };
     }

@@ -624,6 +624,7 @@ namespace Twilight.Core
         if (T(s.gusN)) gusliSmoke(s, X, Y);
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
+        if (s.grdSeq > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) grdAir(s, X, Y);   // Городки
         if (s.domLaid > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) dominoFx(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
         if (T(s.goatN)) goatAir(s, X, Y);   // Коза-дереза
@@ -784,6 +785,7 @@ namespace Twilight.Core
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            if (s.grdSeq > 0) foreach (var w in s.weapons) if (w.figs != null) { foreach (var F in w.figs) if (F.st == "set") light(X(F.x), Y(F.y), 34, 0.65); else for (int i = 0; i < F.px.Count; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st == "go" ? 0.6 : 0.6 * Max(0, 1 - F.t / GRD.lie)); foreach (var b in w.bats) if (b.st != "fall") light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
             if (s.crane != null) { var k = s.crane; if (k.st == "fly") light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); foreach (var b in k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
             if (s.depart != null) foreach (var p in s.depart.posts) if (p.st == 0) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
             if (s.china != null) foreach (var e in s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
@@ -914,6 +916,7 @@ namespace Twilight.Core
               else if (f.type == "sewheap") light(X(f.x), Y(f.y), 26 + Min(12, f.n) * 2, 0.8 * (1 - f.t / f.life));
               else if (f.type == "hareland") light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
               else if (f.type == "lgland") light(X(f.x), Y(f.y), f.r * PPU * 1.1, (T(f.k) ? 0.95 : 0.6) * (1 - f.t / f.life));
+              else if (f.type == "grdclack") light(X(f.x), Y(f.y), T(f.n) ? 64 : 48, 0.9 * (1 - f.t / f.life));
               else if (f.type == "crncatch") light(X(f.x), Y(f.y), 80, 0.95 * (1 - f.t / f.life));
               else if (f.type == "chinasmash") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "turland") light(X(f.x), Y(f.y) - 8, 90, 0.95 * (1 - f.t / f.life));

@@ -509,6 +509,7 @@ namespace Twilight.Core
                 gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
+                grdSeq = 0, grdFigs = 0, grdThrows = 0, grdSure = 0, grdHits = 0, grdKills = 0, grdShots = 0, grdGems = 0, grdBest = 0,   // Городки
                 domLaid = 0, domRows = 0, domRings = 0, domRound = 0, domGems = 0, domShots = 0, domShort = 0, domSlabs = 0, domHits = 0, domKills = 0, domBest = 0, domSlips = 0,
                 kubarSeq = 0, kubarN = 0, kubarLash = 0, kubarHits = 0, kubarGrinds = 0, kubarKills = 0, kubarBest = 0, kubarFell = 0, kubarWakes = 0, kubarSnd = -9,
                 snakeSeq = 0, snakeN = 0, snakeRings = 0, snakeIn = 0, snakeKills = 0, snakeBest = 0, snakeGrazed = 0, snakeFlew = 0, snakeSnd = -9,

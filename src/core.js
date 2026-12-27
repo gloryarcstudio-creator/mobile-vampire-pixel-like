@@ -130,6 +130,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    grdSeq: 0, grdFigs: 0, grdThrows: 0, grdSure: 0, grdHits: 0, grdKills: 0, grdShots: 0, grdGems: 0, grdBest: 0,   // Городки: the number of the next throw, figures knocked out, throws, from behind the line, blows, foes felled, shots knocked out of the air, crystals sent to him, most blows by one figure
     domLaid: 0, domRows: 0, domRings: 0, domRound: 0, domGems: 0, domShots: 0, domShort: 0, domSlabs: 0, domHits: 0, domKills: 0, domBest: 0, domSlips: 0,   // Каменное домино: rows that fell, closed rings among them, short ones, slabs fallen, foes struck, felled, most struck by one row, laid flat by crystal; when one was last heard
     kubarSeq: 0, kubarN: 0, kubarLash: 0, kubarHits: 0, kubarGrinds: 0, kubarKills: 0, kubarBest: 0, kubarFell: 0, kubarWakes: 0, kubarSnd: -9,   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
     snakeSeq: 0, snakeN: 0, snakeRings: 0, snakeIn: 0, snakeKills: 0, snakeBest: 0, snakeGrazed: 0, snakeFlew: 0, snakeSnd: -9,   // Золотой полоз: the last one's number, snakes that came, rings closed, foes caught in them, felled by them, the most in one, grazed, struck by the scales
@@ -392,7 +393,7 @@ function weaponStats(id, level, extra = 0) {
   return st;
 }
 // …plus Танцовщица клинков's own extra blade for the rune blades and their evolution, Пасечница's bee for the swarm
-const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0) + (k === 'auger' ? st.augerMore || 0 : 0) + (k === 'domino' ? st.amount || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush, Рудознатец's auger
+const extraCount = (s, id) => { const st = s.stats || {}, k = WEAPONS[id].kind || id; return (st.amount || 0) + (k === 'orbit' ? st.bladeCount || 0 : 0) + (k === 'bees' ? st.beeCount || 0 : 0) + (k === 'bubble' ? st.bubbleMore || 0 : 0) + (k === 'lasso' ? st.lassoMore || 0 : 0) + (k === 'pipe' ? st.pipeMore || 0 : 0) + (k === 'tumble' ? st.tumbleMore || 0 : 0) + (k === 'auger' ? st.augerMore || 0 : 0) + (k === 'domino' ? st.amount || 0 : 0) + (k === 'gorodki' ? st.amount || 0 : 0); };   // …and Пасечница's bee, Мыловарка's bubble, Табунщик's noose, Дударь's tune, Дед Ковыль's bush, Рудознатец's auger
 const restat = (s, w) => { w.st = weaponStats(w.id, Math.min(w.level, WEAPONS[w.id].max || w.level), extraCount(s, w.id)); };
 
 function addWeapon(s, id) {
@@ -3408,7 +3409,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -11597,6 +11598,7 @@ function weaponSystem(s, dt0) {
       case 'poloz': polozAct(s, w, ws, dt); break;
       case 'kubar': kubarAct(s, w, ws, dt); break;
       case 'domino': dominoAct(s, w, ws, dt); break;
+      case 'gorodki': gorodkiAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -12543,6 +12545,135 @@ function dominoTips(s, w, ws, dt) {
     damageEnemy(s, e, ws.dmg * (ws.share || 0), q.ux, q.uy, ws.kb);
     if (!e.dead) dominoSlip(s, w, ws, e, q.ux, q.uy);
   }
+}
+
+// Городки: w.figs, the figures about now, w.bats, the bats, w.figN how many figures so far. A figure {id of its throw, st 'set' (it stands) | 'go' (its pins fly) | 'lie' | 'gone', t s in
+// that, k which one: 0 a star, 1 a fork, 2 an arrow, 3 a well, 4 a letter, x, y, n pins, fly how far they go, a the way the bat struck it, sure 0 | 1 (from behind the line), hits
+// blows by it, px, py where its pins are}. A bat {id, st 'fly' | 'fall' | 'home', t s in that, x, y, ux, uy, run how far it has flown past its last figure, turn}. On a foe:
+// e.grdAt till when no pin strikes it again, e.grdB the throw whose bat has struck it. `see`: with no foe so near he waits; `gather`: how wide a crowd counts for a
+// figure, `lead`: it is set so much nearer to him, for they come on, and no farther than `aside` to the left or the right: he runs off, and a phone is narrow; `apart`: two figures; `set` s it stands; `line`, `sure`, `wide`: behind the line; `swing`, `push`, `stun`: the bat round him as he throws;
+// `speed`, `half`: the bat in flight, `on`: how far past the figure; `pin`: how wide a pin strikes, `mid`: who is so near the middle takes several at once (`all` of them a guardian, `few` the rest); `again` s
+const GRD = { see: 125, near: 30, far: 74, aside: 46, gather: 26, lead: 6, apart: 42, set: 0.65, line: 60, sure: 1.5, wide: 1.25, swing: 21, push: 130, stun: 0.35, speed: 290, half: 9, on: 34, pin: 7, mid: 12, all: 0.7, few: 1.6,
+  again: 0.45, time: [0.45, 0.5, 0.6, 1.15, 0.9], fan: 1.3, run: 1.7, gap: 10, well: 0.62, turn: 8.5, stamp: 24, daze: 0.5, lie: 0.7, shot: 11 };
+const grdFair = o => swordFair(o) && o.state !== 'hide' && o.state !== 'sky';
+function grdSpot(F, i, t) {   // where the i-th pin is, t s after the blow, from the middle of the figure
+  const n = F.n, u = Math.min(1, t / GRD.time[F.k]), q = 1 - (1 - u) * (1 - u);
+  if (F.k === 2) {   // an arrow: a wedge flies on
+    const r = Math.ceil(i / 2), x = 6 + F.fly * GRD.run * q - r * GRD.gap * q, y = (i % 2 ? 1 : -1) * r * GRD.gap * 0.7;
+    return [Math.cos(F.a) * x - Math.sin(F.a) * y, Math.sin(F.a) * x + Math.cos(F.a) * y];
+  }
+  let a = F.a + i / n * Math.PI * 2, d = 6 + F.fly * q;   // a star
+  if (F.k === 1) { a = F.a + (n > 1 ? i / (n - 1) - 0.5 : 0) * GRD.fan; d = 6 + F.fly * 1.3 * q; }   // a fork: all on ahead, spread
+  if (F.k === 3) { a += GRD.turn * t; d = 6 + F.fly * GRD.well * Math.min(1, t / 0.4); }   // a well: round and round
+  if (F.k === 4) { const b = u < 0.42 ? 1 - (1 - u / 0.42) * (1 - u / 0.42) : u < 0.58 ? 1 : 1 - (u - 0.58) / 0.42 * (u - 0.58) / 0.42; a += Math.PI / 4; d = 4 + F.fly * b; }   // a letter: to the corners, and back
+  return [Math.cos(a) * d, Math.sin(a) * d];
+}
+function gorodkiAct(s, w, ws, dt) {
+  const h = s.hero, L = w.figs || (w.figs = []), B = w.bats || (w.bats = []), off = !!h.fly || !!(s.shaft && s.shaft.ride) || h.tumT > 0 || h.hp <= 0, k0 = s.kills;
+  for (const F of L) grdStep(s, w, ws, F, dt);
+  for (const b of B) grdBat(s, w, ws, b, dt);
+  const F = L.find(F => F.st === 'set');
+  if (F && F.t >= GRD.set && !off && !B.some(b => b.id === F.id)) grdThrow(s, w, ws, F.id);
+  if (L.some(F => F.st === 'gone')) w.figs = L.filter(F => F.st !== 'gone');
+  if (B.some(b => b.st === 'gone')) w.bats = B.filter(b => b.st !== 'gone');
+  s.grdKills += s.kills - k0;
+  if ((w.cd -= dt) > 0 || off) return;
+  const near = nearestEnemies(s, 1)[0];
+  if (!near || Math.hypot(near.x - h.x, near.y - h.y) > GRD.see || !grdSet(s, w, ws)) { w.cd = 0.2; return; }
+  w.cd = ws.cd * s.stats.cd;
+}
+function grdSet(s, w, ws) {   // where the foes stand thickest
+  const h = s.hero, all = [], P = [];
+  for (const e of s.enemies) if (grdFair(e) && !e.prop && inSight(s, e) && Math.hypot(e.x - h.x, e.y - h.y) < GRD.far + 12) all.push(e);
+  const step = Math.max(1, Math.ceil(all.length / 24));
+  for (let i = 0; i < all.length; i += step) {
+    const e = all[i], dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, r = Math.max(GRD.near, Math.min(GRD.far, d - GRD.lead, GRD.aside / (Math.abs(dx) / d + 1e-6))), x = h.x + dx / d * r, y = h.y + dy / d * r;
+    let n = 0;
+    for (const o of all) if (Math.abs(o.x - x) < GRD.gather && Math.abs(o.y - y) < GRD.gather) n += o.boss ? 6 : o.elite ? 3 : 1;
+    P.push({ x, y, n: n + r / GRD.far });   // of two alike the farther
+  }
+  P.sort((a, b) => b.n - a.n);
+  const id = s.grdSeq + 1, set = [];
+  for (const p of P) {
+    if (set.length >= ws.figs) break;
+    if (set.some(q => Math.hypot(q.x - p.x, q.y - p.y) < GRD.apart)) continue;
+    set.push(p); w.figN = (w.figN || 0) + 1;
+    w.figs.push({ id, st: 'set', t: 0, k: (w.figN - 1) % 5, x: p.x, y: p.y, n: ws.count, fly: ws.fly * s.stats.area, a: Math.atan2(p.y - h.y, p.x - h.x), sure: 0, hits: 0, px: [], py: [] });
+  }
+  if (!set.length) return false;
+  s.grdSeq = id; s.events.push('grdset');
+  return true;
+}
+function grdBlow(s, F, e, dmg, x, y, kb, daze) {
+  const d = Math.hypot(x, y) || 1;
+  s.grdHits++; if (F) { F.hits++; s.grdBest = Math.max(s.grdBest, F.hits); }
+  if (daze && !e.boss && !e.prop) e.dazeT = Math.max(e.dazeT || 0, daze * (e.elite ? 0.5 : 1));
+  damageEnemy(s, e, dmg, x / d, y / d, e.boss || e.prop ? 0 : kb);
+}
+function grdSweep(s, x, y, r) {   // a shot in the way of the wood
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - x, z.y - y) < r + z.r) { z.dead = true; s.grdShots++; addFx(s, { type: 'grdshot', x: z.x, y: z.y, seed: s.grdShots % 9, t: 0, life: 0.3 }); s.events.push('grdshot'); }
+}
+function grdThrow(s, w, ws, id) {   // a full swing, and off it goes
+  const h = s.hero, r = GRD.swing * s.stats.area, near = [], T = w.figs.filter(F => F.id === id), sure = ws.home || T.some(F => Math.hypot(F.x - h.x, F.y - h.y) >= GRD.line) ? 1 : 0;
+  for (const F of T) F.sure = sure;
+  const F = T[0], a = Math.atan2(F.y - h.y, F.x - h.x);
+  forEnemiesNear(s, h.x, h.y, r + 14, e => { if (grdFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < r + e.r) near.push(e); });
+  for (const e of near) if (!e.dead) { e.grdB = id; grdBlow(s, null, e, ws.bat, e.x - h.x, e.y - h.y, GRD.push, GRD.stun); }
+  grdSweep(s, h.x, h.y, r);
+  w.bats.push({ id, st: 'fly', t: 0, x: h.x, y: h.y, ux: Math.cos(a), uy: Math.sin(a), run: 0, turn: 0 });
+  s.grdThrows++; if (sure && !ws.home) s.grdSure++;
+  addFx(s, { type: 'grdswing', x: h.x, y: h.y, a, r, k: ws.home ? 1 : 0, t: 0, life: 0.3 });
+  s.events.push(sure && !ws.home ? 'grdline' : 'grdthrow');
+}
+function grdBat(s, w, ws, b, dt) {
+  const h = s.hero, near = [], v = GRD.speed * dt, r = GRD.half * s.stats.area;
+  b.t += dt;
+  if (b.st === 'fall') { if (b.t > GRD.lie) b.st = 'gone'; return; }
+  b.turn += dt * 22;
+  if (b.st === 'home') {
+    const dx = h.x - b.x, dy = h.y - b.y, d = Math.hypot(dx, dy) || 1; b.ux = dx / d; b.uy = dy / d;
+    if (d < v + 6 || b.t > 2) { b.st = 'gone'; s.events.push('grdback'); return; }
+  } else {
+    const F = w.figs.find(F => F.id === b.id && F.st === 'set');
+    if (F) {
+      const dx = F.x - b.x, dy = F.y - b.y, d = Math.hypot(dx, dy) || 1;
+      if (d <= v) { b.x = F.x; b.y = F.y; b.run = 0; grdBurst(s, w, ws, F, b); return; }
+      b.ux = dx / d; b.uy = dy / d;
+    } else if (ws.home) { b.st = 'home'; b.t = 0; return; } else if (b.run >= GRD.on) { b.st = 'fall'; b.t = 0; return; }
+  }
+  b.x += b.ux * v; b.y += b.uy * v; b.run += v;
+  forEnemiesNear(s, b.x, b.y, r + 14, e => { if (e.grdB !== b.id && grdFair(e) && Math.hypot(e.x - b.x, e.y - b.y) < r + e.r) near.push(e); });
+  for (const e of near) if (!e.dead) { const m = (e.y - b.y) * b.ux - (e.x - b.x) * b.uy < 0 ? -1 : 1; e.grdB = b.id; grdBlow(s, null, e, ws.bat, b.ux * 0.6 - b.uy * m, b.uy * 0.6 + b.ux * m, ws.kb, 0); }
+  grdSweep(s, b.x, b.y, GRD.shot);
+}
+function grdBurst(s, w, ws, F, b) {   // the bat is in the figure: who stands in the middle of it takes several pins at once
+  const near = [], m = GRD.mid * s.stats.area, dmg = ws.dmg * (F.sure ? GRD.sure : 1);
+  F.st = 'go'; F.t = 0; F.a = Math.atan2(b.uy, b.ux); if (F.sure) F.fly *= GRD.wide;
+  s.grdFigs++;
+  forEnemiesNear(s, F.x, F.y, m + 14, e => { if (grdFair(e) && Math.hypot(e.x - F.x, e.y - F.y) < m + e.r * 0.5) near.push(e); });
+  for (const e of near) if (!e.dead) { e.grdAt = s.t + GRD.again; grdBlow(s, F, e, dmg * (e.boss ? Math.max(1, F.n * GRD.all) : GRD.few), e.x - F.x + b.ux * 6, e.y - F.y + b.uy * 6, ws.kb, GRD.daze); }
+  addFx(s, { type: 'grdclack', x: F.x, y: F.y, a: F.a, n: F.sure, k: ws.home ? 1 : 0, seed: s.grdFigs % 97, t: 0, life: 0.45 });
+  s.events.push((F.sure ? 'grdhard' : 'grdclack') + F.k);
+}
+function grdStep(s, w, ws, F, dt) {
+  F.t += dt;
+  if (F.st === 'lie') { if (F.t > GRD.lie) F.st = 'gone'; return; }
+  if (F.st !== 'go') return;
+  const T = GRD.time[F.k], r = GRD.pin * s.stats.area, dmg = ws.dmg * (F.sure ? GRD.sure : 1), near = [];
+  for (let i = 0; i < F.n; i++) {
+    const [x0, y0] = grdSpot(F, i, F.t - dt), [x1, y1] = grdSpot(F, i, F.t), x = F.x + x1, y = F.y + y1;
+    F.px[i] = x; F.py[i] = y; near.length = 0;
+    forEnemiesNear(s, x, y, r + 14, e => { if (!(e.grdAt > s.t) && grdFair(e) && Math.hypot(e.x - x, e.y - y) < r + e.r) near.push(e); });
+    for (const e of near) if (!e.dead) { e.grdAt = s.t + GRD.again; grdBlow(s, F, e, dmg, x1 - x0, y1 - y0, ws.kb, 0); }
+    for (const g of s.gems) if (!g.mag && Math.abs(g.x - x) < r && Math.abs(g.y - y) < r) { g.mag = true; g.age = 0; s.grdGems++; }
+  }
+  if (F.t < T) return;
+  F.st = 'lie'; F.t = 0;
+  if (F.k !== 4) return;
+  near.length = 0;   // the letter is stamped: they all come down on the middle
+  forEnemiesNear(s, F.x, F.y, GRD.stamp * s.stats.area + 14, e => { if (grdFair(e) && Math.hypot(e.x - F.x, e.y - F.y) < GRD.stamp * s.stats.area + e.r * 0.5) near.push(e); });
+  for (const e of near) if (!e.dead) grdBlow(s, F, e, dmg, e.x - F.x, e.y - F.y, 0, GRD.daze);
+  addFx(s, { type: 'grdstamp', x: F.x, y: F.y, r: GRD.stamp * s.stats.area, k: ws.home ? 1 : 0, t: 0, life: 0.4 }); s.events.push('grdstamp');
 }
 
 // Кубарь: w.tops, those about now. A top {id, x, y, vx, vy, dir which way it curls, sp s it spins yet, row lashes in a row, n the number of this dash (a
@@ -17936,6 +18067,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['grdSeq', 'grdFigs', 'grdThrows', 'grdSure', 'grdHits', 'grdKills', 'grdShots', 'grdGems', 'grdBest']) s[k] = s[k] || 0;   // before Городки (C355)
   for (const k of ['domLaid', 'domRows', 'domRings', 'domRound', 'domGems', 'domShots', 'domShort', 'domSlabs', 'domHits', 'domKills', 'domBest', 'domSlips']) s[k] = s[k] || 0;   // before the stone dominoes (C346)
   for (const k of ['kubarSeq', 'kubarN', 'kubarLash', 'kubarHits', 'kubarGrinds', 'kubarKills', 'kubarBest', 'kubarFell', 'kubarWakes']) s[k] = s[k] || 0; s.kubarSnd = s.kubarSnd ?? -9;   // before the whipped top (C337)
   for (const k of ['snakeSeq', 'snakeN', 'snakeRings', 'snakeIn', 'snakeKills', 'snakeBest', 'snakeGrazed', 'snakeFlew']) s[k] = s[k] || 0; s.snakeSnd = s.snakeSnd ?? -9;   // before the golden snake (C328)

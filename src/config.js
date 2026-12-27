@@ -1911,6 +1911,24 @@ const WEAPONS = {
       { text: '+24 урона, +2 плиты', mod: { dmg: 24, count: 2 } },
     ],
   },
+  // Городки: a figure of `count` wooden pins drops down among the thickest of the foes (GRD.near … GRD.far from the hero), and a chalk line is drawn before it.
+  // GRD.set s later he swings his bat, driving off whoever is at his side, and throws it: `bat` to each one in its way. The bat strikes the figure and the
+  // pins fly apart, `fly` far, `dmg` to each foe they meet, thrown along with them (`kb`). Every figure flies its own way: a star, a fork,
+  // an arrow, a well (round and round), a letter (out to the corners and back). Thrown from behind the line (GRD.line away or farther), the pins strike GRD.sure
+  // times as hard and fly GRD.wide times as far. `cd` s from figure to figure. Чистая игра (`figs`: figures at once, `home`): gilded pins; one bat knocks out
+  // all the figures, one after another, and flies back to his hand; every throw is as good as from behind the line
+  gorodki: {
+    name: 'Городки', icon: 'iGorodki', kind: 'gorodki', max: 6,
+    desc: 'Среди врагов встаёт фигура из деревянных рюх, и герой бьёт по ней битой. Рюхи разлетаются в толпу. Отбежишь за белую черту, удар будет сильнее.',
+    base: { dmg: 14, cd: 4.2, count: 5, figs: 1, bat: 8, fly: 44, kb: 35 },
+    levels: [
+      { text: '+7 урона рюх', mod: { dmg: 7 } },
+      { text: 'Рюхи летят дальше', mod: { fly: 13 } },
+      { text: '+2 рюхи в фигуре', mod: { count: 2 } },
+      { text: 'Новая фигура чаще', mod: { cd: -1 } },
+      { text: '+12 урона рюх, бита бьёт сильнее', mod: { dmg: 12, bat: 17 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2169,6 +2187,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Спящий кубарь', icon: 'iSleeptop', kind: 'kubar', from: 'kubar', needs: 'yawn', evolved: true, max: 1,
     desc: 'Два кубаря вертятся так ровно, будто спят. Гул манит врагов, и они замирают рядом. Удар кнута будит кубарь, и он раскидывает всех.',
     base: { dmg: 38, cd: 1.5, count: 2, spin: 7, r: 15, reach: 42, speed: 200, grow: 0.08, most: 10, kb: 70, beat: 0.22, grind: 0.4, crack: 0.8, lull: 52, pull: 34, wake: 56 },
+  },
+  cleangame: {
+    name: 'Чистая игра', icon: 'iCleangame', kind: 'gorodki', from: 'gorodki', needs: 'clew', evolved: true, max: 1,
+    desc: 'Встают сразу три золочёные фигуры. Бита на нитке одним броском выбивает все три и возвращается в руку. Каждый удар силён, как из-за черты.',
+    base: { dmg: 46, cd: 2, count: 7, figs: 3, bat: 42, fly: 60, kb: 60, home: 1 },
   },
   crystaldom: {
     name: 'Хрустальное домино', icon: 'iCrystaldom', kind: 'domino', from: 'domino', needs: 'beads', evolved: true, max: 1,
@@ -3248,6 +3271,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  gorodki: { run: true, text: 'Герой ставит городки! Успей отбежать за белую черту: оттуда рюхи бьют в полтора раза сильнее и летят дальше' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   crane: { run: true, text: 'Летят журавли! Встань в золотой круг, в тень вожака, и крикни: «Колесом дорога!» Журавли закружат вокруг тебя, а потом клин расчистит путь туда, куда ты бежишь' },

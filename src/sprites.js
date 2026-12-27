@@ -3783,6 +3783,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iGorodki: p => { grdIcon(p, 0); },   // Городки: three pins and the bat
+  iCleangame: p => { grdIcon(p, 1); },   // Чистая игра: gilded, a thread on the bat
   iDomino: p => { dominoIcon(p, 0); },   // Каменное домино: three slabs falling on each other
   iCrystaldom: p => { dominoIcon(p, 1); },   // Хрустальное домино: of crystal, with a sparkle
   iKubar: p => { kubarIcon(p, 0); },   // Кубарь: a painted top, and the whip curling round it
@@ -6979,6 +6981,49 @@ function castBlocks(S, blocks, a, paint) {
 const DOMINO_CUT = [{ w: 58, h: 77, x: 12, y: 42, k: 1, el: 50, grain: 0.7, W: 9, T: 3.2, H: 36 }, { w: 66, h: 91, x: 13, y: 50, k: 1, el: 50, grain: 0.3, W: 10.5, T: 3, H: 43 }];
 const DOMINO_RAMP = [['#2c2838', '#4a4658', '#6c687a', '#918d9c', '#b6b2bc', '#d8d5da'], ['#142c70', '#2450a4', '#3c80d4', '#64b0f0', '#a0deff', '#ecfaff']];
 const DOMINO_TILT = [0, 26, 52, 76, 90], DOMINO_PIPS = [[-4.4, 6.5], [4.4, 14], [-4.4, 23], [0, 27.5], [4.4, 32], [0, 10.2]];
+// Городки and Чистая игра. `grdpin`: a turned wooden pin with painted ends, 9 pictures × 2 skins (plain, gilded): 0 it stands, 1 … 8 it lies, each an eighth of
+// half a turn farther with the clock (1 along the x axis); `grdbat`: the bat, 16 ways round × 2 skins, its thick end where the way points
+const GRD_WOOD = [['#4a2a1a', '#8a5a34', '#c8924e', '#ecc684', '#fff0c4', '#d23c34', '#ff8468'], ['#6a3408', '#b06a10', '#f0a81e', '#ffd860', '#fffbd0', '#2c5cc8', '#8ac4ff']];
+const GRD_BAT = [['#33201a', '#6a4028', '#9a6236', '#c88c50', '#e8b878', '#3a3e50', '#aab4cc'], ['#5a2c08', '#a05c10', '#e09a1c', '#ffcf4c', '#fff4b0', '#8c2430', '#ff7a6a']];
+function mkGrdPin(f) {
+  const p = PF.create(21, 21), C = GRD_WOOD[f >= 9 ? 1 : 0], k = f % 9;
+  if (!k) {   // it stands: its round top, and the side below
+    for (let y = 3; y <= 17; y++) for (let x = 6; x <= 14; x++) {
+      const u = (x - 10) / 4, top = Math.hypot(u, (y - 5) / 2.2) <= 1, low = y >= 5 && y <= 15 && Math.abs(u) <= 1 || Math.hypot(u, (y - 15) / 2.2) <= 1;
+      if (!top && !low) continue;
+      const lit = -u * 0.7 + 0.15, v = y - Math.round(Math.sqrt(Math.max(0, 1 - u * u)) * 2);
+      PF.px(p, x, y, top ? Math.hypot(u, (y - 5) / 2.2) < 0.45 ? C[3] : C[4] : v === 5 || v === 6 || v === 11 || v === 12 ? C[lit > 0.3 ? 6 : 5] : C[lit > 0.5 ? 4 : lit > 0 ? 3 : lit > -0.4 ? 2 : 1]);
+    }
+    return PF.outline(p, { ink: C[0], amount: 1 });
+  }
+  const a = (k - 1) / 8 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    const X = x - 10, Y = y - 10, u = X * ca + Y * sa, v = -X * sa + Y * ca;
+    if (Math.abs(u) > 7.6 || Math.abs(v) > 3.4 - (Math.abs(u) > 6.8 ? 0.8 : 0)) continue;
+    const e = v / 3.4, lit = e * (sa * 0.4 - ca * 0.8) + (1 - Math.abs(e)) * 0.35, m = Math.abs(u);
+    PF.px(p, x, y, m > 6.6 ? C[4] : m > 3.4 && m < 5.4 ? C[lit > 0.2 ? 6 : 5] : C[lit > 0.62 ? 4 : lit > 0.05 ? 3 : lit > -0.45 ? 2 : 1]);
+  }
+  return PF.outline(p, { ink: C[0], amount: 1 });
+}
+function mkGrdBat(f) {
+  const p = PF.create(45, 45), C = GRD_BAT[f >= 16 ? 1 : 0], a = f % 16 / 16 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+  for (let y = 0; y < 45; y++) for (let x = 0; x < 45; x++) {
+    const X = x - 22, Y = y - 22, u = X * ca + Y * sa, v = -X * sa + Y * ca, w = u < -14 ? 2.3 : 1.5 + Math.max(0, u + 8) * 0.105;
+    if (u < -18 || u > 18 || Math.abs(v) > w) continue;
+    const e = v / w, lit = e * (sa * 0.4 - ca * 0.8) + (1 - Math.abs(e)) * 0.3, ring = u > 2 && u < 4 || u > 8 && u < 10 || u > 14 && u < 16.5;
+    PF.px(p, x, y, ring ? C[lit > 0.1 ? 6 : 5] : u < -6 && u > -14 ? C[Math.floor(u / 1.5) % 2 ? 5 : 1] : C[lit > 0.6 ? 4 : lit > 0.05 ? 3 : lit > -0.45 ? 2 : 1]);
+  }
+  return PF.outline(p, { ink: C[0], amount: 1 });
+}
+function grdIcon(p, gold) {   // three pins, and the bat across them
+  const C = GRD_WOOD[gold], B = GRD_BAT[gold];
+  for (const [x0, y0] of [[2, 6], [10, 6], [6, 2]]) for (let y = 0; y < 9; y++) for (let x = 0; x < 4; x++) PF.px(p, x0 + x, y0 + y, y === 0 ? C[4] : y === 2 || y === 6 ? C[x < 2 ? 6 : 5] : C[x === 0 ? 4 : x === 3 ? 1 : x === 1 ? 3 : 2]);
+  for (let i = 0; i <= 26; i++) {   // from the lower left, thicker to the upper right
+    const q = i / 26, x = 0.5 + q * 14, y = 15 - q * 12.5, w = q < 0.3 ? 1 : q < 0.6 ? 2 : 3;
+    for (let j = 0; j < w; j++) { PF.px(p, Math.round(x), Math.round(y) + j, q > 0.55 && i % 7 < 2 ? B[6] : B[j ? 2 : 4]); if (j === w - 1) PF.px(p, Math.round(x), Math.round(y) + w, B[0]); }
+  }
+  if (gold) { for (const [x, y] of [[13, 13], [12, 12], [14, 12], [13, 11], [13, 12]]) PF.px(p, x, y, x === 13 && y === 12 ? '#ffffff' : '#fff2a8'); for (const [x, y] of [[1, 13], [2, 12], [1, 11], [2, 10]]) PF.px(p, x, y, '#ff5a4a'); }
+}
 function mkDomino(f) {
   const king = f >= 45 ? 1 : 0, S = DOMINO_CUT[king], way = Math.floor(f % 45 / 5), a = way === 4 ? 0.24 : (way / 8 - 0.5) * Math.PI /* never quite edge on */, th = DOMINO_TILT[f % 5] * Math.PI / 180, c = Math.cos(th), n = Math.sin(th), R = DOMINO_RAMP[king], m = S.H / 36, piv = S.T;
   const at = (v0, z0) => [piv + (v0 - piv) * c + z0 * n, -(v0 - piv) * n + z0 * c], side = (ny, nz, v0, z0) => { const [v, z] = at(v0, z0), v1 = ny * c + nz * n, z1 = -ny * n + nz * c; return [0, v1, z1, v1 * v + z1 * z]; };   // it turns about the foot of the face it falls on
@@ -11268,6 +11313,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  grdpin: { n: 18, make: mkGrdPin }, grdbat: { n: 32, make: mkGrdBat },   // Городки and Чистая игра
   domino: { n: 90, make: mkDomino },   // Каменное домино and Хрустальное домино
   kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь
   snakeseg: { n: 42, make: mkSnakeSeg }, snakehead: { n: 64, make: mkSnakeHead },   // Золотой полоз and Змеиный царь
