@@ -7361,6 +7361,82 @@ function mkSamovar(f) {
   return PF.outline(p, { color: '#141018' });
 }
 
+// Небесная кузня: the anvil on its block of black glass; the iron on it, `f` = its shape (0 a lump … 4 a key) × 4 + how cold it is
+// (0 white-hot … 3 dark); the finished key; the hammer in a fist of storm cloud and embers, `f` × 8° swung back, its face at rest
+// at ANVFACE; and the sign for the bestiary
+const ANVI = ['#12141c', '#262c3a', '#434d62', '#6d7c98', '#a6b6cf', '#e6f0fb'], ANVG = ['#6e430c', '#b87a1c', '#eeb23a', '#ffe48a'];
+const ANVHOT = [['#ff9a2a', '#ffd45a', '#fff6c0', '#ffffff'], ['#c8420c', '#ff7a1c', '#ffb648', '#ffeaa0'], ['#6a1408', '#b02c0c', '#e8581c', '#ff9040'], ['#2a1618', '#52282a', '#744038', '#946052']];
+const ANVFACE = [40, 100];
+function mkAnvAnvil() {
+  const p = PF.create(54, 50);
+  PF.poly(p, [[14, 33], [40, 33], [44, 47], [39, 49], [15, 49], [10, 47]], ['#0e0a14', '#1e1826', '#352b42', '#54465f'], { bias: 0.35 });   // the block
+  for (const [x, y, x1, y1] of [[17, 36, 14, 46], [27, 38, 25, 48], [37, 36, 40, 46]]) PF.line(p, x, y, x1, y1, '#6a5a78');
+  for (const [x, y] of [[20, 44], [21, 43], [31, 46], [32, 45], [33, 44], [35, 39]]) PF.px(p, x, y, '#ff7a24');   // embers in its cracks
+  PF.poly(p, [[15, 32], [18, 27], [38, 27], [41, 32], [42, 36], [14, 36]], ANVI.slice(0, 5), { bias: 0.3 });   // the foot
+  PF.poly(p, [[21, 20], [36, 20], [34, 24], [36, 29], [20, 29], [22, 24]], ANVI.slice(0, 5), { bias: 0.22 });   // the waist
+  PF.poly(p, [[1, 12.4], [8, 11], [17, 9.6], [17, 20], [11, 17.6]], ANVI.slice(0, 5), { bias: 0.34 });   // the horn
+  PF.box(p, 16, 9, 32, 12, ANVI.slice(0, 5), { r: 1, bias: 0.2 });   // the body
+  PF.poly(p, [[17, 9], [21, 5], [52, 5], [48, 9.6]], ANVI.slice(1), { flat: 0.4, rim: false });   // its face, lit from above
+  PF.poly(p, [[48, 9.4], [52, 5], [52, 15], [48, 20]], ANVI.slice(0, 3), { flat: 0.4, rim: false });
+  PF.line(p, 17, 9, 47, 9, ANVI[4]); PF.line(p, 21, 5, 51, 5, ANVI[3]); PF.line(p, 3, 12, 16, 9.6, ANVI[4]);
+  for (const [x, y] of [[23, 13], [24, 12], [25, 13], [24, 14], [24, 15], [24, 16], [31, 12], [32, 13], [33, 14], [32, 15], [31, 16], [33, 12], [31, 14], [39, 16], [39, 15], [39, 14], [39, 13], [40, 12], [41, 13], [40, 14]]) PF.px(p, x, y, ANVG[2]);   // three runes
+  return PF.outline(p, { color: '#08060c' });
+}
+function mkAnvBar(f) {
+  const st = f >> 2, H = ANVHOT[f & 3], p = PF.create(34, 16), y = 8;
+  if (st === 0) PF.box(p, 10, y - 4, 13, 8, H, { r: 3, bias: 0.5 });
+  else if (st === 1) PF.box(p, 6, y - 3, 21, 6, H, { r: 2, bias: 0.5 });
+  else if (st === 2) { PF.box(p, 9, y - 2, 20, 4, H, { r: 1, bias: 0.5 }); PF.ellipse(p, 8, y, 4.6, 4.4, H, { bias: 0.5 }); }
+  else {
+    PF.box(p, 11, y - 1.5, 20, 3, H, { r: 1, bias: 0.55 });
+    PF.ellipse(p, 7.5, y, 6, 5.6, H, { bias: 0.5 });
+    if (st === 3) { PF.box(p, 24, y + 1, 5, 4, H, { r: 0, bias: 0.4 }); PF.px(p, 7, y, H[0]); PF.px(p, 8, y, H[0]); PF.px(p, 7, y - 1, H[0]); PF.px(p, 8, y - 1, H[0]); }
+    else { anvHole(p, 7.5, y); for (const x of [22, 27]) PF.box(p, x, y + 1, 3, 5, H, { r: 0, bias: 0.4 }); PF.line(p, 14, y - 3, 14, y + 2, H[3]); }
+  }
+  for (let x = 0; x < 34; x++) for (let j = 0; j < 16; j++) if (((x * 7 + j * 13) % 19) === 0 && PF.get(p, x, j)) PF.px(p, x, j, H[3]);   // scale flakes off it
+  return PF.outline(p, { ink: '#1a0604', amount: (f & 3) === 3 ? 0.8 : 0.5 });
+}
+function anvHole(p, x, y) { for (let j = -2; j <= 1; j++) for (let i = -2; i <= 1; i++) if (!((i === -2 || i === 1) && (j === -2 || j === 1))) p.px[(Math.round(y) + j) * p.w + Math.round(x) + i] = null; }
+function mkAnvKey() {
+  const p = PF.create(34, 16), y = 8;
+  PF.box(p, 11, y - 1.5, 20, 3, ANVG, { r: 1, bias: 0.6 }); PF.ellipse(p, 7.5, y, 6, 5.6, ANVG, { bias: 0.5 }); anvHole(p, 7.5, y);
+  for (const x of [22, 27]) PF.box(p, x, y + 1, 3, 5, ANVG, { r: 0, bias: 0.45 });
+  PF.line(p, 14, y - 3, 14, y + 2, '#fff8d8'); PF.line(p, 5, y - 4, 8, y - 5, '#ffffff'); PF.line(p, 16, y - 1, 28, y - 1, '#fff8d8');
+  return PF.outline(p, { color: '#3a1c04' });
+}
+function mkAnvHammer(f) {
+  const p = PF.create(136, 112), P = [104, 78], a = f * 8 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), T = (x, y) => [P[0] + x * c - y * s, P[1] + x * s + y * c], Q = (x0, y0, x1, y1) => [T(x0, y0), T(x1, y0), T(x1, y1), T(x0, y1)];
+  // the arm of cloud behind the fist, up and out of sight
+  const C = ['#1c1622', '#322838', '#4e4052', '#756276', '#a38ea0'];
+  for (const [x, y, r] of [[126, 34, 9], [120, 44, 10], [129, 52, 8], [116, 56, 11], [125, 64, 10], [112, 68, 11]]) PF.ellipse(p, x, y, r, r * 0.86, C, { bias: 0.34, rim: false });
+  for (const [x, y] of [[118, 47], [119, 48], [124, 58], [125, 57], [114, 62], [115, 63], [127, 40], [109, 72], [121, 67]]) { PF.px(p, x, y, '#ff7a24'); PF.px(p, x + 1, y, '#ffb648'); }
+  // the haft
+  PF.poly(p, Q(-60, -3.4, 12, 3.4), ['#24120a', '#4c2a14', '#7c4a22', '#b47a3c', '#dca860'], { bias: 0.42 });
+  for (let i = -30; i < 8; i += 5) { const [x0, y0] = T(i, -3), [x1, y1] = T(i + 3, 3); PF.line(p, x0, y0, x1, y1, '#2e180c'); }
+  // the head: a block of steel, a face below and one above, gold round both
+  PF.poly(p, Q(-79, -21, -49, 22), ANVI.slice(1), { bias: 0.34 });
+  PF.poly(p, Q(-79, -21, -72, 22), ANVI.slice(2), { flat: 0.78, rim: false }); PF.poly(p, Q(-54, -21, -49, 22), ANVI.slice(0, 3), { flat: 0.35, rim: false });
+  PF.poly(p, Q(-81, 14, -47, 22), ANVI.slice(2), { bias: 0.5 }); PF.poly(p, Q(-81, -22, -47, -15), ANVI.slice(2), { bias: 0.5 });
+  PF.poly(p, Q(-80, 9.5, -48, 14), ANVG, { bias: 0.5 }); PF.poly(p, Q(-80, -15, -48, -10.5), ANVG, { bias: 0.5 });
+  for (const [x, y, x1, y1] of [[-69, -6, -69, 6], [-69, -6, -64, -1], [-64, -1, -69, 2], [-59, -6, -59, 6], [-59, 0, -55, -5], [-59, 0, -55, 5]]) { const A = T(x, y), B = T(x1, y1); PF.line(p, A[0], A[1], B[0], B[1], '#ffb040'); PF.line(p, A[0] + 1, A[1], B[0] + 1, B[1], '#ff7a1c'); }   // runes that glow
+  { const A = T(-78, 12), B = T(-78, -13); PF.px(p, A[0] + 1, A[1], '#fffbe0'); PF.px(p, B[0] + 1, B[1], '#fffbe0'); const D = T(-79, 21), E = T(-49, 21); PF.line(p, D[0], D[1], E[0], E[1], '#f4fbff'); }
+  // the fist round the haft
+  PF.ellipse(p, P[0], P[1], 12, 11, C, { bias: 0.36 });
+  for (let i = 0; i < 4; i++) { const [x, y] = T(-9 + i * 5.4, 5.6); PF.ellipse(p, x, y, 3.7, 5.2, C.slice(1), { bias: 0.46 }); }
+  { const [x, y] = T(-7, -6.4); PF.ellipse(p, x, y, 6.4, 3.6, C.slice(1), { bias: 0.5 }); }   // its thumb
+  for (const [x, y] of [[-5, 1], [1, 2], [6, 1], [9, -5]]) { const [X, Y] = T(x, y); PF.px(p, X, Y, '#ffb648'); PF.px(p, X + 1, Y, '#ff7a24'); }
+  return PF.outline(p, { color: '#0c0810' });
+}
+function mkAnvIcon() {
+  const p = PF.create(30, 30);
+  PF.poly(p, [[7, 27], [9, 23], [22, 23], [24, 27], [24, 29], [7, 29]], ANVI.slice(0, 4)); PF.box(p, 12, 19, 8, 5, ANVI.slice(0, 4), { r: 0 });
+  PF.poly(p, [[1, 16.6], [8, 15], [8, 21], [5, 20]], ANVI.slice(1)); PF.box(p, 8, 15, 19, 5, ANVI.slice(1), { r: 1, bias: 0.4 }); PF.line(p, 8, 15, 26, 15, ANVI[5]);
+  PF.box(p, 11, 12.4, 11, 2.6, ANVHOT[1], { r: 1, bias: 0.6 });
+  PF.poly(p, [[17, 4.6], [29, 1.4], [29, 4], [18, 7]], ['#4c2a14', '#7c4a22', '#b47a3c', '#dca860']);
+  PF.poly(p, [[9.4, 1], [19, 1], [19, 10.6], [9.4, 10.6]], ANVI.slice(1), { bias: 0.42 }); PF.line(p, 10, 3, 18, 3, ANVG[2]); PF.line(p, 10, 8, 18, 8, ANVG[2]); PF.line(p, 14, 4, 14, 7, '#ff8a2a');
+  for (const [x, y] of [[5, 11], [3, 8], [25, 12], [27, 9], [7, 13]]) PF.px(p, x, y, '#ffd45a');
+  return PF.outline(p, { color: '#0c0810' });
+}
 // Подкидная доска: the plank (drawn by the renderer in columns, each as high as its tilt puts it), three boards wide, its ends
 // painted red with a white zigzag, two battens over the log; the log it lies on, seen end-on; the golden arrow over its high
 // end; and the sign for the bestiary: two skulls on their way up
@@ -11080,6 +11156,11 @@ const SPRITES = {
   sheaf:     { n: 1, make: mkSheaf },
   rick:      { n: 3, make: mkRick },
   samovar:   { n: 4, make: mkSamovar },
+  anvAnvil:  { n: 1, make: mkAnvAnvil },
+  anvBar:    { n: 20, make: mkAnvBar },
+  anvKey:    { n: 1, make: mkAnvKey },
+  anvHammer: { n: 7, make: mkAnvHammer },
+  anvIcon:   { n: 1, make: mkAnvIcon },
   sawPlank:  { n: 1, make: mkSawPlank },
   sawLog:    { n: 1, make: mkSawLog },
   sawArrow:  { n: 1, make: mkSawArrow },

@@ -27,6 +27,7 @@ namespace Twilight.Core
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар
         internal VlkKnife vlkS, vlkB;   // Волкодлак: his stump, and he himself while he lies
+        internal Anvil anvS;   // Небесная кузня
         internal Seesaw sawS;   // Подкидная доска
         internal Organ orgS; internal int orgK;   // Хрустальный орган: a pipe of it
         internal Gate gateS;   // Ворота заставы

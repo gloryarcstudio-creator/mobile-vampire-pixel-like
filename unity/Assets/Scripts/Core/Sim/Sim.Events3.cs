@@ -489,6 +489,7 @@ namespace Twilight.Core
           foreach (var z in s.hazards) if (z.kind == "ember" && !z.dead && Hypot(z.x - h.x, z.y - h.y) < z.r + C.near) n++;
           if (s.rift != null && s.rift.open && riftDist(s.rift.pts, h.x, fy) < CONFIG.rift.w + C.near) n++;
           foreach (var v in s.geysers) { var P = geyserPhase(v); if (P != null && P.blow && Hypot(v.x - h.x, v.y - fy) < CONFIG.geyser.r + C.near) n++; }
+          if (s.anv != null && s.anv.st != "gone" && Hypot(s.anv.x - h.x, s.anv.y - fy) < CONFIG.anvil.body + C.near) n++;   // white-hot iron warms it too
           return n;
         }
         internal static double drakeShell(Game s, double dmg)

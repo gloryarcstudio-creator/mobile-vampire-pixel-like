@@ -19,6 +19,7 @@ namespace Twilight.Core
           if (s.clewOn > 0 && T(ENEMIES[by])) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
           if (s.stats.evade > 0 && T(ENEMIES[by]) && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
           var h = s.hero; double d = Max(1, dmg - s.stats.armor);
+          if (s.t < s.anvTmp) { double x = d * CONFIG.anvil.soft; d -= x; s.anvEased += x; }   // Небесная кузня: tempered in its sparks
           if (s.mntT > 0 && T(ENEMIES[by])) { double x = d * CONFIG.elite.traits["mantle"].soft; d -= x; s.mntSaved += x; }   // Элита в мантии: velvet and ermine soften the blow
           if (s.wardN > 0 && s.wardT > 0) {   // Рябиновый оберег: a berry pops and the blow goes aside
             var (bx, by2, _) = wardPos(s, --s.wardN);

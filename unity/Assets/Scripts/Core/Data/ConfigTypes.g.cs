@@ -100,6 +100,7 @@ namespace Twilight.Core
         public CfgBarkhan barkhan;
         public CfgHut hut;
         public CfgDrake drake;
+        public CfgAnvil anvil;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
         public CfgMisfire misfire;
@@ -2639,6 +2640,46 @@ namespace Twilight.Core
         public double quick = double.NaN;
         public double gold = double.NaN;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgAnvil
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double body = double.NaN;
+        public double rise = double.NaN;
+        public double hot = double.NaN;
+        public double come = double.NaN;
+        public double beat = double.NaN;
+        public double warn = double.NaN;
+        public double follow = double.NaN;
+        public double lift = double.NaN;
+        public double r = double.NaN;
+        public double near = double.NaN;
+        public double hurt = double.NaN;
+        public double foe = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double daze = double.NaN;
+        public double kb = double.NaN;
+        public double ring = double.NaN;
+        public double push = double.NaN;
+        public double stun = double.NaN;
+        public double safe = double.NaN;
+        public double temper = double.NaN;
+        public double soft = double.NaN;
+        public double need = double.NaN;
+        public double thanks = double.NaN;
+        public double quick = double.NaN;
+        public double[] scan;
+        public double clear = double.NaN;
+        public double last = double.NaN;
+        public double show = double.NaN;
+        public double front = double.NaN;
+        public double fade = double.NaN;
+        public double coin = double.NaN;
     }
 
     public sealed partial class CfgSundew
@@ -5341,6 +5382,7 @@ namespace Twilight.Core
         public bool rift;
         public bool geyser;
         public bool drake;
+        public bool anvil;
         public bool bog;
         public bool tide;
         public bool wisps;

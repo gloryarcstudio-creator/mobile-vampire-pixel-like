@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, seesaw: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sundew: 1, seesaw: 1, anvil: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 62' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 63' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 36,Дары элиты · 1 из 26' && evCodex.cards === 36 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 37,Дары элиты · 1 из 26' && evCodex.cards === 37 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6791,6 +6791,43 @@ const META = {
   });
   check('Драконье яйцо: греется у огня и берёт на себя половину ожога; вылупившийся дракончик дышит туда, где врагов больше, и пьёт огонь с земли',
     JSON.stringify(drkT) === '{"first":45,"up":"true:true:egg","lies":"egg","held":"held:true:1","alone":1,"lava":5,"far":1,"one":5,"three":9,"crack":"1:true","burn":"3:true:1","wake":"hatch:true","burst":"true:0:true:true:1:fly","burnt":true,"fire":"true:true:true:0:true:1","sip":"true:1:true","bye":"gone:true","gold":12,"gone":true,"cold":"lost:true:1","cold2":true,"finale":null,"forest":1000000000,"pic":"18x22,18x22,38x18,44x38"}', JSON.stringify(drkT));
+  // Небесная кузня (Пепельная пустошь, C351): from 1:40 an anvil comes up out of the ash 52–70 from the hero, clear of the egg.
+  // The hammer's shadow runs after him and stops 0.75 s before each blow, one every 2.3 s: standing there he is hurt for 12, a
+  // foe is flattened, an elite loses 10%, a guardian 2%; off it he is not. A blow within 24 of the anvil forges the iron, throws
+  // the crowd back dazed, keeps him safe for 1 s and halves his wounds for 6 s. The fourth makes the key: a chest before the
+  // anvil, and five blows more where the crowd is thickest, none near him. In 28 s the iron goes cold. It is solid; it warms
+  // the dragon's egg. None in the finale nor in the forest; saved and loaded it goes on
+  const anvT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.anvil, foot = S.CONFIG.bog.foot, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'anvT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.stats.armor = 0; g.xpNext = 1e9; g.props.length = 0; g.hero.maxHp = g.hero.hp = 1e3; return g; };
+    const step = (g, n, ev, v) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, v || { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const foe = (g, t, x, y, hp = 1e3) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = hp; e.wob = 0; return e; };
+    const till = (g, f, ev, v, most = 900) => { let n = 0; while (n < most && !f()) { step(g, 1, ev, v); n++; } return n; };
+    const set = () => { const g = mk('ash'); g.anvT = g.t; step(g, 1); return [g, g.anv]; };
+    const g = mk('ash'), h = g.hero, ev = []; r.first = g.anvT; g.anvT = g.t; step(g, 1, ev);
+    const k = g.anv, d0 = Math.hypot(k.x - h.x, k.y - h.y - foot); r.up = [ev.includes('anvup'), d0 >= C.dist[0] - 0.5 && d0 <= C.dist[1] + 0.5].join();
+    h.x = k.x + 150; h.y = k.y - foot; const n0 = till(g, () => k.lock, ev); r.lock = [Math.round(n0 / 6) / 10, Math.hypot(k.hx - h.x, k.hy - k.y) < 3, ev.includes('anvlock0')].join();
+    const a = foe(g, 'skeleton', k.hx + 12, k.hy), el = foe(g, 'troll', k.hx - 14, k.hy), bo = foe(g, 'troll', k.hx, k.hy + 14, 1e4), far = foe(g, 'skeleton', k.hx + 40, k.hy); el.elite = true; bo.boss = true;
+    const hp = h.hp, n1 = till(g, () => g.anvBlows, ev); r.blow = [Math.round(n1 / 6) / 10, hp - h.hp, a.dead, 1e3 - el.hp, 1e4 - bo.hp, 1e3 - far.hp, ev.includes('anvhit1'), g.anvHurt, k.step].join();
+    for (const e of g.enemies) e.dead = true; h.iframes = 0; till(g, () => k.lock); const hp2 = h.hp; till(g, () => g.anvBlows > 1, ev, { x: 1, y: 0 }); r.away = [hp2 - h.hp, ev.includes('anvhit0')].join();
+    // onto the iron
+    const on = (g, k) => { g.hero.x = k.x + 16; g.hero.y = k.y - foot; }, off = (g, k) => { g.hero.x = k.x + 44; g.hero.y = k.y - foot; };
+    const [g2, k2] = set(), h2 = g2.hero, e2 = []; on(g2, k2); till(g2, () => k2.lock, e2); off(g2, k2); const by = foe(g2, 'skeleton', k2.x - 50, k2.y), x0 = by.x; till(g2, () => k2.step, e2);
+    r.iron = [e2.includes('anvlock1'), e2.includes('anvclang0'), h2.iframes > 0.9, by.dazeT > 1.4, by.hp].join(); step(g2, 20); r.push = by.x < x0 - 5;
+    h2.iframes = 0; const hp3 = h2.hp; hurtHero(g2, 20, 'skeleton', h2.x, h2.y); r.soft = hp3 - h2.hp; step(g2, 60 * 7); h2.iframes = 0; const hp4 = h2.hp; hurtHero(g2, 20, 'skeleton', h2.x, h2.y); r.hard = hp4 - h2.hp;
+    const s2 = loadRun(saveRun(g2)); step(s2, 200); step(g2, 200); r.load = JSON.stringify(s2.anv) === JSON.stringify(g2.anv) && s2.anvBlows === g2.anvBlows;
+    const [g3, k3] = set(), e3 = []; for (let i = 0; i < 4; i++) { on(g3, k3); till(g3, () => k3.lock); off(g3, k3); if (i === 3) { for (let j = 0; j < 9; j++) foe(g3, 'skeleton', k3.x - 34 - j % 3 * 5, k3.y + 60 + j, 50); foe(g3, 'skeleton', k3.x + 40, k3.y, 50); for (let j = 0; j < 5; j++) foe(g3, 'skeleton', k3.x + 34 + j % 3 * 5, k3.y - 74 + j, 50); } till(g3, () => k3.step > i, e3); }
+    r.key = [k3.st, e3.includes('anvclang3'), e3.includes('anvkey'), g3.anvDone].join(); const b0 = g3.anvBlows, hp5 = g3.hero.hp; step(g3, 58, e3); r.chest = g3.pickups.filter(p => p.kind === 'chest').length; step(g3, 220, e3);
+    r.thanks = [g3.anvBlows - b0, g3.enemies.filter(e => !e.dead).length, g3.anvKills, g3.hero.hp === hp5, e3.includes('anvthx'), e3.includes('anvgone')].join(); step(g3, 90); r.gone = g3.anv === null;
+    const [g4, k4] = set(), e4 = []; g4.hero.x = k4.x + 200; k4.t = C.rise + C.hot - 0.02; step(g4, 3, e4); r.cold = [k4.st, e4.includes('anvcold'), g4.anvLost, k4.prize].join();
+    const [g5, k5] = set(); step(g5, 60); g5.hero.x = k5.x - 20; g5.hero.y = k5.y - foot; step(g5, 60, null, { x: 1, y: 0 }); r.solid = Math.round(k5.x - g5.hero.x) >= C.body; r.warm = drakeFires(g5);
+    const g6 = mk('ash'); g6.finale = true; g6.anvT = g6.t; step(g6, 2); r.finale = g6.anv; r.forest = mk('forest').anvT;
+    r.pic = ['anvAnvil', 'anvBar', 'anvKey', 'anvHammer', 'anvIcon'].map(n => S.renderer.sprite(n, 0).width + 'x' + S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Небесная кузня: тень молота бежит за героем и замирает за 0,75 с до удара; стоял под ним, ранен на 12, враг расплющен, элита теряет 10%, страж 2%, отошёл, цел; удар по наковальне куёт железо, толпа отлетает и глохнет, герой цел секунду и 6 с терпит раны вдвое легче; четвёртый удар даёт ключ, сундук и пять ударов по толпе; остыло, ушла; наковальня твёрдая и греет яйцо; не в финале и не в лесу; сохраняется',
+    JSON.stringify(anvT) === '{"first":100,"up":"true,true","lock":"2.5,true,true","blow":"0.8,12,true,100,200,0,true,1,0","away":"0,true","iron":"true,true,true,true,1000","push":true,"soft":10,"hard":20,"load":true,"key":"thanks,true,true,1","chest":1,"thanks":"2,0,15,true,true,true","gone":true,"cold":"gone,true,1,","solid":true,"warm":1,"finale":null,"forest":1000000000,"pic":"54x50,34x16,34x16,136x112,30x30"}', JSON.stringify(anvT));
   // Подкидная доска (Закатная нива, C342): from 1:05 a plank over a log drops into the rye 42–58 up or down the field from the
   // hero, the end nearest to him up. A skeleton 60 off walks to its low end and sits, so does a shaman, a bat and an elite do not; his
   // weapon does it a quarter of the harm; after 8 s it gets off and does not come back for 5. Nine come: eight sit. He treads

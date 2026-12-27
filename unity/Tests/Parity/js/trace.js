@@ -2,7 +2,7 @@
 // the scenario, the bot's input at every step and the hash of the canonical state after every step (after the
 // driver's choices). With --dump K it also writes the full canonical state after step K (0: just made).
 //   node js/trace.js OUT.json --seed 1 --map forest --hero wanderer --steps 3600 [--chal a,b] [--give bolt:1,might:2]
-//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush] [--to-plough] [--to-burr] [--to-leech] [--to-tea] [--to-drake] [--to-ball] [--to-rug] [--to-foes] [--to-fork] [--to-toy] [--to-goose] [--to-beads] [--to-doors] [--to-lapta] [--to-soul] [--to-balloon] [--to-grief] [--to-saw] [--to-knife] [--to-turnip]
+//                    [--dump K] [--god] [--to-shaft] [--to-echo] [--hush] [--to-plough] [--to-burr] [--to-leech] [--to-tea] [--to-drake] [--to-ball] [--to-rug] [--to-foes] [--to-fork] [--to-toy] [--to-goose] [--to-beads] [--to-doors] [--to-lapta] [--to-soul] [--to-balloon] [--to-grief] [--to-saw] [--to-knife] [--to-turnip] [--to-anvil]
 'use strict';
 const fs = require('fs');
 const { loadSim, botInput, botDash, settle } = require('./sim');
@@ -32,7 +32,7 @@ const inputs = [], hashes = [];
 const dump = k => { if (k === dumpAt) fs.writeFileSync(OUT.replace(/\.json$/, '') + `.state${k}.json`, canon(s)); };
 hashes.push(hash(canon(s))); dump(0);
 for (let k = 1; k <= sc.steps && !s.over; k++) {
-  const inp = botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, process.argv.includes('--to-foes'), process.argv.includes('--to-fork'), process.argv.includes('--to-toy'), process.argv.includes('--to-goose'), process.argv.includes('--to-beads'), process.argv.includes('--to-doors'), process.argv.includes('--to-lapta'), process.argv.includes('--to-soul'), process.argv.includes('--to-balloon'), process.argv.includes('--to-grief'), process.argv.includes('--to-saw'), process.argv.includes('--to-knife'), process.argv.includes('--to-turnip'));
+  const inp = botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, process.argv.includes('--to-foes'), process.argv.includes('--to-fork'), process.argv.includes('--to-toy'), process.argv.includes('--to-goose'), process.argv.includes('--to-beads'), process.argv.includes('--to-doors'), process.argv.includes('--to-lapta'), process.argv.includes('--to-soul'), process.argv.includes('--to-balloon'), process.argv.includes('--to-grief'), process.argv.includes('--to-saw'), process.argv.includes('--to-knife'), process.argv.includes('--to-turnip'), process.argv.includes('--to-anvil'));
   if (dash && botDash(s)) inp.dash = true;
   inputs.push(inp.dash ? [inp.x, inp.y, 1] : [inp.x, inp.y]);
   S.stepGame(s, 1 / 60, inp);
@@ -56,6 +56,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.beadN ? `, beads: ${s.beadN}, trod ${s.beadTrips}, fell ${s.beadFell}, most ${s.beadBest}, felled ${s.beadKills}, got ${s.beadGot}, mended ${s.beadMend.toFixed(1)}` : '')
   + (s.taleN ? `, tale: ${s.taleN}, bites ${s.taleBites} on ${s.taleBit}, most ${s.taleBest}, blown ${s.taleBlown}, lured ${s.taleLured}, bonked ${s.taleBonk}, felled ${s.taleKills}` : '')
   + (s.combN ? `, comb: ${s.combN}, caught ${s.combHeld}, shots ${s.combShots}, struck ${s.combHit}, felled ${s.combKills}, most ${s.combBest}, in it ${s.combHid.toFixed(1)}, eaten ${s.combEat}, health ${s.combHeal.toFixed(1)}` : '')
+  + (s.anvN ? `, forges: ${s.anvN}, blows ${s.anvBlows}, on the iron ${s.anvForged}, keys ${s.anvDone}, cold ${s.anvLost}, foes ${s.anvHits}, felled ${s.anvKills}, most ${s.anvBest}, he ${s.anvHurt}` : '')
   + (s.chmN ? `, chasm: opened ${s.chmN}, fell ${s.chmFalls}, leapt ${s.chmLeaps}, foes ${s.chmFoes}, felled ${s.chmKills}, crystals ${s.chmGems}/${s.chmBack}` : '')
   + (s.mntN ? `, mantle: ${s.mntN}, thrown ${s.mntLays}, struck ${s.mntHits}, pulled ${s.mntPulls}, down ${s.mntFell}, most ${s.mntBest}, slipped ${s.mntTrips}, felled ${s.mntKills}, softened ${s.mntSaved.toFixed(2)}` : '')
   + (s.clewN ? `, clew: ${s.clewN}, full ${s.clewFull}, lost ${s.clewLost}, wound ${s.clewWound}, mend ${s.clewMend.toFixed(2)}, spared ${s.clewSpared}, tripped ${s.clewTrips}, bumped ${s.clewBump}, struck ${s.clewHit}, felled ${s.clewKills}, most ${s.clewBest}` : '')

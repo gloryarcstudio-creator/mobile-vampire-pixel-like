@@ -438,6 +438,7 @@ namespace Twilight.Core
                 if (s.mounds.Count > 0 && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && moundPush(s, e, e.r * 0.6, e.r * 0.6)) s.damFoeT += dt;   // walkers go round a heap of fallen rock (or a log); bats, gnats and spirits pass over
                 if (s.organ != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) organPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // round the pipes of a crystal organ
                 if (s.vein != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost)) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
+                if (s.anv != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) anvPush(s, e, e.r * 0.6, e.r * 0.6);   // and round the anvil
                 if (s.caravan != null && !s.caravan.end && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !T(def.dive) && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && !Eq(e.caravanHeld, s.caravan.n)) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
                 if (s.chalk != null && !e.boss && !T(def.thief) && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
                 if (s.stakes.Count > 0 && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !T(def.dive) && !e.prop && stakePush(s, e) && e.dead) continue;   // Частокол: walkers go round it

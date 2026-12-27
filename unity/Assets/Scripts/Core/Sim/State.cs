@@ -507,6 +507,9 @@ namespace Twilight.Core
         public double drakeN = double.NaN, drakeTaken = double.NaN, drakeLost = double.NaN, drakeHatched = double.NaN, drakeWarm = double.NaN, drakeGulps = double.NaN, drakeBlows = double.NaN, drakeHits = double.NaN, drakeKills = double.NaN, drakeBest = double.NaN, drakeSips = double.NaN;
         public List<VlkKnife> knives;   // Волкодлак (C343): the stumps with a knife in them, when the next may come; how many came, turned, sprang, bit, fell (to rise), knives pulled, foes struck by them and felled, the most by one, spells run out, wolves felled for good without it
         public double knifeN = double.NaN, vlkNext = double.NaN, vlkSeen = double.NaN, vlkTurns = double.NaN, vlkLeaps = double.NaN, vlkBites = double.NaN, vlkFalls = double.NaN, vlkPulls = double.NaN, vlkCuts = double.NaN, vlkKills = double.NaN, vlkBest = double.NaN, vlkLapsed = double.NaN, vlkSpent = double.NaN;
+        public double anvT = double.NaN;   // Небесная кузня (C351): the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
+        public Anvil anv;
+        public double anvN = double.NaN, anvBlows = double.NaN, anvForged = double.NaN, anvDone = double.NaN, anvLost = double.NaN, anvHits = double.NaN, anvKills = double.NaN, anvBest = double.NaN, anvHurt = double.NaN, anvTmp = double.NaN, anvEased = double.NaN;
         public double sawT = double.NaN;   // Подкидная доска (C342): the next, the one now, how many fell, times it was slammed, foes thrown, foes they came down on, felled, most thrown at once, chests, those that fell apart, foes who got tired of sitting
         public Seesaw saw;
         public double sawN = double.NaN, sawFlips = double.NaN, sawThrown = double.NaN, sawHits = double.NaN, sawKills = double.NaN, sawBest = double.NaN, sawRich = double.NaN, sawLost = double.NaN, sawBored = double.NaN;
@@ -1787,6 +1790,15 @@ namespace Twilight.Core
         public bool flip;
         public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
     }
+    // s.anv (Небесная кузня): `st` up, thanks, gone; `hx`, `hy` the hammer's shadow, `bt` how far into the beat, `lock` it stands still, `at` s since the last blow (at `lx`, `ly`, `good`
+    // on the iron); `step` blows on the iron, `left` blows still to come in thanks, `tx`, `ty` where the next of them goes
+    public sealed partial class Anvil
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;
+        public string st, prize;
+        public double stT = double.NaN, hx = double.NaN, hy = double.NaN, bt = double.NaN, at = double.NaN, lx = double.NaN, ly = double.NaN, step = double.NaN, left = double.NaN, tx = double.NaN, ty = double.NaN, kills = double.NaN, seed = double.NaN;
+        public bool @lock, good;
+    }
     // s.saw (Подкидная доска): `st` up, gone; `side` which end is down (1 the right one), `sl` s since it was last slammed, `pow` how hard, `was` how many
     // flew then; `seat` the ids of those who sit; `on` how many; `bait` what draws them. e.sawFly: from where to where, how long, how hard, how many eighths it turns
     public sealed partial class Seesaw
@@ -2196,6 +2208,7 @@ namespace Twilight.Core
     public sealed partial class Fx
     {
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
+        public double ax = double.NaN, ay = double.NaN;   // anvhit: where the anvil stands
         public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
         public bool all;   // vankaslap: all round him, not one side
         public double x1 = double.NaN, y1 = double.NaN;   // mntpull: where she stood when it was pulled off her

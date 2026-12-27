@@ -31,6 +31,7 @@ function loadSim() {
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
 // `toTurnip` (--to-turnip): keeps by the turnip and takes hold of the row's end: with six in it, with ten, having tugged too soon first; every fourth he keeps away from and leaves to them
 // `toKnife` (--to-knife): treads on Волкодлак's stump: one at once, the next with the wolf lying by, the next after it has got up twice; every fourth he leaves alone
+// `toAnvil` (--to-anvil): goes to the anvil and gets out from under the hammer (every third blow with a dash); the second time he stays under one blow, the third he leaves after two, every fourth he leaves alone
 // `toSaw` (--to-saw): waits near the high end of the plank till 2, 5, 1 or 7 of them sit (in turns), then treads on it, every third time in a dash; every fourth plank he leaves alone
 // `toGrief` (--to-grief): runs its ring with Горе near (one way, then the other), lets it climb on his neck every third time and shakes it off 3 s later; one ring of five he breaks off half-way
 // `toBalloon` (--to-balloon): kicks Надутая элита three times of four, awaits her darts standing still the fourth and steps aside from the second of them
@@ -48,7 +49,7 @@ function botDash(s) {
   const e = s.enemies.find(o => o.swapT > 0 && !o.dead);
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -262,6 +263,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const go = kn.id % 4 === 1 || (kn.id % 4 === 2 ? kn.lie > 0 : kn.falls > 1), dx = kn.x - h.x, dy = kn.y - 5 - h.y, d = Math.hypot(dx, dy) || 1;
     if (go || d > 60) return { x: dx / d, y: dy / d };
     if (d < 24) return { x: -dx / d, y: -dy / d };
+  }
+  if (toAnvil && !h.fly && s.anv && s.anv.st === 'up' && s.anv.n % 4 !== 3) {
+    const k = s.anv, dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1, ex = h.x - k.hx, ey = h.y + 5 - k.hy, e = Math.hypot(ex, ey) || 1;
+    if (k.lock) { if (k.n % 4 === 1 && k.step === 1) return { x: 0, y: 0 }; if (e < 36) return k.step % 3 === 2 ? { x: ex / e, y: ey / e, dash: true } : { x: ex / e, y: ey / e }; }
+    else if (!(k.n % 4 === 2 && k.step >= 2)) return d > 17 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
   }
   if (toSaw && !h.fly && s.saw && s.saw.st === 'up' && s.saw.n % 4 !== 3) {
     const k = s.saw, go = k.sl >= 0.45 && k.on >= [2, 5, 1, 7][k.flips % 4], dx = k.x - k.side * 29 - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1;

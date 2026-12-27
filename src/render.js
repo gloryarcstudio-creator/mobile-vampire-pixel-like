@@ -5924,6 +5924,113 @@ function createRenderer(canvas) {
     });
     l.globalAlpha = 1;
   }
+  // Небесная кузня. The hammer hangs `ANV_HOV` render pixels up, swings back while its shadow stands still, falls in `ANV_FALL` s
+  // and lies `ANV_REST` s where it struck. `ANV_BAR`: how high over the ground the iron lies on the anvil
+  const ANV_HOV = 112, ANV_FALL = 0.13, ANV_REST = 0.16, ANV_BAR = 41;
+  function anvPose(k) {   // [how high, how far swung back (0–6), how plain to see]
+    const C = CONFIG.anvil, thanks = k.st === 'thanks', hov = thanks ? ANV_HOV * 0.55 : ANV_HOV, warn = thanks ? C.quick * 0.4 : C.warn, left = (thanks ? C.quick : C.beat) - k.bt;
+    let up = hov + Math.sin(k.t * 2.4) * 3, f = 2, a = 0.92;
+    if (k.lock && left < ANV_FALL) { const q = 1 - left / ANV_FALL; up = (hov + 16) * (1 - q * q); f = 6 * (1 - q); a = 1; }
+    else if (k.lock) { const q = 1 - (left - ANV_FALL) / (warn - ANV_FALL); up += 16 * q; f = 2 + 4 * q; }
+    else if (k.at < ANV_REST) { up = 0; f = 0; a = 1; }
+    else if (k.at < ANV_REST + 0.3) { const q = (k.at - ANV_REST) / 0.3; up *= q * (2 - q); f = 2 * q; }
+    const early = Math.max(0, 1 - k.t / 1.1);
+    up += early * early * 200; a *= 1 - early;
+    if (k.st === 'gone') { const q = Math.min(1, k.stT / C.fade); up += q * q * 220; a *= 1 - q; }
+    return [Math.round(up), Math.max(0, Math.min(6, Math.round(f))), a];
+  }
+  function anvHeat(k) { return Math.max(0, Math.min(1, 1 - (k.t - CONFIG.anvil.rise) / CONFIG.anvil.hot)); }   // 1 white-hot, 0 cold
+  function anvOut(k) { const C = CONFIG.anvil, q = k.st === 'gone' ? 1 - Math.min(1, k.stT / C.fade) : Math.min(1, k.t / C.rise); return q * (2 - q); }   // how far out of the ash
+  function anvRing(s, k, X, Y, air) {   // where it will come down: a pale ring runs after him; as it stands still, a second closes on it, red, or gold on the anvil
+    const C = CONFIG.anvil, cx = Math.round(X(k.hx)), cy = Math.round(Y(k.hy)), r = C.r * PPU, on = anvIn(k.x, k.y, k.hx, k.hy, C.near), col = on ? '#ffd45a' : k.lock ? '#ff4a30' : '#ffe8c8', p = k.lock ? 1 - (C.beat - k.bt) / C.warn : 0;
+    l.lineWidth = 2; l.strokeStyle = col; l.globalAlpha = air ? 0.55 : k.lock ? 0.95 : on ? 0.8 : 0.45;
+    if (!k.lock) { l.setLineDash([6, 5]); l.lineDashOffset = -s.t * 20; }
+    l.beginPath(); l.ellipse(cx, cy, r, r * C.squash, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]);
+    if (k.lock) { const z = r * (1 + 0.9 * (1 - p)); l.globalAlpha = (air ? 0.4 : 0.7) * (0.4 + 0.6 * p); l.beginPath(); l.ellipse(cx, cy, z, z * C.squash, 0, 0, Math.PI * 2); l.stroke(); }
+    l.globalAlpha = 1;
+  }
+  function anvGround(s, X, Y) {
+    const k = s.anv, C = CONFIG.anvil, cx = Math.round(X(k.x)), cy = Math.round(Y(k.y)), o = anvOut(k), r = C.r * PPU;
+    if (k.st !== 'gone') {   // the hammer's shadow, darker the nearer it is
+      const [up, , a] = anvPose(k), q = 1 - Math.min(1, up / (ANV_HOV + 60)), z = r * (0.62 + 0.38 * q);
+      l.globalAlpha = (0.2 + 0.32 * q) * a; pxEllipse(l, X(k.hx), Y(k.hy), z, z * C.squash, '#160810'); l.globalAlpha = 1;
+      if (k.st === 'up' && k.t >= C.rise && !s.over) anvRing(s, k, X, Y, false);
+    }
+    if (cx < -80 || cx > W + 80 || cy < -60 || cy > H + 60) return;
+    l.globalAlpha = 0.4 * o; pxEllipse(l, cx, cy + 1, 25, 10, '#120810'); l.globalAlpha = 1;
+    const h = anvHeat(k);
+    if (k.st === 'up') { l.globalCompositeOperation = 'lighter'; glow(cx, cy, 48, 'rgba(255,120,40,A)', o * (0.1 + 0.22 * h + 0.03 * Math.sin(s.t * 9))); l.globalCompositeOperation = 'source-over'; }
+    if (k.t < C.rise + 0.5) { l.fillStyle = '#6a5a5e'; for (let i = 0; i < 14; i++) { const a = Math.PI * 2 * (i + hash(i, k.seed)) / 14, d = 14 + 26 * hash(i + 20, k.seed) * k.t / C.rise; l.globalAlpha = Math.max(0, 0.8 - k.t / (C.rise + 0.5) * 0.8); l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.5 - 8 * Math.sin(Math.min(1, k.t / C.rise) * Math.PI)), 3, 3); } l.globalAlpha = 1; }   // the ash it throws up
+  }
+  function drawAnv(s, k, X, Y) {
+    const C = CONFIG.anvil, cx = Math.round(X(k.x)), gy = Math.round(Y(k.y)) + 4, o = anvOut(k), sink = Math.round((1 - o) * 52), hot = k.good && k.at < 0.08, shake = k.t < C.rise || k.st === 'gone' ? Math.round(Math.sin(k.t * 60)) : hot ? 1 : 0;
+    if (cx < -80 || cx > W + 80 || gy < -10 || gy > H + 90) return;
+    l.save(); l.beginPath(); l.rect(cx - 40, gy - 90, 80, 90); l.clip();
+    spr('anvAnvil', 0, cx + shake, gy - 25 + sink, false, hot);
+    if (k.st !== 'thanks' && !(k.st === 'gone' && k.step >= C.need)) {
+      const h = anvHeat(k), late = k.st === 'up' && C.rise + C.hot - k.t < 5 && Math.floor(s.t * 6) % 2 === 0, c = k.st === 'gone' ? 3 : h > 0.7 ? 0 : h > 0.4 ? 1 : h > 0.17 || late ? 2 : 3, y = gy - ANV_BAR + sink;
+      if (c < 3) { l.globalCompositeOperation = 'lighter'; glow(cx + 6, y, 18 + (hot ? 16 : 0), c ? 'rgba(255,90,20,A)' : 'rgba(255,130,40,A)', hot ? 0.8 : 0.42 - 0.08 * c); l.globalCompositeOperation = 'source-over'; }
+      spr('anvBar', Math.min(3, k.step) * 4 + c, cx + 6 + shake, y, false, hot);
+      if (c < 3) for (let i = 0; i < 5; i++) { const q = (s.t * (0.7 + 0.3 * hash(i, 3)) + hash(i, k.seed)) % 1; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffb648' : '#ffe89a'; l.fillRect(Math.round(cx + 6 + (hash(i + 5, k.seed) - 0.5) * 24 + Math.sin(q * 5 + i) * 3), Math.round(y - 4 - q * 22), 1, 1); }   // sparks off it
+      l.globalAlpha = 1;
+    }
+    l.restore();
+  }
+  function anvAir(s, X, Y) {   // the hammer in its fist of cloud, the key on its way into the chest
+    const k = s.anv, C = CONFIG.anvil, h = s.hero, cx = Math.round(X(k.x)), cy = Math.round(Y(k.y));
+    if (k.prize) {
+      const q = Math.min(1, k.stT / C.show), e = 1 - (1 - q) * (1 - q), py = Math.round(cy + C.front * PPU - 5), top = Math.round(54 * e);
+      l.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 3; j++) for (let m = 0; m < top; m += 3) { l.fillStyle = `rgba(255,210,110,${(0.2 * e * (1 - m / 54)).toFixed(3)})`; l.fillRect(cx - 4 - j * 4, py + 4 - m, 8 + j * 8, 3); }
+      glow(cx, py, 22, 'rgba(255,210,110,A)', 0.5 * e); l.globalCompositeOperation = 'source-over';
+      l.save(); l.beginPath(); l.rect(cx - 16, py - 30, 32, 38); l.clip(); spr('chest', 0, cx, py + (1 - e) * 15); l.restore();
+      const y0 = cy + 4 - ANV_BAR, ky = q < 0.45 ? y0 - 24 * Math.sin(q / 0.45 * Math.PI / 2) : y0 - 24 + (py - 6 - y0 + 24) * ((q - 0.45) / 0.55) ** 2;   // up it flies, turning gold, and down into the lock
+      l.globalCompositeOperation = 'lighter'; glow(cx + 6 * (1 - q), Math.round(ky), 20, 'rgba(255,220,120,A)', 0.8); l.globalCompositeOperation = 'source-over';
+      spr('anvKey', 0, cx + 6 * (1 - q), ky, false, q < 0.12);
+    }
+    if (k.st === 'up' && k.lock && !s.over) {
+      anvRing(s, k, X, Y, true);
+      if (!h.fly && anvIn(k.hx, k.hy, h.x, h.y + CONFIG.bog.foot, C.r + h.r * 0.4) && Math.floor(s.t * 10) % 3 < 2) {   // he stands under it
+        const x = Math.round(X(h.x)), y = Math.round(Y(h.y)) - 30; l.fillStyle = '#1a0808'; l.fillRect(x - 3, y - 1, 6, 14); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y, 4, 7); l.fillStyle = '#ff5a3a'; l.fillRect(x - 1, y, 2, 7); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y + 9, 4, 3);
+      }
+    }
+    const [up, f, a] = anvPose(k), x = Math.round(X(k.hx)), y = Math.round(Y(k.hy)) + 4 - up;
+    if (a <= 0 || x < -110 || x > W + 60 || y < -30 || y > H + 130) return;
+    for (let i = 0; i < 6; i++) {   // the cloud its arm comes out of, drifting
+      const u = i / 5, px = x + 88 + 20 * u + Math.sin(s.t * 1.3 + i * 1.7) * 4, py = y - 72 - 16 * i, r = 13 + 3 * i;
+      l.globalAlpha = a * (0.75 - 0.6 * u); pxEllipse(l, px, py, r, r * 0.7, i % 2 ? '#3c3044' : '#54465c'); l.globalAlpha *= 0.6; pxEllipse(l, px - r * 0.2, py - r * 0.25, r * 0.6, r * 0.32, '#7c6c84');
+    }
+    spr('anvHammer', f, x + 28, y - 44, false, false, a);
+    if (k.lock || k.st === 'thanks') { const b = f * 8 * Math.PI / 180; l.globalCompositeOperation = 'lighter'; glow(Math.round(x + 64 - 64 * Math.cos(b)), Math.round(y - 22 - 64 * Math.sin(b)), 34, 'rgba(255,170,60,A)', 0.4 * a); l.globalCompositeOperation = 'source-over'; }   // its runes flare up before the blow
+  }
+  function anvTemper(s, fr, sx, sy, flip) {   // tempered: a glowing edge about him, scales of hot iron flaking off
+    const list = SP[heroSprite(s)], sp = list[fr % list.length], k = Math.min(1, (s.anvTmp - s.t) / 1.2) * (0.75 + 0.25 * Math.sin(s.t * 9));
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy, 17, 'rgba(255,120,30,A)', 0.36 * k); l.globalCompositeOperation = 'source-over';
+    l.globalAlpha = 0.95 * k; l.drawImage(outlined(flip ? sp.f : sp.n), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1);
+    for (let i = 0; i < 6; i++) { const q = (s.t * 0.9 + hash(i, 5)) % 1, x = sx + (hash(i, 7) - 0.5) * 20; l.globalAlpha = (1 - q) * k; l.fillStyle = i % 3 ? '#ffb648' : '#fff0b0'; l.fillRect(Math.round(x + Math.sin(q * 6 + i) * 2), Math.round(sy + 10 - q * 26), 1, 1 + i % 2); }
+    l.globalAlpha = 1;
+  }
+  function anvFx(f, X, Y) {
+    const C = CONFIG.anvil, t = f.t / f.life, e = 1 - (1 - t) * (1 - t), cx = X(f.x), cy = Y(f.y), R = C.r * PPU;
+    l.globalAlpha = 0.8 * (1 - t); l.strokeStyle = '#1a0c10'; l.lineWidth = 2;   // the ground cracks under it
+    for (let i = 0; i < 7; i++) { const a = Math.PI * 2 * (i + 0.7 * hash(i, f.seed)) / 7, d = R * (0.7 + 0.5 * hash(i + 9, f.seed)), b = a + (hash(i + 18, f.seed) - 0.5) * 0.7; l.beginPath(); l.moveTo(cx + Math.cos(a) * 6, cy + Math.sin(a) * 4); l.lineTo(cx + Math.cos(b) * d * 0.5, cy + Math.sin(b) * d * 0.5 * C.squash); l.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d * C.squash); l.stroke(); }
+    const z = R * (0.5 + 0.8 * e); l.globalAlpha = 0.8 * (1 - t); l.strokeStyle = f.v === 2 ? '#ffd45a' : '#d8c8b8'; l.lineWidth = 3; l.beginPath(); l.ellipse(cx, cy, z, z * C.squash, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 16; i++) {   // clods, and embers among them
+      const a = Math.PI * 2 * (i + hash(i, f.seed)) / 16, d = R * (0.5 + 0.9 * hash(i + 30, f.seed)) * e, w = 2 + Math.round(3 * (1 - t) * hash(i + 40, f.seed));
+      l.globalAlpha = Math.min(1, 2 * (1 - t)); l.fillStyle = i % 3 === 0 ? '#ff9a3a' : i % 2 ? '#5a484c' : '#8a7878'; l.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * C.squash - 26 * Math.sin(Math.PI * t) * hash(i + 50, f.seed)), w, w);
+    }
+    if (f.n && t < 0.4) { const r = 8 + 26 * t; l.globalAlpha = 1 - t / 0.4; l.fillStyle = '#ffffff'; for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) l.fillRect(Math.round(cx + ux * r) - 1, Math.round(cy - 6 + uy * r * 0.8) - 1, 3, 3); }
+    if (f.v === 1) {   // the clang of the anvil: two gold waves over the field, a fountain of sparks
+      const ax = X(f.ax), ay = Y(f.ay), G = C.ring * PPU;
+      for (const [o, w, c] of [[0, 4, '#ffe48a'], [0.18, 2, '#ffb040']]) { const q = (t - o) / 0.62; if (q <= 0 || q >= 1) continue; const g = G * (1 - (1 - q) * (1 - q)); l.globalAlpha = 0.9 * (1 - q); l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(ax, ay, g, g * C.squash, 0, 0, Math.PI * 2); l.stroke(); }
+      if (t < 0.35) { l.globalCompositeOperation = 'lighter'; glow(ax, ay - 34, 60, 'rgba(255,210,120,A)', 0.9 * (1 - t / 0.35)); l.globalCompositeOperation = 'source-over'; }
+      for (let i = 0; i < 34; i++) {
+        const a = Math.PI * 2 * hash(i, f.seed + 1), v = 24 + 74 * hash(i + 60, f.seed), hgt = 26 + 52 * hash(i + 90, f.seed), q = Math.min(1, t * (1 + 0.5 * hash(i + 120, f.seed))), sx = ax + Math.cos(a) * v * q, sy = ay - 34 * (1 - q) + Math.sin(a) * v * C.squash * q - hgt * 4 * q * (1 - q);
+        l.globalAlpha = 1 - q * q; l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffd45a' : '#ff8a2a'; l.fillRect(Math.round(sx), Math.round(sy), i % 4 ? 2 : 3, i % 4 ? 2 : 3); l.globalAlpha *= 0.5; l.fillRect(Math.round(sx - Math.cos(a) * 4), Math.round(sy + (q < 0.5 ? 4 : -4)), 2, 2);
+      }
+    }
+    l.globalAlpha = 1;
+  }
   // Подкидная доска. `SAW_MID` render pixels its middle lies over the rye, `SAW_PEAK` how high it throws. Its tilt: 1 with the
   // right end up, −1 with the left; slammed, it swings over in `SAW_SWING` s and shivers after
   const SAW_MID = 14, SAW_PEAK = 116, SAW_SWING = 0.12;
@@ -10418,6 +10525,7 @@ function createRenderer(canvas) {
     if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
+    if (s.anv) anvGround(s, X, Y);   // Небесная кузня: the hammer's shadow, where it will strike
     if (s.saw) sawGround(s, X, Y);   // Подкидная доска: its shadow, where to tread
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
     if (s.dw) dwGround(s, X, Y);   // Сухостой: where it will fall, and the trunk lying there
@@ -10614,6 +10722,7 @@ function createRenderer(canvas) {
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.anv) actors.push({ anvS: s.anv, x: s.anv.x, y: s.anv.y - CONFIG.bog.foot });   // Небесная кузня
     if (s.saw) actors.push({ sawS: s.saw, x: s.saw.x, y: s.saw.y - 13 });   // Подкидная доска (behind whoever sits on it)
     if (s.samovar) actors.push({ samS: s.samovar, x: s.samovar.x, y: s.samovar.y - CONFIG.bog.foot });   // Самовар
     if (s.caravan) for (const c of s.caravan.camels) actors.push({ camelS: c, x: c.x, y: c.y - CONFIG.bog.foot });   // Призрачный караван
@@ -10707,7 +10816,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -10751,6 +10860,7 @@ function createRenderer(canvas) {
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
+        if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -11043,6 +11153,7 @@ function createRenderer(canvas) {
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.anvS) { drawAnv(s, a.anvS, X, Y); continue; }   // Небесная кузня
       if (a.sawS) { drawSaw(s, a.sawS, X, Y); continue; }   // Подкидная доска
       if (a.samS) { drawSamovar(s, a.samS, X, Y); continue; }   // Самовар
       if (a.veinS) {   // Самоцветная жила: it pushes up out of the floor; a blow or the hero's digging shakes it and knocks a crystal out; it sinks back
@@ -12052,7 +12163,7 @@ function createRenderer(canvas) {
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -12538,6 +12649,7 @@ function createRenderer(canvas) {
         if (s.organ) { const o = s.organ; for (let k = 0; k < 5; k++) light(X(organX(o, k)), Y(o.y) - ORGAN.tall[k] * 0.5, 34, orgUp(o, k) * (0.4 + 0.5 * Math.max(orgSong(s, o, k), orgCue(o, k)))); for (const z of o.notes) light(X(organX(o, z.k)), Y(z.y) - 6, z.i === o.tune.length - 1 ? 30 : 22, 0.8); }   // Хрустальный орган: its pipes and notes glow
         if (s.gate) { const k = s.gate, q = gateUp(k), x = X(k.x), y = Y(k.y + CONFIG.gate.deep); light(x, y - 24, 62 * q, 0.5 * q); if (q >= 1) for (const e of [-1, 1]) light(x + e * 36, y - 74, 54, 0.8); }   // Ворота заставы: the torches on its tower
         if (s.hut) { const k = s.hut, P = hutPose(s, k), ca = Math.cos(k.a), sa = Math.sin(k.a), x = X(k.x), y = Y(k.y) - P.z; light(x, y - 14, 40, 0.55); light(x + ca * 20, y - 6 + sa * 11, k.st === 'sit' ? 58 : 26, k.st === 'sit' ? 0.95 : 0.7); for (const p of k.air) light(X(p.x), Y(p.y), 12, 0.5); }   // Избушка на курьих ножках: its windows and its oven
+        if (s.anv) { const k = s.anv, P = anvPose(k); if (k.st !== 'gone') light(X(k.x) + 6, Y(k.y) - 36, 40 + 26 * anvHeat(k), 0.5 + 0.4 * anvHeat(k)); light(X(k.hx), Y(k.hy) - P[0] - 18, 44, 0.75 * P[2]); if (k.prize) light(X(k.x), Y(k.y) + 20, 50, 0.9); }   // Небесная кузня
         if (s.saw) { const k = s.saw, dx = k.side * CONFIG.seesaw.half * PPU; light(X(k.x), Y(k.y) - 14, 46, 0.55); if (k.st === 'up') light(X(k.x) - dx, Y(k.y) - 26, 24 + 2 * k.on, 0.5 + 0.05 * k.on); if (k.prize) light(X(k.x), Y(k.y) - 8, 50, 0.9); }   // Подкидная доска
         if (s.samovar && s.samovar.st !== 'gone') { const k = s.samovar, hot = k.st === 'whistle' || k.st === 'boil'; light(X(k.x), Y(k.y) - 14, hot ? 60 : 22 + k.fed * 5, hot ? 0.8 : 0.45 + 0.06 * k.fed); for (const c of k.cones) if (c.ft < 0 && k.st === 'cold') light(X(c.x), Y(c.y) - 4, 12, 0.5); }   // Самовар: its fire, and a glint on each cone
         if (s.rick && s.rick.lit && !s.rick.end) light(X(s.rick.x), Y(s.rick.y) - 14, 56, 0.85);   // Скирда: the fire lights the field round it
@@ -12802,6 +12914,7 @@ function createRenderer(canvas) {
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
+    if (s.anv) anvAir(s, X, Y);   // Небесная кузня: the hammer
     if (s.saw) sawAirDraw(s, X, Y);   // Подкидная доска: the arrow over its high end, its chest
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
     if (s.omens.includes('cat')) { drawJinx(s, X, Y); if (s.cat) drawCat(s, X, Y); }   // Чёрная кошка: the jinxed, and the cat running across
@@ -14301,7 +14414,8 @@ function createRenderer(canvas) {
         for (let i = 0; i < 12; i++) { const p = Math.max(0, Math.min(1, k * 1.7 - i * 0.06)), x = x0 + (x1 - x0) * p + Math.sin(p * 8 + i) * 3 * (1 - p), y = y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * 8; if (p >= 1) continue; l.globalAlpha = 0.95; l.fillStyle = i % 3 === 0 ? '#fff2b0' : i % 3 === 1 ? '#ffb040' : '#ff7a24'; l.fillRect(Math.round(x), Math.round(y), 2, 2); }
         l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(x0), Math.round(y0), 8, 4, '#1a1216');
         l.globalAlpha = 1;
-      } else if (f.type === 'sawslam' || f.type === 'sawland' || f.type === 'sawend') sawFx(f, X, Y);   // Подкидная доска
+      } else if (f.type === 'anvhit') anvFx(f, X, Y);   // Небесная кузня
+      else if (f.type === 'sawslam' || f.type === 'sawland' || f.type === 'sawend') sawFx(f, X, Y);   // Подкидная доска
       else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;
         l.globalCompositeOperation = 'lighter'; glow(cx, cy + 2, 14, 'rgba(255,170,60,A)', 0.7 * (1 - k)); l.globalCompositeOperation = 'source-over';
@@ -15843,6 +15957,7 @@ function createRenderer(canvas) {
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.anv && s.anv.st === 'up' && !s.over) edgeArrow(s.anv.x, s.anv.y - 14, '#ff9a4a', 24);   // Небесная кузня: the anvil off screen
     if (s.saw && s.saw.st === 'up' && !s.over) edgeArrow(s.saw.x - s.saw.side * CONFIG.seesaw.half, s.saw.y - 8, '#ffcf6a', 24);   // Подкидная доска: its high end off screen
     if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen

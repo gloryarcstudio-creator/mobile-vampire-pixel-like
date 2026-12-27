@@ -1025,6 +1025,20 @@ const CONFIG = {
   drake: { first: 45, every: 150, dist: [42, 60], squash: 0.75, rise: 0.6, life: 40, take: 13, need: 60, base: 1, warm: 4, near: 24, pool: 6, most: 2, cool: 0.5, gulp: 6,
            hatch: 0.9, burst: 46, burstDmg: 24, kb: 170, dur: 40, side: 15, up: 17, gap: 2.4, blow: 0.9, len: 66, flare: 0.42, sway: 0.28, tick: 0.15, dmg: 7, elite: 0.6,
            boss: 0.25, burn: 2, sip: 26, sipGap: 0.5, quick: 0.4, gold: 12, fade: 1.6 },
+  // Пепельная пустошь: Небесная кузня. Every `every` s (from `first`) an anvil comes up out of the ash `dist` from the hero (ahead of
+  // him if he walks) over `rise` s, a white-hot blank on it, and out of a cloud a hammer hangs over the field. Its shadow runs
+  // after the hero's feet at `follow` a second; `warn` s before each blow it stands still, and every `beat` s (the first `come` s
+  // later) the hammer comes down there: the hero is struck for `hurt`, every foe within `r` (an ellipse `squash` as deep as
+  // wide) loses `foe` of its greatest health, an elite `elite`, a guardian `boss`, and lies dazed `daze` s. For `lift` s after a blow it
+  // does not move. A blow within `near` of the anvil forges the iron: the clang throws every foe within `ring` back (`push`) and stuns it for
+  // `stun` s, keeps the hero there safe for `safe` s and tempers him: for `temper` s his wounds are lighter by `soft`. `need` such blows while the iron is hot (`hot` s) make a key: a chest comes up
+  // before the anvil (`show` s, `front` from it), and by way of thanks the hammer strikes `thanks` times more, one each `quick` s, where
+  // the crowd is thickest within `scan` (half as wide as the view, half as high), never within `clear` of the hero: those cost a foe
+  // `last` of its health. The iron gone cold, hammer and anvil are gone (`fade` s). The anvil is solid, `body` round. Placed by a
+  // hash of the run's seed. Not in the finale
+  anvil: { first: 100, every: 150, dist: [52, 70], squash: 0.72, body: 9, rise: 0.9, hot: 28, come: 1, beat: 2.3, warn: 0.75, follow: 3.8, lift: 0.4,
+           r: 25, near: 24, hurt: 12, foe: 1, elite: 0.1, boss: 0.02, daze: 0.9, kb: 110, ring: 68, push: 210, stun: 1.5, safe: 1, temper: 6, soft: 0.5, need: 4,
+           thanks: 5, quick: 0.6, scan: [76, 120], clear: 36, last: 1, show: 0.9, front: 17, fade: 1.4, coin: 12 },
   // Туманная топь: Росянка. Every `every` s (from `first`) a giant sundew unfolds `dist` from the hero (ahead of him if he
   // walks) on firm ground, over `rise` s, and stays `life` s. Every `gap` s it snaps at whoever is nearest to it within
   // `reach` (an ellipse `squash` as deep as wide), foe or hero: for the last `wind` s it leans to him, and the hero is only
@@ -2833,7 +2847,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. Волкодлак втыкает нож в пень и оборачивается волком: выдерни нож. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk', 'volkodlak'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -2849,10 +2863,10 @@ const MAPS = {
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
             sunset: '255,150,170', night: '6,14,42' } },
-  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Горнодув ведёт огненную струю веером: выйди из веера, пока он качает мехи. Огнёвки летят на огонь и, загоревшись, несут его к тебе. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу. А в пепле попадается драконье яйцо: согрей его у лавы, и вылупится дракончик.',
+  ash: { name: 'Пепельная пустошь', dawn: 'над пепельной пустошью светает', difficulty: 3, desc: 'Огнежуки и бесы-поджигатели. Погибший огнежук оставляет тлеющее пятно, в нём жжёт. Саламандры бегают вокруг героя, и позади них горит след. Пепельная наседка кладёт жаркие яйца: разбей их, пока не вылупились угольки. Жаробрюх подходит вплотную и лопается огнём: выйди из круга, а лучше срази его в толпе, тогда огонь достанется только врагам. Горнодув ведёт огненную струю веером: выйди из веера, пока он качает мехи. Огнёвки летят на огонь и, загоревшись, несут его к тебе. Время от времени с неба падает огненный дождь, а земля трескается, и в разломе поднимается лава. Из трещин бьют гейзеры: встань на бурлящий, и он перебросит тебя через толпу. А в пепле попадается драконье яйцо: согрей его у лавы, и вылупится дракончик. Порой из туч бьёт молот небесной кузни: подведи его под наковальню, и он откуёт тебе ключ.',
     cost: 400, unlockAt: 720,
     roster: ['cinder', 'beetle', 'skeleton', 'wraith', 'imp', 'troll', 'boar', 'worm', 'salamander', 'brooder', 'bloater', 'bellows', 'firemoth', 'stove'], from: { wraith: 160, troll: 230 },
-    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true, drake: true,
+    swarm: ['beetle', 'wraith'], boss: 'ashgolem', meteors: true, rift: true, geyser: true, drake: true, anvil: true,
     look: { ambient: 'embers', glowLife: 'embers', prints: ['#211b1f', '#5c5155'], ground: '#3b3036', blades: [['#342a30', 140], ['#463a3e', 120], ['#52464a', 70], ['#2c2228', 90], ['#6a5a56', 25]], specks: '#ff7a24',
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
@@ -3326,6 +3340,7 @@ const TIPS = {
   barkhan: { run: true, text: 'Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук' },
   snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
+  anvil: { run: true, text: 'Небесная кузня! Молот бьёт по твоей тени. Встань у наковальни, а когда тень замрёт, отбеги. Четыре удара, пока железо горячо, и сундук твой' },
   samovar: { run: true, text: 'Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю' },
   seesaw: { run: true, text: 'Доска через бревно! Враги сбегаются посидеть на нижнем конце и тебя не трогают. Когда их наберётся побольше, прыгни на верхний: все полетят в небо и свалятся на головы остальным' },
   rick: { run: true, text: 'Скирда! Враги вязнут в сене. Ударь по ней пару раз, и она вспыхнет: огонь перекинется на всех вокруг, а горящие пучки полетят в тех, кто подальше' },
@@ -3439,6 +3454,7 @@ const ACHIEVEMENTS = {
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
   snowmen:   { name: 'Снежных дел мастер', text: 'Слепи трёх снеговиков в полный рост за один забег', stat: 'smanBig', goal: 3, gold: 150, maps: ['pass'] },
   drakes:    { name: 'Драконья нянька', text: 'Высиди трёх дракончиков за один забег', stat: 'drakeHatched', goal: 3, gold: 150, maps: ['ash'] },
+  anvilKeys: { name: 'Куй железо',      text: 'Откуй в небесной кузне два ключа за один забег', stat: 'anvDone', goal: 2, gold: 150, maps: ['ash'] },
   gooseRun:  { name: 'Гусиный переполох', text: 'Спугни гусей так, чтобы за один раз они сшибли 15 врагов', stat: 'gooseBest', goal: 15, gold: 150, maps: ['field'] },
   samTea:    { name: 'Чаепитие',        text: 'Трижды выпей чаю из самовара косарей за один забег', stat: 'samTeas', goal: 3, gold: 150, maps: ['field'] },
   sawSky:    { name: 'Выше ржи',        text: 'Подбрось с доски восьмерых одним прыжком', stat: 'sawBest', goal: 8, gold: 150, maps: ['field'] },
