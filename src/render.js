@@ -8631,6 +8631,112 @@ function createRenderer(canvas) {
     const tear = Math.max(0, (q - 0.45) / 0.55), jig = q < 0.45 ? Math.round(Math.sin(s.t * 60) * 1.2) : 0;
     for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + jig + d * tear * 9, y - 36 + Math.round(tear * tear * 2), false, false, Math.min(1, q * 6));
   }
+  // «Пропасть за спиной». `chmGround`: the cracks running after his feet, then the chasm: all its pits drawn as one, layer by layer (a lip, three
+  // bands of the wall, the dark), the crystals glinting down in it; `chmHero`: he drops in and scrabbles at the edge; `chmSunk`: a foe down in it;
+  // `chmOver`: over the crowd, the edge ahead of him: a red «!», and the leap a dash would make; `chmFx`: stones, dust, crystals thrown back up
+  const CHM_EARTH = {   // lip, three bands of the wall, the dark, stones
+    forest: ['#7fae68', '#8a6240', '#62442c', '#40291c', '#0d0a14', '#a98258'], pass: ['#f2f7ff', '#8ea6d0', '#627aa8', '#3d5080', '#0e1428', '#c6d6f0'],
+    ash: ['#8a7872', '#6a4a42', '#4a322e', '#30201f', '#0e0709', '#9a8078'], marsh: ['#7e8c52', '#5e5030', '#443a24', '#2c2618', '#080c0c', '#8a7c50'],
+    ruins: ['#9ca08a', '#72695a', '#524b41', '#383330', '#0c0b10', '#a49c88'], mines: ['#8078a8', '#544a74', '#3c3456', '#292340', '#07050e', '#9084bc'],
+    dunes: ['#f6e0ac', '#cf9f60', '#a27644', '#704c2c', '#1a0f0c', '#e0bc84'], field: ['#c8ac5c', '#84602f', '#604624', '#412d18', '#100a0a', '#b08c4c'] };
+  function chmWide(p) {   // how wide it gapes, 0..1
+    const C = CONFIG.chasm, t = p.t - C.crack;
+    return !p.open ? 0 : t < C.gape ? 0.35 + 0.65 * t / C.gape : t < C.life ? 1 : Math.max(0, 1 - (t - C.life) / C.shut);
+  }
+  function chmGround(s, X, Y) {
+    const C = CONFIG.chasm, E = CHM_EARTH[s.mapId || 'forest'] || CHM_EARTH.forest, R = C.r * PPU, L = [], P = s.chmP;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], x = Math.round(X(p.x)), y = Math.round(Y(p.y));
+      if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
+      if (p.open) { const k = chmWide(p); if (k > 0) L.push({ x, y, k, rx: Math.round(R * k), ry: Math.round(R * C.flat * k), n: p.n, p }); continue; }
+      if (!p.go) continue;
+      const q = Math.min(1, p.t / C.crack), late = q > 0.62, jig = late ? Math.round(Math.sin(s.t * 50 + p.n) * 0.8) : 0, z = P[i + 1], w = q < 0.4 ? 1 : q < 0.75 ? 2 : 3;
+      if (late) pxEllipse(l, x + jig, y, R * (0.45 + q * 0.4), R * C.flat * (0.45 + q * 0.4), E[3], p.n + 1);   // the ground sags
+      let x0 = x - 6, y0 = y; const x1 = z && z.n === p.n + 1 && Math.hypot(z.x - p.x, z.y - p.y) < C.step * 2 ? Math.round(X(z.x)) : x + 6, y1 = x1 === x + 6 ? y : Math.round(Y(z.y));
+      if (x1 !== x + 6) { x0 = x; }
+      for (const [o, c] of [[1, E[0]], [0, E[4]]]) {   // a jagged crack on to the next mark, with twigs to the sides
+        l.fillStyle = c;
+        let px = x0, py = y0;
+        for (let j = 1; j <= 4; j++) {
+          const u = j / 4, qx = Math.round(x0 + (x1 - x0) * u + (j < 4 ? (hash(p.n, j) - 0.5) * 7 : 0)), qy = Math.round(y0 + (y1 - y0) * u + (j < 4 ? (hash(p.n, j + 9) - 0.5) * 6 : 0)), m = Math.max(Math.abs(qx - px), Math.abs(qy - py), 1);
+          for (let k = 0; k <= m; k++) l.fillRect(Math.round(px + (qx - px) * k / m) + jig, Math.round(py + (qy - py) * k / m) + o, w, w);
+          px = qx; py = qy;
+        }
+        for (let j = 0; j < 3; j++) {
+          const a = hash(p.n, j + 20) * 6.28, len = Math.round(q * (6 + hash(p.n, j + 30) * 9));
+          for (let k = 2; k < len; k++) l.fillRect(Math.round(x + Math.cos(a + Math.sin(k * 0.9 + j) * 0.3) * k * 1.3) + jig, Math.round(y + Math.sin(a + Math.sin(k * 0.9 + j) * 0.3) * k * 0.8) + o, w > 1 && k < len * 0.5 ? 2 : 1, 1);
+        }
+      }
+    }
+    if (!L.length) return;
+    for (let i = L.length - 1; i > 0; i--) {   // up and down the field the pits lie too far apart to look like one: another between each two
+      const a = L[i - 1], b = L[i], dy = Math.abs(b.y - a.y);
+      if (b.n === a.n + 1 && dy > 5 && dy < 24 && a.k > 0.9 && b.k > 0.9) L.push({ x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2), k: 1, rx: Math.min(a.rx, b.rx), ry: Math.min(a.ry, b.ry), n: a.n + 0.5, p: null });
+    }
+    for (const o of L) pxEllipse(l, o.x, o.y + 1, o.rx + 3, o.ry + 2, E[3], o.n * 0.37 + 1);
+    for (const o of L) pxEllipse(l, o.x, o.y, o.rx + 2, o.ry + 1, E[0], o.n * 0.37 + 1);
+    for (const o of L) if (o.k > 0.9) for (let j = 0; j < 4; j++) {   // stones on the brink
+      const a = hash(o.n, j + 40) * 6.28; l.fillStyle = j % 2 ? E[5] : E[1]; l.fillRect(Math.round(o.x + Math.cos(a) * (o.rx + 2)) - 1, Math.round(o.y + Math.sin(a) * (o.ry + 1)) - 1, 3 + j % 2, 2);
+    }
+    for (const [d, c] of [[0, E[1]], [3, E[2]], [6, E[3]], [9, E[4]]]) for (const o of L) { const v = d * o.k; if (o.ry - v / 2 > 1) pxEllipse(l, o.x, o.y + v / 2, o.rx - d / 3, o.ry - v / 2, c); }
+    for (const o of L) if (o.p && o.k > 0.9) {
+      const u = (s.t * 0.35 + hash(o.n, 50)) % 1;   // dusk drifting up out of the deep
+      l.globalAlpha = 0.55 * Math.sin(u * Math.PI); l.fillStyle = '#7a5cc8'; l.fillRect(Math.round(o.x + (hash(o.n, 51) - 0.5) * o.rx * 1.3), Math.round(o.y + 5 - u * 5), 2, 1); l.globalAlpha = 1;
+      if (o.p.gems) for (let j = 0; j < Math.min(4, o.p.gems.length); j++) {
+        const g = o.p.gems[j], tw = 0.5 + 0.5 * Math.sin(s.t * 6 + o.n + j * 2), x = o.x + Math.round((hash(o.n, 60 + j) - 0.5) * o.rx * 1.2), y = o.y + 4 + Math.round(hash(o.n, 70 + j) * 3);
+        l.fillStyle = g.v >= 10 ? '#ff6e5e' : g.v >= 3 ? '#8af06c' : '#6fb8ff'; l.fillRect(x, y, 2, 2); if (tw > 0.8) { l.fillStyle = '#ffffff'; l.fillRect(x, y, 1, 1); }
+      }
+    }
+  }
+  function chmHero(s, X, Y) {
+    const F = s.chmIn, C = CONFIG.chasm, h = s.hero, x = X(h.x), y = Y(h.y), gy = Math.round(Y(h.y + CONFIG.bog.foot)) + 5, q = Math.min(1, F.t / 0.16), out = Math.max(0, (F.t - C.down + 0.1) / 0.1);
+    const dip = q < 1 ? q * q * 25 : 25 - 6 * Math.abs(Math.sin((F.t - 0.16) * 11)) + out * 3, jig = q >= 1 ? Math.round(Math.sin(s.t * 30)) : 0;
+    l.save(); l.beginPath(); l.rect(Math.round(x) - 40, gy - 90, 80, 90); l.clip();
+    spr(heroSprite(s), q < 1 ? 5 : Math.floor(s.t * 14) % 4, x + jig, y + Math.round(dip), h.facing < 0, F.t < 0.12);
+    l.restore();
+    if (q >= 1) for (const d of [-1, 1]) { l.fillStyle = '#1a1420'; l.fillRect(Math.round(x) + d * 7 - 2, gy - 4, 4, 3); l.fillStyle = '#f0c8a0'; l.fillRect(Math.round(x) + d * 7 - 1, gy - 4, 2, 2); }   // his hands on the edge
+  }
+  function chmDip(a) { const C = CONFIG.chasm, T = C.hold * (a.elite ? C.elite : 1); return Math.max(0, Math.min(1, (T - a.pitT) / 0.14, a.pitT / 0.28)); }
+  function chmSunk(s, a, sx, sy, sz) {   // the dark up to its chest
+    const k = a.elite ? 1.7 : 1, hh = sz.h * k, S = Math.round(hh * 0.42 * chmDip(a)), wl = Math.round(sy + hh / 2) - 1, E = CHM_EARTH[s.mapId || 'forest'] || CHM_EARTH.forest;
+    if (S < 2) return;
+    const cy = Math.round(wl + S / 2 + 1), rx = Math.round(sz.w * k * 0.55), ry = Math.round(S / 2) + 2, end = Math.round(sy + a.r * 1.4 * PPU + CONFIG.chasm.r * CONFIG.chasm.flat * PPU) - 2;   // no lower than the pit's own edge
+    l.fillStyle = E[4]; for (let y = -ry; y <= ry && cy + y <= end; y++) { const w = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2)); if (w > 0) l.fillRect(Math.round(sx) - w, cy + y, w * 2, 1); }
+    for (let i = 0; i < 3; i++) { const u = (s.t * 2.2 + i / 3 + a.phase) % 1; l.fillStyle = E[i % 2 ? 5 : 1]; l.fillRect(Math.round(sx + (i - 1) * sz.w * k * 0.4), Math.round(wl - 2 + u * 7), 2, 1); }   // earth crumbles under its claws
+  }
+  function chmOver(s, X, Y) {
+    const C = CONFIG.chasm, h = s.hero, foot = CONFIG.bog.foot;
+    if (s.chmIn && s.chmIn.t < C.down) { chmHero(s, X, Y); return; }
+    if (h.fly || h.dashT > 0 || !h.moving || h.hp <= 0) return;
+    let d0 = 0, d1 = 0;
+    for (let d = 6; d <= 58; d += 3) { const on = !!chmAt(s, h.x + h.dirX * d, h.y + foot + h.dirY * d, -1); if (on && !d0) { if (d > 34) return; d0 = d; } if (!on && d0) { d1 = d; break; } }
+    if (!d0) return;
+    const near = 1 - (d0 - 6) / 28, x = Math.round(X(h.x + h.dirX * d0)), y = Math.round(Y(h.y + foot + h.dirY * d0)), up = Math.round(Math.abs(Math.sin(s.t * 9)) * 3), a = Math.min(1, near * 1.6 + 0.2);
+    const can = (s.dashCd <= 0 || s.dashSpare > 0) && d1 && d1 < CONFIG.dash.dist + 6;
+    l.globalAlpha = a;
+    if (can) {   // the leap a dash would make, a dotted arc
+      const x0 = X(h.x), y0 = Y(h.y + foot), x1 = X(h.x + h.dirX * CONFIG.dash.dist), y1 = Y(h.y + foot + h.dirY * CONFIG.dash.dist), run = (s.t * 2) % 1;
+      for (let i = 1; i < 9; i++) { const u = (i + run) / 9, xx = Math.round(x0 + (x1 - x0) * u), yy = Math.round(y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * 15); l.fillStyle = '#10203a'; l.fillRect(xx - 2, yy - 2, 5, 5); l.fillStyle = i % 2 ? '#ffffff' : '#8fe0ff'; l.fillRect(xx - 1, yy - 1, 3, 3); }
+      for (const [w, c] of [[8, '#10203a'], [6, '#8fe0ff']]) pxEllipse(l, x1, y1, w, w * 0.5, c); pxEllipse(l, x1, y1, 3, 1.5, '#ffffff');
+    } else for (const [o, c] of [[1, '#2a0a10'], [0, Math.floor(s.t * 10) % 2 ? '#ffffff' : '#ff5a4a']]) { l.fillStyle = c; l.fillRect(x - 2 - o, y - 22 - up - o, 4 + o * 2, 9 + o * 2); l.fillRect(x - 2 - o, y - 11 - up - o, 4 + o * 2, 3 + o * 2); }
+    l.globalAlpha = 1;
+  }
+  function chmFx(s, f, X, Y) {
+    const E = CHM_EARTH[s.mapId || 'forest'] || CHM_EARTH.forest, q = f.t / f.life, x = X(f.x), y = Y(f.y), R = CONFIG.chasm.r * PPU;
+    if (f.type === 'chmopen') {   // the crust drops away: clods go down, dust comes up
+      for (let i = 0; i < 5; i++) { const a = hash(f.n, i) * 6.28, d = R * (0.3 + hash(f.n, i + 9) * 0.6); if (q < 0.6) { l.globalAlpha = 1 - q / 0.6; l.fillStyle = i % 2 ? E[0] : E[1]; l.fillRect(Math.round(x + Math.cos(a) * d * (1 - q * 0.5)) - 1, Math.round(y + Math.sin(a) * d * 0.6 + q * 12), 4, 3); } }
+      l.globalAlpha = 0.5 * (1 - q); l.fillStyle = E[5]; for (let i = 0; i < 4; i++) { const a = hash(f.n, i + 20) * 6.28; l.fillRect(Math.round(x + Math.cos(a) * (R + q * 5)), Math.round(y + Math.sin(a) * R * 0.7 - q * 11), 3, 2); }
+    } else if (f.type === 'chmdunk' || f.type === 'chmout') {
+      const n = 6, out = f.type === 'chmout';
+      for (let i = 0; i < n; i++) { const a = i / n * 6.28 + f.x, d = f.r * PPU * 0.8 + q * 9; l.globalAlpha = 0.9 * (1 - q); l.fillStyle = i % 2 ? E[5] : E[0]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.5 - Math.sin(q * Math.PI) * (out ? 11 : 5)), 2, 2); }
+    } else if (f.type === 'chmfall' || f.type === 'chmland') {
+      l.globalAlpha = 1 - q; lapRing(x, y, 8 + q * 20, 0.55, 16, 0, E[5]);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, d = 7 + q * 19; l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? E[5] : E[1]; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.55 - Math.sin(q * Math.PI) * 13), 3, 3); }
+    } else if (f.type === 'chmgems') for (let i = 0; i < 3 + f.k; i++) {   // thrown up out of the closing earth
+      const a = i * 2.4, d = q * 13; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#9fe0ff' : '#c0a0ff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.5 - Math.sin(q * Math.PI) * 17), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
   // «Горе верёвочкой». `griefRope`: the bast rope from his belt to it, slack or taut; `drawGrief`: it, hauling, flat out or whirled; `griefNeck`: on his neck, over
   // him; `griefOver`: the ring he is running (gold, as far as he has got) and two arrows that ask for it; the whirl, over the crowd; `griefFx`: blows, falls, tears
   function griefRope(s, X, Y) {
@@ -9636,6 +9742,7 @@ function createRenderer(canvas) {
     }
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
+    if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
     if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
     if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over && !s.gild) griefRope(s, X, Y);   // «Горе верёвочкой»
     if (s.oddN || oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
@@ -10565,6 +10672,7 @@ function createRenderer(canvas) {
     for (const a of actors) {
       if (a === h || a.flyer) {
         if (s.shaft && s.shaft.ride) continue;   // Старая штольня: underground (the mound is drawn with the floor)
+        if (s.chmIn && s.chmIn.t < CONFIG.chasm.down && !s.over) continue;   // «Пропасть за спиной»: down in it (drawn over the crowd, in chmOver)
         const fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
         const fly = onRug ? 0.95 * Math.min(1, fq * 5, (1 - fq) * 5) + 0.05 * Math.sin(s.t * 6) : h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
@@ -10572,11 +10680,11 @@ function createRenderer(canvas) {
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
         else if (onRug) rugFlight(s, sx, sy, Y(h.y));
         else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
-          const w = s.swap, wl = w ? Math.hypot(w.x1 - w.x0, w.y1 - w.y0) || 1 : 1, bx = w ? (w.x1 - w.x0) / wl : h.dashX, by = w ? (w.y1 - w.y0) / wl : h.dashY;
+          const w = s.swap || s.chmIn, wl = w ? Math.hypot(w.x1 - w.x0, w.y1 - w.y0) || 1 : 1, bx = w ? (w.x1 - w.x0) / wl : h.dashX, by = w ? (w.y1 - w.y0) / wl : h.dashY;
           shadow(sx, Y(h.y) + 12, Math.round(12 - fly * 6));
           if (!h.fly.league) for (let i = 0; i < 4; i++) {
             const q = (s.t * 5 + i / 4) % 1;
-            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? w ? SWAP_HUE[0] : '#dfeef4' : '#ffffff';
+            l.globalAlpha = 0.55 * (1 - q); l.fillStyle = i % 2 ? s.chmIn ? '#d8c8a8' : w ? SWAP_HUE[0] : '#dfeef4' : '#ffffff';
             l.fillRect(Math.round(sx - bx * q * 14 + (i - 1.5) * 2), Math.round(sy + 12 - by * q * 10 + q * 6), 2, 2);
           }
           l.globalAlpha = 1;
@@ -11229,6 +11337,7 @@ function createRenderer(canvas) {
         + (a.toySt === 'run' && !ice ? Math.round(Math.abs(Math.sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits.toy.run) : 0)   // Заводная элита: hopping along while the spring is strong
         + (a.swapFly && s.swap ? Math.round(Math.sin(Math.PI * Math.min(1, s.swap.t / CONFIG.elite.traits.swap.air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
         + (a.matT > 0 ? Math.round(Math.sin(Math.PI * (1 - a.matT / CONFIG.elite.traits.matry.air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Math.round(Math.abs(Math.sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
+        + (a.pitUp > s.t && !ice ? Math.round(Math.sin(Math.PI * (a.pitUp - s.t) / CONFIG.chasm.hop) * 15) : 0)   // «Пропасть за спиной»: springing out of it
         + (a.sawI > 0 || a.sawFly ? sawFoeLift(s, a) : 0)   // Подкидная доска: sitting on it, or thrown off it
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
@@ -11242,6 +11351,7 @@ function createRenderer(canvas) {
         + (d.knife && a.state && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+        - (a.pitT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.42 * chmDip(a)) : 0)   // «Пропасть за спиной»: down in the pit
         - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
         const k = 1 - a.riseT / (a.riseMax || CONFIG.bog.riseT), gy = sy + Math.round(sz.h / 2);
@@ -11702,6 +11812,7 @@ function createRenderer(canvas) {
         l.strokeStyle = `rgba(214,236,255,${(0.8 * (1 - rr)).toFixed(3)})`; l.lineWidth = 1;
         l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, Math.PI * 2); l.stroke();
       }
+      if (a.pitT > 0 && !ice) chmSunk(s, a, sx, sy + bob, sz);   // «Пропасть за спиной»
       if (a.bkhT > s.t && !ice) {   // Бархан: a heap of sand up to the waist
         const hh = sz.h * (a.elite ? 1.7 : 1), ww = sz.w * (a.elite ? 1.7 : 1), S = Math.round(hh * 0.2 * bkhSunk(s, a)), wl = Math.round(sy + bob + hh / 2), rx = Math.round(ww * 0.5) + 1, up = Math.round(S * 0.9) + 2, dn = S + 1;
         for (let y = -up; y <= dn; y++) {   // a low heap, lit from the left; its foot hides what is under the ground
@@ -12667,6 +12778,7 @@ function createRenderer(canvas) {
     drawShackle(s, X, Y);   // Кандальная элита's chain on the hero
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
+    if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
     if (s.grief && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
     if (s.grief) for (const f of s.fx) if (f.type.startsWith('grf')) griefFx(f, X, Y);
     if (s.apart && !s.over) apartOver(s, X, Y);   // «Душа нараспашку»

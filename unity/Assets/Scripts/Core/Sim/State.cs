@@ -710,6 +710,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public List<ChasmMark> chmP; public ChasmFall chmIn;   // «Пропасть за спиной» (C350): the marks of his feet (cracks, then pits), his own fall; untouchable by it till, when to look for crystals, the last patter and thud; pits opened, falls, foes in, dead of it, crystals down and up again, leaps over it, the dash of the last one, marks made
+        public double chmSafe = double.NaN, chmSift = double.NaN, chmSnd = double.NaN, chmDunkAt = double.NaN, chmN = double.NaN, chmFalls = double.NaN, chmFoes = double.NaN, chmKills = double.NaN, chmGems = double.NaN, chmBack = double.NaN, chmLeaps = double.NaN, chmLeapt = double.NaN, chmMk = double.NaN;
         public Grief grief;   // «Горе верёвочкой» (C341): it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let, foes struck, felled, most in a whirl
         public double griefN = double.NaN, griefUps = double.NaN, griefOff = double.NaN, griefTime = double.NaN, griefK = double.NaN, griefHits = double.NaN, griefKills = double.NaN, griefBest = double.NaN;
         public Apart apart;   // «Душа нараспашку» (C332): the soul out of him; when it flies out next, the sparks it lacks; times out, home whole and not, sparks taken, bites it got, s apart, health the cold took, foes its homecoming struck, felled
@@ -1339,6 +1341,7 @@ namespace Twilight.Core
         public bool baked, feast;   // eaten by her; burst, with a feast for all
         public double mimeCd = double.NaN, mx = double.NaN, my = double.NaN, mnx = double.NaN, mny = double.NaN, mimeK = double.NaN, mimeV = double.NaN, shardT = double.NaN, beatT = double.NaN, beatN = double.NaN, mimeAt = double.NaN;   // Передразница: s to the next dance, a point of the line and its normal towards the hero, foes cut, her speed, s to the next splinter and the next beat, which beat; on another foe, when she last cut it
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
+        public double pitT = double.NaN, pitAt = double.NaN, pitUp = double.NaN, pitRush = double.NaN, pitX = double.NaN, pitY = double.NaN;   // «Пропасть за спиной»: s down in the pit yet; no wound from it till, in the air till, angry till; where it sits
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
         public string mntSt;   // Элита в мантии: wind, roll, lie, or nothing: it trails after her
         public double mntCd = double.NaN, mntK = double.NaN, mntL = double.NaN, mntUx = double.NaN, mntUy = double.NaN, mntFell = double.NaN; public bool mntIn, mntHit, mntOff; public List<MantlePoint> mntP;   // …s till the next throw, s left in this, how far apart its points are, where it goes, till when she lies; the hero is on it already, it has struck him, it is off her; its points
@@ -1985,6 +1988,10 @@ namespace Twilight.Core
     }
     public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
     public sealed partial class Soul : LureSpot { }
+
+    // s.chmP, s.chmIn: «Пропасть за спиной»: a mark of his foot (s since he left it, if he has), the crystals that went down there; his own fall
+    public sealed partial class ChasmMark { public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public bool go, open; public List<Gem> gems; }
+    public sealed partial class ChasmFall { public double t = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN; }
 
     // s.giant: «Спящий великан»: st warn → lean → doze; which way the ground leans, how hard, a point of the gully's middle line
     public sealed partial class Giant
@@ -3043,6 +3050,7 @@ namespace Twilight.Core
         public bool mortar, told;   // Летучая ступа: aboard the flying mortar; the ring where it comes down has shown
         public bool swap;   // Элита-подменыш: flying to its place
         public bool rug;   // Шальной ковёр: on a tame one, he steers
+        public bool chasm;   // «Пропасть за спиной»: down in it, then leaping out
         public bool league, big;   // Сапоги-скороходы: in a stride; a seven-league one
         public double end = double.NaN;   // …when it comes down
         public double v = double.NaN;

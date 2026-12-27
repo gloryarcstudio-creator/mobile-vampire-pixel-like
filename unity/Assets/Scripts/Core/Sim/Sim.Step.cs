@@ -97,7 +97,8 @@ namespace Twilight.Core
             }
             bool riding = s.sail != null && s.sail.ride && !T(s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
             bool under = s.shaft != null && s.shaft.ride != null;   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
-            if (input.dash && !riding && !under && s.swap == null) dashHero(s, ix, iy);
+            bool down = s.chmIn != null;   // «Пропасть за спиной»: at the bottom, or leaping out (carried along in chasmSystem)
+            if (input.dash && !riding && !under && !down && s.swap == null) dashHero(s, ix, iy);
             if (h.dashT > 0) h.tumT = 0;
             if (h.dashT > 0 && T(s.latchN)) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
             if (h.snareT > 0)
@@ -106,7 +107,7 @@ namespace Twilight.Core
                 else h.snareT -= dt;
             }
             if (riding) sailMove(s, h, ix, iy, dt);
-            else if (under) { if (T(grip)) h.vx = h.vy = h.slip = 0; }
+            else if (under || down) { if (T(grip)) h.vx = h.vy = h.slip = 0; }
             else if (puller != null)
             {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
                 var P = ENEMIES[puller.type].hook; double px = puller.x - h.x, py = puller.y - h.y, pd = Or(Hypot(px, py), 1);
@@ -151,12 +152,13 @@ namespace Twilight.Core
             if (s.mounds.Count > 0 && !under && !over && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
             if (s.organ != null && !under && !over) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
             if (s.vein != null && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
-            h.moving = il > 0.05 || riding || under;
+            h.moving = (il > 0.05 && !down) || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
             bool lull = hasOmen(s, "lull") && s.stillT >= CONFIG.omen.lull.still;
             if (lull && !s.lullOn) s.events.Add("lull");
             s.lullOn = lull;
             if (riding) { h.dirX = Cos(s.sail.a); h.dirY = Sin(s.sail.a); if (Abs(h.dirX) > 0.1) h.facing = h.dirX > 0 ? 1 : -1; }
+            else if (down) { /* he looks the way he will leap */ }
             else if (under) { var R = s.shaft.ride; h.dirX = R.dx; h.dirY = R.dy; if (Abs(R.dx) > 0.1) h.facing = R.dx > 0 ? 1 : -1; }
             else
             {
@@ -185,6 +187,7 @@ namespace Twilight.Core
             if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
+            if (s.chmP.Count > 0 || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
             hungerSystem(s, dt);
             if (s.kitLeft > 0) kitSystem(s);

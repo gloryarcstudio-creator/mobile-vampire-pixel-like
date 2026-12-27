@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    chmP: [], chmIn: null, chmSafe: -1e9, chmSift: 0, chmSnd: -1e9, chmDunkAt: -1e9, chmN: 0, chmFalls: 0, chmFoes: 0, chmKills: 0, chmGems: 0, chmBack: 0, chmLeaps: 0, chmLeapt: -1, chmMk: 0,   // «Пропасть за спиной»: the marks of his feet (cracks, then pits), his own fall, untouchable by it till, when to look for crystals, the last patter and thud; pits opened, falls, foes in, dead of it, crystals down and up again, leaps over it, the dash of the last one, marks made
     grief: null, griefN: 0, griefUps: 0, griefOff: 0, griefTime: 0, griefK: 0, griefHits: 0, griefKills: 0, griefBest: 0,   // «Горе верёвочкой»: it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let (0 … 1), foes struck, felled, most in a whirl
     apart: null, apartT: CONFIG.apart.first, apartLack: 0, apartN: 0, apartFull: 0, apartHalf: 0, apartSparks: 0, apartBites: 0, apartTime: 0, apartCold: 0, apartHits: 0, apartKills: 0,   // «Душа нараспашку»: the soul out of him, when it flies out next, the sparks it lacks; times it flew out, came home whole and not, sparks taken, bites it got, s apart, health the cold took, foes its homecoming struck and felled
     odd: null, oddT: CONFIG.odd.first, oddSun: -1e9, oddMoon: -1e9, oddN: 0, oddPairs: 0, oddFires: 0, oddHits: 0, oddFoes: 0, oddKills: 0, oddBest: 0,   // «Чёт и нечет»: the roll of the dice now on, when the suns and the moons last burned, rolls, doubles, fires, his burns, foes burnt, felled, the most in one fire
@@ -513,7 +514,8 @@ function stepGame(s, dt, input) {
   }
   const riding = !!(s.sail && s.sail.ride && !s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
   const under = !!(s.shaft && s.shaft.ride);   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
-  if (input.dash && !riding && !under && !s.swap) dashHero(s, ix, iy);
+  const down = !!s.chmIn;   // «Пропасть за спиной»: at the bottom, or leaping out (carried along in chasmSystem)
+  if (input.dash && !riding && !under && !down && !s.swap) dashHero(s, ix, iy);
   if (h.dashT > 0) h.tumT = 0;
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
@@ -521,7 +523,7 @@ function stepGame(s, dt, input) {
     else h.snareT -= dt;
   }
   if (riding) sailMove(s, h, ix, iy, dt);
-  else if (under) { if (grip) h.vx = h.vy = h.slip = 0; }
+  else if (under || down) { if (grip) h.vx = h.vy = h.slip = 0; }
   else if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
     const P = ENEMIES[puller.type].hook, px = puller.x - h.x, py = puller.y - h.y, pd = Math.hypot(px, py) || 1;
     const step = Math.min(P.pull * dt, Math.max(0, pd - P.to));
@@ -557,12 +559,13 @@ function stepGame(s, dt, input) {
   if (s.mounds.length && !under && !over && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
   if (s.organ && !under && !over) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
   if (s.vein && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
-  h.moving = il > 0.05 || riding || under;
+  h.moving = (il > 0.05 && !down) || riding || under;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
   if (lull && !s.lullOn) s.events.push('lull');
   s.lullOn = lull;
   if (riding) { h.dirX = Math.cos(s.sail.a); h.dirY = Math.sin(s.sail.a); if (Math.abs(h.dirX) > 0.1) h.facing = h.dirX > 0 ? 1 : -1; }
+  else if (down) { /* he looks the way he will leap */ }
   else if (under) { const R = s.shaft.ride; h.dirX = R.dx; h.dirY = R.dy; if (Math.abs(R.dx) > 0.1) h.facing = R.dx > 0 ? 1 : -1; }
   else {
     if (h.moving) { h.dirX = ix / Math.max(il, 1e-6); h.dirY = iy / Math.max(il, 1e-6); }
@@ -590,6 +593,7 @@ function stepGame(s, dt, input) {
   if (oddOn(s)) oddSystem(s, dt);   // «Чёт и нечет»
   if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
   if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
+  if (s.chmP.length || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
   if (s.kitLeft > 0) kitSystem(s);
@@ -2552,6 +2556,7 @@ function enemySystem(s, dt) {
     if (e.trait) eliteTrait(s, e, dt);
     if (e.luchT > 0) e.luchT -= dt;   // Лучина: it looks into the light
     if (e.downT > 0) e.downT -= dt;   // Стеклянные бусы: flat on its back
+    if (e.pitT > 0 && (e.pitT -= dt) <= 0) { e.pitT = 0; e.pitUp = s.t + CONFIG.chasm.hop; e.pitRush = s.t + CONFIG.chasm.rushT; addFx(s, { type: 'chmout', x: e.x, y: e.y + e.r * 0.6, r: e.r, t: 0, life: 0.4 }); }   // «Пропасть за спиной»: it springs out, and angry
     if (e.dazeT > 0) e.dazeT -= dt;   // thrown by a hurler: it lies dazed a moment where it came down
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
     if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
@@ -2586,6 +2591,7 @@ function enemySystem(s, dt) {
       * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
       * (e.huskHp > 0 ? CONFIG.elite.traits.matry.trot : 1)   // Элита-матрёшка: a foe in one of her shells
       * (e.blnK > 0 ? 1 - CONFIG.elite.traits.balloon.slack * e.blnK : 1)   // Надутая элита: the rounder, the slower
+      * (e.pitUp > s.t ? CONFIG.chasm.spring : e.pitRush > s.t ? CONFIG.chasm.rush : 1)   // «Пропасть за спиной»: out of the pit, and angry
       * (e.mntRush > s.t ? CONFIG.elite.traits.mantle.rush : 1)   // Элита в мантии: along the carpet
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
@@ -2644,7 +2650,7 @@ function enemySystem(s, dt) {
     if (def.peck && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = rookPeck(s, e, def.peck, dt, vx, vy);   // Грач на огонёк
     if (e.rollV > 0) {   // «Спящий великан»: head over heels down the slope
       [vx, vy] = giantRoll(s, e, dt);
-    } else if (e.downT > 0) {   // Стеклянные бусы: flat on its back, it does nothing at all
+    } else if (e.downT > 0 || e.pitT > 0) {   // Стеклянные бусы: flat on its back, it does nothing at all («Пропасть за спиной»: nor down in the pit)
       vx = vy = 0;
     } else if (e.thrall) {   // Колдовская свирель: under the spell it goes for its own kind and does nothing else
       [vx, vy] = thrallAct(s, e, dt, spd);
@@ -2892,7 +2898,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -3590,6 +3596,121 @@ function oddFire(s, w) {
   s.dmgSrc = src;
   s.oddFoes += n; s.oddBest = Math.max(s.oddBest, n);
   s.events.push(w.k ? 'oddburn1' : 'oddburn0');
+}
+
+// Испытание «Пропасть за спиной»: `s.chmP`, the marks of his feet in the order he left them {n, x, y (on the ground), t s since he left it,
+// go: he has left it, open, gems: the crystals that went down with it}. A mark cracks, gapes, stands open and closes by its t alone (`chmSt`).
+// `s.chmIn` {t, x0, y0, x1, y1 (his middle, in the pit and where he comes down)} while he is in one or leaping out of it
+const chasmOn = s => chMod(s, 'chasm', 0, Math.max) > 0;
+function chmGape(p) { return p.open && p.t < CONFIG.chasm.crack + CONFIG.chasm.life; }   // open to the bottom: whoever steps there goes in
+function chmAt(s, x, y, pad) {   // the pit under this point of the ground (`pad` wider), the last opened first
+  const C = CONFIG.chasm, R = C.r + pad;
+  for (let i = s.chmP.length - 1; i >= 0; i--) {
+    const p = s.chmP[i], dx = x - p.x, dy = (y - p.y) / C.flat;
+    if (dx < R && dx > -R && dy < R && dy > -R && chmGape(p) && dx * dx + dy * dy < R * R) return p;
+  }
+  return null;
+}
+function chmFit(s, e) {   // who walks, and is not in the middle of something the pit would spoil
+  const d = ENEMIES[e.type];
+  if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.blink || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.pile || e.ride || e.pitT > 0 || e.pitUp > s.t || e.swimT > 0 || e.huskHp > 0 || e.quiltN > 0) return false;
+  if (d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.egg || d.thief || d.latch || d.burrow) return false;
+  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
+}
+function chasmSystem(s, dt) {
+  const C = CONFIG.chasm, h = s.hero, foot = CONFIG.bog.foot, P = s.chmP, F = s.chmIn;
+  if (F) {   // at the bottom, then up and over to sound ground
+    F.t += dt;
+    const q = Math.max(0, Math.min(1, (F.t - C.down) / C.up));
+    if (q > 0 && F.t - dt <= C.down) s.events.push('chmup');
+    h.x = F.x0 + (F.x1 - F.x0) * q; h.y = F.y0 + (F.y1 - F.y0) * q;
+    if (q >= 1) {
+      s.chmIn = null; h.fly = null; h.iframes = Math.max(h.iframes, C.grace); s.chmSafe = s.t + C.grace;
+      for (const p of P) if (p.open && Math.hypot(p.x - h.x, (p.y - h.y - foot) / C.flat) < C.mend) p.t = Math.max(p.t, C.crack + C.life);
+      addFx(s, { type: 'chmland', x: h.x, y: h.y + foot, t: 0, life: 0.45 });
+      s.events.push('chmland');
+    }
+  }
+  const free = !h.fly && !s.swap && mortarFree(s) && h.hp > 0 && !s.over, fy = h.y + foot;
+  if (free && !(h.dashT > 0) && s.t >= C.first && chasmOn(s)) {   // the marks of his feet; none beside one that has yet to fall in
+    let near = false;
+    for (let i = P.length - 1; i >= 0 && !near; i--) { const p = P[i]; near = !p.open && Math.hypot(h.x - p.x, fy - p.y) < C.step; }
+    if (!near) P.push({ n: s.chmMk++, x: h.x, y: fy, t: 0, go: false, open: false, gems: null });
+  }
+  let shut = false;
+  for (const p of P) {
+    if (!p.go) { if (Math.hypot(h.x - p.x, fy - p.y) > C.leave) p.go = true; else continue; }
+    p.t += dt;
+    if (!p.open) {
+      if (p.t < C.crack) continue;
+      p.open = true; s.chmN++;
+      addFx(s, { type: 'chmopen', x: p.x, y: p.y, n: s.chmN, t: 0, life: 0.6 });
+      if (s.chmN === 1) s.events.push('chmfirst');
+      if (s.t - s.chmSnd >= 0.42) { s.chmSnd = s.t; s.events.push('chmopen' + s.chmN % 3); }
+    } else if (p.t >= C.crack + C.life + C.shut) {
+      shut = true;
+      if (p.gems) {   // the earth gives back what it took
+        for (const g of p.gems) { s.gems.push(g); s.chmBack++; }
+        addFx(s, { type: 'chmgems', x: p.x, y: p.y, k: Math.min(6, p.gems.length), t: 0, life: 0.6 });
+        s.events.push('chmgems');
+      }
+    }
+  }
+  if (shut) s.chmP = P.filter(p => p.t < C.crack + C.life + C.shut);
+  if (!s.chmP.length) return;
+  if ((s.chmSift -= dt) <= 0) {   // crystals lying where it gapes go down
+    s.chmSift += C.sift;
+    let took = false;
+    for (const g of s.gems) {
+      if (g.mag) continue;
+      const p = chmAt(s, g.x, g.y, -1);
+      if (p) { (p.gems = p.gems || []).push(g); g.pit = true; took = true; s.chmGems++; }
+    }
+    if (took) { s.gems = s.gems.filter(g => !g.pit); for (const p of s.chmP) if (p.gems) for (const g of p.gems) delete g.pit; }
+  }
+  if (free && !(s.t < s.chmSafe)) {
+    const p = chmAt(s, h.x, fy, -3);
+    if (p && h.dashT > 0) { if (s.chmLeapt !== s.dashes) { s.chmLeapt = s.dashes; s.chmLeaps++; s.events.push('chmleap'); } }
+    else if (p) chmFall(s, p);
+  }
+  for (const e of s.enemies) {
+    if (e.pitT > 0) { e.x = e.pitX; e.y = e.pitY; e.kbx = e.kby = 0; continue; }   // held there: neither the crowd nor a blow shoves it out
+    if (!chmFit(s, e)) continue;
+    const p = chmAt(s, e.x, e.y + e.r * 0.6, -3);
+    if (p) chmDunk(s, e, p);
+  }
+}
+function chmDunk(s, e, p) {   // a foe goes in
+  const C = CONFIG.chasm, src = s.dmgSrc, k0 = s.kills;
+  e.pitT = Math.min(C.hold * (e.elite ? C.elite : 1), C.crack + C.life - p.t + 0.2); e.kbx = e.kby = 0;
+  if (e.state && !e.elite) { e.state = null; e.spr = null; }
+  e.x += (p.x - e.x) * 0.4; e.y = Math.min(e.y, p.y - e.r * 1.4); e.pitX = e.x; e.pitY = e.y;   // down in the middle of it, not on its near edge
+  addFx(s, { type: 'chmdunk', x: e.x, y: e.y + e.r * 0.6, r: e.r, t: 0, life: 0.45 });
+  if (e.pitAt > s.t) return;
+  e.pitAt = s.t + C.again; s.chmFoes++;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  s.pureHit = true; damageEnemy(s, e, Math.max(C.min, e.maxHp * C.foe * (e.elite ? C.elite : 1)), 0, 0, 0); s.pureHit = false;
+  s.dmgSrc = src; s.chmKills += s.kills - k0;
+  if (s.t - s.chmDunkAt >= 0.16 && Math.abs(e.x - s.hero.x) < s.view.w / 2 && Math.abs(e.y - s.hero.y) < s.view.h / 2) { s.chmDunkAt = s.t; s.events.push('chmdunk' + s.chmFoes % 3); }
+}
+function chmFall(s, p) {   // his own foot goes in: a blow, and up again on the far side
+  const C = CONFIG.chasm, h = s.hero, foot = CONFIG.bog.foot, a0 = Math.atan2(h.dirY, h.dirX);
+  hurtHero(s, C.dmg + C.perMin * s.t / 60, 'chasm', p.x, p.y); s.chmFalls++;
+  addFx(s, { type: 'chmfall', x: h.x, y: h.y + foot, t: 0, life: 0.5 });
+  s.events.push('chmfall');
+  if (h.hp <= 0) return;
+  let bx = h.x + Math.cos(a0) * C.far, by = h.y + Math.sin(a0) * C.far, bv = -1e9;   // on the way he was going, or as near to that as the ground is sound
+  for (let i = 0; i < 12; i++) {
+    const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = h.x + Math.cos(a) * C.far, y = h.y + Math.sin(a) * C.far;
+    let room = 40;
+    for (const o of s.chmP) if (o.t < C.crack + C.life) room = Math.min(room, Math.hypot(o.x - x, (o.y - y - foot) / C.flat) - C.r);
+    const v = Math.min(room, 14) - Math.ceil(i / 2) * 2.5;
+    if (v > bv) { bv = v; bx = x; by = y; }
+  }
+  s.chmIn = { t: 0, x0: h.x, y0: h.y, x1: bx, y1: by };
+  h.fly = { chasm: true, t0: s.t + C.down, air: C.up }; h.dashT = 0; h.vx = h.vy = 0; h.slip = 0; h.snareT = 0; h.pullT = 0; h.tumT = 0;
+  h.iframes = Math.max(h.iframes, C.down + C.up + C.grace);
+  if (Math.abs(bx - h.x) > 2) h.facing = bx > h.x ? 1 : -1;
 }
 
 // Испытание «Горе верёвочкой»: `s.grief` {st, t, x, y, rope, acc, pa, on, idle, a, dir, k, r0, hit}: st 'lie' (at the rope's end, dizzy), 'haul' (hand over hand
@@ -4344,7 +4465,7 @@ function geyserPhase(v) {   // where a vent is in its round: k (which blow), q (
 }
 function geyserSystem(s, dt) {
   const C = CONFIG.geyser, h = s.hero, foot = CONFIG.bog.foot;
-  if (h.fly && !h.fly.mortar && !h.fly.swap && !h.fly.rug && !h.fly.league && !(h.dashT > 0)) geyserLand(s);
+  if (h.fly && !h.fly.mortar && !h.fly.swap && !h.fly.rug && !h.fly.league && !h.fly.chasm && !(h.dashT > 0)) geyserLand(s);
   if (s.t >= s.geyserT) {
     s.geyserT = s.t + C.every;
     if (!(s.finale && !s.endless)) {
@@ -9128,6 +9249,7 @@ function lordAct(s, e, dt, ux, uy, d) {
 // `fx, fy`: where the blow came from (a shooter far off): the field marks that side of the screen for a moment
 function hurtHero(s, dmg, by, fx, fy) {
   if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
+  if (s.chmIn) return false;   // «Пропасть за спиной»: down there, or in the leap
   if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.clewOn > 0 && ENEMIES[by]) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
@@ -15033,7 +15155,7 @@ function breakProp(s, p) {
 // Aboard it `h.fly` is { mortar, t0 (took off), end (comes down), told }, so all that lets a hero thrown up by a geyser pass
 // lets him pass too; the stick steers him as on foot
 function inMortar(s) { const f = s.hero.fly; return !!(f && f.mortar); }
-function mortarFree(s) { return !(s.sail && s.sail.ride) && !(s.shaft && s.shaft.ride) && !(s.plough && s.plough.held); }   // his hands and feet are free
+function mortarFree(s) { return !s.chmIn && !(s.sail && s.sail.ride) && !(s.shaft && s.shaft.ride) && !(s.plough && s.plough.held); }   // his hands and feet are free
 function mortarUp(s) {
   const h = s.hero, M = CONFIG.props.mortar;
   s.mortarN++;
@@ -17236,6 +17358,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.chmP = s.chmP || []; s.chmIn = s.chmIn || null; s.chmSift = s.chmSift || 0; for (const k of ['chmSafe', 'chmSnd', 'chmDunkAt']) s[k] = s[k] ?? -1e9; for (const k of ['chmN', 'chmFalls', 'chmFoes', 'chmKills', 'chmGems', 'chmBack', 'chmLeaps', 'chmMk']) s[k] = s[k] || 0; s.chmLeapt = s.chmLeapt ?? -1;   // saves before «Пропасть за спиной» (C350)
   s.grief = s.grief || null; for (const k of ['griefN', 'griefUps', 'griefOff', 'griefTime', 'griefK', 'griefHits', 'griefKills', 'griefBest']) s[k] = s[k] || 0;   // saves before «Горе верёвочкой» (C341)
   s.apart = s.apart || null; s.apartT = s.apartT ?? s.t + CONFIG.apart.first; for (const k of ['apartLack', 'apartN', 'apartFull', 'apartHalf', 'apartSparks', 'apartBites', 'apartTime', 'apartCold', 'apartHits', 'apartKills']) s[k] = s[k] || 0;   // saves before «Душа нараспашку»
   s.odd = s.odd || null; s.oddT = s.oddT ?? s.t + CONFIG.odd.first; for (const k of ['oddSun', 'oddMoon']) s[k] = s[k] ?? -1e9; for (const k of ['oddN', 'oddPairs', 'oddFires', 'oddHits', 'oddFoes', 'oddKills', 'oddBest']) s[k] = s[k] || 0;   // saves before «Чёт и нечет»
@@ -17440,7 +17563,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     castleBest: s.castleBest || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

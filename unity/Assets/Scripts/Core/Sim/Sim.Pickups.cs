@@ -795,7 +795,7 @@ namespace Twilight.Core
         // Aboard it `h.fly` is { mortar, t0 (took off), end (comes down), told }, so all that lets a hero thrown up by a geyser pass
         // lets him pass too; the stick steers him as on foot
         public static bool inMortar(Game s) => s.hero.fly != null && s.hero.fly.mortar;
-        internal static bool mortarFree(Game s) => !(s.sail != null && s.sail.ride) && !(s.shaft != null && s.shaft.ride != null) && !(s.plough != null && s.plough.held);   // his hands and feet are free
+        internal static bool mortarFree(Game s) => s.chmIn == null && !(s.sail != null && s.sail.ride) && !(s.shaft != null && s.shaft.ride != null) && !(s.plough != null && s.plough.held);   // his hands and feet are free
         internal static void mortarUp(Game s)
         {
           var h = s.hero; var M = CONFIG.props.mortar;

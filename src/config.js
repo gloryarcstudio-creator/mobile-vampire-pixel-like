@@ -720,6 +720,15 @@ const CONFIG = {
   // rope + `reach` once a time round: `dmg` (growing with the foes' health) if it was at arm's length, `low` of that if it had hardly begun to haul, or sat on
   // his neck; a push `kb`, a daze of `daze` s. After that it lies `dizzy` s before it hauls again
   grief: { first: 3, rope: 40, haul: 12, still: 2, grab: 7, slow: 0.2, weak: 0.2, turn: 4.2, heavy: 1.5, sharp: 1.8, leak: 1.2, idle: 0.35, fade: 6, spins: 2, spin: 0.9, reach: 8, low: 0.4, dmg: 24, kb: 200, daze: 0.8, dizzy: 3 },
+  // Испытание «Пропасть за спиной»: the crust under the field is thin. From `first` s on his feet mark it every `step`, and once he is
+  // `leave` away from a mark it cracks for `crack` s, gapes open (`gape` s), stands as a pit of radius `r` (`flat` as high) for `life` s and
+  // closes in `shut` s: his own way turns into a chasm behind him. A dash leaps it. If his foot goes in he is `down` s at
+  // the bottom (`dmg`, growing by `perMin`), then leaps out, `up` s in the air, to sound ground `far` away; the crust within `mend` of it
+  // knits at once, and for `grace` s nothing touches him. Walkers fall in too: they lose `foe` of their health (an elite `elite` of that, `min` at
+  // least, not again for `again` s), sit there `hold` s, spring out (`hop` s in the air, ×`spring` as fast) and run ×`rush` for `rushT` s. Crystals that lie where it opens
+  // go down with it and come up when it closes (looked for every `sift` s)
+  chasm: { first: 4, step: 8, leave: 15, crack: 0.9, gape: 0.2, life: 7, shut: 0.6, r: 10, flat: 0.72, dmg: 9, perMin: 0.5, down: 0.55, up: 0.42, far: 34, mend: 36, grace: 0.9,
+    foe: 0.06, elite: 0.4, min: 4, hold: 1.1, again: 5, hop: 0.42, spring: 2.6, rush: 1.35, rushT: 3, sift: 0.25 },
   // Испытание «Спящий великан»: the field is the back of a sleeping giant. Every `every` s (from the end of the last time) he
   // stirs: `warn` s of groaning while arrows show which way the ground will lean, a gully sagging under the hero's feet and following
   // him till `set` s before the end. Then for `lean` s the ground slopes that way (`ramp` s to tip and to come back). Plain walkers
@@ -3231,6 +3240,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  chasm:  { run: true, text: 'Земля тонка: где ты пробежал, там она проваливается. Не возвращайся по своему следу, а понадобится, перемахни пропасть рывком. Враги падают туда за тобой, но вылезают злыми' },
   apart:  { run: true, text: 'Душа нараспашку: она вылетела из груди и ходит, как отражение в зеркале. Пойдёшь влево, она вправо. Собери ею три искры и подойди к черте, там вы сольётесь. Без искр удары слабее, а кто укусит душу, ранит и тебя' },
   odd:    { run: true, text: 'Поле в клетку: солнце, луна, солнце, луна. Кости над тобой решают, что загорится: чёт, и вспыхнут солнца, нечет, и вспыхнут луны, а дубль зажжёт и те и другие, по очереди. Успей перешагнуть на соседнюю клетку. Врагов огонь тоже не щадит, но с горящими пятками они бегут быстрее' },
   giant:  { run: true, text: 'Ты идёшь по спине спящего великана, и он ворочается! Под тобой проседает лощина, и стрелки показывают, куда всё покатится. Отойди с неё вбок, а то собьют с ног: враги скатятся кубарем и лягут кучей рядом, а встанут злыми' },
@@ -3401,6 +3411,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonChasm:  { name: 'Назад пути нет', text: 'Победи Владыку в испытании «Пропасть за спиной»', stat: 'wonChasm', goal: 1, gold: 200, chal: 'chasm' },
   wonApart:  { name: 'Душа на месте', text: 'Победи Владыку в испытании «Душа нараспашку»', stat: 'wonApart', goal: 1, gold: 200, chal: 'apart' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
   magpie3:   { name: 'Ловец сорок',      text: 'Догони трёх сорок-воровок',              stat: 'magpies',    goal: 3,    gold: 120 },
@@ -3525,5 +3536,7 @@ const CHALLENGES = {
   apart:  { name: 'Душа нараспашку',  text: 'Душа ходит зеркально: собери ею искры и верни её', gold: 0.3, mods: { apart: 1 } },
   // `grief`: Горе is tied to him by a rope and hauls itself on to his neck, unless he runs a ring and whirls it off (CONFIG.grief)
   grief:  { name: 'Горе верёвочкой',  text: 'Горе лезет на шею по верёвке: беги кругом и раскрути его', gold: 0.25, mods: { grief: 1 } },
+  // `chasm`: the crust is thin, and where he has run the ground falls in behind him (CONFIG.chasm)
+  chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

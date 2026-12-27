@@ -100,6 +100,7 @@ namespace Twilight.Core
         {
           if (a == heroActor) {
             if (s.shaft != null && s.shaft.ride != null) return;   // Старая штольня: underground (the mound is drawn with the floor)
+            if (s.chmIn != null && s.chmIn.t < CONFIG.chasm.down && !s.over) return;   // «Пропасть за спиной»: down in it (drawn over the crowd, in chmOver)
             double fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
             var fly = onRug ? 0.95 * Min(1, fq * 5, (1 - fq) * 5) + 0.05 * Sin(s.t * 6) : T(h.fly) && !h.fly.mortar ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
@@ -107,11 +108,11 @@ namespace Twilight.Core
             if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
             else if (onRug) rugFlight(s, sx, sy, Y(h.y));
             else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
-              var w = s.swap; double wl = w != null ? Or(Hypot(w.x1 - w.x0, w.y1 - w.y0), 1) : 1, bx = w != null ? (w.x1 - w.x0) / wl : h.dashX, by = w != null ? (w.y1 - w.y0) / wl : h.dashY;
+              var w = s.swap; var cf = w == null ? s.chmIn : null; double wx = w != null ? w.x1 - w.x0 : cf != null ? cf.x1 - cf.x0 : 0, wy = w != null ? w.y1 - w.y0 : cf != null ? cf.y1 - cf.y0 : 0; bool wf = w != null || cf != null; double wl = wf ? Or(Hypot(wx, wy), 1) : 1, bx = wf ? wx / wl : h.dashX, by = wf ? wy / wl : h.dashY;
               shadow(sx, Y(h.y) + 12, Round(12 - fly * 6));
               if (!h.fly.league) for (int i = 0; i < 4; i++) {
                 var q = (s.t * 5 + (double)i / 4) % 1;
-                l.globalAlpha = 0.55 * (1 - q); l.fillStyle = T(i % 2) ? w != null ? SWAP_HUE[0] : "#dfeef4" : "#ffffff";
+                l.globalAlpha = 0.55 * (1 - q); l.fillStyle = T(i % 2) ? s.chmIn != null ? "#d8c8a8" : w != null ? SWAP_HUE[0] : "#dfeef4" : "#ffffff";
                 l.fillRect(Round(sx - bx * q * 14 + (i - 1.5) * 2), Round(sy + 12 - by * q * 10 + q * 6), 2, 2);
               }
               l.globalAlpha = 1;
@@ -708,6 +709,7 @@ namespace Twilight.Core
             + (a.toySt == "run" && !ice ? Round(Abs(Sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits["toy"].run) : 0)   // Заводная элита: hopping along while the spring is strong
             + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
             + (a.matT > 0 ? Round(Sin(PI * (1 - a.matT / CONFIG.elite.traits["matry"].air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Round(Abs(Sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
+            + (a.pitUp > s.t && !ice ? Round(Sin(PI * (a.pitUp - s.t) / CONFIG.chasm.hop) * 15) : 0)   // «Пропасть за спиной»: springing out of it
             + (a.sawI > 0 || a.sawFly != null ? sawFoeLift(s, a) : 0)   // Подкидная доска: sitting on it, or thrown off it
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
@@ -721,6 +723,7 @@ namespace Twilight.Core
             + (T(d.knife) && T(a.state) && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
             + (T(d.jab) && a.state == "fly" ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
             - (a.swimT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+            - (a.pitT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.42 * chmDip(a)) : 0)   // «Пропасть за спиной»: down in the pit
             - (a.bkhT > s.t && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
           if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
             var k = 1 - a.riseT / (Or(a.riseMax, CONFIG.bog.riseT)); var gy = sy + Round((double)sz.h / 2);
@@ -1177,6 +1180,7 @@ namespace Twilight.Core
             l.strokeStyle = "rgba(214,236,255," + (0.8 * (1 - rr)).toFixed(3) + ")"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, PI * 2); l.stroke();
           }
+          if (a.pitT > 0 && !ice) chmSunk(s, a, sx, sy + bob, sz.w, sz.h);   // «Пропасть за спиной»
           if (a.bkhT > s.t && !ice) bkhHeap(s, a, sz, sx, sy, bob);   // Бархан: a heap of sand up to the waist
           if (T(d.peck) && a.state == "peck" && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow
             double ux = Or(a.cdx, 0), uy = Or(a.cdy, 0), cx = sx, cy = sy + bob - lift;

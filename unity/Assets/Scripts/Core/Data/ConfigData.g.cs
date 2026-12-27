@@ -1393,6 +1393,35 @@ namespace Twilight.Core
                     daze = 0.8,
                     dizzy = 3.0,
                 },
+                chasm = new CfgChasm
+                {
+                    first = 4.0,
+                    step = 8.0,
+                    leave = 15.0,
+                    crack = 0.9,
+                    gape = 0.2,
+                    life = 7.0,
+                    shut = 0.6,
+                    r = 10.0,
+                    flat = 0.72,
+                    dmg = 9.0,
+                    perMin = 0.5,
+                    down = 0.55,
+                    up = 0.42,
+                    far = 34.0,
+                    mend = 36.0,
+                    grace = 0.9,
+                    foe = 0.06,
+                    elite = 0.4,
+                    min = 4.0,
+                    hold = 1.1,
+                    again = 5.0,
+                    hop = 0.42,
+                    spring = 2.6,
+                    rush = 1.35,
+                    rushT = 3.0,
+                    sift = 0.25,
+                },
                 giant = new CfgGiant
                 {
                     first = 24.0,
@@ -8494,6 +8523,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "chasm", new TipDef
+                {
+                    run = true,
+                    text = "Земля тонка: где ты пробежал, там она проваливается. Не возвращайся по своему следу, а понадобится, перемахни пропасть рывком. Враги падают туда за тобой, но вылезают злыми",
+                } },
                 { "apart", new TipDef
                 {
                     run = true,
@@ -9369,6 +9403,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonChasm", new AchDef
+                {
+                    name = "Назад пути нет",
+                    text = "Победи Владыку в испытании «Пропасть за спиной»",
+                    stat = "wonChasm",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "chasm",
+                } },
                 { "wonApart", new AchDef
                 {
                     name = "Душа на месте",
@@ -9967,6 +10010,13 @@ namespace Twilight.Core
                     text = "Горе лезет на шею по верёвке: беги кругом и раскрути его",
                     gold = 0.25,
                     mods = new ChalDefMods { grief = 1.0 },
+                } },
+                { "chasm", new ChalDef
+                {
+                    name = "Пропасть за спиной",
+                    text = "Земля проваливается за тобой: назад ни шагу",
+                    gold = 0.25,
+                    mods = new ChalDefMods { chasm = 1.0 },
                 } },
             };
         }

@@ -632,6 +632,7 @@ namespace Twilight.Core
                 burrExtra = 0,
                 burrShed = 0,
                 pouchSlow = 0,
+                chmP = new List<ChasmMark>(), chmIn = null, chmSafe = -1e9, chmSift = 0, chmSnd = -1e9, chmDunkAt = -1e9, chmN = 0, chmFalls = 0, chmFoes = 0, chmKills = 0, chmGems = 0, chmBack = 0, chmLeaps = 0, chmLeapt = -1, chmMk = 0,
                 grief = null, griefN = 0, griefUps = 0, griefOff = 0, griefTime = 0, griefK = 0, griefHits = 0, griefKills = 0, griefBest = 0,
                 apart = null, apartT = CONFIG.apart.first, apartLack = 0, apartN = 0, apartFull = 0, apartHalf = 0, apartSparks = 0, apartBites = 0, apartTime = 0, apartCold = 0, apartHits = 0, apartKills = 0,
                 odd = null, oddT = CONFIG.odd.first, oddSun = -1e9, oddMoon = -1e9, oddN = 0, oddPairs = 0, oddFires = 0, oddHits = 0, oddFoes = 0, oddKills = 0, oddBest = 0,

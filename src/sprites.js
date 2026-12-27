@@ -4506,6 +4506,12 @@ const ICON_MAKERS = {
     for (const x of [5, 9]) { PF.px(p, x, 7, '#ffffff'); PF.px(p, x + 1, 7, '#1a2238'); PF.px(p, x, 8, '#7ad8ff'); PF.px(p, x, 9, '#7ad8ff'); }
     PF.px(p, 5, 6, '#2c3a56'); PF.px(p, 6, 5, '#2c3a56'); PF.px(p, 9, 5, '#2c3a56'); PF.px(p, 10, 6, '#2c3a56'); PF.px(p, 7, 8, '#c4d8e4'); PF.px(p, 7, 9, '#a8c0d4'); PF.px(p, 8, 9, '#7c98b4');
     PF.px(p, 7, 11, '#2a1430'); PF.px(p, 8, 11, '#2a1430'); PF.px(p, 6, 12, '#2a1430'); PF.px(p, 9, 12, '#2a1430'); },
+  iChasm: p => {   // Испытание «Пропасть за спиной»: green ground split from edge to edge, the dark in the split, his footprints ending at it
+    PF.ellipse(p, 8, 8, 7.4, 7.2, R.green, { rim: false, bias: 0.3 });
+    const W = [2, 3, 3, 4, 5, 5, 4, 5, 6, 5, 4, 4, 3, 2], C = [11, 10, 10, 9, 9, 8, 8, 8, 7, 7, 6, 6, 5, 5];
+    for (let i = 0; i < 14; i++) { const y = i + 1, x0 = C[i] - Math.floor(W[i] / 2); for (let x = x0 - 1; x <= x0 + W[i]; x++) PF.px(p, x, y, x === x0 - 1 ? '#c8f0a0' : x === x0 ? '#8a6240' : x === x0 + W[i] ? '#40291c' : '#0d0a14'); }
+    for (const [x, y] of [[3, 4], [5, 6], [2, 8]]) { PF.px(p, x, y, '#fff2c8'); PF.px(p, x, y + 1, '#fff2c8'); }
+    PF.px(p, 12, 11, '#fff2c8'); PF.px(p, 12, 12, '#fff2c8'); },
   iApart: p => {   // Испытание «Душа нараспашку»: a dark figure and, across a golden line, his reflection all of light; a heart between them
     const man = (x, A, B) => { PF.ellipse(p, x, 4.4, 2.1, 2.2, A, { rim: false, bias: 0.4 }); PF.poly(p, [[x - 2.6, 7], [x + 2.6, 7], [x + 3, 12.6], [x - 3, 12.6]], A, { rim: false, bias: 0.35 }); PF.px(p, x - 2, 13.4, B); PF.px(p, x + 1, 13.4, B); PF.px(p, x - 2, 14.4, B); PF.px(p, x + 1, 14.4, B); };
     man(3.6, R.blue, '#1a2450'); man(12.4, ['#5ab8f0', '#9ae0ff', '#d0f6ff', '#ffffff'], '#9ae0ff');
