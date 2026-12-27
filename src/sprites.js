@@ -4590,6 +4590,12 @@ const ICON_MAKERS = {
     for (const x of [5, 9]) { PF.px(p, x, 7, '#ffffff'); PF.px(p, x + 1, 7, '#1a2238'); PF.px(p, x, 8, '#7ad8ff'); PF.px(p, x, 9, '#7ad8ff'); }
     PF.px(p, 5, 6, '#2c3a56'); PF.px(p, 6, 5, '#2c3a56'); PF.px(p, 9, 5, '#2c3a56'); PF.px(p, 10, 6, '#2c3a56'); PF.px(p, 7, 8, '#c4d8e4'); PF.px(p, 7, 9, '#a8c0d4'); PF.px(p, 8, 9, '#7c98b4');
     PF.px(p, 7, 11, '#2a1430'); PF.px(p, 8, 11, '#2a1430'); PF.px(p, 6, 12, '#2a1430'); PF.px(p, 9, 12, '#2a1430'); },
+  iSpud: p => {   // Испытание «Горячая картошка»: a split potato, gold inside, steam over it
+    PF.ellipse(p, 8, 10, 6.8, 4.6, ['#3c2114', '#5a3420', '#7d4c2a', '#a06a38', '#c48a4a'], { rim: false, bias: 0.3 });
+    const G = ['...1221...', '.12344321.', '1234554321', '.12333321.', '...1111...'], C = ['', '#c23a18', '#ff8a2c', '#ffc84c', '#ffe48a', '#fffbe0'];
+    G.forEach((r, y) => { for (let x = 0; x < 10; x++) if (r[x] !== '.') PF.px(p, x + 3, y + 7, C[+r[x]]); });
+    for (const [x, y] of [[2, 11], [13, 9], [12, 12], [4, 13]]) PF.px(p, x, y, '#2c160e');
+    for (const [x0, k] of [[5, 0], [8, 1], [11, 0]]) for (let i = 0; i < 4 + k; i++) PF.px(p, x0 + [0, 1, 0, -1, 0][i], 5 - i - (k ? 0 : -0), i > 2 ? '#a8b0c8' : '#eef2ff'); },
   iChasm: p => {   // Испытание «Пропасть за спиной»: green ground split from edge to edge, the dark in the split, his footprints ending at it
     PF.ellipse(p, 8, 8, 7.4, 7.2, R.green, { rim: false, bias: 0.3 });
     const W = [2, 3, 3, 4, 5, 5, 4, 5, 6, 5, 4, 4, 3, 2], C = [11, 10, 10, 9, 9, 8, 8, 8, 7, 7, 6, 6, 5, 5];
@@ -9980,6 +9986,32 @@ function mkMithand(f) {
 // Элита-напёрсточница: `thimble`, a tailor's thimble big enough for a troll, seen a little from above, in four turns: dimples in rows round it, a waffled crown, a red enamel
 // band with gold lozenges, a rolled rim; `thbfist`: a fist in a red boxing glove, sixteen ways round
 const THBSILVER = ['#1e2230', '#454c66', '#7a84a2', '#b4c0da', '#e6eefc', '#ffffff'], THBRED = ['#4a0a1e', '#8e1632', '#cc2a48', '#f2706a'], THBGOLD = ['#7a4a10', '#d8962a', '#ffe078'];
+// Испытание «Горячая картошка»: a baked potato. Frames 0–7 it turns over, whole; 8–15 the skin cracks and glows; 16–23 it is about to burst
+const SPUDSKIN = ['#3c2114', '#5a3420', '#7d4c2a', '#a06a38', '#c48a4a', '#e2b26a'], SPUDHOT = ['#c23a18', '#ff7a24', '#ffd25a', '#fff4c0'];
+function mkSpud(f) {
+  const p = PF.create(20, 18), hot = Math.floor(f / 8), a = f % 8 * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a), fat = hot === 2 ? 1.1 : 1;
+  for (let y = 0; y < 18; y++) for (let x = 0; x < 20; x++) {
+    const dx = (x - 9.5) / fat, dy = (y - 8.5) / fat, u = dx * ca + dy * sa, v = -dx * sa + dy * ca, th = Math.atan2(v / 5.4, u / 7.4), R = 1 + 0.06 * Math.sin(th * 3 + 0.7) + 0.05 * Math.sin(th * 2 - 1), q = Math.hypot(u / 7.4, v / 5.4) / R;
+    if (q > 1) continue;
+    const lit = Math.sqrt(1 - q * q) * 0.75 - dx * 0.055 - dy * 0.085;
+    let c = SPUDSKIN[Math.max(0, Math.min(5, Math.round(lit * 4.2 + 1.1)))];
+    for (const [su, sv, r] of [[-3.4, -1.4, 1.5], [2.6, 1.9, 1.7], [4.4, -1.6, 1.1], [-1, 3, 1.1]]) if (Math.hypot(u - su, v - sv) < r) c = Math.hypot(u - su, v - sv) < r * 0.55 ? SPUDSKIN[0] : SPUDSKIN[1];   // charred eyes
+    if (hot) {   // it splits along its back, and across
+      const w = hot === 2 ? 1.5 : 0.8, z = Math.sin(u * 1.5) * 0.9, k = Math.abs(v - z) - w * (1 - Math.abs(u) / 8), k2 = Math.abs(u - 1.5 - v * 0.4) - (hot === 2 ? 0.8 : 0.3);
+      if (Math.abs(u) < 6 && k < 0) c = SPUDHOT[k < -w * 0.45 ? 3 : 2];
+      else if (Math.abs(u) < 6.4 && k < 0.9) c = SPUDHOT[hot === 2 ? 1 : 0];
+      else if (Math.abs(v) < 4 && k2 < 0.4) c = SPUDHOT[hot === 2 ? 2 : 1];
+    }
+    PF.px(p, x, y, c);
+  }
+  return PF.outline(p, { color: '#1c0e0a' });
+}
+function mkSpudbit(f) {   // a piece of it: a curl of skin, gold inside
+  const p = PF.create(12, 10), m = f % 3;
+  const M = [['..3443....', '.34554432.', '2455544332', '1234433321', '1122222211', '.11111111.'], ['....343...', '..345543..', '.24555432.', '1234443321', '1122222111', '..111111..'], ['...3433...', '.34454543.', '2345554432', '1223443221', '.112222111', '..11111...']][m];
+  M.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') PF.px(p, x + 1, y + 2, ['', '#6a3c20', '#a86c34', '#e8b850', '#ffd878', '#fff6cc'][+r[x]]); });
+  return PF.outline(p, { color: '#1c0e0a' });
+}
 function mkThimble(f) {
   const p = PF.create(42, 48), cx = 20.5, top = 3, H = 37, ph = f / 4;
   const half = v => v < 0.24 ? 13.2 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - v / 0.24, 2))) : 13.2 + (v - 0.24) / 0.76 * 5.2;
@@ -11468,6 +11500,8 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  spud:    { n: 24, make: mkSpud },   // «Горячая картошка»
+  spudbit: { n: 3, make: mkSpudbit },
   thimble: { n: 4, make: mkThimble },   // Элита-напёрсточница
   thbfist: { n: 16, make: mkThbfist },
   mitten: { n: 24, make: mkMitten },   // Рукавичка

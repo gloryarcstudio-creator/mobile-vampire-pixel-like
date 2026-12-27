@@ -1561,6 +1561,46 @@ namespace Twilight.Core
                     rushT = 3.0,
                     sift = 0.25,
                 },
+                spud = new CfgSpud
+                {
+                    first = 30.0,
+                    every = 15.0,
+                    from = 130.0,
+                    fall = 1.1,
+                    fuse = 8.0,
+                    weak = 0.4,
+                    young = 0.4,
+                    touch = 14.0,
+                    toss = 0.3,
+                    shake = 0.45,
+                    sear = 0.08,
+                    low = 3.0,
+                    rush = 1.5,
+                    lob = 62.0,
+                    air = 0.6,
+                    lead = 0.3,
+                    grab = 11.0,
+                    safe = 1.2,
+                    hold = 0.7,
+                    reach = 62.0,
+                    near2 = 8.0,
+                    pick = 12.0,
+                    min = 1.8,
+                    late = 2.5,
+                    r = 48.0,
+                    blast = 0.6,
+                    dmg = 22.0,
+                    kb = 130.0,
+                    dizzy = 0.8,
+                    hurt = 18.0,
+                    perMin = 0.8,
+                    part = 0.5,
+                    close = 32.0,
+                    bits = 3.0,
+                    heal = 5.0,
+                    life = 8.0,
+                    eat = 13.0,
+                },
                 giant = new CfgGiant
                 {
                     first = 24.0,
@@ -8888,6 +8928,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "spud", new TipDef
+                {
+                    run = true,
+                    text = "Горячая картошка! Она вот-вот лопнет: коснись врага и отдай. Он побежит её вернуть, а враги станут перебрасывать её друг другу всё ближе к тебе. Отбегай, и пусть лопнет у них",
+                } },
                 { "chasm", new TipDef
                 {
                     run = true,
@@ -9778,6 +9823,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonSpud", new AchDef
+                {
+                    name = "Руки не обжёг",
+                    text = "Победи Владыку в испытании «Горячая картошка»",
+                    stat = "wonSpud",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "spud",
+                } },
                 { "wonChasm", new AchDef
                 {
                     name = "Назад пути нет",
@@ -10426,6 +10480,13 @@ namespace Twilight.Core
                     text = "Земля проваливается за тобой: назад ни шагу",
                     gold = 0.25,
                     mods = new ChalDefMods { chasm = 1.0 },
+                } },
+                { "spud", new ChalDef
+                {
+                    name = "Горячая картошка",
+                    text = "Отдай картошку врагу, пока не лопнула",
+                    gold = 0.35,
+                    mods = new ChalDefMods { spud = 1.0 },
                 } },
             };
         }

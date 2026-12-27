@@ -189,6 +189,7 @@ namespace Twilight.Core
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
             if (s.chmP.Count > 0 || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+            if ((s.spud != null || s.spudBits.Count > 0 || spudOn(s)) && !(s.freezeT > 0)) spudSystem(s, dt);   // «Горячая картошка»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
             hungerSystem(s, dt);
             if (s.kitLeft > 0) kitSystem(s);

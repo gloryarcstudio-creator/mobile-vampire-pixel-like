@@ -770,6 +770,17 @@ const CONFIG = {
   // go down with it and come up when it closes (looked for every `sift` s)
   chasm: { first: 4, step: 8, leave: 15, crack: 0.9, gape: 0.2, life: 7, shut: 0.6, r: 10, flat: 0.72, dmg: 9, perMin: 0.5, down: 0.55, up: 0.42, far: 34, mend: 36, grace: 0.9,
     foe: 0.06, elite: 0.4, min: 4, hold: 1.1, again: 5, hop: 0.42, spring: 2.6, rush: 1.35, rushT: 3, sift: 0.25 },
+  // Испытание «Горячая картошка»: a children's game played for real. At `first` s, and then `every` s after the last one is gone, a baked
+  // potato comes flying out of the dark (from `from` away, `fall` s in the air) into the hero's hands. It bursts `fuse` s later, whoever has it.
+  // While he juggles it his weapons are `weak` the weaker; after `young` s the first plain foe within `touch` of him gets it (`toss` s
+  // in the air). That one shakes its hands (`shake` s), loses `sear` of its health (`low` at least) and comes running ×`rush` to give it back: every `hold` s,
+  // if he is within `lob` and he gave it `safe` s ago or more, it throws it where he will be in `lead` s (`air` s in the air): he catches it if he is within `grab` of
+  // that spot, else it lies there; if he is farther off it goes on to a foe within `reach` who stands `near2` closer to him. The one who has it falls: it hops to the nearest foe within `reach`, or lies there till one treads on it (`pick`).
+  // Back in his hands it leaves him `min` s at least. The last `late` s it ticks. It bursts over `r`: foes lose `blast` of their health (`dmg`
+  // at least, grows with theirs) and reel `dizzy` s; the hero is wounded by `hurt` + `perMin` if it was in his hands, by `part` of that if he stood within `close`.
+  // If a foe had it, `bits` pieces fly out: each mends `heal`, they lie `life` s, picked up within `eat`
+  spud: { first: 30, every: 15, from: 130, fall: 1.1, fuse: 8, weak: 0.4, young: 0.4, touch: 14, toss: 0.3, shake: 0.45, sear: 0.08, low: 3, rush: 1.5, lob: 62, air: 0.6, lead: 0.3, grab: 11, safe: 1.2, hold: 0.7, reach: 62, near2: 8, pick: 12,
+    min: 1.8, late: 2.5, r: 48, blast: 0.6, dmg: 22, kb: 130, dizzy: 0.8, hurt: 18, perMin: 0.8, part: 0.5, close: 32, bits: 3, heal: 5, life: 8, eat: 13 },
   // Испытание «Спящий великан»: the field is the back of a sleeping giant. Every `every` s (from the end of the last time) he
   // stirs: `warn` s of groaning while arrows show which way the ground will lean, a gully sagging under the hero's feet and following
   // him till `set` s before the end. Then for `lean` s the ground slopes that way (`ramp` s to tip and to come back). Plain walkers
@@ -3364,6 +3375,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  spud:   { run: true, text: 'Горячая картошка! Она вот-вот лопнет: коснись врага и отдай. Он побежит её вернуть, а враги станут перебрасывать её друг другу всё ближе к тебе. Отбегай, и пусть лопнет у них' },
   chasm:  { run: true, text: 'Земля тонка: где ты пробежал, там она проваливается. Не возвращайся по своему следу, а понадобится, перемахни пропасть рывком. Враги падают туда за тобой, но вылезают злыми' },
   apart:  { run: true, text: 'Душа нараспашку: она вылетела из груди и ходит, как отражение в зеркале. Пойдёшь влево, она вправо. Собери ею три искры и подойди к черте, там вы сольётесь. Без искр удары слабее, а кто укусит душу, ранит и тебя' },
   odd:    { run: true, text: 'Поле в клетку: солнце, луна, солнце, луна. Кости над тобой решают, что загорится: чёт, и вспыхнут солнца, нечет, и вспыхнут луны, а дубль зажжёт и те и другие, по очереди. Успей перешагнуть на соседнюю клетку. Врагов огонь тоже не щадит, но с горящими пятками они бегут быстрее' },
@@ -3537,6 +3549,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonSpud:   { name: 'Руки не обжёг', text: 'Победи Владыку в испытании «Горячая картошка»', stat: 'wonSpud', goal: 1, gold: 200, chal: 'spud' },
   wonChasm:  { name: 'Назад пути нет', text: 'Победи Владыку в испытании «Пропасть за спиной»', stat: 'wonChasm', goal: 1, gold: 200, chal: 'chasm' },
   wonApart:  { name: 'Душа на месте', text: 'Победи Владыку в испытании «Душа нараспашку»', stat: 'wonApart', goal: 1, gold: 200, chal: 'apart' },
   wonScars:  { name: 'Меченый',       text: 'Победи Владыку в испытании «Шрамы»', stat: 'wonScars', goal: 1, gold: 200, chal: 'scars' },
@@ -3668,5 +3681,7 @@ const CHALLENGES = {
   grief:  { name: 'Горе верёвочкой',  text: 'Горе лезет на шею по верёвке: беги кругом и раскрути его', gold: 0.25, mods: { grief: 1 } },
   // `chasm`: the crust is thin, and where he has run the ground falls in behind him (CONFIG.chasm)
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
+  // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
+  spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

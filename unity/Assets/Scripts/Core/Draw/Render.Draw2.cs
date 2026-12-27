@@ -855,6 +855,7 @@ namespace Twilight.Core
             foreach (var G in s.thbs) foreach (var c in G.cups) if (G.st != "hop" || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st == "ask" ? 46 : 36, 0.65);   // Элита-напёрсточница
             if (T(s.mntN)) foreach (var e in s.enemies) if (T(e.mntSt) && !e.dead) for (int i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits["mantle"].len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits["mantle"].len * i / 7), 46, 0.7);   // Элита в мантии
             foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && !e.under && e.blink == null && e.toySt != "done") light(X(e.x), Y(e.y), e.toySt == "spin" ? 46 : 34, e.toySt == "spin" ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
+            if (s.spud != null) light(X(s.spud.x), Y(s.spud.y) - 6, s.spud.left < CONFIG.spud.late ? 54 : 34, 0.8);   // «Горячая картошка»
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "tabor" && !e.dead && !e.under && e.blink == null) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits["tabor"].hush ? 0.6 : 0.35); }   // Элита с бубном: the gleam of its jingles
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "leech" && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5); }   // Элита-пиявка: the light it drank glows in it
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "bind" && !e.dead && T(e.links) && T(e.links.Count)) for (var (l_k, i_k) = (e.links, 0); i_k < l_k.Count; i_k++) { var k = l_k[i_k];   // the chains glow in the dark
@@ -980,6 +981,7 @@ namespace Twilight.Core
         drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
         if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
         if (T(s.chmN)) { if (!s.over) chmOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("chm", StringComparison.Ordinal)) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
+        if (T(s.spdN)) { if (s.spud != null && !s.over) spudOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("spd", StringComparison.Ordinal)) spudFx(f, X, Y); }   // «Горячая картошка»
         if (s.grief != null && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
         if (s.grief != null) foreach (var f in s.fx) if (f.type.StartsWith("grf", StringComparison.Ordinal)) griefFx(f, X, Y);
         if (s.apart != null && !s.over) apartOver(s, X, Y);   // «Душа нараспашку»

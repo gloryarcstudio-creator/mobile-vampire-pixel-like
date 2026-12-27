@@ -207,7 +207,7 @@ namespace Twilight.App
         {
             ["crane"] = "#ffe08a", ["crane wheel"] = "#cfe4ff", ["saucer"] = "#a8c4ff", ["saucer ready"] = "#ff9a6a", ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["seesaw"] = "#ffcf6a", ["anvil"] = "#ff9a4a", ["anvil key"] = "#ffd45a", ["organ full"] = "#ffd76a", ["china"] = "#a8e8a0", ["depart"] = "#e8c890", ["depart back"] = "#ff7a5a", ["league"] = "#ffb08a", ["league big"] = "#ffe08a", ["league solo"] = "#d8b8a0", ["turnip"] = "#f4d060", ["turnip ready"] = "#b8f06a", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["mantle"] = "#ff8a9c", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
-            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["grief"] = "#9ab4d0", ["grief near"] = "#ffd45a", ["grief up"] = "#ff8a7a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
+            ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["grief"] = "#9ab4d0", ["grief near"] = "#ffd45a", ["grief up"] = "#ff8a7a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["spud"] = "#ffc26a", ["spud hot"] = "#ff7a3a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
         sealed class EvRow { public string id, name; public double end, dur; public EvRow(string i, string n, double e, double d) { id = i; name = n; end = e; dur = d; } }
         string evShown = "";
@@ -215,7 +215,7 @@ namespace Twilight.App
         void evHud(Game g)
         {
             var C = CONFIG;
-            EvRow ev = (stareHud(g) ?? oddHud(g) ?? apartHud(g, false) ?? giantHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
+            EvRow ev = (stareHud(g) ?? spudHud(g) ?? oddHud(g) ?? apartHud(g, false) ?? giantHud(g) ?? beltHud(g, false)) is EvRow eye ? eye   // «Дырявый пояс» after it; «Око сумрака»: first of all, it is short
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
                 : g.fern != null ? fernBar(g)
                 : g.league != null ? leagueBar(g)   // Сапоги-скороходы
@@ -400,6 +400,14 @@ namespace Twilight.App
             if (b == null || b.st == "home") return null;
             double wait = g.weapons.Count > 0 ? C.wait : C.alone;
             return b.st == "slip" ? new EvRow("belt", "Пояс расползается", g.t + Math.Max(0, C.slip - b.t), C.slip) : new EvRow("belt lost", "Подбери оружие", g.t + wait - (b.st == "lie" ? b.t : 0), wait);
+        }
+        // Испытание «Горячая картошка»: while it is about: how long till it bursts, and what to do with it
+        static EvRow spudHud(Game g)
+        {
+            var P = g.spud; var C = CONFIG.spud;
+            if (P == null) return null;
+            if (P.st == "fly") return new EvRow("spud", "Лови картошку!", g.t - P.t + C.fall, C.fall);
+            return P.st == "hands" ? new EvRow("spud hot", "Отдай картошку!", g.t + P.left, C.fuse) : P.st == "lob" ? new EvRow("spud hot", "Уворачивайся!", g.t + P.left, C.fuse) : new EvRow("spud", "Не дай её вернуть", g.t + P.left, C.fuse);
         }
         // Испытание «Око сумрака»: while the eye opens (seconds till it looks) and while it looks
         static EvRow stareHud(Game g)

@@ -118,6 +118,7 @@ namespace Twilight.Core
                     * (e.blnK > 0 ? 1 - CONFIG.elite.traits["balloon"].slack * e.blnK : 1)   // Надутая элита: the rounder, the slower
                     * (e.pitUp > s.t ? CONFIG.chasm.spring : e.pitRush > s.t ? CONFIG.chasm.rush : 1)   // «Пропасть за спиной»: out of the pit, and angry
                     * (e.mntRush > s.t ? CONFIG.elite.traits["mantle"].rush : 1)   // Элита в мантии: along the carpet
+                    * (s.spud != null && s.spud.who == e.id ? CONFIG.spud.rush : 1)   // «Горячая картошка»: off to give it back
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay

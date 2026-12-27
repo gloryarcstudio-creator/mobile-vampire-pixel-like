@@ -9400,6 +9400,91 @@ function createRenderer(canvas) {
     const tear = Math.max(0, (q - 0.45) / 0.55), jig = q < 0.45 ? Math.round(Math.sin(s.t * 60) * 1.2) : 0;
     for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + jig + d * tear * 9, y - 36 + Math.round(tear * tear * 2), false, false, Math.min(1, q * 6));
   }
+  // «Горячая картошка» (spudSystem in core.js). `spudAt`: where on the screen it is: juggled from hand to hand, over the head of the foe that has it, in the
+  // air; `spudGround`: its shadow, the spot it is thrown at, how far it will burst, its pieces steaming; `spudOver`: over the crowd, the potato itself, round it a
+  // ring of beads that go out as its time runs; `spudFx`: steam where it lands in a hand, the burst, a piece eaten
+  const SPUD_RING = 12;
+  function spudAt(s, X, Y) {
+    const P = s.spud, C = CONFIG.spud, x = X(P.x), y = Y(P.y);
+    if (P.st === 'hands') { const k = P.t * 2, q = k - Math.floor(k), d = Math.floor(k) % 2 ? -1 : 1; return { x: x + d * (1 - 2 * q) * 8, y: y - 6 - 4 * q * (1 - q) * 20, g: y + 9 }; }
+    if (P.st === 'foe') { const o = s.enemies.find(e => e.id === P.who), r = o ? o.r : 6, q = P.t * 2.4 - Math.floor(P.t * 2.4); return { x: x + Math.sin(s.t * 9) * 2, y: y - r * PPU - 12 - 4 * q * (1 - q) * 9, g: y + r * PPU * 0.6 }; }
+    if (P.st === 'lie') { const h = P.t < 0.35 ? Math.abs(Math.sin(P.t / 0.35 * Math.PI)) * 10 * (1 - P.t / 0.35) : 0; return { x, y: y - 3 - h, g: y + 3 }; }
+    const q = Math.min(1, P.t / (P.st === 'fly' ? C.fall : P.st === 'lob' ? C.air : C.toss)), up = P.st === 'fly' ? 110 * (1 - q * q) : 4 * q * (1 - q) * (P.st === 'lob' ? 46 : 20);
+    return { x, y: y - 8 - up, g: y + 4 };
+  }
+  function spudDash(x, y, R, k, n, len) {   // a dashed circle on the ground, lying flat
+    for (let i = 0; i < n; i++) { const a = (i + k) / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y + Math.sin(a) * R * 0.8), len, 1); }
+  }
+  function spudGround(s, X, Y) {
+    const C = CONFIG.spud, P = s.spud;
+    for (let i = 0; i < s.spudBits.length; i++) {
+      const b = s.spudBits[i], q = Math.min(1, b.t / 0.35), x = X(b.x0 + (b.x - b.x0) * q), y = Y(b.y0 + (b.y - b.y0) * q), left = C.life - b.t, im = SP.spudbit[i % 3];
+      if (left < 2 && Math.floor(left * 8) % 2) continue;
+      l.fillStyle = 'rgba(10,6,16,0.35)'; l.fillRect(Math.round(x) - 5, Math.round(y) + 3, 10, 2);
+      l.drawImage(im.n, Math.round(x - im.w / 2), Math.round(y - im.h / 2 - 4 * q * (1 - q) * 22 - (q < 1 ? 0 : Math.abs(Math.sin(s.t * 3 + i)) * 2)));
+      if (q >= 1) for (let j = 0; j < 2; j++) { const u = s.t * 0.9 + j * 0.5 + i * 0.3, v = u - Math.floor(u); l.fillStyle = `rgba(255,255,255,${(0.5 * (1 - v)).toFixed(3)})`; l.fillRect(Math.round(x - 2 + j * 4 + Math.sin(v * 6 + i) * 1.5), Math.round(y - 5 - v * 11), 1, 2); }
+    }
+    if (!P) return;
+    const A = spudAt(s, X, Y), R = C.r * PPU, x = Math.round(A.x), g = Math.round(A.g);
+    if (P.st !== 'hands') { l.fillStyle = 'rgba(10,6,16,0.4)'; const w = P.st === 'fly' ? 3 + Math.round(4 * Math.min(1, P.t / C.fall)) : 6; l.fillRect(x - w, g, w * 2, 2); l.fillRect(x - w + 2, g - 1, w * 2 - 4, 4); }
+    if (P.st === 'lob') {   // it comes down here
+      const tx = X(P.x1), ty = Y(P.y1) + 6, r = C.grab * PPU;
+      pxEllipse(l, Math.round(tx), Math.round(ty), r, r * 0.8, 'rgba(255,120,50,0.22)');
+    }
+    if (P.st !== 'fly' && P.left < C.late) {   // how far it will reach
+      const k = 1 - P.left / C.late, on = Math.floor(P.left * (P.left < 1.2 ? 8 : 4)) % 2, x0 = X(P.x), y0 = Y(P.y) + 4;
+      pxEllipse(l, Math.round(x0), Math.round(y0), R, R * 0.8, `rgba(255,70,30,${(0.07 + 0.13 * k * (on ? 1 : 0.5)).toFixed(3)})`);
+      l.fillStyle = on ? '#ffd25a' : '#ff5a2a'; spudDash(x0, y0, R, s.t * 0.4, 36, 3);
+    }
+  }
+  function spudOver(s, X, Y) {
+    const C = CONFIG.spud, P = s.spud, A = spudAt(s, X, Y), hot = P.left < C.late ? 2 : P.left < C.fuse * 0.62 ? 1 : 0, spin = P.st === 'lie' ? 0 : Math.floor(s.t * (P.st === 'foe' ? 7 : 13)) % 8;
+    const sh = hot === 2 ? Math.round(Math.sin(s.t * 70) * 1.2) : 0, x = Math.round(A.x) + sh, y = Math.round(A.y), im = SP.spud[hot * 8 + spin];
+    if (P.st === 'fly' || P.st === 'toss' || P.st === 'lob') {   // sparks and steam after it
+      const q = Math.min(1, P.t / (P.st === 'fly' ? C.fall : P.st === 'lob' ? C.air : C.toss)), bx = X(P.x0) - X(P.x1), by = Y(P.y0) - Y(P.y1), bl = Math.hypot(bx, by) || 1;
+      for (let i = 1; i < 7; i++) { l.fillStyle = `rgba(${i % 2 ? '255,200,110' : '255,255,255'},${(0.6 - i * 0.08).toFixed(2)})`; const d = i * 5 * Math.min(1, q * 5); l.fillRect(Math.round(x + bx / bl * d) - 1, Math.round(y + by / bl * d - (P.st === 'fly' ? i * 3 : 0) + Math.sin(i * 2 + s.t * 20) * 1.5), 2, 2); }
+    }
+    if (P.st === 'lob') {   // the edge of the spot it comes down on, and a ring closing on it: over the crowd, or it is not seen
+      const q = Math.min(1, P.t / C.air), tx = X(P.x1), ty = Y(P.y1) + 6, r = C.grab * PPU;
+      l.fillStyle = '#ff7a2a'; spudDash(tx, ty, r, s.t * 2, 16, 3);
+      l.fillStyle = '#fff0b0'; spudDash(tx, ty, r + 26 * (1 - q), -s.t * 2, 16, 2);
+    }
+    for (let i = 0; i < 3 + hot; i++) {   // steam off it
+      const u = s.t * (1 + hot * 0.4) + i * 0.29, v = u - Math.floor(u);
+      l.fillStyle = `rgba(255,255,255,${(0.55 * (1 - v)).toFixed(3)})`; const z = 1 + Math.round(v * 2); l.fillRect(Math.round(x - 5 + i * 4 + Math.sin(v * 5 + i * 2) * 2), Math.round(y - 8 - v * 15), z, z);
+    }
+    l.drawImage(im.n, x - Math.round(im.w / 2), y - Math.round(im.h / 2));
+    if (hot === 2 && Math.floor(P.left * (P.left < 1.2 ? 10 : 5)) % 2) { l.globalAlpha = 0.6; l.drawImage(im.wn, x - Math.round(im.w / 2), y - Math.round(im.h / 2)); l.globalAlpha = 1; }
+    if (P.st === 'fly') return;
+    const n = Math.ceil(P.left / C.fuse * 12);   // its time, bead by bead
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + i / 12 * Math.PI * 2, bx = Math.round(x + Math.cos(a) * SPUD_RING), by = Math.round(y + Math.sin(a) * SPUD_RING);
+      if (i < n) { l.fillStyle = '#2a1008'; l.fillRect(bx - 1, by - 1, 3, 3); l.fillStyle = hot === 2 ? '#ff5a3a' : hot ? '#ffa83a' : '#ffe48a'; l.fillRect(bx, by, 1, 1); l.fillRect(bx - 1, by, 2, 1); }
+    }
+  }
+  function spudFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'spdsear') {
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; l.fillStyle = i % 2 ? `rgba(255,140,50,${(1 - q).toFixed(3)})` : `rgba(255,255,255,${(0.8 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * (4 + e * 10)) - 1, Math.round(y - 6 + Math.sin(a) * (3 + e * 8) - q * 5) - 1, 2, 2); }
+      return;
+    }
+    if (f.type === 'spdeat') {
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4; l.fillStyle = `rgba(255,${i % 2 ? 216 : 240},${i % 2 ? 110 : 180},${(1 - q).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * e * 9) - 1, Math.round(y + Math.sin(a) * e * 7 - q * 8), 2, 2); }
+      return;
+    }
+    const R = f.r * PPU;   // the burst: a flash, a ring of heat, gold and skin flying, clouds of steam
+    if (q < 0.22) { const k = q / 0.22, r = R * (0.35 + 0.5 * k); pxEllipse(l, Math.round(x), Math.round(y), r, r * 0.8, `rgba(255,${Math.round(244 - 60 * k)},${Math.round(190 - 110 * k)},${(0.75 * (1 - k * 0.6)).toFixed(3)})`); }
+    l.fillStyle = `rgba(255,${f.k ? 90 : 170},60,${(0.9 * (1 - q)).toFixed(3)})`; spudDash(x, y, R * (0.5 + 0.5 * e), f.n, 44, 3);
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2 + f.n * 0.7, d = R * (0.45 + (i * 7 % 5) * 0.13) * e, up = Math.sin(Math.min(1, q * 1.3) * Math.PI) * (14 + i * 5 % 11), z = i % 3 ? 2 : 3;
+      l.globalAlpha = Math.min(1, (1 - q) * 3); l.fillStyle = i % 3 === 0 ? '#8a5630' : i % 3 === 1 ? '#ffd878' : '#fff2b8'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.8 - up), z, z);
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2 + f.n, d = R * 0.55 * e * (0.6 + (i * 5 % 4) * 0.13), z = Math.round(4 + 7 * e * (1 - q * 0.5) + i % 3);
+      l.globalAlpha = 0.5 * (1 - q); l.fillStyle = i % 2 ? '#ffffff' : '#e8e4f0'; l.fillRect(Math.round(x + Math.cos(a) * d - z / 2), Math.round(y + Math.sin(a) * d * 0.7 - q * 22 - z / 2), z, z);
+    }
+    l.globalAlpha = 1;
+  }
   // «Пропасть за спиной». `chmGround`: the cracks running after his feet, then the chasm: all its pits drawn as one, layer by layer (a lip, three
   // bands of the wall, the dark), the crystals glinting down in it; `chmHero`: he drops in and scrabbles at the edge; `chmSunk`: a foe down in it;
   // `chmOver`: over the crowd, the edge ahead of him: a red «!», and the leap a dash would make; `chmFx`: stones, dust, crystals thrown back up
@@ -10521,6 +10606,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
+    if (s.spud || s.spudBits.length) spudGround(s, X, Y);   // «Горячая картошка»
     if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
     if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over && !s.gild) griefRope(s, X, Y);   // «Горе верёвочкой»
     if (s.oddN || oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
@@ -13477,6 +13563,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const G of s.thbs) for (const c of G.cups) if (G.st !== 'hop' || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st === 'ask' ? 46 : 36, 0.65);   // Элита-напёрсточница
         if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
+        if (s.spud) light(X(s.spud.x), Y(s.spud.y) - 6, s.spud.left < CONFIG.spud.late ? 54 : 34, 0.8);   // «Горячая картошка»
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
         for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
@@ -13599,6 +13686,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
+    if (s.spdN) { if (s.spud && !s.over) spudOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('spd')) spudFx(f, X, Y); }   // «Горячая картошка»
     if (s.grief && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
     if (s.grief) for (const f of s.fx) if (f.type.startsWith('grf')) griefFx(f, X, Y);
     if (s.apart && !s.over) apartOver(s, X, Y);   // «Душа нараспашку»

@@ -67,6 +67,17 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
     if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   }
+  if (s.spud && !h.fly && s.spud.st !== 'fly') {   // «Горячая картошка»: of four he hands over three and keeps the fourth till it bursts; every other one he catches when it is thrown back, eats what is left of it
+    const P = s.spud, no = s.spdN % 4;
+    if (P.st === 'hands' && no) {
+      let o = null, bd = 160;
+      for (const e of s.enemies) if (!e.dead && !e.elite && !e.boss && !e.prop && !e.sleep && !e.under && !e.state && !e.lasso && !(e.riseT > 0)) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; o = e; } }
+      if (o) return { x: (o.x - h.x) / (bd || 1), y: (o.y - h.y) / (bd || 1) };
+    }
+    if (P.st === 'lob') { const x = P.x1 - h.x, y = P.y1 - h.y, d = Math.hypot(x, y) || 1; if (no % 2) return d > 3 ? { x: x / d, y: y / d } : { x: 0, y: 0 }; return { x: -x / d, y: -y / d }; }
+    if (P.st === 'foe' && no % 2 && s.t - P.given > 1 && Math.hypot(P.x - h.x, P.y - h.y) < 70) return { x: 0, y: 0 };
+  }
+  if (s.spudBits.length && !h.fly && Math.hypot(s.spudBits[0].x - h.x, s.spudBits[0].y - h.y) < 90) { const b = s.spudBits[0], x = b.x - h.x, y = b.y - h.y, d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d }; }
   const tg = !h.fly ? s.thbs.find(g => g.st === 'mix' || g.st === 'ask') : null;
   if (tg && Math.hypot(tg.x - h.x, tg.y - h.y) < 170) {   // Элита-напёрсточница: of five games he wins three, puts his hand on a wrong thimble in the fourth, waits the fifth out
     const no = s.thbGames % 5, i = tg.cups.findIndex(c => c.her), c = tg.cups[no === 3 ? (i + 1) % 3 : i], x = c.x - h.x, y = c.y - h.y, d = Math.hypot(x, y) || 1;

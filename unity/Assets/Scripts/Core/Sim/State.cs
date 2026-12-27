@@ -723,6 +723,8 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Spud spud; public List<SpudBit> spudBits;   // «Горячая картошка» (C359): the potato, its pieces; when the next one comes; how many came, given away, thrown at him, caught, missed, tossed among the foes, burst in his hands, burst beside him, foes struck, felled, most at once, pieces eaten, s in his hands
+        public double spudT = double.NaN, spdN = double.NaN, spdGiven = double.NaN, spdLobs = double.NaN, spdBack = double.NaN, spdMiss = double.NaN, spdHops = double.NaN, spdOuch = double.NaN, spdNear = double.NaN, spdFoes = double.NaN, spdKills = double.NaN, spdBest = double.NaN, spdEaten = double.NaN, spdHeld = double.NaN;
         public List<ChasmMark> chmP; public ChasmFall chmIn;   // «Пропасть за спиной» (C350): the marks of his feet (cracks, then pits), his own fall; untouchable by it till, when to look for crystals, the last patter and thud; pits opened, falls, foes in, dead of it, crystals down and up again, leaps over it, the dash of the last one, marks made
         public double chmSafe = double.NaN, chmSift = double.NaN, chmSnd = double.NaN, chmDunkAt = double.NaN, chmN = double.NaN, chmFalls = double.NaN, chmFoes = double.NaN, chmKills = double.NaN, chmGems = double.NaN, chmBack = double.NaN, chmLeaps = double.NaN, chmLeapt = double.NaN, chmMk = double.NaN;
         public Grief grief;   // «Горе верёвочкой» (C341): it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let, foes struck, felled, most in a whirl
@@ -2035,6 +2037,9 @@ namespace Twilight.Core
     public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
     public sealed partial class Soul : LureSpot { }
 
+    // s.spud, s.spudBits: «Горячая картошка»: where it is and in whose hands, the throw it is in; a piece of it on the ground
+    public sealed partial class Spud { public string st; public double t = double.NaN, left = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, who = double.NaN, to = double.NaN, given = double.NaN, n = double.NaN; }
+    public sealed partial class SpudBit { public double x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, t = double.NaN; }
     // s.chmP, s.chmIn: «Пропасть за спиной»: a mark of his foot (s since he left it, if he has), the crystals that went down there; his own fall
     public sealed partial class ChasmMark { public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public bool go, open; public List<Gem> gems; }
     public sealed partial class ChasmFall { public double t = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN; }

@@ -794,6 +794,7 @@ namespace Twilight.Core
 
         if (s.stare != null) drawStare(s, X, Y, false);   // «Око сумрака»
         if (s.chmP.Count > 0) chmGround(s, X, Y);   // «Пропасть за спиной»
+        if (s.spud != null || s.spudBits.Count > 0) spudGround(s, X, Y);   // «Горячая картошка»
         if (s.apart != null && s.apart.st == "out" && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
         if (s.grief != null && s.grief.st != "neck" && s.grief.st != "spin" && !s.over && s.gild == null) griefRope(s, X, Y);   // «Горе верёвочкой»
         if (T(s.oddN) || Sim.oddOn(s)) oddGround(s, X, Y);   // «Чёт и нечет»: the board
