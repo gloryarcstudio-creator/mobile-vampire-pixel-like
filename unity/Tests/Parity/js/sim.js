@@ -50,7 +50,8 @@ function botDash(s) {
   return e ? e.swapT < 0.4 && (s.swaps + s.swapSnaps) % 2 === 1 : Math.floor(s.t * 60) % 240 === 0;
 }
 // `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp) {
+// `toSaucer` (--to-saucer): Яблочко на блюдечке: swings the apple at the crowd, runs the way it rolls; with every third saucer he stands, with every fourth he does as he likes
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -264,6 +265,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const go = kn.id % 4 === 1 || (kn.id % 4 === 2 ? kn.lie > 0 : kn.falls > 1), dx = kn.x - h.x, dy = kn.y - 5 - h.y, d = Math.hypot(dx, dy) || 1;
     if (go || d > 60) return { x: dx / d, y: dy / d };
     if (d < 24) return { x: -dx / d, y: -dy / d };
+  }
+  if (toSaucer && !h.fly && s.sau && s.sau.st === 'roll' && s.sauN % 4) {
+    const k = s.sau; let ux = 0, uy = 0, gap = 1e9;
+    if (s.sauN % 4 === 3) return { x: 0, y: 0 };
+    for (const e of s.enemies) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.dead || e.prop || e.under || d > 130) continue; gap = Math.min(gap, d); ux += x / d / (d + 20); uy += y / d / (d + 20); }
+    const l = Math.hypot(ux, uy); if (l > 1e-6) { ux /= l; uy /= l; const on = k.vx * ux + k.vy * uy > 15 || k.x * ux + k.y * uy < -25; if (gap > 30 || !on) return on ? { x: ux, y: uy } : { x: -ux, y: -uy }; }
   }
   const jl = toLamp && !h.fly ? s.jins.find(k => (k.st === 'out' || k.st === 'lie') && k.id % 4 !== 3) : null;
   if (jl) {

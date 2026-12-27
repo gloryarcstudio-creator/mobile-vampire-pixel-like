@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1302,6 +1302,73 @@ function createRenderer(canvas) {
   // Скатерть-самобранка. On the ground: the cloth, tile over tile, its shade under it, the dishes with what is left on them; `clothRoll`: what is
   // still rolled up (or rolled up again, heads sticking out of it), `clothSack`: the knot, hopping before it bursts
   const clothDir = (a, n) => ((Math.round(a / Math.PI * n) % n) + n) % n;
+  // Яблочко на блюдечке. `sauGround`: the painted saucer, sinking on the side he runs to; `sauFruit`: the apple on it, then in his hand
+  function sauSpot(s, k, X, Y, x, y) {   // where a place on the saucer is on the screen
+    const C = CONFIG.props.saucer;
+    return [X(s.hero.x) + x * PPU, Y(s.hero.y + CONFIG.bog.foot) + y * C.squash * PPU * (1 + 0.08 * k.ty) + x * k.tx * PPU * 0.08];
+  }
+  function sauGround(s, X, Y) {
+    const k = s.sau, C = CONFIG.props.saucer, h = s.hero, img = SP.sauplate[0].n, w = img.width, hgt = img.height;
+    const z = k.st === 'lay' ? Math.min(1, k.t / C.lay * 1.15) : 1, q = 1 - (1 - z) * (1 - z), a = k.st === 'bite' ? 1 - k.t / C.bite : k.left < C.late ? 0.62 + 0.38 * Math.cos(k.left * (k.left < 1 ? 16 : 8)) : 1;
+    const cx = Math.round(X(h.x)), cy = Math.round(Y(h.y + CONFIG.bog.foot)), H1 = hgt * q * (1 + 0.08 * k.ty), n = 17;
+    pxEllipse(l, cx + 2, cy + 7 * q, C.r * PPU * q, C.r * PPU * C.squash * q, `rgba(14,12,40,${(0.3 * a).toFixed(3)})`);
+    l.globalAlpha = 0.72 * a;
+    for (let x = 0; x < w; x += n) {   // in strips, each a pixel lower or higher: it leans
+      const b = Math.min(n, w - x), x0 = Math.round(cx + (x - w / 2) * q), x1 = Math.round(cx + (x + b - w / 2) * q);
+      l.drawImage(img, x, 0, b, hgt, x0, Math.round(cy - H1 * 0.476 + (x + b / 2 - w / 2) * k.tx * q * 0.08), x1 - x0, Math.round(H1));
+    }
+    l.globalAlpha = 1;
+    if (k.st !== 'roll') return;
+    const u = s.t - k.at;
+    if (u < 0.4) {   // the rim still rings where it was struck
+      const g = Math.atan2(k.ay, k.ax), W1 = 0.35 + u * 2.2, R0 = C.r * PPU;
+      l.globalAlpha = 1 - u / 0.4;
+      for (const [c, lw] of [['#ffffff', 3], ['#7fb0ff', 1]]) { l.strokeStyle = c; l.lineWidth = lw; l.beginPath(); l.ellipse(cx, cy, R0 * (lw > 1 ? 0.98 : 1.04 + u * 0.3), R0 * C.squash * (lw > 1 ? 0.98 : 1.04 + u * 0.3), 0, g - W1, g + W1); l.stroke(); }
+      l.globalAlpha = 1;
+    }
+    const v = Math.hypot(k.vx, k.vy);   // the faster, the longer its trace on the glaze
+    if (v > C.least) for (let i = 1; i < 9; i++) {
+      const [x, y] = sauSpot(s, k, X, Y, k.x - k.vx * 0.022 * i, k.y - k.vy * 0.022 * i);
+      l.globalAlpha = Math.min(1, v / 200) * (1 - i / 9) * 0.6; l.fillStyle = k.ripe ? (i % 2 ? '#ffd45a' : '#ff8a5a') : i % 2 ? '#e8f4a0' : '#a8cc50';
+      const r = Math.max(1, Math.round(sauSize(k) * 0.55 * (1 - i / 10))); l.fillRect(Math.round(x) - r, Math.round(y) - r + 1, r * 2, Math.max(1, r * 2 - 2));
+    }
+    l.globalAlpha = 1;
+  }
+  function sauFruit(s, k, X, Y) {
+    const C = CONFIG.props.saucer, j = sauJuice(k), z = j >= 1 ? 2 : j >= 0.45 ? 1 : 0, f = z * 8 + ((Math.round(k.rot / (Math.PI / 4)) % 8) + 8) % 8, rp = [11.5, 13.5, 15.5][z];
+    let [x, y] = sauSpot(s, k, X, Y, k.x, k.y);
+    if (k.st === 'bite') {   // up into his hand, and he bites
+      const q = Math.min(1, k.t / C.bite / 0.55), hx = X(s.hero.x) + (s.hero.facing < 0 ? -9 : 9), hy = Y(s.hero.y) - 6 - heroUp(s);
+      x += (hx - x) * q; y += (hy - y) * q - Math.sin(q * Math.PI) * 26;
+      spr(q < 0.7 ? 'sauapple' : 'saubite', q < 0.7 ? f : q < 1 ? 0 : 1, x, y); return;
+    }
+    const u = k.st === 'lay' ? Math.min(1, k.t / C.lay) : 1, up = u < 0.35 ? 60 * (1 - u / 0.35) : u < 0.75 ? Math.sin((u - 0.35) / 0.4 * Math.PI) * 9 : 0;   // it drops onto it and hops once
+    pxEllipse(l, x, y + 1, rp * 0.85, rp * 0.4, 'rgba(20,26,80,0.42)');
+    if (k.ripe) { l.globalCompositeOperation = 'lighter'; glow(x, y - rp * 0.8, 30, 'rgba(255,170,70,A)', 0.4 + 0.12 * Math.sin(s.t * 7)); l.globalCompositeOperation = 'source-over'; }
+    spr('sauapple', f, x, y - rp * 0.8 - up, false, s.t - k.rowAt < 0.05);
+    if (k.ripe && s.t % 0.9 < 0.14) { const gx = Math.round(x + rp * 0.4), gy = Math.round(y - rp * 1.3); l.fillStyle = '#ffffff'; l.fillRect(gx - 2, gy, 5, 1); l.fillRect(gx, gy - 2, 1, 5); }
+  }
+  function sauFx(f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+    if (f.type === 'sauhit') {   // juice, thrown the way it rolls
+      l.globalAlpha = Math.min(1, (1 - k) * 2);
+      for (let i = 0; i < 9; i++) { const a = f.a + (hash(i, 61) - 0.5) * 2.2, v = (8 + 18 * hash(i, 67)) * e; l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ffe27a' : '#ff8a5a'; l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y - 4 + Math.sin(a) * v * 0.8 - Math.sin(k * Math.PI) * 7), i % 3 ? 2 : 3, 2); }
+      if (k < 0.4) { const r = 4 + 9 * k; l.fillStyle = '#ffffff'; l.fillRect(x - Math.round(r), y - 4, Math.round(r) * 2, 1); l.fillRect(x, y - 4 - Math.round(r), 1, Math.round(r) * 2); }
+    } else if (f.type === 'sauclang') {   // the porcelain rings: rings from the rim, notes off it
+      l.globalCompositeOperation = 'lighter'; if (k < 0.4) glow(x, y - 4, 34, 'rgba(150,200,255,A)', 0.8 * (1 - k / 0.4)); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 2; i++) { const q = Math.min(1, k * 1.25 - i * 0.22); if (q <= 0) continue; const r = f.r * PPU * (0.25 + 0.85 * q); l.globalAlpha = 0.95 * (1 - q); l.strokeStyle = i ? '#6f9cf4' : '#ffffff'; l.lineWidth = i ? 1 : 2; l.beginPath(); l.ellipse(x, y, r, r * CONFIG.props.saucer.squash, 0, 0, Math.PI * 2); l.stroke(); }
+      l.globalAlpha = 1 - k; for (let i = 0; i < 7; i++) { const a = f.a + (i - 3) * 0.32, v = 10 + 30 * e; l.fillStyle = i % 2 ? '#ffffff' : '#4f7cdc'; l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y + Math.sin(a) * v * 0.8), 2, 2); }
+    } else if (f.type === 'sauripe') {
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 12, 46, 'rgba(255,190,80,A)', 0.9 * (1 - k)); l.globalCompositeOperation = 'source-over';
+      l.globalAlpha = 1 - k; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, v = 12 + 30 * e; l.fillStyle = i % 2 ? '#ffe88a' : '#ff6a4a'; l.fillRect(Math.round(x + Math.cos(a) * v) - 1, Math.round(y - 12 + Math.sin(a) * v), 3, 3); }
+    } else {   // eaten: juice and pips, the core over his shoulder
+      l.globalAlpha = Math.min(1, (1 - k) * 2.2);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3, v = (5 + 9 * hash(i, 71)) * e; l.fillStyle = i % 3 === 0 ? '#4a2414' : i % 3 === 1 ? '#fff3cf' : '#ff8a5a'; l.fillRect(Math.round(x + Math.cos(a) * v), Math.round(y - 8 + Math.sin(a) * v + k * k * 16), 2, 2); }
+      l.globalAlpha = 1; spr('saubite', 2, x - 26 * k, y - 10 - Math.sin(Math.min(1, k * 1.3) * Math.PI) * 22 + k * 14, false, false, Math.min(1, (1 - k) * 3));
+      if (f.n && k < 0.5) { l.globalCompositeOperation = 'lighter'; glow(x, y - 4, 40, 'rgba(255,190,80,A)', 0.7 * (1 - k * 2)); l.globalCompositeOperation = 'source-over'; }
+    }
+    l.globalAlpha = 1;
+  }
   function clothGround(s, X, Y) {
     const k = s.cloth, C = CONFIG.props.cloth;
     for (const f of s.fx) if (f.type === 'clothshake') {   // a ring of dust where it is shaken out
@@ -9401,6 +9468,8 @@ function createRenderer(canvas) {
       }
     }
 
+    if (s.sau && !s.over) sauGround(s, X, Y);   // Яблочко на блюдечке: under every mark on the ground
+
     const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
     if (al) {
       const cx = X(al.x), cy = Y(al.y);
@@ -9587,6 +9656,7 @@ function createRenderer(canvas) {
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
+      if (p.kind === 'saucer') glow(px, py, 20, 'rgba(150,190,255,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turnip') glow(px, py, 20, 'rgba(255,220,100,A)', 0.36 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turslice') {   // Репка: a slice, still sweet
         glow(px, py, 12, 'rgba(255,240,170,A)', 0.34 + Math.sin(s.t * 5 + p.x) * 0.1); shadow(px, py + 6, 8);
@@ -9612,7 +9682,7 @@ function createRenderer(canvas) {
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -10881,6 +10951,7 @@ function createRenderer(canvas) {
     if (s.league && s.league.st === 'solo') actors.push({ leagueK: s.league, x: s.league.x, y: s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
     if (s.domLaid > 0 && !s.over) for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) actors.push({ domP: p, domR: R, domK: WEAPONS[w.id].evolved ? 1 : 0, x: p.x, y: p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
     if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+    if (s.sau && !s.over) actors.push({ sauA: s.sau, x: h.x + s.sau.x, y: s.sau.st === 'bite' ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
     if (s.turnip) actors.push({ turB: s.turnip, x: s.turnip.x, y: s.turnip.st === 'air' ? 1e9 : (s.turnip.st === 'lie' ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
     if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
     for (const p of s.fernPots) actors.push({ fernP: p, x: p.x, y: p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
@@ -11402,6 +11473,7 @@ function createRenderer(canvas) {
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.leagueK) { leagueSolo(s, a.leagueK, X, Y); continue; }   // Сапоги-скороходы
+      if (a.sauA) { sauFruit(s, a.sauA, X, Y); continue; }   // Яблочко на блюдечке
       if (a.turB) { turnipBody(s, a.turB, X, Y); continue; }   // Репка
       if (a.domP) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); continue; }   // Каменное домино
       if (a.depP) { departPole(s, a.depP, X, Y); continue; }   // Присядем на дорожку
@@ -12870,6 +12942,7 @@ function createRenderer(canvas) {
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
+        if (s.sau && !s.over) { const C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
         if (s.turnip) {   // Репка: gold in the dark, and brighter once there are enough of them
           const k = s.turnip, C = CONFIG.props.turnip, up = k.st === 'air', q = Math.min(1, k.t / C.air), on = k.st === 'row' && k.row.length >= C.need;
           light(X(up ? k.x + (k.lx - k.x) * q : k.st === 'lie' ? k.lx : k.x), Y(up ? k.y + (k.ly - k.y) * q : k.st === 'lie' ? k.ly : k.y) - 12 - (up ? Math.sin(q * Math.PI) * 90 : 0), on || up ? 62 : 46, on || up ? 0.95 : 0.75);
@@ -13595,6 +13668,8 @@ function createRenderer(canvas) {
         l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'lgup' || f.type === 'lgland' || f.type === 'lgpoof') {   // Сапоги-скороходы
         leagueFx(f, X, Y);
+      } else if (f.type === 'sauhit' || f.type === 'sauclang' || f.type === 'sauripe' || f.type === 'saueat') {   // Яблочко на блюдечке
+        sauFx(f, X, Y);
       } else if (f.type === 'turland' || f.type === 'turfall') {   // Репка
         turnipFx(f, X, Y);
       } else if (f.type === 'clothbite' || f.type === 'clothshake') {   // Скатерть-самобранка

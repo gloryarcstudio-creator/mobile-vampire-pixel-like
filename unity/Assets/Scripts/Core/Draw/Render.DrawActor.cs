@@ -62,6 +62,7 @@ namespace Twilight.Core
         if (s.league != null && s.league.st == "solo") actors.Add(new Foe { leagueK = s.league, x = s.league.x, y = s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
         if (s.domLaid > 0 && !s.over) foreach (var w in s.weapons) if (w.doms != null) foreach (var R in w.doms) foreach (var p in R.L) if (p.f < DOMINO.drop) actors.Add(new Foe { domP = p, domR = R, domK = WEAPONS[w.id].evolved ? 1 : 0, x = p.x, y = p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
         if (s.depart != null) foreach (var p in s.depart.posts) actors.Add(new Foe { depP = p, x = p.x, y = p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+        if (s.sau != null && !s.over) actors.Add(new Foe { sauA = s.sau, x = h.x + s.sau.x, y = s.sau.st == "bite" ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
         if (s.turnip != null) actors.Add(new Foe { turB = s.turnip, x = s.turnip.x, y = s.turnip.st == "air" ? 1e9 : (s.turnip.st == "lie" ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
         if (s.cloth != null && s.cloth.st != "feast") actors.Add(new Foe { clothK = s.cloth, x = s.cloth.bx, y = s.cloth.by - (s.cloth.st == "lay" ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
         foreach (var p in s.fernPots) actors.Add(new Foe { fernP = p, x = p.x, y = p.y - CONFIG.bog.foot });   // Цвет папоротника: the pot of gold
@@ -533,6 +534,7 @@ namespace Twilight.Core
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (a.salS != null) { drawRocket(s, a.salS, X, Y); return; }
           if (a.leagueK != null) { leagueSolo(s, a.leagueK, X, Y); return; }   // Сапоги-скороходы
+          if (a.sauA != null) { sauFruit(s, a.sauA, X, Y); return; }   // Яблочко на блюдечке
           if (a.turB != null) { turnipBody(s, a.turB, X, Y); return; }   // Репка
           if (a.domP != null) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); return; }   // Каменное домино
           if (a.depP != null) { departPole(s, a.depP, X, Y); return; }   // Присядем на дорожку

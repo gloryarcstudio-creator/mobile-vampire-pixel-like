@@ -205,7 +205,7 @@ namespace Twilight.App
         // the colours of the event bars (#evbar.tide … in the CSS: --ev)
         static readonly Dictionary<string, string> EV_COL = new Dictionary<string, string>
         {
-            ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["seesaw"] = "#ffcf6a", ["anvil"] = "#ff9a4a", ["anvil key"] = "#ffd45a", ["organ full"] = "#ffd76a", ["china"] = "#a8e8a0", ["depart"] = "#e8c890", ["depart back"] = "#ff7a5a", ["league"] = "#ffb08a", ["league big"] = "#ffe08a", ["league solo"] = "#d8b8a0", ["turnip"] = "#f4d060", ["turnip ready"] = "#b8f06a", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["mantle"] = "#ff8a9c", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
+            ["saucer"] = "#a8c4ff", ["saucer ready"] = "#ff9a6a", ["gate"] = "#e8d8b0", ["organ"] = "#9fd8ff", ["seesaw"] = "#ffcf6a", ["anvil"] = "#ff9a4a", ["anvil key"] = "#ffd45a", ["organ full"] = "#ffd76a", ["china"] = "#a8e8a0", ["depart"] = "#e8c890", ["depart back"] = "#ff7a5a", ["league"] = "#ffb08a", ["league big"] = "#ffe08a", ["league solo"] = "#d8b8a0", ["turnip"] = "#f4d060", ["turnip ready"] = "#b8f06a", ["cloth"] = "#ffc8b8", ["cloth tie"] = "#ff8a7a", ["fern"] = "#8be06a", ["fern bad"] = "#ff5a5a", ["mantle"] = "#ff8a9c", ["salute"] = "#ffb0d8", ["salute bird"] = "#ffb03a", ["sword"] = "#8cf0e0", ["seine"] = "#ffe2a0", ["mortar"] = "#9ff58c", ["snowman"] = "#dff0ff", ["tide"] = "#8fd0c0", ["blizzard"] = "#bfe6ff", ["alarm"] = "#ff9a6a", ["watch"] = "#ffc04a", ["sail"] = "#ffe08a", ["barkhan"] = "#ffd488", ["hut"] = "#ffc86a", ["plough"] = "#cddcff", ["longshade"] = "#ffa860", ["rick"] = "#ffb84a", ["sundew"] = "#ff8aa4", ["samovar"] = "#ffc85a", ["drake"] = "#6fe8d8", ["deadtree"] = "#c8b89a",
             ["mill"] = "#d8ccb4", ["pendulum"] = "#e0705a", ["geyser"] = "#cfe8f2", ["hotspring"] = "#6fe0d6", ["vein"] = "#b89cff", ["shaft"] = "#ffd27a", ["caravan"] = "#9fe8d8", ["closing"] = "#c88cff",
             ["fork"] = "#c8d0f0", ["fork might"] = "#ff8a6a", ["fork mend"] = "#7fe08a", ["belt"] = "#e0b07a", ["grief"] = "#9ab4d0", ["grief near"] = "#ffd45a", ["grief up"] = "#ff8a7a", ["apart"] = "#a8e4ff", ["apart all"] = "#ffd45a", ["apart cold"] = "#ff8a9a", ["apart lack"] = "#ff8a9a", ["odd"] = "#f2eedf", ["odd sun"] = "#ffc23c", ["odd moon"] = "#8ab4ff", ["giant"] = "#b8e07a", ["giant set"] = "#ffd54a", ["giant lean"] = "#ff8a4a", ["belt lost"] = "#ff9a6a", ["belt eager"] = "#ffe08a", ["stare"] = "#c9a0ff", ["stare look"] = "#ffcf5a", ["stare seen"] = "#ff7a6a", ["moon"] = "#ff5a6a", ["cache"] = "#ffd54a", ["chalk"] = "#f2eedf", ["rain"] = "#ffb347",
         };
@@ -219,6 +219,7 @@ namespace Twilight.App
                 : Sim.inMortar(g) ? new EvRow("mortar", "Ступа", g.hero.fly.end, C.props.mortar.t)   // Летучая ступа: how long he is up yet
                 : g.fern != null ? fernBar(g)
                 : g.league != null ? leagueBar(g)   // Сапоги-скороходы
+                : g.sau != null ? sauBar(g)   // Яблочко на блюдечке
                 : g.turnip != null && (g.turnip.st == "grow" || g.turnip.st == "row") ? turnipBar(g)   // Репка
                 : g.cloth != null ? clothBar(g)   // Скатерть-самобранка
                 : g.mntT > 0 ? new EvRow("mantle", "В мантии", g.t + g.mntT, C.elite.traits["mantle"].wear)   // Элита в мантии: hers, and now his
@@ -314,6 +315,11 @@ namespace Twilight.App
             var C = CONFIG.props.league; var L = g.league; double n = L.row % C.seven; bool big = n == C.seven - 1;
             if (L.st == "solo") return new EvRow("league solo", "Сапоги бегут сами", g.t, 1);
             return new EvRow(big ? "league big" : "league", big ? "Семимильный шаг!" : $"Сапоги · шаг {n}/{C.seven}", g.t + L.left, C.t);
+        }
+        static EvRow sauBar(Game g)   // Яблочко на блюдечке: how many it has struck of those it takes to ripen; how long the saucer lasts
+        {
+            var C = CONFIG.props.saucer; var k = g.sau; double left = k.st == "bite" ? 0 : k.left;
+            return new EvRow(k.ripe ? "saucer ready" : "saucer", k.ripe ? $"Наливное · {k.n}" : $"Яблочко · {k.n}/{C.need}", g.t + left, C.t);
         }
         static EvRow turnipBar(Game g)   // Репка: how many pull it, of those it takes; how long they have the strength for it
         {

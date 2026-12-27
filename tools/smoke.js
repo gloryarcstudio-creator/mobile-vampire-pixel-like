@@ -7577,6 +7577,40 @@ const META = {
   });
   check('Сапоги-скороходы: без стика стоит, иначе шаг на 54 над толпой и удар при посадке; мимо — счёт сначала; седьмой подряд семимильный с монетой; под конец бегут сами; в ступе ждут; сохраняются; из фонаря',
     JSON.stringify(leagueT) === '{"err":"","stand":"worn,0,true","air":"true,false,true","land":"55,true,true,true,1,true","save":"1,2,true","miss":"0,1,1","big":"true,1,true,true,true","more":"2,true,true","off":"4,4,true","solo":"4,true,true,","ev":"lgend,lgjump,lgleap,lgmiss,lgmore,lgoff,lgon,lgseven,lgsolo,lgstep0,lgstep1,lgstep2,lgstep3,lgstep4,lgstep5,lgwarn","wait":"true,0","rock":54,"lantern":"league","sum":100,"pic":"25x21,25x25,15x15"}', JSON.stringify(leagueT));
+  // Яблочко на блюдечке, a find in the lanterns (C353): a painted saucer spreads under his feet in 0.6 s and goes with him; the apple on it runs before him
+  // while he runs, and when he stops flies back at those behind: whoever it meets is struck, thrown on and dazed, not again for 0.4 s; an elite takes 0.8,
+  // a guardian half; a shot in its way is crushed. Hard on the rim it rings, and who stands there is struck and dazed. Ripe with the 24th. A second one
+  // winds the time back. In the end he eats it: up to 30 health (none in «Без зелий») and six crystals of a ripe one. In a mortar nothing tilts it
+  const sauT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.props.saucer, r = { err: '' }, foot = S.CONFIG.bog.foot;
+    const mk = o => { const g = createGame(4, { map: 'forest', ...o }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.evade = 0; g.xpNext = 1e9; g.hero.dirX = 1; g.hero.dirY = 0; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events.filter(e => /^sau/.test(e))); } };
+    const see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const put = (g, type, x, y, hp = 5000) => { const e = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); e.hp = e.maxHp = hp; e.riseT = 0; e.dmg = 0; e.speed = 0; return e; };
+    const take = g => g.pickups.push({ kind: 'saucer', x: g.hero.x, y: g.hero.y }), N = v => Math.round(v);
+    const g = mk(), h = g.hero, ev = [], mul = enemyHpMul(g);
+    take(g); step(g, 1, ev); const k = g.sau; r.lay = [k.st, N(k.x), g.sauN].join(); see(g); step(g, 20, ev); see(g); step(g, 20, ev); r.set = k.st;
+    let fore = 0; for (let i = 0; i < 90; i++) { step(g, 1, ev, 1, 0); fore = Math.max(fore, k.x); } r.ahead = [fore > 40, k.x > 20, g.sauClangs, N(Math.hypot(k.x, k.y)) <= C.r].join(); see(g);
+    const a = put(g, 'skeleton', -18, 0), b = put(g, 'skeleton', -30, 0), el = put(g, 'skeleton', -40, 0), bo = put(g, 'golem', -36, -10), ax = a.x; el.elite = true; let back = 0, daze = 0, big = 0;
+    g.hazards.push({ x: h.x - 24, y: h.y + 3, vx: 1, vy: 0, r: 3, t: 0, life: 5, dmg: 5 });
+    for (let i = 0; i < 70; i++) { step(g, 1, ev); back = Math.min(back, k.x); daze = Math.max(daze, a.dazeT || 0); big = Math.max(big, bo.dazeT || 0); if (i % 9 === 0) see(g); }
+    r.back = [back < -25, k.n, g.sauHits].join(); r.hit = [a, b, el, bo].map(e => e.hp < e.maxHp).join(); r.thrown = [a.x < ax - 2, daze > 0.3, big].join(); r.shot = [g.hazards.length, g.sauShots].join();
+    a.hp = a.maxHp; a.sauAt = 0; k.x = a.x - h.x + 10; k.y = a.y + a.r * 0.8 - h.y - foot; k.vx = -200; k.vy = 0; const n1 = k.n; step(g, 1, ev); const one = a.maxHp - a.hp, hp1 = a.hp; r.blow = [one >= (C.dmg + C.fast * 170) * mul * 0.8, one <= (C.dmg + C.fast * 210) * 1.7 * mul * 1.2].join(); a.x = h.x + k.x; step(g, 12, ev); r.again = [k.n > n1, a.hp === hp1].join();
+    for (const e of [a, b, el, bo]) e.x += 900; const load = loadRun(saveRun(g)); step(g, 40, ev, 0, 1); step(load, 40, null, 0, 1); r.save = [load.sau.x === k.x, load.sau.vy === k.vy, load.sau.n === k.n, k.y > 0].join();
+    k.n = C.need - 1; k.x = 0; k.y = 0; k.vx = 200; k.vy = 0; const c = put(g, 'skeleton', 12, 6); step(g, 2, ev); r.ripe = [k.ripe, g.sauRipe, k.n].join(); see(g);
+    const d = put(g, 'skeleton', C.r + 8, 0), rang = g.sauRang; c.x += 900; k.at = -9; k.x = C.r - 20; k.y = 0; k.vx = 300; k.vy = 0; step(g, 4, ev); r.clang = [g.sauRang - rang, d.hp < d.maxHp, d.dazeT > 0.5, k.vx < 0].join(); see(g);
+    k.left = 3; take(g); step(g, 1, ev); r.more = [N(k.left), g.sau === k, k.n >= C.need, g.sauN].join();
+    h.hp = 50; k.left = 0.01; const gems = g.gems.length; step(g, 2, ev); r.bite = [k.st, h.hp].join(); for (let i = 0; i < 4; i++) { step(g, 7, ev); see(g); } step(g, 12, ev); see(g); r.eat = [g.sau, N(h.hp), g.sauSeeds, g.gems.length > gems].join(); r.best = runStats(g, {}).sauBest === k.n;
+    const mt = { chals: {}, ach: [], found: {}, seen: {}, daily: null }, st = runStats(g, mt); r.bare = Object.keys(S.ACHIEVEMENTS).filter(id => !(S.ACHIEVEMENTS[id].stat in st)).join(); r.ev = [...new Set(ev)].sort().join();
+    const f = mk({ challenges: ['famine'] }); take(f); step(f, 1); f.sau.left = 0; f.hero.hp = 50; step(f, 90); r.dry = [f.sau, N(f.hero.hp), f.sauAte].join();
+    const w = mk(); take(w); step(w, 60); w.hero.fly = { t0: w.t, end: w.t + 9, mortar: true }; step(w, 60, null, 1, 0); r.aloft = Math.abs(w.sau.tx) < 0.01; w.hero.fly = null;
+    const lg = createGame(3, {}); lg.rng = () => 0.6; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    r.pic = ['saucer', 'sauplate', 'sauapple', 'saubite'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
+    return r;
+  });
+  check('Яблочко на блюдечке: бежит герой, и яблоко катится вперёд; встал, и оно летит назад по погоне, бьёт, отбрасывает и оглушает, давит выстрелы; об край звенит; с 24-го спелое; второе блюдечко продлевает; в конце съедает: здоровье и кристаллы, в «Без зелий» без здоровья; в ступе не катится; сохраняется',
+    JSON.stringify(sauT) === '{"err":"","lay":"lay,-34,1","set":"roll","ahead":"true,true,2,true","back":"true,4,4","hit":"true,true,true,true","thrown":"true,true,0","shot":"0,1","blow":"true,true","again":"true,true","save":"true,true,true,true","ripe":"true,1,24","clang":"1,true,true,true","more":"14,true,true,2","bite":"bite,50","eat":",80,6,true","best":true,"bare":"","ev":"sauclang,saueat,sauhit0,sauhit1,sauhit2,sauhit3,sauhit4,sauhit5,saulast,saumore,sauripe,sauroll0,sauroll1,sauroll2,saushot,sautake","dry":",50,0","aloft":true,"lantern":"saucer","pic":"27x23,223x185,45x45,17x19"}', JSON.stringify(sauT));
   // Репка, a find in the lanterns (C344): a seed sown 20 behind him swells in 1.4 s; plain foes from within 120 of the end of the row run up and hold
   // on one behind another, ten at most, 9 apart; no bites there, his weapons take off 0.12 of a blow. A guardian and an elite do not pull. The row swings
   // round after him. With fewer than six his tug does nothing; with ten they topple one by one, the turnip comes down past the end on whoever is
@@ -7944,7 +7978,7 @@ const META = {
     r.again = [g.chalks, Math.round(g.chalk.x - h.x), +g.chalk.t.toFixed(2), g.fx.some(f => f.type === 'chalkgone'), g.events.filter(v => v === 'chalk').length];
     const lg = S.game, keep = lg.chalk; lg.chalk = { x: lg.hero.x, y: lg.hero.y + 5, t: 5.3, age: 2, n: 1, fxAt: 0 }; updateHud();
     r.hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.chalk = keep; updateHud();
-    const pg = createGame(3, {}); pg.rng = () => 0.63; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    const pg = createGame(3, {}); pg.rng = () => 0.65; propFind(pg, pg.hero.x + 90, pg.hero.y);
     r.lantern = pg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('chalk', 0).width; r.err = err;
     return r;
   });

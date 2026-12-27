@@ -9386,6 +9386,83 @@ function mkTurnip(f) {
   if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Яблочко на блюдечке. `saucer`: the little one by a broken lantern (f 1: it glints). `sauplate`: the big one, painted in blue, a silver rim, seen
+// from a little above. `sauapple`: the apple, f = ripeness (0 green … 2 ruby, freckled with gold) × 8 + turn (an eighth each); `saubite`: in
+// his hand, f 0 whole, 1 bitten, 2 the core
+const SAU_CHINA = ['#8796c2', '#aebbdc', '#ccd7ec', '#e4ebf7', '#f7faff'];
+const SAU_BLUE = ['#1a2a72', '#2c4cae', '#4f7cdc', '#94b6f0'];
+const SAU_SILVER = ['#5e6a8c', '#8e9cc0', '#c0cce4', '#f2f7ff'];
+const SAU_SKIN = [['#5a7a1c', '#86a82c', '#aecb42', '#cfe267', '#eef5a4'], ['#a8501a', '#d8842a', '#f0b23e', '#f8d468', '#fff0ac'], ['#6e0f26', '#a81a30', '#dc3436', '#f8644a', '#ffb184']];
+function sauPaint(u, v) {   // what is painted at u, v (−1 … 1 across the saucer): the shade of blue, −1 for bare china
+  const r = Math.hypot(u, v), a = Math.atan2(v, u), T = Math.PI * 2;
+  if (r > 0.86) return Math.abs(r - 0.905) < 0.024 ? ((a / T * 48 % 1) + 1) % 1 < 0.62 ? 1 : 2 : Math.abs(r - 0.872) < 0.007 ? 0 : -1;   // the border
+  if (Math.abs(r - 0.76) < 0.008) return 2;
+  if (r < 0.055) return r < 0.03 ? 3 : 0;
+  const p8 = Math.abs(Math.cos(a * 4)), q = p8 < 0.16 ? 0.1 : 0.1 + (Math.cos(a * 4) > 0 ? 0.2 : 0.14) * Math.sqrt(p8);   // the rose in the middle: eight petals, dark at the heart and along one side
+  if (r < q) { const s = Math.sin(a * 4) * (Math.cos(a * 4) > 0 ? 0.5 : -0.5) + 0.5; return r < 0.12 ? 0 : Math.min(3, Math.floor((r - 0.1) * 9 + s * 1.7)); }
+  const n = 6, w = (((a / T * n) % 1) + 1) % 1 - 0.5, x = r * Math.cos(w * T / n), y = r * Math.sin(w * T / n);   // six sprigs around it
+  if (x > 0.36 && x < 0.7 && Math.abs(y - 0.03 * Math.sin(x * 14)) < 0.009) return 1;
+  for (const [cx, cy, L, W, t] of [[0.47, 0.085, 0.085, 0.032, 0.8], [0.47, -0.085, 0.085, 0.032, -0.8], [0.6, 0.1, 0.075, 0.028, 0.6], [0.6, -0.1, 0.075, 0.028, -0.6]]) {   // leaves
+    const c = Math.cos(t), s = Math.sin(t), lx = (x - cx) * c + (y - cy) * s, ly = (y - cy) * c - (x - cx) * s;
+    if (Math.abs(ly) < W * (1 - (lx / L) * (lx / L))) return ly * t > 0 ? 1 : ly * t > -W * 0.45 ? 2 : 3;
+  }
+  const b = Math.hypot(x - 0.69, y); if (b < 0.038) return b < 0.016 ? 3 : 1;   // a bud at the tip
+  const w2 = (((a / T * n + 0.5) % 1) + 1) % 1 - 0.5, x2 = r * Math.cos(w2 * T / n), y2 = r * Math.sin(w2 * T / n), c2 = Math.hypot(x2 - 0.55, y2);   // and a curl between two
+  if (Math.abs(c2 - 0.055 - Math.atan2(y2, x2 - 0.55) * 0.008) < 0.009) return 2;
+  return Math.hypot(x2 - 0.44, y2) < 0.013 || Math.hypot(x2 - 0.66, y2) < 0.013 ? 1 : -1;
+}
+function mkSauPlate() {
+  const p = PF.create(223, 185), R = 109, Q = 87.2, cx = 111, cy = 88;
+  for (let y = 0; y < 185; y++) for (let x = 0; x < 223; x++) {
+    const u = (x - cx) / R, v = (y - cy) / Q, r = Math.hypot(u, v), lit = -(u * 0.55 + v * 0.8);   // the light comes from above, on the left
+    if (r > 0.999) { const w = Math.hypot(u, (y - 6 - cy) / Q); if (y > cy && w <= 1) PF.px(p, x, y, SAU_SILVER[(x + y) % 7 === 0 ? 1 : 0]); continue; }   // how thick it is
+    if (r > 0.962) { const g = lit / r + Math.sin(Math.atan2(v, u) * 36) * 0.22; PF.px(p, x, y, SAU_SILVER[r > 0.988 ? 1 : g > 0.45 ? 3 : g > -0.35 ? 2 : 1]); continue; }
+    const wall = r > 0.86 ? -lit * 0.7 : r > 0.7 ? -lit * 1.5 * (r - 0.7) / 0.16 : 0, k = 2.75 + wall * 1.6 + (((x * 3 + y * 5) % 8) / 8 - 0.5) * 0.7;   // hollow: the near wall catches the light
+    const b = sauPaint(u, v);
+    PF.px(p, x, y, b >= 0 ? SAU_BLUE[b] : SAU_CHINA[Math.max(0, Math.min(4, Math.round(k)))]);
+  }
+  return p;
+}
+function sauFruit(p, cx, cy, R, a, ripe, bite) {   // the crown towards `a`
+  const ux = Math.cos(a), uy = Math.sin(a), K = SAU_SKIN[ripe], B = SAU_SKIN[Math.min(2, ripe + 1)];
+  for (let y = Math.floor(cy - R - 1); y <= cy + R + 1; y++) for (let x = Math.floor(cx - R - 1); x <= cx + R + 1; x++) {
+    const dx = x - cx, dy = y - cy, on = (dx * ux + dy * uy) / R, off = (dy * ux - dx * uy) / R, r = Math.hypot(on, off);
+    const t = Math.abs(Math.atan2(off, on)), e = 1 - 0.24 * Math.exp(-(t / 0.34) * (t / 0.34)) - 0.12 * Math.exp(-((Math.PI - t) / 0.3) * ((Math.PI - t) / 0.3)) - 0.05 * (1 - Math.cos(t)) * 0.5;
+    if (r > e || (bite && Math.hypot(off - 0.95, on + 0.1) < 0.62)) continue;
+    const q = r / e, z = Math.sqrt(1 - q * q), g = (-dx * 0.5 - dy * 0.62) / R + z * 0.62 + (((x * 3 + y * 5) % 8) / 8 - 0.5) * 0.16;
+    const blush = off * 0.9 + on * 0.25 + (((x * 5 + y * 3) % 7) / 7 - 0.5) * 0.5 > 0.28;
+    PF.px(p, x, y, (blush ? B : K)[g < 0.02 ? 0 : g < 0.32 ? 1 : g < 0.68 ? 2 : g < 0.98 ? 3 : 4]);
+  }
+  const at = (n, f) => [Math.round(cx + (ux * n - uy * f) * R), Math.round(cy + (uy * n + ux * f) * R)];
+  if (bite) for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) { const b = i / 3 * 0.9, [x, y] = at(-0.1 + Math.sin(b) * (0.62 + j * 0.09), 0.95 - Math.cos(b) * (0.62 + j * 0.09)); PF.px(p, x, y, j ? '#fff3cf' : '#f3d9a0'); }
+  if (ripe === 2 && !bite) for (const [n, f] of [[0.42, -0.5], [0.3, 0.12], [0.06, -0.3], [-0.1, 0.36], [-0.34, -0.08], [-0.5, 0.3], [0.5, 0.42], [-0.28, -0.52]]) PF.px(p, ...at(n, f), '#ffc27a');   // freckles of gold
+  const [x0, y0] = at(0.72, 0), [x1, y1] = at(1.2, 0.12); PF.line(p, x0, y0, x1, y1, '#6a3f1e'); PF.px(p, x1, y1, '#9a6632');
+  const [lx, ly] = at(1.12, -0.36); PF.capsule(p, x1, y1, lx, ly, 0.9, R * 0.13 + 0.5, ['#1f5a2a', '#3a9a3e', '#7cd05a']);
+  PF.px(p, Math.round(cx - R * 0.42), Math.round(cy - R * 0.46), '#ffffff'); PF.px(p, Math.round(cx - R * 0.42) + 1, Math.round(cy - R * 0.46), '#ffffff'); PF.px(p, Math.round(cx - R * 0.42), Math.round(cy - R * 0.46) + 1, '#ffffff');
+}
+function mkSauApple(f) { const p = PF.create(45, 45), z = Math.floor(f / 8); sauFruit(p, 22, 22, [11.5, 13.5, 15.5][z], -Math.PI / 2 + f % 8 * Math.PI / 4, z, false); return PF.outline(p); }
+function mkSauBite(f) {
+  const p = PF.create(17, 19);
+  if (f < 2) sauFruit(p, 8, 11, 6, -Math.PI / 2, 2, f === 1);
+  else {
+    PF.poly(p, [[4, 5], [12, 5], [9, 9], [9, 12], [13, 16], [4, 16], [7, 12], [7, 9]], ['#d9b878', '#f3dca0', '#fff3cf']);
+    for (let x = 4; x < 13; x++) { PF.px(p, x, 5, '#dc3436'); if (x > 4 && x < 12) PF.px(p, x, 16, '#a81a30'); }
+    PF.px(p, 8, 10, '#4a2414'); PF.px(p, 8, 12, '#4a2414'); PF.line(p, 8, 4, 9, 2, '#6a3f1e');
+  }
+  return PF.outline(p);
+}
+function mkSaucer(f) {
+  const p = PF.create(27, 23);
+  for (let y = 0; y < 23; y++) for (let x = 0; x < 27; x++) {
+    const u = (x - 13) / 12, v = (y - 15) / 5.6, r = Math.hypot(u, v);
+    if (r > 1) { if (y > 15 && Math.hypot(u, (y - 1.6 - 15) / 5.6) <= 1) PF.px(p, x, y, SAU_SILVER[0]); continue; }
+    PF.px(p, x, y, r > 0.86 ? SAU_SILVER[u + v < -0.3 ? 3 : 2] : r > 0.66 ? (Math.floor(Math.atan2(v, u) * 5 + 20) % 2 ? SAU_BLUE[1] : SAU_CHINA[4]) : SAU_CHINA[v > 0.1 ? 4 : 3]);
+  }
+  sauFruit(p, 13, 9.5, 6.2, -Math.PI / 2 + 0.3, 2, false);
+  PF.outline(p);
+  if (f) for (const [x, y] of [[4, 13], [4, 12], [4, 14], [3, 13], [5, 13]]) PF.px(p, x, y, '#ffffff');
+  return p;
+}
 // Цвет папоротника. `fern`: the plant by a broken lantern, its flower alight. `fernflower`: the flower in his hand, f flickers.
 // `fernfrond`: a leaf uncurling out of the ground, f 0 a tight fiddlehead … 5 spread; it leans right. `fernbloom`: the flower of
 // fire on a foe, f 0 a bud … 5 wide open. `fernpot`: the pot of gold that comes out of the earth (f 1: it glints)
@@ -11062,6 +11139,10 @@ const SPRITES = {
   league:    { n: 2, make: mkLeague },
   lgboot:    { n: 11, make: mkLgBoot },
   lgfoot:    { n: 11, make: mkLgFoot },
+  saucer:    { n: 2, make: mkSaucer },
+  sauplate:  { n: 1, make: mkSauPlate },
+  sauapple:  { n: 24, make: mkSauApple },
+  saubite:   { n: 3, make: mkSauBite },
   turnip:    { n: 2, make: mkTurnip },
   turbig:    { n: 7, make: mkTurBig },
   turleaf:   { n: 15, make: mkTurLeaf },

@@ -800,6 +800,7 @@ namespace Twilight.Core
             if (T(s.captive)) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
             if (s.league != null) light(X(s.league.st == "solo" ? s.league.x : h.x), Y(s.league.st == "solo" ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
+            if (s.sau != null && !s.over) { var C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
             if (s.turnip != null) {   // Репка: gold in the dark, and brighter once there are enough of them
               var k = s.turnip; var C = CONFIG.props.turnip; bool up = k.st == "air", on = k.st == "row" && k.row.Count >= C.need; double q = Min(1, k.t / C.air);
               light(X(up ? k.x + (k.lx - k.x) * q : k.st == "lie" ? k.lx : k.x), Y(up ? k.y + (k.ly - k.y) * q : k.st == "lie" ? k.ly : k.y) - 12 - (up ? Sin(q * PI) * 90 : 0), on || up ? 62 : 46, on || up ? 0.95 : 0.75);

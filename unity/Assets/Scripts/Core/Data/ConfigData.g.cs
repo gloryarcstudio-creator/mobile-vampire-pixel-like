@@ -900,7 +900,7 @@ namespace Twilight.Core
                     gem = 5.0,
                     drops = new CfgPropsDrop[]
                     {
-                        new CfgPropsDrop { _0 = "coin", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "coin", _1 = 3.0 },
                         new CfgPropsDrop { _0 = "turnip", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "cloth", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "fern", _1 = 5.0 },
@@ -910,13 +910,14 @@ namespace Twilight.Core
                         new CfgPropsDrop { _0 = "mortar", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "potion", _1 = 8.0 },
-                        new CfgPropsDrop { _0 = "gem", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "potion", _1 = 7.0 },
+                        new CfgPropsDrop { _0 = "gem", _1 = 3.0 },
+                        new CfgPropsDrop { _0 = "saucer", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "chalk", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "magnet", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "magnet", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "scroll", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "freeze", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "key", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "key", _1 = 3.0 },
                         new CfgPropsDrop { _0 = "drum", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "flies", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "league", _1 = 5.0 },
@@ -1051,6 +1052,38 @@ namespace Twilight.Core
                         gold = new double[] { 3.0, 5.0 },
                         coins = 4.0,
                         lie = 1.6,
+                    },
+                    saucer = new CfgPropsSaucer
+                    {
+                        t = 14.0,
+                        lay = 0.6,
+                        r = 64.0,
+                        squash = 0.8,
+                        start = 34.0,
+                        size = new double[] { 8.5, 12.0 },
+                        tilt = 640.0,
+                        lean = 9.0,
+                        bowl = 9.0,
+                        drag = 0.45,
+                        bounce = 0.6,
+                        dash = 1.7,
+                        least = 45.0,
+                        dmg = 9.0,
+                        fast = 0.13,
+                        ripe = 0.6,
+                        again = 0.4,
+                        kb = 95.0,
+                        daze = 0.4,
+                        elite = 0.8,
+                        boss = 0.5,
+                        need = 24.0,
+                        clang = new CfgPropsSaucerClang { hard = 130.0, rest = 0.45, r = 30.0, dmg = 16.0, push = 150.0, daze = 0.9 },
+                        rumble = 34.0,
+                        late = 2.5,
+                        bite = 0.55,
+                        heal = new double[] { 6.0, 30.0 },
+                        seeds = 6.0,
+                        gem = 3.0,
                     },
                     cloth = new CfgPropsCloth
                     {
@@ -8463,6 +8496,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук",
                 } },
+                { "saucer", new TipDef
+                {
+                    run = true,
+                    text = "Катись, яблочко, по блюдечку! Беги, и блюдечко накренится: яблоко покатится вперёд. Повернёшь или встанешь, и оно полетит назад, прямо в погоню. Чем быстрее катится, тем больнее бьёт. Собьёт 24 врагов, нальётся соком и лучше вылечит",
+                } },
                 { "cloth", new TipDef
                 {
                     run = true,
@@ -9595,6 +9633,14 @@ namespace Twilight.Core
                     text = "Вытяни репку, когда за неё держатся 8 врагов",
                     stat = "turBest",
                     goal = 8.0,
+                    gold = 120.0,
+                } },
+                { "appleRoll", new AchDef
+                {
+                    name = "Катись, яблочко",
+                    text = "Сбей одним яблоком на блюдечке 30 врагов",
+                    stat = "sauBest",
+                    goal = 30.0,
                     gold = 120.0,
                 } },
                 { "bigFeast", new AchDef

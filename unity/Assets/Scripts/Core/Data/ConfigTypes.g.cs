@@ -1140,6 +1140,7 @@ namespace Twilight.Core
         public CfgPropsMortar mortar;
         public CfgPropsLeague league;
         public CfgPropsTurnip turnip;
+        public CfgPropsSaucer saucer;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
         public CfgPropsSeine seine;
@@ -1323,6 +1324,49 @@ namespace Twilight.Core
         public double[] gold;
         public double coins = double.NaN;
         public double lie = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSaucer
+    {
+        public double t = double.NaN;
+        public double lay = double.NaN;
+        public double r = double.NaN;
+        public double squash = double.NaN;
+        public double start = double.NaN;
+        public double[] size;
+        public double tilt = double.NaN;
+        public double lean = double.NaN;
+        public double bowl = double.NaN;
+        public double drag = double.NaN;
+        public double bounce = double.NaN;
+        public double dash = double.NaN;
+        public double least = double.NaN;
+        public double dmg = double.NaN;
+        public double fast = double.NaN;
+        public double ripe = double.NaN;
+        public double again = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double need = double.NaN;
+        public CfgPropsSaucerClang clang;
+        public double rumble = double.NaN;
+        public double late = double.NaN;
+        public double bite = double.NaN;
+        public double[] heal;
+        public double seeds = double.NaN;
+        public double gem = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSaucerClang
+    {
+        public double hard = double.NaN;
+        public double rest = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double push = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgPropsCloth
