@@ -158,6 +158,16 @@ const CONFIG = {
           // and passes within `pick` of one gets heal + healPer × (level − 1) health
           comb: { first: 5, every: 13, everyPer: -0.8, need: 4, near: 58, fly: 0.3, back: 14, half: 40, halfPer: 4, deep: 19, grow: 0.3, stand: 4.4, standPer: 0.35, creep: 0.1, elite: 0.35,
                   warn: 0.7, fall: 0.55, blow: 0.4, reach: 26, dmg: 20, dmgPer: 8, up: 0.12, kb: 130, daze: 0.9, berry: 2, berryPer: 0.75, heal: 3, healPer: 0.25, pick: 12 },
+          // Рукавичка (stat mitten): with `need` foes or more within `near` of the hero, or a shot that would strike him in `dread` s, he drops his mitten, every
+          // everyPer × (level − 1) s apart: it flies `air` s to where they stand thickest (`heap` round), toss[0]..toss[1] from him, and grows as big as a hut. For `life` s
+          // foes within `call` hurry in out of the cold (`rush` × their speed), one every `gap` s through the cuff (cuff[0]..cuff[1] from its middle as it fills, `mouth` how near),
+          // each `into` s on its way; there is room + roomPer × (level − 1) places, one bigger than `big` takes two. Till it is full it also catches the shots within `shots` of it.
+          // Then it lies stuffed for `wait` s. If he comes within `on` of it with `least` foes in it, or stuffed, he puts it on: each foe in it was worth heal + healPer ×
+          // (level − 1) health, and out they fly, one every `volley` s, to where the crowd is thickest, `fly` far at `v`, bowling over whoever they meet: dmg + dmgPer × (level − 1), `share`
+          // of it to those they meet, `daze` s dizzy. For warm + warmPer × foes s the warm mitten on his hand wards off pads + 1 for every `per` foes blows, `spare` s between two, and
+          // slaps whoever stands on that side within `slap` for `palm` of the damage. Not put on in time, it bursts: they fly `out` far all ways with `loose` of the damage. `up`: all of it stronger by the minute
+          mitten: { first: 5, every: 23, everyPer: -1, need: 4, near: 62, dread: 0.3, heap: 28, toss: [24, 42], air: 0.35, life: 5.5, call: 63, rush: 1.5, gap: 0.16, into: 0.2, cuff: [9, 17], mouth: 7, room: 5, roomPer: 1, big: 6.6, shots: 50, wait: 4.5,
+                    least: 3, on: 15, heal: 1, healPer: 0.25, volley: 0.08, fly: 105, v: 260, pad: 2, dmg: 18, dmgPer: 7, share: 0.6, kb: 150, daze: 1, warm: 3, warmPer: 0.25, pads: 1, per: 4, spare: 0.35, slap: 30, palm: 0.8, out: 52, loose: 0.6, up: 0.12 },
           // Клубок-путеводник (stat clew): with `need` foes or more within `near` of the hero, or a shot that would strike him in `dread` s, a ball of red wool leaps down and rolls off, every +
           // everyPer × (level − 1) s apart: first the way where the fewest stand within `far` (those to the sides and behind count `away`, his own way `keep`), then every `ask` it looks `look`
           // ahead and turns aside from whoever is within `see` of there, by `turn` rad/s at most. It rolls at `v`, `len` + lenPer × (level − 1) far, and knocks aside
@@ -2287,6 +2297,8 @@ const PASSIVES = {
   // Гребень Яги: a comb thrown at the foes who press him grows into a wood that holds them, then falls on them (CONFIG.hero.comb,
   // combSystem in core.js)
   comb:    { name: 'Гребень Яги', icon: 'iComb', max: 5, stat: 'comb', per: 1, text: 'Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу' },
+  // Рукавичка: the foes crawl into his mitten to get warm, till it bursts, or he puts it on and shakes them out (CONFIG.hero.mitten, mittenSystem in core.js)
+  mitten:  { name: 'Рукавичка', icon: 'iMitten', max: 5, stat: 'mitten', per: 1, text: 'Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов' },
   // Клубок-путеводник: a ball of wool finds the way out of the crowd, and on its thread nothing can touch him (CONFIG.hero.clew,
   // clewSystem in core.js)
   clew:    { name: 'Клубок-путеводник', icon: 'iClew', max: 5, stat: 'clew', per: 1, text: 'Клубок сам находит дорогу из толпы. Беги по красной нити: на ней тебя не задеть, а здоровье прибывает. Смотаешь всю, и клубок покатится назад по погоне' },
@@ -2302,7 +2314,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3285,6 +3297,7 @@ const TIPS = {
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
   bayun:  { run: true, text: 'Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },
+  mitten: { run: true, text: 'Враги лезут в рукавичку греться! Набьётся битком, подбеги и надень: вытряхнешь всех на толпу, а тёплая рукавица отведёт несколько ударов. Опоздаешь, и она лопнет по швам' },
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },

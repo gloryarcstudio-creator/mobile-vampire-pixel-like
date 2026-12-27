@@ -1811,14 +1811,14 @@ function createRenderer(canvas) {
   function goatAir(s, X, Y) {
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph !== 'butt') continue;
+      if (!L || e.dead || L.ph !== 'butt' && L.ph !== 'mitfly') continue;
       const k = Math.min(1, L.t / L.air), lift = q => GOAT_PEAK * 4 * q * (1 - q), x = X(e.x), y = Y(e.y) - lassoLift(e), es = SP[ENEMIES[e.type].sprite][0], w = es.w / 2;
       l.globalCompositeOperation = 'lighter'; glow(x, y, w + 13, 'rgba(255,196,120,A)', 0.6); l.globalCompositeOperation = 'source-over';
       for (let j = 9; j >= 1; j--) {   // three streaks of air behind it
         const q = k - j * 0.045; if (q <= 0) continue;
         const px = X(L.x0 + (L.x1 - L.x0) * q), py = Y(L.y0 + (L.y1 - L.y0) * q) - lift(q);
         l.globalAlpha = 0.95 - j * 0.09;
-        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? '#ff9ab8' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
+        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? L.ph === 'butt' ? '#ff9ab8' : '#ee5a5c' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
       }
       l.globalAlpha = 1;
       const im = Math.floor(L.t * 14) % 2 ? es.f : es.n, a = Math.floor(L.t * 16) * Math.PI / 2 * (L.ux < 0 ? -1 : 1);   // head over heels
@@ -1963,6 +1963,93 @@ function createRenderer(canvas) {
       } else if (f.type === 'bynoff') {   // the chain comes apart, its links drop
         const r = f.r * PPU; for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2 + 0.7, d = r + 12 * e * hash(i, 5); l.globalAlpha = 1 - q; spr('bynlink', (i * 3 + Math.floor(q * 6)) % 16, x + Math.cos(b) * d, y + Math.sin(b) * d + q * q * 16 - Math.sin(q * Math.PI) * 6, false, false, 1 - q); } l.globalAlpha = 1;
       }
+    }
+  }
+  // Рукавичка (mittenSystem in core.js). `mitGround`: the warm ring on the ground while it calls them, the gold one, closing in, while it waits for him; `drawMitten`: the
+  // mitten there, those crawling in, the eyes of those inside; `mitHand`: on his hand, small on a string at his side when it is ready, warm and big with a rhomb over it for each blow it can still
+  // ward off; `mitFx`: arrows caught in the wool, putting it on, a slap, the seams giving way
+  const mitFill = (s, M) => M.n / (CONFIG.hero.mitten.room + CONFIG.hero.mitten.roomPer * (Math.max(1, s.stats.mitten) - 1));
+  const mitRhomb = (x, y, r, c0, c1) => { x = Math.round(x); y = Math.round(y); for (let i = -r - 1; i <= r + 1; i++) { const m = r + 1 - Math.abs(i); l.fillStyle = '#3a0818'; l.fillRect(x - m, y + i, m * 2 + 1, 1); } for (let i = -r; i <= r; i++) { const m = r - Math.abs(i); l.fillStyle = c0; l.fillRect(x - m, y + i, m * 2 + 1, 1); } l.fillStyle = c1; l.fillRect(x, y, 1, 1); };
+  function mitGround(s, X, Y) {
+    const M = s.mitten, K = CONFIG.hero.mitten; if (M.st !== 'open' && M.st !== 'full') return;
+    const x = X(M.x), y = Y(M.y) + 8, full = M.st === 'full';
+    if (!full) {   // warmth spreads over the ground
+      const R = K.call * s.stats.area * PPU, q = s.t * 0.5 % 1;
+      l.globalCompositeOperation = 'lighter'; glow(x + M.dir * 20, y, 46, 'rgba(255,150,70,A)', 0.3 + 0.06 * Math.sin(s.t * 5)); l.globalCompositeOperation = 'source-over';
+      for (let j = 0; j < 2; j++) { const k = (q + j / 2) % 1, r = R * (1 - k); l.globalAlpha = 0.6 * Math.sin(k * Math.PI); l.fillStyle = '#ffb46a'; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2 + j * 0.08; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62), 2, 1); } }
+      l.globalAlpha = 1; return;
+    }
+    const q = Math.min(1, M.t / K.wait), hot = q > 0.65 && Math.floor(s.t * 9) % 2 === 0, r = 30 + (1 - q) * 16;
+    for (let i = 0; i < 44; i++) { if (i / 44 < q) continue; const a = -Math.PI / 2 + i / 44 * Math.PI * 2, u = Math.round(x + Math.cos(a) * r), v = Math.round(y - 2 + Math.sin(a) * r * 0.62); l.fillStyle = '#2a0a18'; l.fillRect(u - 1, v - 1, 4, 4); l.fillStyle = hot ? '#ff5a5a' : i % 4 ? '#ffd65a' : '#ffffff'; l.fillRect(u, v, 2, 2); }
+  }
+  function drawMitten(s, M, X, Y) {
+    const K = CONFIG.hero.mitten, x = Math.round(X(M.x)), y = Math.round(Y(M.y) + 9);
+    if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
+    if (M.st === 'toss') {
+      const k = Math.min(1, M.t / K.air), up = 30 * 4 * k * (1 - k);
+      pxEllipse(l, x, y, 6, 2.5, 'rgba(24,4,12,0.4)');
+      spr('mithand', (k > 0.6 ? 16 : 0) + (Math.floor(M.t * 46) & 15), x, y - 8 - up, M.dir > 0);
+      return;
+    }
+    const q = Math.min(1, mitFill(s, M)), i = Math.min(5, Math.round(q * 5)), full = M.st === 'full', n = M.in.length, late = full && M.t > K.wait - 1.2;
+    const pop = !full && M.t < 0.18 ? Math.sin(M.t / 0.18 * Math.PI) * 5 : 0, hop = full ? Math.abs(Math.sin(M.t * (late ? 15 : 8))) * (late ? 6 : 4) : 0, sh = full ? Math.round(Math.sin(M.t * (late ? 47 : 23)) * (late ? 2 : 1)) : 0;
+    const fr = i * 4 + (n ? Math.floor(s.t * (full ? 11 : 6) + 0.5 * Math.sin(s.t * 3)) & 3 : 0), S = SP.mitten[fr], cy = Math.round(y - S.h / 2 + 3 - hop - pop), side = M.dir > 0;
+    pxEllipse(l, x, y, S.w * 0.46, S.w * 0.15, 'rgba(24,4,12,0.45)');
+    spr('mitten', fr, x + sh, cy, side, late && Math.floor(M.t * 12) % 3 === 0);
+    const mx = x + sh + M.dir * (S.w / 2 - 4 - i * 0.8), my = cy + 1 + i * 0.4;   // the dark of the cuff
+    const eyes = Math.min(3, n), gap = Math.max(4, Math.round(S.h * 0.17));
+    for (let j = 0; j < eyes; j++) { if ((Math.floor(s.t * 3 + j * 1.7) % 7) === 0) continue; const ex = Math.round(mx - 1 + (j % 2 ? -M.dir : 0)), ey = Math.round(my + (j - (eyes - 1) / 2) * gap); l.fillStyle = ['#ffe07a', '#b8ff9a', '#ffb0a0'][j]; l.fillRect(ex, ey, 1, 2); l.fillRect(ex + M.dir * 3 - (M.dir < 0 ? -1 : 1), ey, 1, 2); }
+    if (!full) for (const e of s.enemies) {   // on their way in, smaller and smaller
+      const L = e.lasso; if (!L || L.ph !== 'mit' || e.dead || L.t >= K.into) continue;
+      const k = L.t / K.into, es = SP[ENEMIES[e.type].sprite][0], z = 1 - 0.55 * k, im = M.dir > 0 ? es.f : es.n;
+      l.drawImage(im, Math.round(X(e.x) - es.w * z / 2), Math.round(Y(e.y) - es.h * z / 2 - 3 * k), Math.round(es.w * z), Math.round(es.h * z));
+    }
+    if (n) for (let j = 0; j < 4; j++) { const k = (s.t * 0.8 + j / 4) % 1; l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, mx + M.dir * (3 + 5 * k) + Math.sin(s.t * 3 + j * 2) * 2, cy - S.h * 0.3 - k * 16, 1.5 + 2.5 * k, 1.2 + 2 * k, '#fff0e0'); }   // steam
+    l.globalAlpha = 1;
+    if (full) { l.globalCompositeOperation = 'lighter'; glow(x, cy, S.w * 0.75, late ? 'rgba(255,90,70,A)' : 'rgba(255,190,90,A)', 0.25 + 0.15 * Math.sin(M.t * 12)); l.globalCompositeOperation = 'source-over'; }
+  }
+  function mitHand(s, sx, sy) {
+    const h = s.hero, dir = h.facing < 0 ? -1 : 1, M = s.mitten, step = h.moving ? Math.sin(s.t * 14) : 0;
+    if (s.mitPads > 0 && s.mitWarm > 0) {
+      if (s.mitWarm < 1 && Math.floor(s.t * 10) % 2) return;
+      let slap = null; for (const f of s.fx) if (f.type === 'mitward') slap = f;
+      l.globalCompositeOperation = 'lighter'; glow(sx + dir * 12, sy, 22, 'rgba(255,140,80,A)', 0.4 + 0.1 * Math.sin(s.t * 7)); l.globalCompositeOperation = 'source-over';
+      if (!slap) spr('mithand', M && M.st === 'fling' ? 16 + (Math.floor(s.t * 30) & 15) : 28, sx + dir * 13, sy + 1 + step, dir < 0);
+      for (let i = 0; i < s.mitPads; i++) mitRhomb(sx + (i - (s.mitPads - 1) / 2) * 8, sy - 23 + Math.round(Math.sin(s.t * 4 + i) * 1), 2, i % 2 ? '#ffffff' : '#ffd65a', '#c92a40');
+      return;
+    }
+    if (M || s.mitT > 0) return;
+    const w = Math.sin(s.t * 3) * 1.5 + step * 2, x = sx - dir * 9;   // on its string, as children wear them
+    l.fillStyle = '#3a0818'; for (let i = 0; i <= 6; i++) l.fillRect(Math.round(sx - dir * 5 + (x + w * 0.6 - sx + dir * 5) * i / 6), Math.round(sy - 1 + i), 1, 1);
+    spr('mithand', 4, x + w, sy + 10, dir > 0);
+  }
+  function mitFx(s, X, Y) {
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'mitshot') {   // it turns aside and buries itself in the wool
+        const u = X(f.tx), v = Y(f.ty) - 4;
+        for (let j = 0; j < 6; j++) { const k = Math.max(0, q - j * 0.07), px = x + (u - x) * k * k, py = y + (v - y) * k * k - Math.sin(k * Math.PI) * 8; l.globalAlpha = 1 - j * 0.15; l.fillStyle = j ? '#ffb46a' : '#ffffff'; const z = j < 2 ? 3 : 2; l.fillRect(Math.round(px) - 1, Math.round(py) - 1, z, z); }
+      } else if (f.type === 'mitput') {   // warm: a gold ring, steam, flakes of wool
+        l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, 30 * (1 - q) + 12, 'rgba(255,160,80,A)', 0.6); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 8 + 34 * e; l.fillStyle = i % 3 ? '#ffd65a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 6 + Math.sin(a) * r * 0.62), 3, 2); }
+        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, r = 6 + 20 * e; pxEllipse(l, x + Math.cos(a) * r, y - e * 16 + Math.sin(a) * r * 0.5, 2 + 3 * e, 1.6 + 2.4 * e, '#fff0e0'); }
+      } else if (f.type === 'mitward') {   // the palm goes out to meet the blow
+        const a = Math.atan2(f.ny, f.nx), d = 12 + 9 * Math.sin(Math.min(1, q * 1.6) * Math.PI / 2);
+        l.globalAlpha = 1 - q * q;
+        for (let i = -9; i <= 9; i++) { const b = a + i * 0.11, r = d + 12 + 8 * e - Math.abs(i) * 0.5; l.fillStyle = Math.abs(i) < 4 ? '#ffffff' : Math.abs(i) < 7 ? '#ffd65a' : '#ee5a5c'; l.fillRect(Math.round(x + Math.cos(b) * r) - 1, Math.round(y + Math.sin(b) * r) - 1, 3, 3); }
+        for (let i = 0; i < 7; i++) { const b = a + (i - 3) * 0.3, r = d + 12 + 18 * e; mitRhomb(x + Math.cos(b) * r, y + Math.sin(b) * r, 1, i % 2 ? '#ffd65a' : '#ffffff', '#ffffff'); }
+        spr('mithand', 16 + ((Math.round(a / (Math.PI / 8)) + 16) & 15), x + Math.cos(a) * d, y + Math.sin(a) * d, false, q < 0.2);
+      } else if (f.type === 'mitburst') {   // the seams give: scraps of knitting, threads and fluff
+        const R = f.r * PPU; l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, R * 0.55 * (1 - q) + 8, 'rgba(255,150,90,A)', 0.75); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, r = R * e; l.fillStyle = i % 2 ? '#ee5a5c' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 6 + Math.sin(a) * r * 0.62), 3, 2); }
+        for (let i = 0; i < 22; i++) {
+          const a = hash(i, 3) * Math.PI * 2, r = R * (0.25 + 0.75 * hash(i, 5)) * e, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.7 - Math.sin(Math.min(1, q * 1.3) * Math.PI) * (10 + 16 * hash(i, 7))), z = 3 + Math.floor(hash(i, 8) * 4);
+          if (i % 3 === 2) { pxEllipse(l, u, v, z * 0.6, z * 0.5, '#f1e8e4'); continue; }
+          l.fillStyle = '#4a0a1e'; l.fillRect(u - 1, v - 1, z + 2, z + 1); l.fillStyle = i % 2 ? '#c92a40' : '#ee5a5c'; l.fillRect(u, v, z, z - 1); l.fillStyle = '#ffffff'; l.fillRect(u + (i & 1), v + 1, 2, 1);
+          l.fillStyle = '#ee5a5c'; l.fillRect(u + z, v + z - 1, 2, 1); l.fillRect(u + z + 1, v + z, 1, 2);
+        }
+      }
+      l.globalAlpha = 1;
     }
   }
   // Клубок-путеводник (clewSystem in core.js). `clewThread`: the red thread on the ground from its i-th point on, lights running along it to the ball; `clewGround`: that,
@@ -3224,7 +3311,7 @@ function createRenderer(canvas) {
   const GOAT_PEAK = 13, LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
-    if (L.ph === 'butt') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
+    if (L.ph === 'butt' || L.ph === 'mitfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
@@ -3257,7 +3344,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -10218,6 +10305,7 @@ function createRenderer(canvas) {
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
+    if (s.mitten) mitGround(s, X, Y);   // Рукавичка
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -11169,7 +11257,7 @@ function createRenderer(canvas) {
 
     // actors sorted by y
     let seenHero = null;
-    const actors = s.enemies.map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
+    const actors = (s.mitten ? s.enemies.filter(e => !(e.lasso && e.lasso.ph === 'mit')) : s.enemies).map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     for (const k of s.jins) actors.push({ jinS: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Джинн: his lamp
@@ -11187,6 +11275,7 @@ function createRenderer(canvas) {
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.comb && s.comb.st !== 'fly') { const C = s.comb, n = combCount(C.hl); for (let i = 0; i < n; i++) { const p = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.push({ combC: C, i, x: p[0], y: p[1] }); } }   // Гребень Яги: its trees
     if (s.clew) actors.push({ clewC: s.clew, x: s.clew.x, y: s.clew.y });   // Клубок-путеводник
+    if (s.mitten && s.mitten.st !== 'fling') actors.push({ mitM: s.mitten, x: s.mitten.x, y: s.mitten.y + 1 });   // Рукавичка
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -11287,7 +11376,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -11334,6 +11423,7 @@ function createRenderer(canvas) {
         poiseRing(s, sx, sy, false);
         if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
+        if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -11621,6 +11711,7 @@ function createRenderer(canvas) {
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.combC) { combTree(s, a.combC, a.i, X, Y); continue; }   // Гребень Яги
       if (a.clewC) { drawClew(s, a.clewC, X, Y); continue; }   // Клубок-путеводник
+      if (a.mitM) { drawMitten(s, a.mitM, X, Y); continue; }   // Рукавичка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
@@ -12110,7 +12201,7 @@ function createRenderer(canvas) {
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         continue;
       }
-      if (a.lasso && a.lasso.ph === 'butt') continue;   // tossed by Коза-дереза: drawn over the crowd (goatAir)
+      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
@@ -13035,10 +13126,11 @@ function createRenderer(canvas) {
     if (s.grdSeq > 0 && !s.over && !(s.shaft && s.shaft.ride)) grdAir(s, X, Y);   // Городки
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
-    if (s.goatN) goatAir(s, X, Y);   // Коза-дереза
+    if (s.goatN || s.mitN) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
+    if (s.mitN) mitFx(s, X, Y);   // Рукавичка
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (s.stats.goat > 0 && !s.over && !(s.shaft && s.shaft.ride)) goatBells(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
@@ -13288,6 +13380,7 @@ function createRenderer(canvas) {
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.comb && s.comb.st !== 'fly') light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
+        if (s.mitten) light(X(s.mitten.x), Y(s.mitten.y), s.mitten.st === 'toss' ? 34 : 66, 0.9);   // Рукавичка
         if (s.clew) { light(X(s.clew.x), Y(s.clew.y), s.clew.st === 'back' ? 52 : 40, 0.8); if (s.clew.st !== 'back') for (let i = s.clew.i; i < s.clew.pts.length; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist

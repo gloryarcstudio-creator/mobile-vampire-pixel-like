@@ -627,10 +627,11 @@ namespace Twilight.Core
         if (s.grdSeq > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) grdAir(s, X, Y);   // Городки
         if (s.domLaid > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) dominoFx(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
-        if (T(s.goatN)) goatAir(s, X, Y);   // Коза-дереза
+        if (T(s.goatN) || T(s.mitN)) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
         if (s.bayun != null) bynAir(s, X, Y);   // Кот учёный
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (T(s.clewN)) clewFx(s, X, Y);   // Клубок-путеводник
+        if (T(s.mitN)) mitFx(s, X, Y);   // Рукавичка
         if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
         if (s.stats.goat > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) goatBells(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
@@ -877,6 +878,7 @@ namespace Twilight.Core
             foreach (var k in s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
             foreach (var e in s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
             if (s.comb != null && s.comb.st != "fly") light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
+            if (s.mitten != null) light(X(s.mitten.x), Y(s.mitten.y), s.mitten.st == "toss" ? 34 : 66, 0.9);   // Рукавичка
             if (s.clew != null) { light(X(s.clew.x), Y(s.clew.y), s.clew.st == "back" ? 52 : 40, 0.8); if (s.clew.st != "back") for (int i = (int)s.clew.i; i < s.clew.pts.Count; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
             if (s.vanka != null) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
             if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist

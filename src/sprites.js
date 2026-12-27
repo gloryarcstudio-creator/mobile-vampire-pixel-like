@@ -3903,6 +3903,10 @@ const ICON_MAKERS = {
     for (const k of [-1, 1]) { PF.capsule(p, 8 + k * 1.8, 9.4, 8 + k * 4, 6.4, 1.3, 1.1, GOATHORN); PF.capsule(p, 8 + k * 4, 6.4, 8 + k * 5.4, 3, 1.1, 0.8, GOATHORN); PF.capsule(p, 8 + k * 5.4, 3, 8 + k * 3.6, 1, 0.8, 0.4, GOATHORN); PF.px(p, 8 + Math.round(k * 4), 7, GOATHORN[0]); PF.px(p, 8 + k * 5, 4, GOATHORN[0]); }
     PF.line(p, 6, 10, 10, 10, '#18a888'); PF.px(p, 8, 10, '#5ae0b8');
   },
+  iMitten: p => {   // Рукавичка: fingers up, a rhomb on its back, a fluffy cuff
+    const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
+    ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
+  },
   iClew: p => {   // Клубок-путеводник: a ball of red wool, its thread off to a golden spark
     clewPaint(p, 6.5, 6.5, 6, 0);
     for (const [x0, y0, x1, y1] of [[7, 13, 9, 14], [9, 14, 12, 14], [12, 14, 14, 12], [14, 12, 13, 10]]) { PF.line(p, x0, y0 + 1, x1, y1 + 1, '#7c0e28'); PF.line(p, x0, y0, x1, y1, '#f0504a'); }
@@ -9935,6 +9939,44 @@ function mkFrog(f) {
   }
   return PF.outline(p);
 }
+// Рукавичка: `mitPaint`, a knitted mitten on its side, its fingers to the right, the thumb up, a fluffy cuff with a dark mouth to the left: S half its length, k 0..1 how stuffed
+// it is, `ph` where the elbows of those inside stick out, `rot` which way the fingers point. `mitten`: six sizes as it fills by four beats of the shoving inside; `mithand`: the one on his hand,
+// sixteen ways, small and then warm and big
+const MITRED = ['#4a0a1e', '#8c1530', '#c92a40', '#ee5a5c', '#ffa08c'], MITFUR = ['#8d7c92', '#c9b8c4', '#f1e8e4', '#ffffff'], MITS = [10, 14, 17, 20, 23, 26];
+function mitPaint(p, cx, cy, S, k, ph, rot) {
+  const c = Math.cos(rot), n = Math.sin(rot), R = Math.ceil(S * 1.35), ry = 0.47 + 0.27 * k, oy = 0.1;
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+    const dx = (x - cx) / S, dy = (y - cy) / S, u = dx * c + dy * n, v = -dx * n + dy * c;
+    const lit = (a, b, m) => { const X = a * c - b * n, Y = a * n + b * c; return -X * 0.4 - Y * 0.62 + Math.sqrt(Math.max(0, 1 - a * a - b * b)) * 0.6 + m; };
+    let col = null;
+    const hu = (u - 0.17) / 0.8, hv = (v - oy) / ry, ha = Math.atan2(hv, hu), hr = Math.hypot(hu, hv) / (1 + k * (0.075 * Math.sin(4 * ha + ph) + 0.05 * Math.sin(7 * ha - ph)));
+    if (hr < 1) {
+      const w = hv * 7.5, g = Math.floor(u * S), q = Math.floor(v * S), st = (q + (((g % 4) + 4) % 4 < 2 ? ((g % 2) + 2) % 2 : 1 - ((g % 2) + 2) % 2)) % 3 === 0;
+      const zu = (u - 0.24) * 9, zv = ((w + 28) % 7) - 3.5, z = Math.abs(zu) + Math.abs(zv), b = lit(hu, hv, 0);
+      const i = Math.max(0, Math.min(4, Math.floor(b * 2.5 + 1.25 - (st && S > 9 ? 0.55 : 0))));
+      col = MITRED[i];
+      if (S > 6 && (z < 3 && z > 1.7 || Math.abs(u + 0.3 - 0.05 * Math.abs(zv - Math.round(zv / 3.5) * 3.5)) < 0.035 || Math.abs(u - 0.72) < 0.035)) col = MITFUR[Math.max(0, Math.min(3, i))];
+      else if (S > 9 && z < 0.8) col = i > 1 ? '#ffd65a' : '#c88a2a';
+    }
+    const tx = u - 0.03, ty = v + 0.34 + 0.24 * k, ta = 0.42, tu = (tx * Math.cos(ta) + ty * Math.sin(ta)) / 0.21, tv = (-tx * Math.sin(ta) + ty * Math.cos(ta)) / 0.4;
+    if (tu * tu + tv * tv < 1 && !(hr < 0.9)) col = MITRED[Math.max(0, Math.min(4, Math.floor(lit(tu, tv, 0) * 2.5 + 1.3)))];
+    const fu = (u + 0.7) / 0.24, fv = (v - oy) / (0.5 + 0.17 * k), fa = Math.atan2(fv, fu), fr = Math.hypot(fu, fv) / (1 + 0.1 * Math.sin(9 * fa + 1));
+    if (fr < 1) col = MITFUR[Math.max(0, Math.min(3, Math.floor(lit(fu, fv, 0) * 2 + 1.5)))];
+    const mu = (u + 0.8) / 0.15, mv = (v - oy) / (0.31 + 0.17 * k);
+    if (mu * mu + mv * mv < 1 && S > 9) col = mu > 0.35 ? '#5e1a22' : '#22081a';
+    if (col) PF.px(p, x, y, col);
+  }
+}
+function mkMitten(f) {
+  const i = Math.floor(f / 4), S = MITS[i], p = PF.create(Math.ceil(S * 2.3) + 2, Math.ceil(S * (1.35 + 0.5 * i / 5)) + 6);
+  mitPaint(p, p.w / 2 - 0.5, p.h / 2 + S * 0.08, S, i / 5, f % 4 * Math.PI / 2, 0);
+  return PF.outline(p);
+}
+function mkMithand(f) {
+  const S = f < 16 ? 7 : 12, p = PF.create(S * 2 + 7, S * 2 + 7);
+  mitPaint(p, S + 3, S + 3, S, f < 16 ? 0 : 0.25, 0, f % 16 * Math.PI / 8);
+  return PF.outline(p);
+}
 // Клубок-путеводник: `clew`, the ball of wool in five sizes (radius 5, 8, 12, 16, 20 px) by eight turns as it rolls to the right: three
 // windings, one across another, each strand with its groove
 const CLEWRED = ['#3a0616', '#7c0e28', '#c41e36', '#f0504a', '#ffb09a'], CLEWR = [5, 8, 12, 16, 20];
@@ -11380,6 +11422,8 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  mitten: { n: 24, make: mkMitten },   // Рукавичка
+  mithand: { n: 32, make: mkMithand },
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава

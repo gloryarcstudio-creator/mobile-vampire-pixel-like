@@ -924,6 +924,16 @@ const CONFIG = {
           // and passes within `pick` of one gets heal + healPer × (level − 1) health
           comb: { first: 5, every: 13, everyPer: -0.8, need: 4, near: 58, fly: 0.3, back: 14, half: 40, halfPer: 4, deep: 19, grow: 0.3, stand: 4.4, standPer: 0.35, creep: 0.1, elite: 0.35,
                   warn: 0.7, fall: 0.55, blow: 0.4, reach: 26, dmg: 20, dmgPer: 8, up: 0.12, kb: 130, daze: 0.9, berry: 2, berryPer: 0.75, heal: 3, healPer: 0.25, pick: 12 },
+          // Рукавичка (stat mitten): with `need` foes or more within `near` of the hero, or a shot that would strike him in `dread` s, he drops his mitten, every
+          // everyPer × (level − 1) s apart: it flies `air` s to where they stand thickest (`heap` round), toss[0]..toss[1] from him, and grows as big as a hut. For `life` s
+          // foes within `call` hurry in out of the cold (`rush` × their speed), one every `gap` s through the cuff (cuff[0]..cuff[1] from its middle as it fills, `mouth` how near),
+          // each `into` s on its way; there is room + roomPer × (level − 1) places, one bigger than `big` takes two. Till it is full it also catches the shots within `shots` of it.
+          // Then it lies stuffed for `wait` s. If he comes within `on` of it with `least` foes in it, or stuffed, he puts it on: each foe in it was worth heal + healPer ×
+          // (level − 1) health, and out they fly, one every `volley` s, to where the crowd is thickest, `fly` far at `v`, bowling over whoever they meet: dmg + dmgPer × (level − 1), `share`
+          // of it to those they meet, `daze` s dizzy. For warm + warmPer × foes s the warm mitten on his hand wards off pads + 1 for every `per` foes blows, `spare` s between two, and
+          // slaps whoever stands on that side within `slap` for `palm` of the damage. Not put on in time, it bursts: they fly `out` far all ways with `loose` of the damage. `up`: all of it stronger by the minute
+          mitten: { first: 5, every: 23, everyPer: -1, need: 4, near: 62, dread: 0.3, heap: 28, toss: [24, 42], air: 0.35, life: 5.5, call: 63, rush: 1.5, gap: 0.16, into: 0.2, cuff: [9, 17], mouth: 7, room: 5, roomPer: 1, big: 6.6, shots: 50, wait: 4.5,
+                    least: 3, on: 15, heal: 1, healPer: 0.25, volley: 0.08, fly: 105, v: 260, pad: 2, dmg: 18, dmgPer: 7, share: 0.6, kb: 150, daze: 1, warm: 3, warmPer: 0.25, pads: 1, per: 4, spare: 0.35, slap: 30, palm: 0.8, out: 52, loose: 0.6, up: 0.12 },
           // Клубок-путеводник (stat clew): with `need` foes or more within `near` of the hero, or a shot that would strike him in `dread` s, a ball of red wool leaps down and rolls off, every +
           // everyPer × (level − 1) s apart: first the way where the fewest stand within `far` (those to the sides and behind count `away`, his own way `keep`), then every `ask` it looks `look`
           // ahead and turns aside from whoever is within `see` of there, by `turn` rad/s at most. It rolls at `v`, `len` + lenPer × (level − 1) far, and knocks aside
@@ -3053,6 +3063,8 @@ const PASSIVES = {
   // Гребень Яги: a comb thrown at the foes who press him grows into a wood that holds them, then falls on them (CONFIG.hero.comb,
   // combSystem in core.js)
   comb:    { name: 'Гребень Яги', icon: 'iComb', max: 5, stat: 'comb', per: 1, text: 'Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу' },
+  // Рукавичка: the foes crawl into his mitten to get warm, till it bursts, or he puts it on and shakes them out (CONFIG.hero.mitten, mittenSystem in core.js)
+  mitten:  { name: 'Рукавичка', icon: 'iMitten', max: 5, stat: 'mitten', per: 1, text: 'Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов' },
   // Клубок-путеводник: a ball of wool finds the way out of the crowd, and on its thread nothing can touch him (CONFIG.hero.clew,
   // clewSystem in core.js)
   clew:    { name: 'Клубок-путеводник', icon: 'iClew', max: 5, stat: 'clew', per: 1, text: 'Клубок сам находит дорогу из толпы. Беги по красной нити: на ней тебя не задеть, а здоровье прибывает. Смотаешь всю, и клубок покатится назад по погоне' },
@@ -3068,7 +3080,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -4051,6 +4063,7 @@ const TIPS = {
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
   bayun:  { run: true, text: 'Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },
+  mitten: { run: true, text: 'Враги лезут в рукавичку греться! Набьётся битком, подбеги и надень: вытряхнешь всех на толпу, а тёплая рукавица отведёт несколько ударов. Опоздаешь, и она лопнет по швам' },
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
@@ -8470,6 +8483,10 @@ const ICON_MAKERS = {
     PF.ellipse(p, 8, 12.4, 3.6, 3, GOATFUR); PF.px(p, 6, 12, '#0c0a12'); PF.px(p, 10, 12, '#0c0a12'); PF.px(p, 8, 14, '#d88a98');
     for (const k of [-1, 1]) { PF.capsule(p, 8 + k * 1.8, 9.4, 8 + k * 4, 6.4, 1.3, 1.1, GOATHORN); PF.capsule(p, 8 + k * 4, 6.4, 8 + k * 5.4, 3, 1.1, 0.8, GOATHORN); PF.capsule(p, 8 + k * 5.4, 3, 8 + k * 3.6, 1, 0.8, 0.4, GOATHORN); PF.px(p, 8 + Math.round(k * 4), 7, GOATHORN[0]); PF.px(p, 8 + k * 5, 4, GOATHORN[0]); }
     PF.line(p, 6, 10, 10, 10, '#18a888'); PF.px(p, 8, 10, '#5ae0b8');
+  },
+  iMitten: p => {   // Рукавичка: fingers up, a rhomb on its back, a fluffy cuff
+    const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
+    ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
   iClew: p => {   // Клубок-путеводник: a ball of red wool, its thread off to a golden spark
     clewPaint(p, 6.5, 6.5, 6, 0);
@@ -14503,6 +14520,44 @@ function mkFrog(f) {
   }
   return PF.outline(p);
 }
+// Рукавичка: `mitPaint`, a knitted mitten on its side, its fingers to the right, the thumb up, a fluffy cuff with a dark mouth to the left: S half its length, k 0..1 how stuffed
+// it is, `ph` where the elbows of those inside stick out, `rot` which way the fingers point. `mitten`: six sizes as it fills by four beats of the shoving inside; `mithand`: the one on his hand,
+// sixteen ways, small and then warm and big
+const MITRED = ['#4a0a1e', '#8c1530', '#c92a40', '#ee5a5c', '#ffa08c'], MITFUR = ['#8d7c92', '#c9b8c4', '#f1e8e4', '#ffffff'], MITS = [10, 14, 17, 20, 23, 26];
+function mitPaint(p, cx, cy, S, k, ph, rot) {
+  const c = Math.cos(rot), n = Math.sin(rot), R = Math.ceil(S * 1.35), ry = 0.47 + 0.27 * k, oy = 0.1;
+  for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+    const dx = (x - cx) / S, dy = (y - cy) / S, u = dx * c + dy * n, v = -dx * n + dy * c;
+    const lit = (a, b, m) => { const X = a * c - b * n, Y = a * n + b * c; return -X * 0.4 - Y * 0.62 + Math.sqrt(Math.max(0, 1 - a * a - b * b)) * 0.6 + m; };
+    let col = null;
+    const hu = (u - 0.17) / 0.8, hv = (v - oy) / ry, ha = Math.atan2(hv, hu), hr = Math.hypot(hu, hv) / (1 + k * (0.075 * Math.sin(4 * ha + ph) + 0.05 * Math.sin(7 * ha - ph)));
+    if (hr < 1) {
+      const w = hv * 7.5, g = Math.floor(u * S), q = Math.floor(v * S), st = (q + (((g % 4) + 4) % 4 < 2 ? ((g % 2) + 2) % 2 : 1 - ((g % 2) + 2) % 2)) % 3 === 0;
+      const zu = (u - 0.24) * 9, zv = ((w + 28) % 7) - 3.5, z = Math.abs(zu) + Math.abs(zv), b = lit(hu, hv, 0);
+      const i = Math.max(0, Math.min(4, Math.floor(b * 2.5 + 1.25 - (st && S > 9 ? 0.55 : 0))));
+      col = MITRED[i];
+      if (S > 6 && (z < 3 && z > 1.7 || Math.abs(u + 0.3 - 0.05 * Math.abs(zv - Math.round(zv / 3.5) * 3.5)) < 0.035 || Math.abs(u - 0.72) < 0.035)) col = MITFUR[Math.max(0, Math.min(3, i))];
+      else if (S > 9 && z < 0.8) col = i > 1 ? '#ffd65a' : '#c88a2a';
+    }
+    const tx = u - 0.03, ty = v + 0.34 + 0.24 * k, ta = 0.42, tu = (tx * Math.cos(ta) + ty * Math.sin(ta)) / 0.21, tv = (-tx * Math.sin(ta) + ty * Math.cos(ta)) / 0.4;
+    if (tu * tu + tv * tv < 1 && !(hr < 0.9)) col = MITRED[Math.max(0, Math.min(4, Math.floor(lit(tu, tv, 0) * 2.5 + 1.3)))];
+    const fu = (u + 0.7) / 0.24, fv = (v - oy) / (0.5 + 0.17 * k), fa = Math.atan2(fv, fu), fr = Math.hypot(fu, fv) / (1 + 0.1 * Math.sin(9 * fa + 1));
+    if (fr < 1) col = MITFUR[Math.max(0, Math.min(3, Math.floor(lit(fu, fv, 0) * 2 + 1.5)))];
+    const mu = (u + 0.8) / 0.15, mv = (v - oy) / (0.31 + 0.17 * k);
+    if (mu * mu + mv * mv < 1 && S > 9) col = mu > 0.35 ? '#5e1a22' : '#22081a';
+    if (col) PF.px(p, x, y, col);
+  }
+}
+function mkMitten(f) {
+  const i = Math.floor(f / 4), S = MITS[i], p = PF.create(Math.ceil(S * 2.3) + 2, Math.ceil(S * (1.35 + 0.5 * i / 5)) + 6);
+  mitPaint(p, p.w / 2 - 0.5, p.h / 2 + S * 0.08, S, i / 5, f % 4 * Math.PI / 2, 0);
+  return PF.outline(p);
+}
+function mkMithand(f) {
+  const S = f < 16 ? 7 : 12, p = PF.create(S * 2 + 7, S * 2 + 7);
+  mitPaint(p, S + 3, S + 3, S, f < 16 ? 0 : 0.25, 0, f % 16 * Math.PI / 8);
+  return PF.outline(p);
+}
 // Клубок-путеводник: `clew`, the ball of wool in five sizes (radius 5, 8, 12, 16, 20 px) by eight turns as it rolls to the right: three
 // windings, one across another, each strand with its groove
 const CLEWRED = ['#3a0616', '#7c0e28', '#c41e36', '#f0504a', '#ffb09a'], CLEWR = [5, 8, 12, 16, 20];
@@ -15948,6 +16003,8 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  mitten: { n: 24, make: mkMitten },   // Рукавичка
+  mithand: { n: 32, make: mkMithand },
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
@@ -16492,6 +16549,7 @@ function createGame(seed, opts = {}) {
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
+    mitten: null, mitT: CONFIG.hero.mitten.first, mitWarm: 0, mitPads: 0, mitN: 0, mitIn: 0, mitPuts: 0, mitBursts: 0, mitEmpty: 0, mitMost: 0, mitShots: 0, mitMend: 0, mitCaught: 0, mitHit: 0, mitKills: 0, mitBest: 0,   // Рукавичка: the mitten on the ground, s till the next, s the one on his hand stays warm, blows it can still ward off; mittens dropped, foes crawled in, put on, burst, left empty, the most foes in one, shots caught, health from them, blows warded off, foes bowled over or slapped, felled by it all, the most one of them has bowled over
     clew: null, clewT: CONFIG.hero.clew.first, clewOn: 0, clewN: 0, clewFull: 0, clewLost: 0, clewWound: 0, clewMend: 0, clewSpared: 0, clewTrips: 0, clewBump: 0, clewHit: 0, clewKills: 0, clewBest: 0, clewSnd: -9,   // Клубок-путеводник: the ball that is out, s till the next, s he is still on the thread; balls rolled out, wound up to the end, given up, points of thread wound, health from them, blows that missed him, foes that fell over the thread, knocked aside, struck on the way back, felled by it, the most at one go
     clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
@@ -17040,6 +17098,7 @@ function stepGame(s, dt, input) {
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
+  if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -18997,7 +19056,7 @@ function enemySystem(s, dt) {
     if (lure) {   // turned aside towards the glowing rune
       const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = lure.pull || RUNE.lure.pull;
       const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
-      vx = ux / ul * spd; vy = uy / ul * spd;
+      vx = ux / ul * spd * (lure.rush || 1); vy = uy / ul * spd * (lure.rush || 1);
       if (P >= 1 && ld < (lure.stop || e.r + 4)) { vx = 0; vy = 0; }   // at the double: it claws at the haze
       lure.lured++;
     }
@@ -25897,6 +25956,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.clewOn > 0 && ENEMIES[by]) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
+  if (s.mitPads > 0 && s.mitWarm > 0 && ENEMIES[by]) { mitWard(s, fx, fy); return false; }   // Рукавичка: the warm mitten wards it off
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
   let d = Math.max(1, dmg - s.stats.armor);
@@ -27553,6 +27613,8 @@ function lassoFly(s, o, dt) {
   if (o.flash > 0) o.flash -= dt;
   L.t += dt;
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
+  if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
+  if (L.ph === 'mitfly') { mitFly(s, o, L); return; }   // …or shaken out of it
   if (L.ph === 'pull') {
     if (L.t < L.pull) return;
     if (L.spin > 0) {   // Табунщик: round himself first, one way or the other
@@ -28105,6 +28167,8 @@ function runeLures(s) {
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
   const v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
+  const w = s.mitten;   // Рукавичка: warm in there, and room for everyone, the shooters too
+  if (w && w.st === 'open') { const K = CONFIG.hero.mitten, o = w.lure; o.x = w.x + w.dir * mitCuff(s, K, w); o.y = w.y; o.lureR = K.call * st.area; o.lured = 0; (out || (out = [])).push(o); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   const a = s.apart;   // «Душа нараспашку»: they go for the soul
@@ -29887,6 +29951,158 @@ function bynRing(s, K, B, dt) {
   s.dmgSrc = src; s.bynKills += s.kills - k0; s.bynBest = Math.max(s.bynBest, G.n);
   for (const z of s.hazards) if (flyingShot(z)) { const x = z.x - h.x, y = z.y - h.y, d = Math.hypot(x, y); if (Math.abs(d - R) < z.r + C.w) bynShot(s, z, 2, x, y); }
   if (G.t >= C.open + C.hold) { B.ring = null; addFx(s, { type: 'bynoff', x: h.x, y: h.y, r: R, t: 0, life: 0.5 }); s.events.push('bynoff'); }
+}
+
+// Рукавичка: s.mitten, the one he has dropped {id, st 'toss' | 'open' | 'full' | 'fling', t s in that, x, y (x0, y0 whence, x1, y1 where to), dir which way its cuff looks
+// (-1 | 1), n places taken, in the ids of those in it in the order they came, gap s till the next may crawl in or fly out, a which way (0..23) the last one flew, lure
+// the warm dark of its cuff, for runeLures}. // Those in it are held in `e.lasso` like one in a noose, so nothing else touches them: ph 'mit' {t, x0, y0 whence it crawled, m the mitten's id}, and shaken out ph
+// 'mitfly' {t, air, x0, y0, x1, y1, ux, uy, dmg, hit ids of those it has met}. s.mitWarm: s the mitten on his hand is still warm, s.mitPads: blows it can still ward off
+const mitFair = e => swordFair(e) && !e.prop && !e.illusion && e.state !== 'hide' && e.state !== 'sky';
+const mitFit = e => lassoable(e, 99) && mitFair(e);   // who may crawl in: a plain foe of any size
+const mitRoom = (s, K) => K.room + K.roomPer * (Math.max(1, s.stats.mitten) - 1);
+const mitCuff = (s, K, M) => K.cuff[0] + (K.cuff[1] - K.cuff[0]) * Math.min(1, M.n / mitRoom(s, K));
+const mitDmg = (s, K) => (K.dmg + K.dmgPer * (Math.max(1, s.stats.mitten) - 1)) * (1 + K.up * s.t / 60);
+function mittenSystem(s, dt) {
+  const K = CONFIG.hero.mitten, h = s.hero, M = s.mitten, lv = Math.max(1, s.stats.mitten), away = h.hp <= 0 || h.fly || !!(s.shaft && s.shaft.ride);
+  if (s.mitWarm > 0 && (s.mitWarm -= dt) <= 0) { s.mitWarm = 0; if (s.mitPads > 0) s.events.push('mitcool'); s.mitPads = 0; }
+  if (s.mitT > 0 && (s.mitT -= dt) <= 0) { s.mitT = 0; s.events.push('mitready'); }
+  if (!M) {
+    if (s.mitT > 0 || away || s.over || !(s.stats.mitten > 0)) return;
+    let n = 0;
+    forEnemiesNear(s, h.x, h.y, K.near + 20, e => { if (mitFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < K.near) n++; });
+    const z = s.hazards.find(o => clewDread(s, K, o));
+    if (n < K.need && !z) return;
+    const [x1, y1] = mitAim(s, K, z);
+    s.mitT = K.every + K.everyPer * (lv - 1);
+    s.mitten = { id: ++s.mitN, st: 'toss', t: 0, x: h.x, y: h.y, x0: h.x, y0: h.y, x1, y1, dir: x1 < h.x ? -1 : 1, n: 0, in: [], gap: 0, a: -1, lure: { x: x1, y: y1, lureR: 0, pull: 1, stop: K.mouth - 1, rush: K.rush, brawl: true, lured: 0 } };
+    mitShots(s, K, s.mitten);
+    s.events.push('mittoss');
+    return;
+  }
+  M.t += dt;
+  if (M.st === 'fling') { mitFling(s, K, M, dt); return; }
+  if (M.st === 'toss') {
+    const k = Math.min(1, M.t / K.air);
+    M.x = M.x0 + (M.x1 - M.x0) * k; M.y = M.y0 + (M.y1 - M.y0) * k;
+    mitShots(s, K, M);
+    if (k >= 1) { M.st = 'open'; M.t = 0; s.events.push('mitland'); }
+    return;
+  }
+  const near = !away && Math.hypot(M.x - h.x, M.y - h.y) < K.on;
+  if (M.st === 'open') {
+    mitShots(s, K, M);
+    if ((M.gap -= dt) <= 0) mitCrawl(s, K, M);
+    if (near && M.in.length >= K.least) { mitPut(s, K, M, lv); return; }
+    if (M.n >= mitRoom(s, K) || M.t >= K.life) {
+      if (!M.in.length) { s.mitEmpty++; addFx(s, { type: 'puff', x: M.x, y: M.y, r: 9, t: 0, life: 0.4 }); s.events.push('mitempty'); s.mitten = null; return; }
+      M.st = 'full'; M.t = 0; s.events.push('mitfull');
+    }
+    return;
+  }
+  if (near) mitPut(s, K, M, lv);
+  else if (M.t >= K.wait) mitBurst(s, K, M);
+}
+function mitAim(s, K, z) {   // where they stand thickest; or towards whoever has shot at him
+  const h = s.hero, L = []; let best = null, bn = 0;
+  forEnemiesNear(s, h.x, h.y, K.near + 40, e => { if (mitFit(e) && Math.hypot(e.x - h.x, e.y - h.y) < K.near + 20) L.push(e); });
+  for (const e of L) { let n = 0; for (const o of L) if (Math.hypot(o.x - e.x, o.y - e.y) < K.heap) n++; if (n > bn) { bn = n; best = e; } }
+  const x = best ? best.x - h.x : z ? -z.vx : h.dirX, y = best ? best.y - h.y : z ? -z.vy : h.dirY, d = Math.hypot(x, y) || 1, r = Math.max(K.toss[0], Math.min(K.toss[1], best ? d : K.toss[1]));
+  return [h.x + x / d * r, h.y + y / d * r];
+}
+function mitShots(s, K, M) {   // wool stops an arrow
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - M.x, z.y - M.y) < K.shots) {
+    z.dead = true; s.mitShots++;
+    addFx(s, { type: 'mitshot', x: z.x, y: z.y, tx: M.st === 'toss' ? M.x1 : M.x, ty: M.st === 'toss' ? M.y1 : M.y, t: 0, life: 0.26 }); s.events.push('mitshot');
+  }
+}
+function mitCrawl(s, K, M) {   // the nearest to the cuff goes in, whoever has got there
+  const x = M.x + M.dir * mitCuff(s, K, M), left = mitRoom(s, K) - M.n; let o = null, bd = 1e9;
+  forEnemiesNear(s, x, M.y, K.mouth + 24, e => { if (!mitFit(e) || (e.r > K.big && left < 2)) return; const d = Math.hypot(e.x - x, e.y - M.y) - e.r; if (d < K.mouth && d < bd) { bd = d; o = e; } });
+  if (!o) return;
+  o.lasso = { ph: 'mit', t: 0, x0: o.x, y0: o.y, m: M.id, hit: [] }; o.under = true; o.kbx = o.kby = 0; o.slowT = 0;
+  M.gap = K.gap; M.n += o.r > K.big ? 2 : 1; M.in.push(o.id); s.mitIn++; s.mitMost = Math.max(s.mitMost, M.in.length);
+  s.events.push('mitin' + Math.min(7, M.in.length - 1));
+}
+function mitHold(s, o, L) {
+  const K = CONFIG.hero.mitten, M = s.mitten;
+  if (!M || M.id !== L.m) { o.lasso = null; o.under = false; return; }
+  const k = Math.min(1, L.t / K.into), x = M.x + M.dir * mitCuff(s, K, M) * (1 - k);
+  o.x = L.x0 + (x - L.x0) * k; o.y = L.y0 + (M.y - L.y0) * k;
+}
+function mitPut(s, K, M, lv) {   // on his hand, and out they go
+  const h = s.hero, n = M.in.length, hp0 = h.hp;
+  h.hp = Math.min(h.maxHp, h.hp + n * (K.heal + K.healPer * (lv - 1))); s.mitMend += h.hp - hp0;
+  M.st = 'fling'; M.t = 0; M.gap = 0; s.mitPuts++;
+  s.mitWarm = K.warm + K.warmPer * n; s.mitPads = K.pads + Math.floor(n / K.per);
+  h.iframes = Math.max(h.iframes, K.spare);
+  addFx(s, { type: 'mitput', x: M.x, y: M.y, n, t: 0, life: 0.5 });
+  if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+  s.events.push('mitput');
+}
+function mitWay(s, K, M) {   // which way to shake the next one out: where most of them stand in its path, not the same way twice running
+  const h = s.hero, L = []; let best = 0, bq = -1e9;
+  forEnemiesNear(s, h.x, h.y, K.fly + 20, e => { if (mitFair(e)) L.push(e); });
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12, ux = Math.cos(a), uy = Math.sin(a); let q = i === M.a ? -1.5 : 0;
+    if (h.moving) q += 0.3 * (ux * h.dirX + uy * h.dirY);
+    for (const e of L) { const x = e.x - h.x, y = e.y - h.y, f = x * ux + y * uy; if (f > 0 && f < K.fly && Math.abs(x * uy - y * ux) < e.r + 7) q += e.boss || e.elite ? 2 : 1; }
+    if (q > bq + 1e-9) { bq = q; best = i; }
+  }
+  return best;
+}
+function mitFling(s, K, M, dt) {
+  const h = s.hero;
+  M.x = h.x; M.y = h.y;
+  if ((M.gap -= dt) > 0) return;
+  let o = null; while (M.in.length && !o) { const id = M.in.shift(); o = s.enemies.find(e => e.id === id && !e.dead && e.lasso && e.lasso.m === M.id) || null; }
+  if (o) { const i = mitWay(s, K, M), a = i * Math.PI / 12; M.a = i; M.gap = K.volley; mitOut(s, K, o, Math.cos(a), Math.sin(a), K.fly, mitDmg(s, K)); s.events.push('mitout' + M.in.length % 3); }
+  if (!M.in.length) s.mitten = null;
+}
+function mitOut(s, K, o, ux, uy, D, dmg) {
+  const h = s.hero, edge = (p, v, w) => Math.abs(v) < 0.01 ? 1e9 : (w - p * Math.sign(v)) / Math.abs(v), x = s.mitten.x, y = s.mitten.y;   // in sight, all the way
+  D = Math.max(30, Math.min(D, edge(x - h.x, ux, s.view.w / 2 - 10), edge(y - h.y, uy, s.view.h / 2 - 10)));
+  o.x = x; o.y = y; o.state = null;
+  o.lasso = { ph: 'mitfly', t: 0, air: D / K.v, x0: x, y0: y, x1: x + ux * D, y1: y + uy * D, ux, uy, dmg, m: s.mitten.id, hit: [] };
+}
+function mitFly(s, o, L) {
+  const K = CONFIG.hero.mitten, k = Math.min(1, L.t / L.air), src = s.dmgSrc, k0 = s.kills, B = [];
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+  s.dmgSrc = null;
+  forEnemiesNear(s, o.x, o.y, o.r + K.pad + 24, m => { if (m !== o && mitFair(m) && !L.hit.includes(m.id) && Math.hypot(m.x - o.x, m.y - o.y) < o.r + m.r + K.pad) B.push(m); });
+  for (const m of B) {
+    const x = m.x - o.x, y = m.y - o.y, side = y * L.ux - x * L.uy >= 0 ? 1 : -1;
+    L.hit.push(m.id); s.mitHit++;
+    if (!m.boss) m.luchT = Math.max(m.luchT || 0, K.daze * (m.elite ? 0.5 : 1));
+    damageEnemy(s, m, L.dmg * K.share, L.ux * 0.5 - L.uy * side * 0.85, L.uy * 0.5 + L.ux * side * 0.85, K.kb);
+    addFx(s, { type: 'goatbowl', x: m.x - x * 0.4, y: m.y - y * 0.4, nx: -L.uy * side, ny: L.ux * side, k: L.hit.length % 5, t: 0, life: 0.32 });
+  }
+  if (B.length) s.events.push('mithit' + L.hit.length % 3);
+  s.mitBest = Math.max(s.mitBest, L.hit.length);
+  if (k >= 1) {
+    o.lasso = null; o.under = false; o.dazeT = Math.max(o.dazeT || 0, K.daze);
+    damageEnemy(s, o, L.dmg, L.ux, L.uy, 30);
+    addFx(s, { type: 'puff', x: L.x1, y: L.y1, r: o.r + 3, t: 0, life: 0.35 });
+    s.events.push('mitdrop');
+  }
+  s.dmgSrc = src; s.mitKills += s.kills - k0;
+}
+function mitBurst(s, K, M) {   // no seam holds that long
+  const L = M.in.map(id => s.enemies.find(e => e.id === id && !e.dead && e.lasso && e.lasso.m === M.id)).filter(Boolean), n = L.length;
+  L.forEach((o, i) => { const a = (i + 0.5) / n * Math.PI * 2; mitOut(s, K, o, Math.cos(a), Math.sin(a), K.out, mitDmg(s, K) * K.loose); });
+  s.mitBursts++;
+  addFx(s, { type: 'mitburst', x: M.x, y: M.y, r: K.out, n, t: 0, life: 0.7 });
+  s.events.push('mitburst'); s.mitten = null;
+}
+function mitWard(s, fx, fy) {   // the warm palm: aside with it, and a slap for whoever stands there
+  const h = s.hero, K = CONFIG.hero.mitten, x = fx === undefined ? h.dirX : fx - h.x, y = fx === undefined ? h.dirY : fy - h.y, d = Math.hypot(x, y) || 1, ux = x / d, uy = y / d, L = [], src = s.dmgSrc, k0 = s.kills;
+  h.iframes = Math.max(h.iframes, K.spare); s.mitCaught++;
+  if (--s.mitPads <= 0) s.mitWarm = 0;
+  forEnemiesNear(s, h.x, h.y, K.slap + 24, e => { const ex = e.x - h.x, ey = e.y - h.y, r = Math.hypot(ex, ey); if (mitFair(e) && r < K.slap + e.r && ex * ux + ey * uy > r * 0.2) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) { const ex = e.x - h.x, ey = e.y - h.y, r = Math.hypot(ex, ey) || 1; if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1)); damageEnemy(s, e, mitDmg(s, K) * K.palm, ex / r, ey / r, K.kb); }
+  s.dmgSrc = src; s.mitHit += L.length; s.mitKills += s.kills - k0;
+  addFx(s, { type: 'mitward', x: h.x, y: h.y, nx: ux, ny: uy, n: s.mitPads, t: 0, life: 0.34 });
+  s.events.push(s.mitPads > 0 ? 'mitward' : 'mitlast');
 }
 
 // Коза-дереза: s.goat {run how far she has run since the last sharp turn or butt, ux, uy where she is heading (smoothed), x, y where she was a step ago, rest s
@@ -34524,6 +34740,7 @@ function loadRun(json) {
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
+  s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
@@ -34560,7 +34777,7 @@ function loadRun(json) {
   s.gaggles = s.gaggles || []; for (const k of ['gaggleN', 'gooseNext', 'gooseLots', 'gooseChases', 'gooseBites', 'gooseScares', 'gooseHits', 'gooseKills', 'gooseBest']) s[k] = s[k] || 0;   // and before Гуси (C307)
   s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
-  s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
+  s.mfQ = s.mfQ || []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   s.hatCd = s.hatCd ?? CONFIG.hero.hat.first; s.hatFace = s.hatFace || 1; s.hatAt = s.hatAt ?? -1e9; s.hatOff = s.hatOff ?? -1e9; for (const k of ['hatT', 'hatX', 'hatY', 'hatN', 'hatLost', 'hatBest', 'hatHid']) s[k] = s[k] || 0;   // and before Шапка-невидимка (C294)
   s.cuckT = s.cuckT ?? CONFIG.hero.cuckoo.first; s.cuckAt = s.cuckAt ?? -1e9; for (const k of ['cuckLeft', 'cuckBeat', 'cuckRush', 'cuckTk', 'cuckN', 'cuckCalls']) s[k] = s[k] || 0;   // and before the cuckoo clock (C285)
@@ -36692,14 +36909,14 @@ function createRenderer(canvas) {
   function goatAir(s, X, Y) {
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph !== 'butt') continue;
+      if (!L || e.dead || L.ph !== 'butt' && L.ph !== 'mitfly') continue;
       const k = Math.min(1, L.t / L.air), lift = q => GOAT_PEAK * 4 * q * (1 - q), x = X(e.x), y = Y(e.y) - lassoLift(e), es = SP[ENEMIES[e.type].sprite][0], w = es.w / 2;
       l.globalCompositeOperation = 'lighter'; glow(x, y, w + 13, 'rgba(255,196,120,A)', 0.6); l.globalCompositeOperation = 'source-over';
       for (let j = 9; j >= 1; j--) {   // three streaks of air behind it
         const q = k - j * 0.045; if (q <= 0) continue;
         const px = X(L.x0 + (L.x1 - L.x0) * q), py = Y(L.y0 + (L.y1 - L.y0) * q) - lift(q);
         l.globalAlpha = 0.95 - j * 0.09;
-        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? '#ff9ab8' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
+        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? L.ph === 'butt' ? '#ff9ab8' : '#ee5a5c' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
       }
       l.globalAlpha = 1;
       const im = Math.floor(L.t * 14) % 2 ? es.f : es.n, a = Math.floor(L.t * 16) * Math.PI / 2 * (L.ux < 0 ? -1 : 1);   // head over heels
@@ -36844,6 +37061,93 @@ function createRenderer(canvas) {
       } else if (f.type === 'bynoff') {   // the chain comes apart, its links drop
         const r = f.r * PPU; for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2 + 0.7, d = r + 12 * e * hash(i, 5); l.globalAlpha = 1 - q; spr('bynlink', (i * 3 + Math.floor(q * 6)) % 16, x + Math.cos(b) * d, y + Math.sin(b) * d + q * q * 16 - Math.sin(q * Math.PI) * 6, false, false, 1 - q); } l.globalAlpha = 1;
       }
+    }
+  }
+  // Рукавичка (mittenSystem in core.js). `mitGround`: the warm ring on the ground while it calls them, the gold one, closing in, while it waits for him; `drawMitten`: the
+  // mitten there, those crawling in, the eyes of those inside; `mitHand`: on his hand, small on a string at his side when it is ready, warm and big with a rhomb over it for each blow it can still
+  // ward off; `mitFx`: arrows caught in the wool, putting it on, a slap, the seams giving way
+  const mitFill = (s, M) => M.n / (CONFIG.hero.mitten.room + CONFIG.hero.mitten.roomPer * (Math.max(1, s.stats.mitten) - 1));
+  const mitRhomb = (x, y, r, c0, c1) => { x = Math.round(x); y = Math.round(y); for (let i = -r - 1; i <= r + 1; i++) { const m = r + 1 - Math.abs(i); l.fillStyle = '#3a0818'; l.fillRect(x - m, y + i, m * 2 + 1, 1); } for (let i = -r; i <= r; i++) { const m = r - Math.abs(i); l.fillStyle = c0; l.fillRect(x - m, y + i, m * 2 + 1, 1); } l.fillStyle = c1; l.fillRect(x, y, 1, 1); };
+  function mitGround(s, X, Y) {
+    const M = s.mitten, K = CONFIG.hero.mitten; if (M.st !== 'open' && M.st !== 'full') return;
+    const x = X(M.x), y = Y(M.y) + 8, full = M.st === 'full';
+    if (!full) {   // warmth spreads over the ground
+      const R = K.call * s.stats.area * PPU, q = s.t * 0.5 % 1;
+      l.globalCompositeOperation = 'lighter'; glow(x + M.dir * 20, y, 46, 'rgba(255,150,70,A)', 0.3 + 0.06 * Math.sin(s.t * 5)); l.globalCompositeOperation = 'source-over';
+      for (let j = 0; j < 2; j++) { const k = (q + j / 2) % 1, r = R * (1 - k); l.globalAlpha = 0.6 * Math.sin(k * Math.PI); l.fillStyle = '#ffb46a'; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2 + j * 0.08; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62), 2, 1); } }
+      l.globalAlpha = 1; return;
+    }
+    const q = Math.min(1, M.t / K.wait), hot = q > 0.65 && Math.floor(s.t * 9) % 2 === 0, r = 30 + (1 - q) * 16;
+    for (let i = 0; i < 44; i++) { if (i / 44 < q) continue; const a = -Math.PI / 2 + i / 44 * Math.PI * 2, u = Math.round(x + Math.cos(a) * r), v = Math.round(y - 2 + Math.sin(a) * r * 0.62); l.fillStyle = '#2a0a18'; l.fillRect(u - 1, v - 1, 4, 4); l.fillStyle = hot ? '#ff5a5a' : i % 4 ? '#ffd65a' : '#ffffff'; l.fillRect(u, v, 2, 2); }
+  }
+  function drawMitten(s, M, X, Y) {
+    const K = CONFIG.hero.mitten, x = Math.round(X(M.x)), y = Math.round(Y(M.y) + 9);
+    if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
+    if (M.st === 'toss') {
+      const k = Math.min(1, M.t / K.air), up = 30 * 4 * k * (1 - k);
+      pxEllipse(l, x, y, 6, 2.5, 'rgba(24,4,12,0.4)');
+      spr('mithand', (k > 0.6 ? 16 : 0) + (Math.floor(M.t * 46) & 15), x, y - 8 - up, M.dir > 0);
+      return;
+    }
+    const q = Math.min(1, mitFill(s, M)), i = Math.min(5, Math.round(q * 5)), full = M.st === 'full', n = M.in.length, late = full && M.t > K.wait - 1.2;
+    const pop = !full && M.t < 0.18 ? Math.sin(M.t / 0.18 * Math.PI) * 5 : 0, hop = full ? Math.abs(Math.sin(M.t * (late ? 15 : 8))) * (late ? 6 : 4) : 0, sh = full ? Math.round(Math.sin(M.t * (late ? 47 : 23)) * (late ? 2 : 1)) : 0;
+    const fr = i * 4 + (n ? Math.floor(s.t * (full ? 11 : 6) + 0.5 * Math.sin(s.t * 3)) & 3 : 0), S = SP.mitten[fr], cy = Math.round(y - S.h / 2 + 3 - hop - pop), side = M.dir > 0;
+    pxEllipse(l, x, y, S.w * 0.46, S.w * 0.15, 'rgba(24,4,12,0.45)');
+    spr('mitten', fr, x + sh, cy, side, late && Math.floor(M.t * 12) % 3 === 0);
+    const mx = x + sh + M.dir * (S.w / 2 - 4 - i * 0.8), my = cy + 1 + i * 0.4;   // the dark of the cuff
+    const eyes = Math.min(3, n), gap = Math.max(4, Math.round(S.h * 0.17));
+    for (let j = 0; j < eyes; j++) { if ((Math.floor(s.t * 3 + j * 1.7) % 7) === 0) continue; const ex = Math.round(mx - 1 + (j % 2 ? -M.dir : 0)), ey = Math.round(my + (j - (eyes - 1) / 2) * gap); l.fillStyle = ['#ffe07a', '#b8ff9a', '#ffb0a0'][j]; l.fillRect(ex, ey, 1, 2); l.fillRect(ex + M.dir * 3 - (M.dir < 0 ? -1 : 1), ey, 1, 2); }
+    if (!full) for (const e of s.enemies) {   // on their way in, smaller and smaller
+      const L = e.lasso; if (!L || L.ph !== 'mit' || e.dead || L.t >= K.into) continue;
+      const k = L.t / K.into, es = SP[ENEMIES[e.type].sprite][0], z = 1 - 0.55 * k, im = M.dir > 0 ? es.f : es.n;
+      l.drawImage(im, Math.round(X(e.x) - es.w * z / 2), Math.round(Y(e.y) - es.h * z / 2 - 3 * k), Math.round(es.w * z), Math.round(es.h * z));
+    }
+    if (n) for (let j = 0; j < 4; j++) { const k = (s.t * 0.8 + j / 4) % 1; l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, mx + M.dir * (3 + 5 * k) + Math.sin(s.t * 3 + j * 2) * 2, cy - S.h * 0.3 - k * 16, 1.5 + 2.5 * k, 1.2 + 2 * k, '#fff0e0'); }   // steam
+    l.globalAlpha = 1;
+    if (full) { l.globalCompositeOperation = 'lighter'; glow(x, cy, S.w * 0.75, late ? 'rgba(255,90,70,A)' : 'rgba(255,190,90,A)', 0.25 + 0.15 * Math.sin(M.t * 12)); l.globalCompositeOperation = 'source-over'; }
+  }
+  function mitHand(s, sx, sy) {
+    const h = s.hero, dir = h.facing < 0 ? -1 : 1, M = s.mitten, step = h.moving ? Math.sin(s.t * 14) : 0;
+    if (s.mitPads > 0 && s.mitWarm > 0) {
+      if (s.mitWarm < 1 && Math.floor(s.t * 10) % 2) return;
+      let slap = null; for (const f of s.fx) if (f.type === 'mitward') slap = f;
+      l.globalCompositeOperation = 'lighter'; glow(sx + dir * 12, sy, 22, 'rgba(255,140,80,A)', 0.4 + 0.1 * Math.sin(s.t * 7)); l.globalCompositeOperation = 'source-over';
+      if (!slap) spr('mithand', M && M.st === 'fling' ? 16 + (Math.floor(s.t * 30) & 15) : 28, sx + dir * 13, sy + 1 + step, dir < 0);
+      for (let i = 0; i < s.mitPads; i++) mitRhomb(sx + (i - (s.mitPads - 1) / 2) * 8, sy - 23 + Math.round(Math.sin(s.t * 4 + i) * 1), 2, i % 2 ? '#ffffff' : '#ffd65a', '#c92a40');
+      return;
+    }
+    if (M || s.mitT > 0) return;
+    const w = Math.sin(s.t * 3) * 1.5 + step * 2, x = sx - dir * 9;   // on its string, as children wear them
+    l.fillStyle = '#3a0818'; for (let i = 0; i <= 6; i++) l.fillRect(Math.round(sx - dir * 5 + (x + w * 0.6 - sx + dir * 5) * i / 6), Math.round(sy - 1 + i), 1, 1);
+    spr('mithand', 4, x + w, sy + 10, dir > 0);
+  }
+  function mitFx(s, X, Y) {
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'mitshot') {   // it turns aside and buries itself in the wool
+        const u = X(f.tx), v = Y(f.ty) - 4;
+        for (let j = 0; j < 6; j++) { const k = Math.max(0, q - j * 0.07), px = x + (u - x) * k * k, py = y + (v - y) * k * k - Math.sin(k * Math.PI) * 8; l.globalAlpha = 1 - j * 0.15; l.fillStyle = j ? '#ffb46a' : '#ffffff'; const z = j < 2 ? 3 : 2; l.fillRect(Math.round(px) - 1, Math.round(py) - 1, z, z); }
+      } else if (f.type === 'mitput') {   // warm: a gold ring, steam, flakes of wool
+        l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, 30 * (1 - q) + 12, 'rgba(255,160,80,A)', 0.6); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 8 + 34 * e; l.fillStyle = i % 3 ? '#ffd65a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 6 + Math.sin(a) * r * 0.62), 3, 2); }
+        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, r = 6 + 20 * e; pxEllipse(l, x + Math.cos(a) * r, y - e * 16 + Math.sin(a) * r * 0.5, 2 + 3 * e, 1.6 + 2.4 * e, '#fff0e0'); }
+      } else if (f.type === 'mitward') {   // the palm goes out to meet the blow
+        const a = Math.atan2(f.ny, f.nx), d = 12 + 9 * Math.sin(Math.min(1, q * 1.6) * Math.PI / 2);
+        l.globalAlpha = 1 - q * q;
+        for (let i = -9; i <= 9; i++) { const b = a + i * 0.11, r = d + 12 + 8 * e - Math.abs(i) * 0.5; l.fillStyle = Math.abs(i) < 4 ? '#ffffff' : Math.abs(i) < 7 ? '#ffd65a' : '#ee5a5c'; l.fillRect(Math.round(x + Math.cos(b) * r) - 1, Math.round(y + Math.sin(b) * r) - 1, 3, 3); }
+        for (let i = 0; i < 7; i++) { const b = a + (i - 3) * 0.3, r = d + 12 + 18 * e; mitRhomb(x + Math.cos(b) * r, y + Math.sin(b) * r, 1, i % 2 ? '#ffd65a' : '#ffffff', '#ffffff'); }
+        spr('mithand', 16 + ((Math.round(a / (Math.PI / 8)) + 16) & 15), x + Math.cos(a) * d, y + Math.sin(a) * d, false, q < 0.2);
+      } else if (f.type === 'mitburst') {   // the seams give: scraps of knitting, threads and fluff
+        const R = f.r * PPU; l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, R * 0.55 * (1 - q) + 8, 'rgba(255,150,90,A)', 0.75); l.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, r = R * e; l.fillStyle = i % 2 ? '#ee5a5c' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + 6 + Math.sin(a) * r * 0.62), 3, 2); }
+        for (let i = 0; i < 22; i++) {
+          const a = hash(i, 3) * Math.PI * 2, r = R * (0.25 + 0.75 * hash(i, 5)) * e, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.7 - Math.sin(Math.min(1, q * 1.3) * Math.PI) * (10 + 16 * hash(i, 7))), z = 3 + Math.floor(hash(i, 8) * 4);
+          if (i % 3 === 2) { pxEllipse(l, u, v, z * 0.6, z * 0.5, '#f1e8e4'); continue; }
+          l.fillStyle = '#4a0a1e'; l.fillRect(u - 1, v - 1, z + 2, z + 1); l.fillStyle = i % 2 ? '#c92a40' : '#ee5a5c'; l.fillRect(u, v, z, z - 1); l.fillStyle = '#ffffff'; l.fillRect(u + (i & 1), v + 1, 2, 1);
+          l.fillStyle = '#ee5a5c'; l.fillRect(u + z, v + z - 1, 2, 1); l.fillRect(u + z + 1, v + z, 1, 2);
+        }
+      }
+      l.globalAlpha = 1;
     }
   }
   // Клубок-путеводник (clewSystem in core.js). `clewThread`: the red thread on the ground from its i-th point on, lights running along it to the ball; `clewGround`: that,
@@ -38105,7 +38409,7 @@ function createRenderer(canvas) {
   const GOAT_PEAK = 13, LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
-    if (L.ph === 'butt') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
+    if (L.ph === 'butt' || L.ph === 'mitfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
@@ -38138,7 +38442,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -45099,6 +45403,7 @@ function createRenderer(canvas) {
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
+    if (s.mitten) mitGround(s, X, Y);   // Рукавичка
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -46050,7 +46355,7 @@ function createRenderer(canvas) {
 
     // actors sorted by y
     let seenHero = null;
-    const actors = s.enemies.map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
+    const actors = (s.mitten ? s.enemies.filter(e => !(e.lasso && e.lasso.ph === 'mit')) : s.enemies).map(e => ENEMIES[e.type].rides && (e.state === 'load' || e.state === 'off') ? { rugFlat: e, x: e.x, y: e.y - 16 } : e);   // Шальной ковёр spread on the ground: under those who hop on or off
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     for (const k of s.jins) actors.push({ jinS: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Джинн: his lamp
@@ -46068,6 +46373,7 @@ function createRenderer(canvas) {
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.comb && s.comb.st !== 'fly') { const C = s.comb, n = combCount(C.hl); for (let i = 0; i < n; i++) { const p = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.push({ combC: C, i, x: p[0], y: p[1] }); } }   // Гребень Яги: its trees
     if (s.clew) actors.push({ clewC: s.clew, x: s.clew.x, y: s.clew.y });   // Клубок-путеводник
+    if (s.mitten && s.mitten.st !== 'fling') actors.push({ mitM: s.mitten, x: s.mitten.x, y: s.mitten.y + 1 });   // Рукавичка
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -46168,7 +46474,7 @@ function createRenderer(canvas) {
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -46215,6 +46521,7 @@ function createRenderer(canvas) {
         poiseRing(s, sx, sy, false);
         if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
+        if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -46502,6 +46809,7 @@ function createRenderer(canvas) {
       if (a.huskS) { drawHusk(s, a.huskS, X, Y); continue; }   // Элита-матрёшка
       if (a.combC) { combTree(s, a.combC, a.i, X, Y); continue; }   // Гребень Яги
       if (a.clewC) { drawClew(s, a.clewC, X, Y); continue; }   // Клубок-путеводник
+      if (a.mitM) { drawMitten(s, a.mitM, X, Y); continue; }   // Рукавичка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
@@ -46991,7 +47299,7 @@ function createRenderer(canvas) {
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         continue;
       }
-      if (a.lasso && a.lasso.ph === 'butt') continue;   // tossed by Коза-дереза: drawn over the crowd (goatAir)
+      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
@@ -47916,10 +48224,11 @@ function createRenderer(canvas) {
     if (s.grdSeq > 0 && !s.over && !(s.shaft && s.shaft.ride)) grdAir(s, X, Y);   // Городки
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
-    if (s.goatN) goatAir(s, X, Y);   // Коза-дереза
+    if (s.goatN || s.mitN) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
+    if (s.mitN) mitFx(s, X, Y);   // Рукавичка
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (s.stats.goat > 0 && !s.over && !(s.shaft && s.shaft.ride)) goatBells(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
@@ -48169,6 +48478,7 @@ function createRenderer(canvas) {
         for (const k of s.husks) light(X(k.x), Y(k.y), 36, 0.65);   // Элита-матрёшка
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.comb && s.comb.st !== 'fly') light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
+        if (s.mitten) light(X(s.mitten.x), Y(s.mitten.y), s.mitten.st === 'toss' ? 34 : 66, 0.9);   // Рукавичка
         if (s.clew) { light(X(s.clew.x), Y(s.clew.y), s.clew.st === 'back' ? 52 : 40, 0.8); if (s.clew.st !== 'back') for (let i = s.clew.i; i < s.clew.pts.length; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
@@ -53065,6 +53375,34 @@ function createAudio() {
     solo:       [500, () => { tone(1100, 2300, 0.16, 'sine', 0.014); tone(2300, 1500, 0.2, 'sine', 0.013, 0.17); tone(1650, 3450, 0.16, 'sine', 0.003); [0.3, 0.42].forEach(d => { tone(150, 62, 0.08, 'sine', 0.03, d); puff(0.04, 0.012); }); tone(300, 420, 0.12, 'triangle', 0.01, 0.42); }],   // Гусляр: a whistle through two fingers, and out steps the dancer
     solokick:   [120, () => { tone(170, 60, 0.07, 'sine', 0.026); tone(150, 55, 0.07, 'sine', 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, 'triangle', 0.006, 0.02); }],   // …heel and toe, and somebody flies
     soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
+    // Рукавичка: it dangles on its string, ready; is dropped; plumps down, warm; the guests creep in one after another as in the tale, each with a deeper voice: a mouse, a frog, a hare, a fox, a wolf, a boar, a bear, and
+    // one more; an arrow is lost in the wool; it is stuffed and hops; nobody has come; he puts it on; out they fly; bowl somebody over; come down; it wards off a blow; the last one; cools; its seams burst
+    mitready:   [600, () => { [587, 784].forEach((f, i) => tone(f, f * 1.1, 0.09, 'triangle', 0.007, i * 0.08)); }],
+    mittoss:    [300, () => { hiss(0, 0.26, 'bandpass', 1500, 0.024, 0.9, 0.04); tone(420, 780, 0.2, 'triangle', 0.016); }],
+    mitland:    [300, () => { tone(170, 70, 0.16, 'sine', 0.06); hiss(0, 0.16, 'lowpass', 900, 0.034); [392, 494, 587].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.013, 0.06 + i * 0.06)); }],
+    mitin0:     [60, () => { tone(1760, 2350, 0.06, 'triangle', 0.013); tone(2100, 1700, 0.05, 'triangle', 0.01, 0.07); hiss(0, 0.05, 'highpass', 3600, 0.006); }],
+    mitin1:     [60, () => { tone(300, 420, 0.06, 'square', 0.009); tone(320, 460, 0.07, 'square', 0.009, 0.08); hiss(0, 0.05, 'bandpass', 1300, 0.008); }],
+    mitin2:     [60, () => { tone(880, 1180, 0.07, 'triangle', 0.014); hiss(0, 0.04, 'lowpass', 1100, 0.022); hiss(0.07, 0.04, 'lowpass', 1100, 0.022); }],
+    mitin3:     [60, () => { tone(760, 520, 0.08, 'sawtooth', 0.008); tone(820, 480, 0.09, 'sawtooth', 0.008, 0.09); hiss(0, 0.05, 'bandpass', 1500, 0.01); }],
+    mitin4:     [60, () => { tone(210, 330, 0.12, 'sawtooth', 0.011); tone(330, 250, 0.14, 'sawtooth', 0.009, 0.1); hiss(0, 0.07, 'lowpass', 900, 0.018); }],
+    mitin5:     [60, () => { tone(150, 120, 0.08, 'square', 0.011); tone(160, 110, 0.1, 'square', 0.011, 0.1); hiss(0, 0.1, 'lowpass', 700, 0.026); }],
+    mitin6:     [60, () => { tone(110, 78, 0.28, 'sawtooth', 0.016); tone(74, 58, 0.26, 'sine', 0.04); hiss(0, 0.2, 'lowpass', 500, 0.03, 0.8, 0.03); }],
+    mitin7:     [60, () => { tone(98, 70, 0.3, 'sawtooth', 0.016); tone(66, 50, 0.28, 'sine', 0.044); hiss(0, 0.22, 'lowpass', 460, 0.032, 0.8, 0.03); }],
+    mitshot:    [80, () => { hiss(0, 0.09, 'bandpass', 1900, 0.026, 0.9); tone(520, 210, 0.1, 'triangle', 0.018, 0.05); }],
+    mitfull:    [400, () => { [330, 392, 466, 523].forEach((f, i) => tone(f, f * 1.03, 0.1, 'triangle', 0.02, i * 0.06)); hiss(0, 0.3, 'bandpass', 700, 0.024, 0.8, 0.06); tone(130, 180, 0.24, 'sine', 0.03); }],
+    mitempty:   [300, () => { tone(392, 247, 0.22, 'triangle', 0.013); hiss(0, 0.18, 'lowpass', 900, 0.014); }],
+    mitput:     [400, () => { [392, 523, 659, 784].forEach((f, i) => tone(f, f * 1.01, 0.24, 'triangle', 0.02, i * 0.045)); hiss(0, 0.34, 'bandpass', 1200, 0.03, 0.8, 0.04); tone(196, 392, 0.2, 'sine', 0.036); }],
+    mitout0:    [50, () => { tone(260, 720, 0.09, 'triangle', 0.022); hiss(0, 0.07, 'bandpass', 1600, 0.024); }],
+    mitout1:    [50, () => { tone(290, 800, 0.09, 'triangle', 0.022); hiss(0, 0.07, 'bandpass', 1750, 0.024); }],
+    mitout2:    [50, () => { tone(320, 880, 0.09, 'triangle', 0.022); hiss(0, 0.07, 'bandpass', 1900, 0.024); }],
+    mithit0:    [70, () => { tone(160, 58, 0.13, 'sine', 0.055); hiss(0, 0.07, 'lowpass', 1200, 0.034); tone(390, 220, 0.05, 'triangle', 0.013); }],
+    mithit1:    [70, () => { tone(178, 64, 0.13, 'sine', 0.055); hiss(0, 0.07, 'lowpass', 1300, 0.034); tone(440, 246, 0.05, 'triangle', 0.013); }],
+    mithit2:    [70, () => { tone(198, 70, 0.13, 'sine', 0.055); hiss(0, 0.07, 'lowpass', 1400, 0.034); tone(494, 277, 0.05, 'triangle', 0.013); }],
+    mitdrop:    [70, () => { tone(130, 52, 0.12, 'sine', 0.04); hiss(0, 0.08, 'lowpass', 800, 0.024); }],
+    mitward:    [90, () => { hiss(0, 0.05, 'bandpass', 1500, 0.06, 0.9); tone(240, 90, 0.12, 'sine', 0.06); tone(988, 1319, 0.12, 'triangle', 0.013, 0.02); }],
+    mitlast:    [90, () => { hiss(0, 0.06, 'bandpass', 1400, 0.06, 0.9); tone(220, 80, 0.14, 'sine', 0.06); [784, 587, 440].forEach((f, i) => tone(f, f * 0.98, 0.1, 'triangle', 0.012, 0.04 + i * 0.06)); }],
+    mitcool:    [300, () => { tone(587, 330, 0.26, 'triangle', 0.011); hiss(0, 0.24, 'highpass', 3000, 0.008, 0.7, 0.05); }],
+    mitburst:   [300, () => { hiss(0, 0.5, 'bandpass', 900, 0.075, 0.8); tone(170, 40, 0.34, 'sine', 0.085); hiss(0.02, 0.22, 'highpass', 2600, 0.03, 0.7); [880, 660, 990, 740].forEach((f, i) => tone(f, f * 0.7, 0.08, 'triangle', 0.013, 0.05 + i * 0.05)); }],
     // Клубок-путеводник: it hops at his heels, ready; leaps down and rolls off; stops, waiting; a run of notes as the thread is wound; knocks somebody aside; somebody falls over
     // the thread; a blow slides off; the whole of it in his hand; it rolls back over them; unwinds to nothing; is gone unwound
     clewready:  [600, () => { [659, 880].forEach((f, i) => tone(f, f * 1.12, 0.08, 'triangle', 0.007, i * 0.07)); }],
@@ -53568,9 +53906,9 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['bynfull0', 'bynfull1', 'bynhit0', 'bynhit1', 'bynhit2', 'bynoff', 'grdset', 'grdthrow', 'grdline', 'grdshot', 'grdback', 'grdstamp', 'crnflap0', 'crnflap1', 'crnhit0', 'crnhit1', 'crnhit2', 'crnshot', 'sauroll0', 'sauroll1', 'sauroll2', 'sauhit0', 'sauhit1', 'sauhit2', 'saushot', 'anvhit0', 'anvlock0', 'chmopen0', 'chmopen1', 'chmopen2', 'chmdunk0', 'chmdunk1', 'chmdunk2', 'chmgems', 'mntsoft', 'mntslip0', 'mntslip1', 'mntslip2', 'clewwind0', 'clewwind1', 'clewwind2', 'clewwind3', 'clewbump', 'clewtrip0', 'clewtrip1', 'clewhit0', 'clewhit1', 'clewhit2', 'domup0', 'domup1', 'domup2', 'domup3', 'domfall0', 'domfall1', 'domfall2', 'domfall3', 'domfall4', 'domfall5', 'domfall6', 'domfall7', 'domglass0', 'domglass1', 'domglass2', 'domglass3', 'domglass4', 'domglass5', 'domglass6', 'domglass7', 'domchip', 'turjoin0', 'turjoin1', 'turjoin2', 'turjoin3', 'turjoin4', 'turbeat0', 'turbeat1', 'turfall0', 'turfall1', 'turfall2', 'turfall3', 'turfall4', 'vlkcut0', 'vlkcut1', 'vlkcut2', 'vlkcut3', 'vlkcut4', 'sawsit0', 'sawsit1', 'sawsit2', 'sawsit3', 'sawland0', 'sawland1', 'sawland2', 'grfhit0', 'grfhit1', 'grfhit2', 'blntap', 'blnbowl0', 'blnbowl1', 'combcatch0', 'combcatch1', 'combcatch2', 'combshot0', 'combshot1', 'kubarhit0', 'kubarhit1', 'kubarhit2', 'kubargrind', 'kubarslow', 'lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['mitshot', 'mitout0', 'mitout1', 'mitout2', 'mithit0', 'mithit1', 'mithit2', 'mitdrop', 'bynfull0', 'bynfull1', 'bynhit0', 'bynhit1', 'bynhit2', 'bynoff', 'grdset', 'grdthrow', 'grdline', 'grdshot', 'grdback', 'grdstamp', 'crnflap0', 'crnflap1', 'crnhit0', 'crnhit1', 'crnhit2', 'crnshot', 'sauroll0', 'sauroll1', 'sauroll2', 'sauhit0', 'sauhit1', 'sauhit2', 'saushot', 'anvhit0', 'anvlock0', 'chmopen0', 'chmopen1', 'chmopen2', 'chmdunk0', 'chmdunk1', 'chmdunk2', 'chmgems', 'mntsoft', 'mntslip0', 'mntslip1', 'mntslip2', 'clewwind0', 'clewwind1', 'clewwind2', 'clewwind3', 'clewbump', 'clewtrip0', 'clewtrip1', 'clewhit0', 'clewhit1', 'clewhit2', 'domup0', 'domup1', 'domup2', 'domup3', 'domfall0', 'domfall1', 'domfall2', 'domfall3', 'domfall4', 'domfall5', 'domfall6', 'domfall7', 'domglass0', 'domglass1', 'domglass2', 'domglass3', 'domglass4', 'domglass5', 'domglass6', 'domglass7', 'domchip', 'turjoin0', 'turjoin1', 'turjoin2', 'turjoin3', 'turjoin4', 'turbeat0', 'turbeat1', 'turfall0', 'turfall1', 'turfall2', 'turfall3', 'turfall4', 'vlkcut0', 'vlkcut1', 'vlkcut2', 'vlkcut3', 'vlkcut4', 'sawsit0', 'sawsit1', 'sawsit2', 'sawsit3', 'sawland0', 'sawland1', 'sawland2', 'grfhit0', 'grfhit1', 'grfhit2', 'blntap', 'blnbowl0', 'blnbowl1', 'combcatch0', 'combcatch1', 'combcatch2', 'combshot0', 'combshot1', 'kubarhit0', 'kubarhit1', 'kubarhit2', 'kubargrind', 'kubarslow', 'lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { bynhit0: 0.05, bynhit1: 0.05, bynhit2: 0.05, bynoff: 0.04, grdset: 0.05, grdthrow: 0.06, grdline: 0.03, grdshot: 0.08, grdstamp: 0.05, grdback: 0.05, grdclack0: 0.03, grdhard0: 0.03, grdclack1: 0.03, grdhard1: 0.03, grdclack2: 0.03, grdhard2: 0.03, grdclack3: 0.03, grdhard3: 0.03, grdclack4: 0.03, grdhard4: 0.03, crnup: 0.04, crnmiss: 0.05, crnflap0: 0.08, crnflap1: 0.08, crnhit0: 0.08, crnhit1: 0.08, crnhit2: 0.08, crnshot: 0.06, sauroll0: 0.08, sauroll1: 0.08, sauroll2: 0.08, sauclang: 0.03, saushot: 0.06, jinshake: 0.06, jinup: 0.05, jinclap: 0.06, jinrub: 0.05, jinfall: 0.05, anvhit0: 0.08, anvhit1: 0.08, anvlock0: 0.05, anvthx: 0.06, mntsoft: 0.1, mntslip0: 0.06, mntslip1: 0.06, mntslip2: 0.06, clewbump: 0.08, clewtrip0: 0.08, clewtrip1: 0.08, clewhit0: 0.06, clewhit1: 0.06, clewhit2: 0.06, goatbutt0: 0.05, goatbutt1: 0.04, goatbowl0: 0.03, goatbowl1: 0.03, goatbowl2: 0.03, goatbowl3: 0.03, goatbowl4: 0.03, goatland: 0.08, domup0: 0.05, domup1: 0.05, domup2: 0.05, domup3: 0.05, domfall0: 0.03, domfall1: 0.03, domfall2: 0.03, domfall3: 0.03, domfall4: 0.03, domfall5: 0.03, domfall6: 0.03, domfall7: 0.03, domchip: 0.08, depdot0: 0.03, depdot1: 0.03, turbeat0: 0.06, turbeat1: 0.06, turfall0: 0.05, turfall1: 0.05, turfall2: 0.05, turfall3: 0.05, turfall4: 0.05, turno: 0.04, vlkstump: 0.06, vlkcrouch: 0.06, vlkspring: 0.06, vlkfall: 0.06, sawsit0: 0.06, sawsit1: 0.06, sawsit2: 0.06, sawsit3: 0.05, sawland0: 0.1, sawland1: 0.1, sawland2: 0.1, sawtap: 0.05, blntap: 0.08, blnbowl0: 0.07, blnbowl1: 0.07, combcatch0: 0.1, combcatch1: 0.1, combcatch2: 0.1, combshot0: 0.08, combshot1: 0.08, clackman0: 0.06, clackman1: 0.06, clackman2: 0.05, clackbear0: 0.06, clackbear1: 0.06, clackbear2: 0.05, kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const WOBBLE = { mitin0: 0.06, mitin1: 0.06, mitin2: 0.06, mitin3: 0.06, mitin4: 0.05, mitin5: 0.05, mitin6: 0.04, mitin7: 0.04, mitshot: 0.08, mitout0: 0.05, mitout1: 0.05, mitout2: 0.05, mithit0: 0.06, mithit1: 0.06, mithit2: 0.06, mitdrop: 0.08, mitward: 0.05, bynhit0: 0.05, bynhit1: 0.05, bynhit2: 0.05, bynoff: 0.04, grdset: 0.05, grdthrow: 0.06, grdline: 0.03, grdshot: 0.08, grdstamp: 0.05, grdback: 0.05, grdclack0: 0.03, grdhard0: 0.03, grdclack1: 0.03, grdhard1: 0.03, grdclack2: 0.03, grdhard2: 0.03, grdclack3: 0.03, grdhard3: 0.03, grdclack4: 0.03, grdhard4: 0.03, crnup: 0.04, crnmiss: 0.05, crnflap0: 0.08, crnflap1: 0.08, crnhit0: 0.08, crnhit1: 0.08, crnhit2: 0.08, crnshot: 0.06, sauroll0: 0.08, sauroll1: 0.08, sauroll2: 0.08, sauclang: 0.03, saushot: 0.06, jinshake: 0.06, jinup: 0.05, jinclap: 0.06, jinrub: 0.05, jinfall: 0.05, anvhit0: 0.08, anvhit1: 0.08, anvlock0: 0.05, anvthx: 0.06, mntsoft: 0.1, mntslip0: 0.06, mntslip1: 0.06, mntslip2: 0.06, clewbump: 0.08, clewtrip0: 0.08, clewtrip1: 0.08, clewhit0: 0.06, clewhit1: 0.06, clewhit2: 0.06, goatbutt0: 0.05, goatbutt1: 0.04, goatbowl0: 0.03, goatbowl1: 0.03, goatbowl2: 0.03, goatbowl3: 0.03, goatbowl4: 0.03, goatland: 0.08, domup0: 0.05, domup1: 0.05, domup2: 0.05, domup3: 0.05, domfall0: 0.03, domfall1: 0.03, domfall2: 0.03, domfall3: 0.03, domfall4: 0.03, domfall5: 0.03, domfall6: 0.03, domfall7: 0.03, domchip: 0.08, depdot0: 0.03, depdot1: 0.03, turbeat0: 0.06, turbeat1: 0.06, turfall0: 0.05, turfall1: 0.05, turfall2: 0.05, turfall3: 0.05, turfall4: 0.05, turno: 0.04, vlkstump: 0.06, vlkcrouch: 0.06, vlkspring: 0.06, vlkfall: 0.06, sawsit0: 0.06, sawsit1: 0.06, sawsit2: 0.06, sawsit3: 0.05, sawland0: 0.1, sawland1: 0.1, sawland2: 0.1, sawtap: 0.05, blntap: 0.08, blnbowl0: 0.07, blnbowl1: 0.07, combcatch0: 0.1, combcatch1: 0.1, combcatch2: 0.1, combshot0: 0.08, combshot1: 0.08, clackman0: 0.06, clackman1: 0.06, clackman2: 0.05, clackbear0: 0.06, clackbear1: 0.06, clackbear2: 0.05, kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
   const CUE = { crnup: 900, crncatch: 600, crnform: 400, crnroad: 600, sauripe: 600, saueat: 400, jinout: 600, jinserve: 900, jinsmite: 400, jinheal: 300, jingold: 300, jinbye: 500, anvup: 600, anvclang0: 300, anvclang1: 300, anvclang2: 350, anvclang3: 500, anvkey: 800, anvcold: 600, domring: 500, domboom: 500, depsit: 600, depgo: 600, depfull: 700, depback: 500, turready: 500, turpop: 400, turland: 600, turprize: 700, vlkhowl: 700, vlkpull: 500, vlkdown: 500, sawup: 500, sawthrow1: 300, sawthrow2: 400, sawrich: 700, chinaset: 500, chinawhole: 800, lgon: 500, lgseven: 500, orgup: 600, orggold: 400, orgfull: 900, orgend: 600, irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, stoveopen: 500, stovefull: 700, stoveburst: 500, stovebite: 400, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
@@ -55997,6 +56335,7 @@ const CARD_STAT = {
   plantain: ['Заживает', st => leafText(st), 'swap'],
   beads: ['Бусин на нитке', st => beadText(st), 'swap'],   // Стеклянные бусы
   yawn: ['Заснёт', st => yawnText(st), 'swap'],   // Сон-трава: how many one yawn can put to sleep, how often
+  mitten: ['Вмещает', st => mitText(st), 'swap'],   // Рукавичка: how many it holds, how often
   clew: ['Нить', st => clewText(st), 'swap'],   // Клубок-путеводник: how long a thread, how often
   comb: ['Лес', st => combText(st), 'swap'],   // Гребень Яги: how wide a wood, how often
   vanka: ['Оплеуха', st => vankaText(st), 'swap'],   // Ванька-встанька: how hard he strikes back at a full lean
@@ -56019,6 +56358,7 @@ const CARD_STAT = {
 };
 function beadText(st) { const C = CONFIG.hero.beads, n = st.beads; return n ? String(C.n + C.nPer * (n - 1)) : '0'; }   // Стеклянные бусы
 function yawnText(st) { const K = CONFIG.hero.yawn, n = st.yawn; return n ? 'до ' + (K.most + K.mostPer * (n - 1)) + ' врагов раз в ' + (K.every + K.everyPer * (n - 1)) + ' с' : '0'; }   // Сон-трава
+function mitText(st) { const K = CONFIG.hero.mitten, n = st.mitten; return n ? (K.room + K.roomPer * (n - 1)) + ' врагов раз в ' + (K.every + K.everyPer * (n - 1)) + ' с' : '0'; }   // Рукавичка
 function clewText(st) { const K = CONFIG.hero.clew, n = st.clew; return n ? (K.len + K.lenPer * (n - 1)) + ' шагов раз в ' + String(Math.round((K.every + K.everyPer * (n - 1)) * 10) / 10).replace('.', ',') + ' с' : '0'; }   // Клубок-путеводник
 function combText(st) { const K = CONFIG.hero.comb, n = st.comb; return n ? 'на ' + String(Math.round((K.stand + K.standPer * (n - 1)) * st.dur * 10) / 10).replace('.', ',') + ' с раз в ' + String(Math.round((K.every + K.everyPer * (n - 1)) * 10) / 10).replace('.', ',') + ' с' : '0'; }   // Гребень Яги
 function vankaText(st) { const C = CONFIG.hero.vanka, n = st.vanka; return n ? C.dmg + C.dmgPer * (n - 1) + ' урона' : '0'; }   // Ванька-встанька
@@ -56124,6 +56464,7 @@ function heroStats() {
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
     ...(st.beads ? [['iBeads', 'Упали на бусинах', String(g.beadFell), st.beads]] : []),
+    ...(st.mitten ? [['iMitten', 'Рукавичка: надета, лопнула', `${g.mitPuts}, ${g.mitBursts}`, st.mitten]] : []),
     ...(st.clew ? [['iClew', 'Клубок: смотан, сшиб', `${g.clewFull}, ${g.clewHit}`, st.clew]] : []),
     ...(st.comb ? [['iComb', 'Увязло в лесу', String(g.combHeld), st.comb], ...(g.combEat ? [['iComb', 'Съедено земляники', String(g.combEat), st.comb]] : [])] : []),
     ...(st.yawn ? [['iYawn', 'Зевнули и уснули', String(g.yawnF), st.yawn], ...(g.dreams ? [['iYawn', 'Раны оказались сном', String(g.dreams), st.yawn]] : [])] : []),
@@ -56642,7 +56983,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { bynchain: 0.4, grdhard0: 0.45, grdhard1: 0.45, grdhard2: 0.45, grdhard3: 0.45, grdhard4: 0.45, grdstamp: 0.35, crnroad: 0.8, sauclang: 0.6, jinout: 0.3, jinclap: 0.7, jinsmite: 0.9, anvup: 0.5, anvhit0: 0.5, anvhit1: 0.7, anvclang0: 0.8, anvclang1: 0.9, anvclang2: 1, anvclang3: 1.3, anvthx: 0.6, chmfirst: 0.5, chmfall: 0.6, chmland: 0.2, mntpull: 0.6, mntfall2: 0.5, clewcatch: 0.3, clewhit0: 0.15, clewhit1: 0.15, clewhit2: 0.2, goatbutt0: 0.25, goatbutt1: 0.5, goatbig: 0.6, goatland: 0.12, goatstamp: 0.9, domring: 0.3, domboom: 0.9, domfall0: 0.12, domfall3: 0.12, domfall6: 0.14, domglass0: 0.12, domglass4: 0.14, depsit: 0.25, deppost0: 0.2, deppost1: 0.22, deppost2: 0.24, deppost3: 0.26, deppost4: 0.35, depback: 0.3, turpop: 0.35, turland: 0.9, turgrown: 0.2, vlkstab: 0.2, vlkspring: 0.2, vlkbite: 0.5, vlkpull: 0.3, vlkdown: 0.7, sawup: 0.4, sawtap: 0.2, sawthrow0: 0.45, sawthrow1: 0.7, sawthrow2: 1, sawrich: 0.5, grfspin1: 0.6, grfspin0: 0.3, grfup: 0.5, blnkick: 0.4, blnbang: 1, combgrow: 0.4, combfall: 1.1, clackman1: 0.2, clackman2: 0.5, clackbear1: 0.25, clackbear2: 0.6, kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { mitput: 0.25, mitward: 0.3, mitlast: 0.35, mithit0: 0.12, mithit1: 0.12, mithit2: 0.15, mitburst: 0.8, bynchain: 0.4, grdhard0: 0.45, grdhard1: 0.45, grdhard2: 0.45, grdhard3: 0.45, grdhard4: 0.45, grdstamp: 0.35, crnroad: 0.8, sauclang: 0.6, jinout: 0.3, jinclap: 0.7, jinsmite: 0.9, anvup: 0.5, anvhit0: 0.5, anvhit1: 0.7, anvclang0: 0.8, anvclang1: 0.9, anvclang2: 1, anvclang3: 1.3, anvthx: 0.6, chmfirst: 0.5, chmfall: 0.6, chmland: 0.2, mntpull: 0.6, mntfall2: 0.5, clewcatch: 0.3, clewhit0: 0.15, clewhit1: 0.15, clewhit2: 0.2, goatbutt0: 0.25, goatbutt1: 0.5, goatbig: 0.6, goatland: 0.12, goatstamp: 0.9, domring: 0.3, domboom: 0.9, domfall0: 0.12, domfall3: 0.12, domfall6: 0.14, domglass0: 0.12, domglass4: 0.14, depsit: 0.25, deppost0: 0.2, deppost1: 0.22, deppost2: 0.24, deppost3: 0.26, deppost4: 0.35, depback: 0.3, turpop: 0.35, turland: 0.9, turgrown: 0.2, vlkstab: 0.2, vlkspring: 0.2, vlkbite: 0.5, vlkpull: 0.3, vlkdown: 0.7, sawup: 0.4, sawtap: 0.2, sawthrow0: 0.45, sawthrow1: 0.7, sawthrow2: 1, sawrich: 0.5, grfspin1: 0.6, grfspin0: 0.3, grfup: 0.5, blnkick: 0.4, blnbang: 1, combgrow: 0.4, combfall: 1.1, clackman1: 0.2, clackman2: 0.5, clackbear1: 0.25, clackbear2: 0.6, kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   crncatch: ['Колесом дорога!', 'good'],   // Журавлиный клин
   sautake: ['Катись, яблочко, по блюдечку!', 'good'],   // Яблочко на блюдечке
@@ -56928,6 +57269,7 @@ function handleEvents() {
     else if (ev === 'blnfull') wantTip('balloon', 0.1);   // Надутая элита
     else if (ev === 'mntlie') wantTip('mantle', 0.1);   // Элита в мантии
     else if (ev === 'combgrow') wantTip('comb', 0.4);   // Гребень Яги
+    else if (ev === 'mitland') wantTip('mitten', 0.2);   // Рукавичка
     else if (ev === 'clewroll') wantTip('clew', 0.2);   // Клубок-путеводник
     else if (ev === 'bynfull0' || ev === 'bynfull1') wantTip('bayun', 0.2);   // Кот учёный
     else if (ev === 'goatset') wantTip('goat', 0.2);   // Коза-дереза: her horns are down

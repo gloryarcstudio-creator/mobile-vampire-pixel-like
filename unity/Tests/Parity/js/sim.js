@@ -75,6 +75,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (me.mntK < 1 && no % 4 !== 3) return { x: me.mntUy * m, y: -me.mntUx * m };
     if (me.mntK >= 1) return { x: 0, y: 0 };
   }
+  if (s.mitten && !h.fly && s.mitten.id % 4 && (s.mitten.st === 'full' || (s.mitten.st === 'open' && s.mitten.id % 4 === 3 && s.mitten.in.length > 2))) {   // Рукавичка: of four mittens he puts on two when they are stuffed, the third as soon as he may, and lets the fourth burst
+    const x = s.mitten.x - h.x, y = s.mitten.y - h.y, d = Math.hypot(x, y);
+    if (d > 1 && d < 150) return { x: x / d, y: y / d };
+  }
   if (s.clew && s.clew.st !== 'back' && s.clew.i < s.clew.pts.length && !h.fly && s.clew.id % 4) {   // Клубок-путеводник: of four balls he runs along the thread of two at once, joins the third halfway, leaves the fourth
     const C = s.clew, p = C.id % 4 === 3 && C.n < 1 ? C.pts[Math.min(C.pts.length - 1, 14)] : C.pts[Math.min(C.pts.length - 1, C.i + 2)], x = p.x - h.x, y = p.y - h.y, d = Math.hypot(x, y);
     if (d > 1 && d < 90) return { x: x / d, y: y / d };

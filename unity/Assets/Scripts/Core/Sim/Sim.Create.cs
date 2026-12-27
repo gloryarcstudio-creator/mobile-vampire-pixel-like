@@ -502,6 +502,7 @@ namespace Twilight.Core
                 vankaCd = CONFIG.hero.vanka.first, vankaN = 0, vankaSlaps = 0, vankaHits = 0, vankaKills = 0, vankaBest = 0, vankaShoves = 0,
                 beads = new List<Bead>(), beadCd = 0, beadRow = 0, beadN = 0, beadTrips = 0, beadFell = 0, beadKills = 0, beadBest = 0, beadGot = 0, beadMend = 0, beadEased = 0,
                 yawnT = CONFIG.hero.yawn.first, yawnW = 0, yawnLeft = 0, yawnRow = 0, yawnF = 0, yawnBest = 0, napHits = 0, napFelled = 0, dreamN = 0, dreamAt = -9, dreams = 0, dreamSaved = 0, yawnSnd = -9, napSnd = -9,
+                mitten = null, mitT = CONFIG.hero.mitten.first, mitWarm = 0, mitPads = 0, mitN = 0, mitIn = 0, mitPuts = 0, mitBursts = 0, mitEmpty = 0, mitMost = 0, mitShots = 0, mitMend = 0, mitCaught = 0, mitHit = 0, mitKills = 0, mitBest = 0,
                 clew = null, clewT = CONFIG.hero.clew.first, clewOn = 0, clewN = 0, clewFull = 0, clewLost = 0, clewWound = 0, clewMend = 0, clewSpared = 0, clewTrips = 0, clewBump = 0, clewHit = 0, clewKills = 0, clewBest = 0, clewSnd = -9,
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
                 bayun = null, bynSongs = 0, bynHits = 0, bynTales = 0, bynSlept = 0, bynChains = 0, bynStruck = 0, bynBest = 0, bynShots = 0, bynKills = 0,

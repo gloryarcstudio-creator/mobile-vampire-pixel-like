@@ -694,6 +694,7 @@ namespace Twilight.Core
         if (s.bayun != null) bynGround(s, X, Y);   // Кот учёный
         if (T(s.combN)) combGround(s, X, Y);   // Гребень Яги
         if (s.clew != null) clewGround(s, X, Y);   // Клубок-путеводник
+        if (s.mitten != null) mitGround(s, X, Y);   // Рукавичка
         if (T(s.luchN) && !s.over) luchGround(s, X, Y);   // Лучина
         if (s.beads.Count > 0) beadGround(s, X, Y);   // Стеклянные бусы
         if (T(s.gusN) && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды

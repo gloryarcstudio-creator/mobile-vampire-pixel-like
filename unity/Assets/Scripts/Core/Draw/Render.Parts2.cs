@@ -180,7 +180,7 @@ namespace Twilight.Core
         static double lassoLift(Foe a)
         {
           var L = a.lasso;
-          if (L.ph == "butt") { double b = Min(1, L.t / L.air); return Round(GOAT_PEAK * 4 * b * (1 - b)); }   // tossed by Коза-дереза
+          if (L.ph == "butt" || L.ph == "mitfly") { double b = Min(1, L.t / L.air); return Round(GOAT_PEAK * 4 * b * (1 - b)); }   // tossed by Коза-дереза
           if (L.ph == "pull") return Round(Sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
           if (L.ph == "spin") return SPIN_LIFT + Round(Sin(L.t * 30));   // Табунщик swings it round at head height
           double k = Min(1, L.t / L.air);
@@ -221,7 +221,7 @@ namespace Twilight.Core
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
-            if (L == null || e.dead || L.ph == "butt") continue;
+            if (L == null || e.dead || L.ph == "butt" || L.ph == "mit" || L.ph == "mitfly") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
             if (L.ph == "pull")
             {

@@ -23,6 +23,7 @@ namespace Twilight.Core
         internal Doors doorS; internal int doorI;   // Элита-привратница: one of her two doors
         internal Husk huskS;   // Элита-матрёшка: an empty shell of hers
         internal ClewRun clewC;   // Клубок-путеводник: the ball
+        internal MitRun mitM;   // Рукавичка
         internal CombWood combC; internal double combI;   // Гребень Яги: a tree of that wood
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар

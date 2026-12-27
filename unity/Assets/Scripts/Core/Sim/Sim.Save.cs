@@ -185,6 +185,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.yawnT)) s.yawnT = CONFIG.hero.yawn.first; if (double.IsNaN(s.yawnSnd)) s.yawnSnd = -9; if (double.IsNaN(s.napSnd)) s.napSnd = -9;   // before Сон-трава (C330)
             if (double.IsNaN(s.yawnW)) { s.yawnW = 0; s.yawnLeft = 0; s.yawnRow = 0; s.yawnF = 0; s.yawnBest = 0; s.napHits = 0; s.napFelled = 0; }
             if (double.IsNaN(s.dreamN)) { s.dreamN = 0; s.dreamAt = -9; s.dreams = 0; s.dreamSaved = 0; }
+            if (double.IsNaN(s.mitN)) { s.mitT = CONFIG.hero.mitten.first; s.mitWarm = 0; s.mitPads = 0; s.mitN = 0; s.mitIn = 0; s.mitPuts = 0; s.mitBursts = 0; s.mitEmpty = 0; s.mitMost = 0; s.mitShots = 0; s.mitMend = 0; s.mitCaught = 0; s.mitHit = 0; s.mitKills = 0; s.mitBest = 0; }   // before Рукавичка (C357)
             if (double.IsNaN(s.clewN)) { s.clewT = CONFIG.hero.clew.first; s.clewSnd = -9; s.clewOn = 0; s.clewN = 0; s.clewFull = 0; s.clewLost = 0; s.clewWound = 0; s.clewMend = 0; s.clewSpared = 0; s.clewTrips = 0; s.clewBump = 0; s.clewHit = 0; s.clewKills = 0; s.clewBest = 0; }   // before Клубок-путеводник (C348)
             if (double.IsNaN(s.combN)) { s.combN = 0; s.combHeld = 0; s.combShots = 0; s.combHit = 0; s.combKills = 0; s.combBest = 0; s.combHid = 0; s.combEat = 0; s.combHeal = 0; }   // before Гребень Яги (C339)
             if (double.IsNaN(s.combT)) s.combT = CONFIG.hero.comb.first; if (double.IsNaN(s.combSnd)) s.combSnd = -9;
@@ -230,7 +231,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.heronFlights)) { s.heronFlights = 0; s.heronJabs = 0; s.heronHits = 0; s.heronFoes = 0; s.heronKills = 0; s.heronGulps = 0; }   // and before Цапля (C256)
             if (double.IsNaN(s.rookDives)) { s.rookDives = 0; s.rookPecks = 0; }
             if (double.IsNaN(s.rookSndT)) s.rookSndT = -9;   // and before the rooks at the glow (C250)
-            s.mfQ = new List<MfBurst>(); if (double.IsNaN(s.mfSndT)) s.mfSndT = -9;   // and before the misfire (C249): bursts due are not kept
+            s.mfQ ??= new List<MfBurst>(); if (double.IsNaN(s.mfSndT)) s.mfSndT = -9;   // and before the misfire (C249)
             if (double.IsNaN(s.mfN)) { s.mfN = 0; s.mfHits = 0; s.mfKills = 0; }
             if (double.IsNaN(s.ploughT)) { s.ploughT = MAPS[s.mapId].plough ? s.t + 30 : 1e9; s.ploughN = 0; s.ploughTaken = 0; s.ploughGone = 0; s.ploughRings = 0; s.ploughHits = 0; s.ploughKills = 0; s.ploughBest = 0; }   // and before the ghost plough (C246)
             if (double.IsNaN(s.pace)) s.pace = 0;

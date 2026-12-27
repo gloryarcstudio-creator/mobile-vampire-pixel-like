@@ -344,6 +344,7 @@ namespace Twilight.App
         static string statPct(double v) => Math.Abs(v) < 0.005 ? "0%" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string beadText(Stats st) { var C = CONFIG.hero.beads; double n = st.beads; return n > 0 ? JsNum.ToString(C.n + C.nPer * (n - 1)) : "0"; }   // Стеклянные бусы
         static string yawnText(Stats st) { var K = CONFIG.hero.yawn; double n = st.yawn; return n > 0 ? "до " + JsNum.ToString(K.most + K.mostPer * (n - 1)) + " врагов раз в " + JsNum.ToString(K.every + K.everyPer * (n - 1)) + " с" : "0"; }   // Сон-трава
+        static string mitText(Stats st) { var K = CONFIG.hero.mitten; double n = st.mitten; return n > 0 ? JsNum.ToString(K.room + K.roomPer * (n - 1)) + " врагов раз в " + JsNum.ToString(K.every + K.everyPer * (n - 1)) + " с" : "0"; }   // Рукавичка
         static string clewText(Stats st) { var K = CONFIG.hero.clew; double n = st.clew; return n > 0 ? JsNum.ToString(K.len + K.lenPer * (n - 1)) + " шагов раз в " + JsNum.ToString(JsMath.Round((K.every + K.everyPer * (n - 1)) * 10) / 10).Replace('.', ',') + " с" : "0"; }   // Клубок-путеводник
         static string combText(Stats st) { var K = CONFIG.hero.comb; double n = st.comb; return n > 0 ? "на " + JsNum.ToString(JsMath.Round((K.stand + K.standPer * (n - 1)) * st.dur * 10) / 10).Replace('.', ',') + " с раз в " + JsNum.ToString(JsMath.Round((K.every + K.everyPer * (n - 1)) * 10) / 10).Replace('.', ',') + " с" : "0"; }   // Гребень Яги
         static string vankaText(Stats st) { var C = CONFIG.hero.vanka; double n = st.vanka; return n > 0 ? JsNum.ToString(C.dmg + C.dmgPer * (n - 1)) + " урона" : "0"; }   // Ванька-встанька
@@ -386,6 +387,7 @@ namespace Twilight.App
             opt(st.shell, "iShell", "Отскок", () => shellText(st));
             opt(st.plantain, "iPlantain", "Заживает", () => leafText(st));
             opt(st.beads, "iBeads", "Упали на бусинах", () => JsNum.ToString(g.beadFell));
+            opt(st.mitten, "iMitten", "Рукавичка: надета, лопнула", () => JsNum.ToString(g.mitPuts) + ", " + JsNum.ToString(g.mitBursts));
             opt(st.clew, "iClew", "Клубок: смотан, сшиб", () => JsNum.ToString(g.clewFull) + ", " + JsNum.ToString(g.clewHit));
             opt(st.comb, "iComb", "Увязло в лесу", () => JsNum.ToString(g.combHeld));
             if (T(g.combEat)) opt(st.comb, "iComb", "Съедено земляники", () => JsNum.ToString(g.combEat));
@@ -535,6 +537,7 @@ namespace Twilight.App
             ["plantain"] = new CardStat { name = "Заживает", v = leafText, swap = true },
             ["beads"] = new CardStat { name = "Бусин на нитке", v = beadText, swap = true },   // Стеклянные бусы
             ["yawn"] = new CardStat { name = "Заснёт", v = yawnText, swap = true },   // Сон-трава
+            ["mitten"] = new CardStat { name = "Вмещает", v = mitText, swap = true },   // Рукавичка
             ["clew"] = new CardStat { name = "Нить", v = clewText, swap = true },   // Клубок-путеводник
             ["comb"] = new CardStat { name = "Лес", v = combText, swap = true },   // Гребень Яги
             ["vanka"] = new CardStat { name = "Оплеуха", v = vankaText, swap = true },   // Ванька-встанька

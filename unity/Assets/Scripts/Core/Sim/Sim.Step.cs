@@ -261,6 +261,7 @@ namespace Twilight.Core
             if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
+            if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
             if (s.tale != null) taleSystem(s, dt);   // Сказочница
             if (s.beadOff || s.beads.Count > 0) beadSystem(s, dt);   // Стеклянные бусы
             if (s.stats.trap > 0 || s.traps.Count > 0 || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»

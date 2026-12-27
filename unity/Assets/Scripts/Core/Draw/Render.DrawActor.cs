@@ -15,7 +15,7 @@ namespace Twilight.Core
         {
         // actors sorted by y
         seenHero = null;
-        actors.RemoveRange(0, actors.Count - 0); for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; actors.Add(T(ENEMIES[e.type]?.rides) && (e.state == "load" || e.state == "off") ? new Foe { rugFlat = e, x = e.x, y = e.y - 16 } : e); }   // Шальной ковёр spread on the ground: under those who hop on or off
+        actors.RemoveRange(0, actors.Count - 0); for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (s.mitten != null && e.lasso != null && e.lasso.ph == "mit") continue; actors.Add(T(ENEMIES[e.type]?.rides) && (e.state == "load" || e.state == "off") ? new Foe { rugFlat = e, x = e.x, y = e.y - 16 } : e); }   // Шальной ковёр spread on the ground: under those who hop on or off
         for (var (l_p, i_p) = (s.props, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (!p.dead) actors.Add(p); }
         for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) actors.Add(new Foe { charmS = c, x = c.x, y = c.y }); }
         foreach (var k in s.jins) actors.Add(new Foe { jinS = k, x = k.x, y = k.y - CONFIG.bog.foot });   // Джинн: his lamp
@@ -33,6 +33,7 @@ namespace Twilight.Core
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.comb != null && s.comb.st != "fly") { var C = s.comb; double n = combCount(C.hl); for (int i = 0; i < n; i++) { var (px, py, _, _) = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.Add(new Foe { combC = C, combI = i, x = px, y = py }); } }   // Гребень Яги: its trees
         if (s.clew != null) actors.Add(new Foe { clewC = s.clew, x = s.clew.x, y = s.clew.y });   // Клубок-путеводник
+        if (s.mitten != null && s.mitten.st != "fling") actors.Add(new Foe { mitM = s.mitten, x = s.mitten.x, y = s.mitten.y + 1 });   // Рукавичка
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -139,7 +140,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -186,6 +187,7 @@ namespace Twilight.Core
             poiseRing(s, sx, sy, false);
             if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
             if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
+            if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
             if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
             wardBerries(s, X, Y, false);
@@ -427,6 +429,7 @@ namespace Twilight.Core
           if (a.oddF != 0) { drawOddFire(s, a, X, Y); return; }   // «Чёт и нечет»
           if (a.huskS != null) { drawHusk(s, a.huskS, X, Y); return; }   // Элита-матрёшка
           if (a.clewC != null) { drawClew(s, a.clewC, X, Y); return; }   // Клубок-путеводник
+          if (a.mitM != null) { drawMitten(s, a.mitM, X, Y); return; }   // Рукавичка
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
@@ -906,7 +909,7 @@ namespace Twilight.Core
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
             return;
           }
-          if (a.lasso != null && a.lasso.ph == "butt") return;   // tossed by Коза-дереза: drawn over the crowd (goatAir)
+          if (a.lasso != null && (a.lasso.ph == "butt" || a.lasso.ph == "mitfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
           if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky
           if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
             rollFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x);

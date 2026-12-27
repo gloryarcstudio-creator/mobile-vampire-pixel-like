@@ -56,6 +56,8 @@ namespace Twilight.Core
             if (o.flash > 0) o.flash -= dt;
             L.t += dt;
             if (L.ph == "butt") { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
+            if (L.ph == "mit") { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
+            if (L.ph == "mitfly") { mitFly(s, o, L); return; }   // …or shaken out of it
             if (L.ph == "pull")
             {
                 if (L.t < L.pull) return;

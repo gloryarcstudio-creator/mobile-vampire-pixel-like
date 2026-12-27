@@ -126,6 +126,7 @@ function createGame(seed, opts = {}) {
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
+    mitten: null, mitT: CONFIG.hero.mitten.first, mitWarm: 0, mitPads: 0, mitN: 0, mitIn: 0, mitPuts: 0, mitBursts: 0, mitEmpty: 0, mitMost: 0, mitShots: 0, mitMend: 0, mitCaught: 0, mitHit: 0, mitKills: 0, mitBest: 0,   // Рукавичка: the mitten on the ground, s till the next, s the one on his hand stays warm, blows it can still ward off; mittens dropped, foes crawled in, put on, burst, left empty, the most foes in one, shots caught, health from them, blows warded off, foes bowled over or slapped, felled by it all, the most one of them has bowled over
     clew: null, clewT: CONFIG.hero.clew.first, clewOn: 0, clewN: 0, clewFull: 0, clewLost: 0, clewWound: 0, clewMend: 0, clewSpared: 0, clewTrips: 0, clewBump: 0, clewHit: 0, clewKills: 0, clewBest: 0, clewSnd: -9,   // Клубок-путеводник: the ball that is out, s till the next, s he is still on the thread; balls rolled out, wound up to the end, given up, points of thread wound, health from them, blows that missed him, foes that fell over the thread, knocked aside, struck on the way back, felled by it, the most at one go
     clack: null, clackN: 0, clackFull: 0, clackHits: 0, clackKills: 0, clackBest: 0, clackTops: 0, clackShots: 0,   // Игрушечник: his toy, its blows, those after a full run, foes struck, felled, the most at one blow, tops sent on, shots knocked down
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
@@ -674,6 +675,7 @@ function stepGame(s, dt, input) {
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
+  if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -2631,7 +2633,7 @@ function enemySystem(s, dt) {
     if (lure) {   // turned aside towards the glowing rune
       const lx = lure.x - e.x, ly = lure.y - e.y, ld = Math.hypot(lx, ly) || 1, P = lure.pull || RUNE.lure.pull;
       const ux = dx / d * (1 - P) + lx / ld * P, uy = dy / d * (1 - P) + ly / ld * P, ul = Math.hypot(ux, uy) || 1;
-      vx = ux / ul * spd; vy = uy / ul * spd;
+      vx = ux / ul * spd * (lure.rush || 1); vy = uy / ul * spd * (lure.rush || 1);
       if (P >= 1 && ld < (lure.stop || e.r + 4)) { vx = 0; vy = 0; }   // at the double: it claws at the haze
       lure.lured++;
     }
@@ -9531,6 +9533,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.clewOn > 0 && ENEMIES[by]) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
+  if (s.mitPads > 0 && s.mitWarm > 0 && ENEMIES[by]) { mitWard(s, fx, fy); return false; }   // Рукавичка: the warm mitten wards it off
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
   let d = Math.max(1, dmg - s.stats.armor);
@@ -11187,6 +11190,8 @@ function lassoFly(s, o, dt) {
   if (o.flash > 0) o.flash -= dt;
   L.t += dt;
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
+  if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
+  if (L.ph === 'mitfly') { mitFly(s, o, L); return; }   // …or shaken out of it
   if (L.ph === 'pull') {
     if (L.t < L.pull) return;
     if (L.spin > 0) {   // Табунщик: round himself first, one way or the other
@@ -11739,6 +11744,8 @@ function runeLures(s) {
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
   const v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
+  const w = s.mitten;   // Рукавичка: warm in there, and room for everyone, the shooters too
+  if (w && w.st === 'open') { const K = CONFIG.hero.mitten, o = w.lure; o.x = w.x + w.dir * mitCuff(s, K, w); o.y = w.y; o.lureR = K.call * st.area; o.lured = 0; (out || (out = [])).push(o); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   const a = s.apart;   // «Душа нараспашку»: they go for the soul
@@ -13521,6 +13528,158 @@ function bynRing(s, K, B, dt) {
   s.dmgSrc = src; s.bynKills += s.kills - k0; s.bynBest = Math.max(s.bynBest, G.n);
   for (const z of s.hazards) if (flyingShot(z)) { const x = z.x - h.x, y = z.y - h.y, d = Math.hypot(x, y); if (Math.abs(d - R) < z.r + C.w) bynShot(s, z, 2, x, y); }
   if (G.t >= C.open + C.hold) { B.ring = null; addFx(s, { type: 'bynoff', x: h.x, y: h.y, r: R, t: 0, life: 0.5 }); s.events.push('bynoff'); }
+}
+
+// Рукавичка: s.mitten, the one he has dropped {id, st 'toss' | 'open' | 'full' | 'fling', t s in that, x, y (x0, y0 whence, x1, y1 where to), dir which way its cuff looks
+// (-1 | 1), n places taken, in the ids of those in it in the order they came, gap s till the next may crawl in or fly out, a which way (0..23) the last one flew, lure
+// the warm dark of its cuff, for runeLures}. // Those in it are held in `e.lasso` like one in a noose, so nothing else touches them: ph 'mit' {t, x0, y0 whence it crawled, m the mitten's id}, and shaken out ph
+// 'mitfly' {t, air, x0, y0, x1, y1, ux, uy, dmg, hit ids of those it has met}. s.mitWarm: s the mitten on his hand is still warm, s.mitPads: blows it can still ward off
+const mitFair = e => swordFair(e) && !e.prop && !e.illusion && e.state !== 'hide' && e.state !== 'sky';
+const mitFit = e => lassoable(e, 99) && mitFair(e);   // who may crawl in: a plain foe of any size
+const mitRoom = (s, K) => K.room + K.roomPer * (Math.max(1, s.stats.mitten) - 1);
+const mitCuff = (s, K, M) => K.cuff[0] + (K.cuff[1] - K.cuff[0]) * Math.min(1, M.n / mitRoom(s, K));
+const mitDmg = (s, K) => (K.dmg + K.dmgPer * (Math.max(1, s.stats.mitten) - 1)) * (1 + K.up * s.t / 60);
+function mittenSystem(s, dt) {
+  const K = CONFIG.hero.mitten, h = s.hero, M = s.mitten, lv = Math.max(1, s.stats.mitten), away = h.hp <= 0 || h.fly || !!(s.shaft && s.shaft.ride);
+  if (s.mitWarm > 0 && (s.mitWarm -= dt) <= 0) { s.mitWarm = 0; if (s.mitPads > 0) s.events.push('mitcool'); s.mitPads = 0; }
+  if (s.mitT > 0 && (s.mitT -= dt) <= 0) { s.mitT = 0; s.events.push('mitready'); }
+  if (!M) {
+    if (s.mitT > 0 || away || s.over || !(s.stats.mitten > 0)) return;
+    let n = 0;
+    forEnemiesNear(s, h.x, h.y, K.near + 20, e => { if (mitFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < K.near) n++; });
+    const z = s.hazards.find(o => clewDread(s, K, o));
+    if (n < K.need && !z) return;
+    const [x1, y1] = mitAim(s, K, z);
+    s.mitT = K.every + K.everyPer * (lv - 1);
+    s.mitten = { id: ++s.mitN, st: 'toss', t: 0, x: h.x, y: h.y, x0: h.x, y0: h.y, x1, y1, dir: x1 < h.x ? -1 : 1, n: 0, in: [], gap: 0, a: -1, lure: { x: x1, y: y1, lureR: 0, pull: 1, stop: K.mouth - 1, rush: K.rush, brawl: true, lured: 0 } };
+    mitShots(s, K, s.mitten);
+    s.events.push('mittoss');
+    return;
+  }
+  M.t += dt;
+  if (M.st === 'fling') { mitFling(s, K, M, dt); return; }
+  if (M.st === 'toss') {
+    const k = Math.min(1, M.t / K.air);
+    M.x = M.x0 + (M.x1 - M.x0) * k; M.y = M.y0 + (M.y1 - M.y0) * k;
+    mitShots(s, K, M);
+    if (k >= 1) { M.st = 'open'; M.t = 0; s.events.push('mitland'); }
+    return;
+  }
+  const near = !away && Math.hypot(M.x - h.x, M.y - h.y) < K.on;
+  if (M.st === 'open') {
+    mitShots(s, K, M);
+    if ((M.gap -= dt) <= 0) mitCrawl(s, K, M);
+    if (near && M.in.length >= K.least) { mitPut(s, K, M, lv); return; }
+    if (M.n >= mitRoom(s, K) || M.t >= K.life) {
+      if (!M.in.length) { s.mitEmpty++; addFx(s, { type: 'puff', x: M.x, y: M.y, r: 9, t: 0, life: 0.4 }); s.events.push('mitempty'); s.mitten = null; return; }
+      M.st = 'full'; M.t = 0; s.events.push('mitfull');
+    }
+    return;
+  }
+  if (near) mitPut(s, K, M, lv);
+  else if (M.t >= K.wait) mitBurst(s, K, M);
+}
+function mitAim(s, K, z) {   // where they stand thickest; or towards whoever has shot at him
+  const h = s.hero, L = []; let best = null, bn = 0;
+  forEnemiesNear(s, h.x, h.y, K.near + 40, e => { if (mitFit(e) && Math.hypot(e.x - h.x, e.y - h.y) < K.near + 20) L.push(e); });
+  for (const e of L) { let n = 0; for (const o of L) if (Math.hypot(o.x - e.x, o.y - e.y) < K.heap) n++; if (n > bn) { bn = n; best = e; } }
+  const x = best ? best.x - h.x : z ? -z.vx : h.dirX, y = best ? best.y - h.y : z ? -z.vy : h.dirY, d = Math.hypot(x, y) || 1, r = Math.max(K.toss[0], Math.min(K.toss[1], best ? d : K.toss[1]));
+  return [h.x + x / d * r, h.y + y / d * r];
+}
+function mitShots(s, K, M) {   // wool stops an arrow
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - M.x, z.y - M.y) < K.shots) {
+    z.dead = true; s.mitShots++;
+    addFx(s, { type: 'mitshot', x: z.x, y: z.y, tx: M.st === 'toss' ? M.x1 : M.x, ty: M.st === 'toss' ? M.y1 : M.y, t: 0, life: 0.26 }); s.events.push('mitshot');
+  }
+}
+function mitCrawl(s, K, M) {   // the nearest to the cuff goes in, whoever has got there
+  const x = M.x + M.dir * mitCuff(s, K, M), left = mitRoom(s, K) - M.n; let o = null, bd = 1e9;
+  forEnemiesNear(s, x, M.y, K.mouth + 24, e => { if (!mitFit(e) || (e.r > K.big && left < 2)) return; const d = Math.hypot(e.x - x, e.y - M.y) - e.r; if (d < K.mouth && d < bd) { bd = d; o = e; } });
+  if (!o) return;
+  o.lasso = { ph: 'mit', t: 0, x0: o.x, y0: o.y, m: M.id, hit: [] }; o.under = true; o.kbx = o.kby = 0; o.slowT = 0;
+  M.gap = K.gap; M.n += o.r > K.big ? 2 : 1; M.in.push(o.id); s.mitIn++; s.mitMost = Math.max(s.mitMost, M.in.length);
+  s.events.push('mitin' + Math.min(7, M.in.length - 1));
+}
+function mitHold(s, o, L) {
+  const K = CONFIG.hero.mitten, M = s.mitten;
+  if (!M || M.id !== L.m) { o.lasso = null; o.under = false; return; }
+  const k = Math.min(1, L.t / K.into), x = M.x + M.dir * mitCuff(s, K, M) * (1 - k);
+  o.x = L.x0 + (x - L.x0) * k; o.y = L.y0 + (M.y - L.y0) * k;
+}
+function mitPut(s, K, M, lv) {   // on his hand, and out they go
+  const h = s.hero, n = M.in.length, hp0 = h.hp;
+  h.hp = Math.min(h.maxHp, h.hp + n * (K.heal + K.healPer * (lv - 1))); s.mitMend += h.hp - hp0;
+  M.st = 'fling'; M.t = 0; M.gap = 0; s.mitPuts++;
+  s.mitWarm = K.warm + K.warmPer * n; s.mitPads = K.pads + Math.floor(n / K.per);
+  h.iframes = Math.max(h.iframes, K.spare);
+  addFx(s, { type: 'mitput', x: M.x, y: M.y, n, t: 0, life: 0.5 });
+  if (h.hp - hp0 >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(h.hp - hp0), heal: true, t: 0, life: 0.7 });
+  s.events.push('mitput');
+}
+function mitWay(s, K, M) {   // which way to shake the next one out: where most of them stand in its path, not the same way twice running
+  const h = s.hero, L = []; let best = 0, bq = -1e9;
+  forEnemiesNear(s, h.x, h.y, K.fly + 20, e => { if (mitFair(e)) L.push(e); });
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12, ux = Math.cos(a), uy = Math.sin(a); let q = i === M.a ? -1.5 : 0;
+    if (h.moving) q += 0.3 * (ux * h.dirX + uy * h.dirY);
+    for (const e of L) { const x = e.x - h.x, y = e.y - h.y, f = x * ux + y * uy; if (f > 0 && f < K.fly && Math.abs(x * uy - y * ux) < e.r + 7) q += e.boss || e.elite ? 2 : 1; }
+    if (q > bq + 1e-9) { bq = q; best = i; }
+  }
+  return best;
+}
+function mitFling(s, K, M, dt) {
+  const h = s.hero;
+  M.x = h.x; M.y = h.y;
+  if ((M.gap -= dt) > 0) return;
+  let o = null; while (M.in.length && !o) { const id = M.in.shift(); o = s.enemies.find(e => e.id === id && !e.dead && e.lasso && e.lasso.m === M.id) || null; }
+  if (o) { const i = mitWay(s, K, M), a = i * Math.PI / 12; M.a = i; M.gap = K.volley; mitOut(s, K, o, Math.cos(a), Math.sin(a), K.fly, mitDmg(s, K)); s.events.push('mitout' + M.in.length % 3); }
+  if (!M.in.length) s.mitten = null;
+}
+function mitOut(s, K, o, ux, uy, D, dmg) {
+  const h = s.hero, edge = (p, v, w) => Math.abs(v) < 0.01 ? 1e9 : (w - p * Math.sign(v)) / Math.abs(v), x = s.mitten.x, y = s.mitten.y;   // in sight, all the way
+  D = Math.max(30, Math.min(D, edge(x - h.x, ux, s.view.w / 2 - 10), edge(y - h.y, uy, s.view.h / 2 - 10)));
+  o.x = x; o.y = y; o.state = null;
+  o.lasso = { ph: 'mitfly', t: 0, air: D / K.v, x0: x, y0: y, x1: x + ux * D, y1: y + uy * D, ux, uy, dmg, m: s.mitten.id, hit: [] };
+}
+function mitFly(s, o, L) {
+  const K = CONFIG.hero.mitten, k = Math.min(1, L.t / L.air), src = s.dmgSrc, k0 = s.kills, B = [];
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+  s.dmgSrc = null;
+  forEnemiesNear(s, o.x, o.y, o.r + K.pad + 24, m => { if (m !== o && mitFair(m) && !L.hit.includes(m.id) && Math.hypot(m.x - o.x, m.y - o.y) < o.r + m.r + K.pad) B.push(m); });
+  for (const m of B) {
+    const x = m.x - o.x, y = m.y - o.y, side = y * L.ux - x * L.uy >= 0 ? 1 : -1;
+    L.hit.push(m.id); s.mitHit++;
+    if (!m.boss) m.luchT = Math.max(m.luchT || 0, K.daze * (m.elite ? 0.5 : 1));
+    damageEnemy(s, m, L.dmg * K.share, L.ux * 0.5 - L.uy * side * 0.85, L.uy * 0.5 + L.ux * side * 0.85, K.kb);
+    addFx(s, { type: 'goatbowl', x: m.x - x * 0.4, y: m.y - y * 0.4, nx: -L.uy * side, ny: L.ux * side, k: L.hit.length % 5, t: 0, life: 0.32 });
+  }
+  if (B.length) s.events.push('mithit' + L.hit.length % 3);
+  s.mitBest = Math.max(s.mitBest, L.hit.length);
+  if (k >= 1) {
+    o.lasso = null; o.under = false; o.dazeT = Math.max(o.dazeT || 0, K.daze);
+    damageEnemy(s, o, L.dmg, L.ux, L.uy, 30);
+    addFx(s, { type: 'puff', x: L.x1, y: L.y1, r: o.r + 3, t: 0, life: 0.35 });
+    s.events.push('mitdrop');
+  }
+  s.dmgSrc = src; s.mitKills += s.kills - k0;
+}
+function mitBurst(s, K, M) {   // no seam holds that long
+  const L = M.in.map(id => s.enemies.find(e => e.id === id && !e.dead && e.lasso && e.lasso.m === M.id)).filter(Boolean), n = L.length;
+  L.forEach((o, i) => { const a = (i + 0.5) / n * Math.PI * 2; mitOut(s, K, o, Math.cos(a), Math.sin(a), K.out, mitDmg(s, K) * K.loose); });
+  s.mitBursts++;
+  addFx(s, { type: 'mitburst', x: M.x, y: M.y, r: K.out, n, t: 0, life: 0.7 });
+  s.events.push('mitburst'); s.mitten = null;
+}
+function mitWard(s, fx, fy) {   // the warm palm: aside with it, and a slap for whoever stands there
+  const h = s.hero, K = CONFIG.hero.mitten, x = fx === undefined ? h.dirX : fx - h.x, y = fx === undefined ? h.dirY : fy - h.y, d = Math.hypot(x, y) || 1, ux = x / d, uy = y / d, L = [], src = s.dmgSrc, k0 = s.kills;
+  h.iframes = Math.max(h.iframes, K.spare); s.mitCaught++;
+  if (--s.mitPads <= 0) s.mitWarm = 0;
+  forEnemiesNear(s, h.x, h.y, K.slap + 24, e => { const ex = e.x - h.x, ey = e.y - h.y, r = Math.hypot(ex, ey); if (mitFair(e) && r < K.slap + e.r && ex * ux + ey * uy > r * 0.2) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) { const ex = e.x - h.x, ey = e.y - h.y, r = Math.hypot(ex, ey) || 1; if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1)); damageEnemy(s, e, mitDmg(s, K) * K.palm, ex / r, ey / r, K.kb); }
+  s.dmgSrc = src; s.mitHit += L.length; s.mitKills += s.kills - k0;
+  addFx(s, { type: 'mitward', x: h.x, y: h.y, nx: ux, ny: uy, n: s.mitPads, t: 0, life: 0.34 });
+  s.events.push(s.mitPads > 0 ? 'mitward' : 'mitlast');
 }
 
 // Коза-дереза: s.goat {run how far she has run since the last sharp turn or butt, ux, uy where she is heading (smoothed), x, y where she was a step ago, rest s
@@ -18158,6 +18317,7 @@ function loadRun(json) {
   s.beads = s.beads || []; s.beadOff = !!s.beadOff; for (const k of ['beadCd', 'beadRow', 'beadN', 'beadTrips', 'beadFell', 'beadKills', 'beadBest', 'beadGot', 'beadMend', 'beadEased']) s[k] = s[k] || 0;   // before Стеклянные бусы (C321)
   s.yawnT = s.yawnT ?? CONFIG.hero.yawn.first; s.yawnSnd = s.yawnSnd ?? -9; s.napSnd = s.napSnd ?? -9; s.dreamAt = s.dreamAt ?? -9; for (const k of ['yawnW', 'yawnLeft', 'yawnRow', 'yawnF', 'yawnBest', 'napHits', 'napFelled', 'dreamN', 'dreams', 'dreamSaved']) s[k] = s[k] || 0;   // before Сон-трава (C330)
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
+  s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
@@ -18194,7 +18354,7 @@ function loadRun(json) {
   s.gaggles = s.gaggles || []; for (const k of ['gaggleN', 'gooseNext', 'gooseLots', 'gooseChases', 'gooseBites', 'gooseScares', 'gooseHits', 'gooseKills', 'gooseBest']) s[k] = s[k] || 0;   // and before Гуси (C307)
   s.plague = s.plague || null; for (const k of ['plagueN', 'plagueT', 'locNext', 'locLots', 'locStirs', 'locBreaks', 'locFlights', 'locHits', 'locBest', 'locFelled', 'locSwept', 'locHunts', 'locPecked']) s[k] = s[k] || 0;   // and before Саранча (C289)
   s.rookDives = s.rookDives || 0; s.rookPecks = s.rookPecks || 0; s.rookSndT = s.rookSndT ?? -9;   // and before the rooks at the glow (C250)
-  s.mfQ = []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
+  s.mfQ = s.mfQ || []; s.mfSndT = s.mfSndT ?? -9; for (const k of ['mfN', 'mfHits', 'mfKills']) s[k] = s[k] || 0;   // and before the misfire (C249)
   s.lshadeT = s.lshadeT ?? (MAPS[s.mapId].longshade ? s.t + 30 : 1e9); s.lshade = s.lshade || null; s.lshadeSndT = s.lshadeSndT ?? -9;   // and before the long shadow (C248)
   s.hatCd = s.hatCd ?? CONFIG.hero.hat.first; s.hatFace = s.hatFace || 1; s.hatAt = s.hatAt ?? -1e9; s.hatOff = s.hatOff ?? -1e9; for (const k of ['hatT', 'hatX', 'hatY', 'hatN', 'hatLost', 'hatBest', 'hatHid']) s[k] = s[k] || 0;   // and before Шапка-невидимка (C294)
   s.cuckT = s.cuckT ?? CONFIG.hero.cuckoo.first; s.cuckAt = s.cuckAt ?? -1e9; for (const k of ['cuckLeft', 'cuckBeat', 'cuckRush', 'cuckTk', 'cuckN', 'cuckCalls']) s[k] = s[k] || 0;   // and before the cuckoo clock (C285)

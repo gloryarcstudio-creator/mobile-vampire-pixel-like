@@ -233,6 +233,53 @@ namespace Twilight.Core
                         healPer = 0.25,
                         pick = 12.0,
                     },
+                    mitten = new CfgHeroMitten
+                    {
+                        first = 5.0,
+                        every = 23.0,
+                        everyPer = -1.0,
+                        need = 4.0,
+                        near = 62.0,
+                        dread = 0.3,
+                        heap = 28.0,
+                        toss = new double[] { 24.0, 42.0 },
+                        air = 0.35,
+                        life = 5.5,
+                        call = 63.0,
+                        rush = 1.5,
+                        gap = 0.16,
+                        into = 0.2,
+                        cuff = new double[] { 9.0, 17.0 },
+                        mouth = 7.0,
+                        room = 5.0,
+                        roomPer = 1.0,
+                        big = 6.6,
+                        shots = 50.0,
+                        wait = 4.5,
+                        least = 3.0,
+                        on = 15.0,
+                        heal = 1.0,
+                        healPer = 0.25,
+                        volley = 0.08,
+                        fly = 105.0,
+                        v = 260.0,
+                        pad = 2.0,
+                        dmg = 18.0,
+                        dmgPer = 7.0,
+                        share = 0.6,
+                        kb = 150.0,
+                        daze = 1.0,
+                        warm = 3.0,
+                        warmPer = 0.25,
+                        pads = 1.0,
+                        per = 4.0,
+                        spare = 0.35,
+                        slap = 30.0,
+                        palm = 0.8,
+                        @out = 52.0,
+                        loose = 0.6,
+                        up = 0.12,
+                    },
                     clew = new CfgHeroClew
                     {
                         first = 4.0,
@@ -4590,6 +4637,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу",
                 } },
+                { "mitten", new PassiveDef
+                {
+                    name = "Рукавичка",
+                    icon = "iMitten",
+                    max = 5.0,
+                    stat = "mitten",
+                    per = 1.0,
+                    text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
+                } },
                 { "clew", new PassiveDef
                 {
                     name = "Клубок-путеводник",
@@ -4644,6 +4700,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                mitten = 0.0,
                 bayun = 0.0,
                 clew = 0.0,
                 goat = 0.0,
@@ -8551,6 +8608,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
+                } },
+                { "mitten", new TipDef
+                {
+                    run = true,
+                    text = "Враги лезут в рукавичку греться! Набьётся битком, подбеги и надень: вытряхнешь всех на толпу, а тёплая рукавица отведёт несколько ударов. Опоздаешь, и она лопнет по швам",
                 } },
                 { "clew", new TipDef
                 {

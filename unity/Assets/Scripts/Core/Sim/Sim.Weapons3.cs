@@ -140,6 +140,8 @@ namespace Twilight.Core
           if (T(m) && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (@out ??= new List<LureSpot>()).Add(m); }
           var v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
           if (v != null && v.st == "sway") { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (@out ??= new List<LureSpot>()).Add(v); }
+          var mt = s.mitten;   // Рукавичка: warm in there, and room for everyone, the shooters too
+          if (mt != null && mt.st == "open") { var K = CONFIG.hero.mitten; var o = mt.lure; o.x = mt.x + mt.dir * mitCuff(s, K, mt); o.y = mt.y; o.lureR = K.call * st.area; o.lured = 0; (@out ??= new List<LureSpot>()).Add(o); }
           var b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
           if (b != null && b.st == "lie" && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (@out ??= new List<LureSpot>()).Add(b); }
           var ap = s.apart;   // «Душа нараспашку»: they go for the soul
