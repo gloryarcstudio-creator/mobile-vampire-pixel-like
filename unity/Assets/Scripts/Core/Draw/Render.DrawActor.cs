@@ -29,6 +29,7 @@ namespace Twilight.Core
         if (s.grief != null && s.grief.st != "neck" && s.grief.st != "spin" && !s.over) actors.Add(new Foe { griefS = true, x = s.grief.x, y = s.grief.y });   // «Горе верёвочкой»
         if (s.apart != null && s.apart.st == "out" && !s.over) actors.Add(new Foe { apartS = true, x = s.apart.soul.x, y = s.apart.soul.y + 0.01 });   // «Душа нараспашку»: the soul
         if (T(s.oddFires)) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
+        foreach (var G in s.thbs) for (int i = 0; i < 3; i++) actors.Add(new Foe { thbS = G, thbI = i, x = G.cups[i].x, y = G.cups[i].y + 1 });   // Элита-напёрсточница: her thimbles
         foreach (var k in s.doors) { actors.Add(new Foe { doorS = k, doorI = 0, x = k.ax, y = k.ay }); actors.Add(new Foe { doorS = k, doorI = 1, x = k.bx, y = k.by }); }   // Элита-привратница: her two doors
         foreach (var k in s.husks) actors.Add(new Foe { huskS = k, x = k.x, y = k.y });   // Элита-матрёшка: her empty shells
         if (s.comb != null && s.comb.st != "fly") { var C = s.comb; double n = combCount(C.hl); for (int i = 0; i < n; i++) { var (px, py, _, _) = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.Add(new Foe { combC = C, combI = i, x = px, y = py }); } }   // Гребень Яги: its trees
@@ -423,6 +424,7 @@ namespace Twilight.Core
           if (a.dewS != null) { drawDewLeaves(a.dewS, X, Y); return; }   // Росянка
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (a.smanS != null) { drawSman(s, a.smanS, X, Y); return; }   // Снеговик
+          if (a.thbS != null) { thbDraw(s, a.thbS, a.thbI, X, Y); return; }   // Элита-напёрсточница
           if (a.doorS != null) { drawDoor(s, a.doorS, a.doorI, X, Y); return; }   // Элита-привратница
           if (a.griefS) { drawGrief(s, X, Y); return; }   // «Горе верёвочкой»
           if (a.apartS) { drawSoul(s, X, Y); return; }   // «Душа нараспашку»
@@ -507,6 +509,7 @@ namespace Twilight.Core
           if (a.glass != null) { drawGlass(s, a.glass, X, Y); return; }
           if (a.quilt != null) { drawQuilt(s, a.quilt, X, Y); return; }
           if (a.quiltN > 0) return;   // under a quilt: only its hump shows
+          if (a.under && (a.thbId > 0 || (a.lasso != null && a.lasso.ph == "thb"))) return;   // Элита-напёрсточница: under a thimble
           if (a.hatS) { drawHatGhost(s, X, Y); return; }
           if (a.rugS != null) { drawRug(s, a.rugS, X, Y); return; }
           if (a.rugFlat != null) { var e = a.rugFlat; double ex = X(e.x), ey = Y(e.y); if (ex > -40 && ey > -40 && ex < W + 40 && ey < H + 40) drawCarpet(s, e, ENEMIES[e.type], ex, ey, frozen); return; }
@@ -653,7 +656,7 @@ namespace Twilight.Core
           }
           bool surge = a.surgeT > 0 && !ice && !a.elite, held = a.hushT > 0 && !surge && !ice && !a.elite;   // Элита с бубном: bounding on the beat, or holding still before it
           if (surge) {   // golden streaks fly off behind it
-            double ax = a.x - h.x, ay = a.y - h.y, k = a.surgeT / CONFIG.elite.traits["tabor"].surge;
+            double ax = a.x - h.x, ay = a.y - h.y, k = Min(1, a.surgeT / BOUND_S);
             l.fillStyle = "rgba(255,216,100," + (0.3 + 0.6 * k).toFixed(3) + ")";
             foreach (var (o, len) in new (double, double)[] { (-5, 5), (-1, 9), (3, 6) }) {
               if (Abs(ax) >= Abs(ay)) { double x0 = Round(sx + Sign(ax) * sz.w / 2); l.fillRect(ax > 0 ? x0 : x0 - len, sy + o, len, 1); }
@@ -722,7 +725,7 @@ namespace Twilight.Core
           double lift = (T(d.dive) ? flyLift(a, d.dive) : hop && a.state == "dash" && !ice ? Round(Sin(PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
             + (!double.IsNaN(a.tossAt) && s.t - a.tossAt < a.tossDur ? Round(Sin(PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
             + (a.state == "ringrush" && !ice ? Round(Sin(PI * Max(0, Min(1, 1 - (a.stateT - ENEMIES["shewolf"].howl.on) / ENEMIES["shewolf"].howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
-            + (surge && !T(a.state) ? Round(Sin(PI * a.surgeT / CONFIG.elite.traits["tabor"].surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+            + (surge && !T(a.state) ? Round(Sin(PI * Min(1, a.surgeT / BOUND_S)) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
             + (a.toySt == "run" && !ice ? Round(Abs(Sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits["toy"].run) : 0)   // Заводная элита: hopping along while the spring is strong
             + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
             + (a.matT > 0 ? Round(Sin(PI * (1 - a.matT / CONFIG.elite.traits["matry"].air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Round(Abs(Sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it

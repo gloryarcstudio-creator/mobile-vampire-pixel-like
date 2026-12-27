@@ -340,6 +340,7 @@ const CONFIG = {
   //   lapta    — bats a ball at the hero as in the old game of lapta: where it is to land a ring lights up, and if he stands in it he bats it back, right through her crowd
   //   balloon  — every blow blows her up: taut as a ball she can be kicked through her own crowd by running into her; if nobody does, the air rushes out and she darts at the hero
   //   mantle   — a royal mantle with a long train: she throws it out at the hero like a red carpet and her court runs along it; step on it, and everybody falls, and the mantle is his for a while
+  //   thimble  — plays the shell game: three great thimbles come down, one over her, two over foes beside her, and trade places; touch the right one, or get a punch on the nose
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
              swift:    { name: 'Стремительная элита', speed: 1.7, cap: 0.95, hp: 0.65 },
@@ -487,6 +488,16 @@ const CONFIG = {
              // max HP (at least `tripMin`), flat for `slip` s. `reel`: how fast the cloth is drawn in, units/s
              mantle:   { name: 'Элита в мантии', n: 8, seg: 9, half: 9, guard: 0.55, first: 1.2, every: 3, retry: 0.4, near: 22, far: 108, wind: 0.6, len: 118, roll: 0.24, hurt: 0.9, lie: 2.4, call: 42, draw: 50, leap: 32,
                          rush: 1.7, touch: 3, foe: 0.4, dmg: 20, kb: 60, daze: 1.5, own: 0.3, fell: 2.4, wear: 8, soft: 0.4, again: 1.8, trip: 0.12, tripMin: 8, slip: 0.9, reel: 60 },
+             // Элита-напёрсточница: the shell game. With the hero within `far` (first after `first` s, then `every` s after the last game; `retry` when it can't be) she stands,
+             // and for `drop` s three thimbles, `R` in radius, come down in a row `gap` apart: the middle one over her, the others over a plain foe within `call` of their places, or
+             // over nothing. Under them nothing reaches anybody. Then they trade places `n` times, two at a time, along half rings `bow` deep, each trade shorter: from swap[0] to swap[1] s.
+             // The row glides after him at `trail` units/s once he is over `keep` away, and shoves the crowd aside. Then for `wait` s he may pick (from `young` s on): his touch
+             // (within `touch` of a thimble) lifts it. For the last `hint` s hers gives her away: it shivers, a scrap of her light under its rim.
+             // Hers: she loses `own` of her max HP and lies for `daze` s, `coins` coins of `gold` fly out, and the thimbles bound off through the crowd, `hops` times each, `hop` s a time, no
+             // further than `leap`: whoever is within `r` where one comes down is struck for `foe` of its max HP (at least `dmg`) and dizzy for `dizzy` s. Another: a fist on a spring
+             // gives him `hurt` × her bite. Nobody has picked in time: she comes out and mends `mend` of her max HP. Either way those under the others bound at him, `fast` times as fast for `rage` s
+             thimble:  { name: 'Элита-напёрсточница', first: 1.4, every: 6, retry: 0.4, far: 112, drop: 0.6, R: 11, gap: 34, call: 24, n: 4, swap: [0.5, 0.32], bow: 14, keep: 58, trail: 46,
+                         wait: 3.8, young: 0.4, hint: 1.5, touch: 4, own: 0.3, daze: 2.4, coins: 3, gold: 2, hops: 4, hop: 0.3, leap: 62, r: 20, foe: 0.4, dmg: 20, kb: 110, dizzy: 0.8, hurt: 0.9, mend: 0.1, fast: 2.2, rage: 0.6 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -3411,6 +3422,7 @@ const TIPS = {
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
   door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
+  thimble: { run: true, text: 'Элита спряталась под напёрсток! Следи, где он, пока они меняются местами, а потом подбеги и коснись его. Под чужим сидит кулак на пружине' },
   mantle:  { run: true, text: 'Элита раскатала мантию, как ковровую дорожку, и по ней к тебе бежит вся свита! Наступи на неё: все попадают, а мантия достанется тебе' },
   balloon: { run: true, text: 'Элита надулась, как мяч! Беги прямо на неё: улетит туда, куда бежишь ты, сквозь свою же толпу, и лопнет. Не успеешь, сдуется и заносится по тебе' },
   lapta:   { run: true, text: 'Элита с лаптой подаёт тебе мяч! Встань в золотой круг к той секунде, когда мяч упадёт, и отобьёшь его сквозь её же толпу. Отобьёшь дважды подряд, и она промахнётся' },

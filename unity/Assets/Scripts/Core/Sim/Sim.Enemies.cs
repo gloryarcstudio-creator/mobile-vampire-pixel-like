@@ -82,6 +82,14 @@ namespace Twilight.Core
                     if (e.stepCd > 0) e.stepCd -= dt;
                     continue;
                 }
+                if (e.thbId > 0)
+                {   // Элита-напёрсточница, a game on: she stands while the thimbles come down, or sits under hers (thbSystem moves it)
+                    if (!e.under) { e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86; }
+                    if (e.flash > 0) e.flash -= dt;
+                    if (e.orbitCd > 0) e.orbitCd -= dt;
+                    if (e.stepCd > 0) e.stepCd -= dt;
+                    continue;
+                }
                 if (T(e.blnSt)) { blnAct(s, e, dt); continue; }   // Надутая элита: a taut ball, flying off, or with the air rushing out
                 if (e.toySt == "spin") { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
                 if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites

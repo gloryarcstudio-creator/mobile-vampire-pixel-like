@@ -111,6 +111,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    thbs: [], thbN: 0, thbGames: 0, thbWins: 0, thbMiss: 0, thbLate: 0, thbHops: 0, thbHits: 0, thbBest: 0, thbKills: 0,   // Элита-напёрсточница: her games on the table; how many came, games played, picked right, wrong, not at all; her thimbles' landings, foes struck, most in a game, felled
     mntN: 0, mntLays: 0, mntHits: 0, mntPulls: 0, mntFell: 0, mntBest: 0, mntTrips: 0, mntKills: 0, mntSaved: 0, mntT: 0, mntL: 0, mntP: [],   // Элита в мантии: how many came, times thrown out, wounds from it, pulled from under them, foes felled so (the most at once), slipped on his train, killed by it, harm softened; s it is his yet, how far apart its points are, the points ({x, y}, from his shoulders on)
     blnN: 0, blnFull: 0, blnKicks: 0, blnHits: 0, blnBangs: 0, blnBossed: 0, blnKills: 0, blnZips: 0, blnBites: 0,   // Надутая элита: how many came, times taut, kicked, foes struck, bursts, guardians struck, felled so, darts, wounds from them
     laps: [], lapN: 0, lapServes: 0, lapBacks: 0, lapOuts: 0, lapLate: 0, lapWounds: 0, lapHits: 0, lapKills: 0,   // Элита с лаптой: balls in play ({id, of: whose, st: 'out' at the hero, 'hop' past the ring, 'back' at her, 'pin' through the crowd, t of dur s, x0, y0 → x1, y1, x, y now, n returns, to, hit}); such elites, balls she batted, he batted back, she missed, he let fall, that wounded him; foes the balls struck, felled
@@ -612,6 +613,7 @@ function stepGame(s, dt, input) {
   if (s.gyres.length) gyreSystem(s, dt);
   if (s.laps.length && !(s.freezeT > 0)) lapsSystem(s, dt);   // Элита с лаптой: the balls in play
   if (s.mntT > 0) mantleSystem(s, dt);   // Элита в мантии: her mantle on his shoulders
+  if (s.thbs.length && !(s.freezeT > 0)) thbSystem(s, dt);   // Элита-напёрсточница: her thimbles
   if (s.doors.length && !(s.freezeT > 0)) doorsSystem(s, dt);   // Элита-привратница: her two doors
   if (s.husks.length || s.huskQ.length) matrySystem(s, dt);   // Элита-матрёшка: her empty shells
   altarSystem(s, dt);
@@ -974,13 +976,14 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 // flier or ghost), not one already held, caught in a trap or busy with a state of its own
 const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn);   // Надутая элита: a walker with a skin to stretch
 const mantable = d => toyable(d);   // Элита в мантии: one that simply walks at the hero, her train after her
+const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn);   // Элита-напёрсточница: a walker that fits under a thimble
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
 const edible = o => !o.dead && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -1004,6 +1007,7 @@ function makeElite(s, e, force) {
   if (id === 'door') { e.dorCd = T.first; e.dorK = 0; e.dorId = 0; s.dorN++; }
   if (id === 'lapta') { e.lapCd = T.first; e.lapK = 0; e.lapId = 0; e.lapAt = -9; s.lapN++; }
   if (id === 'mantle') { e.mntSt = ''; e.mntCd = T.first; e.mntK = 0; e.mntL = T.seg; e.mntUx = 1; e.mntUy = 0; e.mntIn = false; e.mntHit = false; e.mntOff = false; e.mntFell = -9; e.mntP = mntPile(T, e.x, e.y); s.mntN++; }
+  if (id === 'thimble') { e.thbCd = T.first; e.thbId = 0; s.thbN++; }
   if (id === 'balloon') { e.blnK = 0; e.blnR = e.r; e.blnSt = ''; e.blnT = 0; e.blnAt = -9; e.blnFlat = -9; e.blnUx = 1; e.blnUy = 0; e.blnLeg = 0; e.blnBit = false; s.blnN++; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
   if (id === 'twins') { e.twins = new Array(T.n).fill(0); e.twinRe = new Array(T.n).fill(T.first); e.twinSlot = Math.floor(T.n / 2); e.twinCd = T.every; }
@@ -1277,6 +1281,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'lapta') lapStep(s, e, T, dt);
   else if (e.trait === 'balloon') blnStep(s, e, T, dt);
   else if (e.trait === 'mantle') mntStep(s, e, T, dt);
+  else if (e.trait === 'thimble') thbStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -2003,6 +2008,173 @@ function mantleSystem(s, dt) {   // …and now it trails after him
   s.dmgSrc = src; s.mntKills += s.kills - k0;
 }
 
+// Элита-напёрсточница. A game of hers, in s.thbs: {id, of whose, st, t s in it, x, y the middle of the row, k trades made, a, b the places now trading, last which pair traded last, hit the ids of those struck, cups}.
+// st: 'drop' the thimbles come down over them; 'mix' they trade places; 'ask' the hero may pick; 'hop' he has picked hers, and they bound through the crowd.
+// A cup: {x, y, who: the id of whoever sits under it, her: is that she, n: bounds left, t: s in this one, x0, y0, x1, y1}. cups[i] stands in the place i of the row, or is on its way
+// from it. While the game is on e.thbId is its number and e.under says that she sits under a thimble; the foes under the other two are held in `e.lasso` (ph 'thb', m: the game's id)
+const thbFit = o => toyHits(o) && !(o.huskHp > 0) && lassoable(o, 99);   // whom a thimble may take
+function thbStep(s, e, T, dt) {
+  const h = s.hero;
+  if (e.thbId) { if (s.thbs.some(g => g.id === e.thbId)) return; e.thbId = 0; e.under = false; e.thbCd = T.every; }
+  if ((e.thbCd -= dt) > 0) return;
+  const d = Math.hypot(h.x - e.x, h.y - e.y);
+  if (lapBusy(e) || e.state || h.hp <= 0 || h.fly || s.over || d > T.far || !inSight(s, e)) { e.thbCd = T.retry; return; }
+  const G = { id: s.nextId++, of: e.id, st: 'drop', t: 0, x: e.x, y: e.y, k: 0, a: 0, b: 0, last: -1, hit: [], gone: false, cups: [] };
+  for (let i = 0; i < 3; i++) G.cups.push({ x: e.x + (i - 1) * T.gap, y: e.y, who: 0, her: i === 1, n: 0, t: 0, x0: 0, y0: 0, x1: 0, y1: 0 });
+  s.thbs.push(G); e.thbId = G.id; e.kbx = e.kby = 0; s.thbGames++;
+  s.events.push('thbset');
+}
+const thbSpan = (T, k) => T.swap[0] + (T.swap[1] - T.swap[0]) * k / (T.n - 1);   // how long the trade number k takes
+function thbSystem(s, dt) {
+  const T = CONFIG.elite.traits.thimble;
+  for (const G of s.thbs.slice()) {
+    const e = s.enemies.find(o => o.id === G.of && !o.dead) || null;
+    G.t += dt;
+    if (G.st === 'hop') { thbHop(s, G, T, dt); continue; }
+    if (!e || e.thbId !== G.id) { thbEnd(s, G, e, 'gone'); continue; }
+    if (G.st === 'drop') {
+      G.x = e.x; G.y = e.y; G.cups.forEach((c, i) => { c.x = G.x + (i - 1) * T.gap; c.y = G.y; });
+      if (lapBusy(e)) { thbEnd(s, G, e, 'gone'); continue; }   // stunned or scared off: they roll away
+      if (G.t >= T.drop) thbCover(s, G, e, T);
+      continue;
+    }
+    const h = s.hero, dx = h.x - G.x, dy = h.y - G.y, d = Math.hypot(dx, dy) || 1, go = Math.max(0, Math.min(T.trail * dt, d - T.keep));
+    G.x += dx / d * go; G.y += dy / d * go;
+    G.cups.forEach((c, i) => { c.x = G.x + (i - 1) * T.gap; c.y = G.y; });
+    if (G.st === 'mix') {
+      const L = thbSpan(T, G.k), q = Math.min(1, G.t / L), u = q * q * (3 - 2 * q), A = G.cups[G.a], B = G.cups[G.b], w = (G.b - G.a) * T.gap, o = Math.sin(q * Math.PI) * T.bow * (G.b - G.a > 1 ? 1.5 : 1);
+      A.x += w * u; A.y += o; B.x -= w * u; B.y -= o;
+      if (q >= 1) {
+        G.cups[G.a] = B; G.cups[G.b] = A; G.k++;
+        if (G.k < T.n) thbNext(s, G); else { G.st = 'ask'; s.events.push('thbask'); }
+        G.t = 0;
+      }
+    }
+    thbSeat(s, G, e, T, dt);
+    if (G.st !== 'ask' || G.t < T.young) continue;
+    const i = h.fly || h.hp <= 0 ? -1 : G.cups.findIndex(c => Math.hypot(c.x - h.x, (c.y - h.y) / 0.8) < T.R + T.touch);
+    if (i >= 0) thbPick(s, G, e, T, G.cups[i]);
+    else if (G.t >= T.wait || h.hp <= 0 || s.over || d > T.far * 2) {   // nobody has: out she comes, rested
+      s.thbLate++; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * T.mend);
+      thbEnd(s, G, e, 'late');
+    } else if (G.t > T.wait - T.hint && Math.floor(G.t / 0.5) > Math.floor((G.t - dt) / 0.5)) s.events.push('thbtick');
+  }
+  if (s.thbs.some(G => G.gone)) s.thbs = s.thbs.filter(G => !G.gone);
+}
+function thbCover(s, G, e, T) {   // down they come: she under the middle one, the others over whoever stands there
+  G.cups.forEach((c, i) => {
+    if (i === 1) { c.who = e.id; return; }
+    let o = null, bd = T.call;
+    forEnemiesNear(s, c.x, c.y, T.call + 14, q => { const d = Math.hypot(q.x - c.x, q.y - c.y); if (q !== e && d < bd && thbFit(q)) { bd = d; o = q; } });
+    if (!o) return;
+    c.who = o.id; o.lasso = { ph: 'thb', t: 0, x0: o.x, y0: o.y, m: G.id, hit: [] }; o.under = true; o.kbx = o.kby = 0; o.slowT = 0;
+  });
+  e.under = true; e.kbx = e.kby = 0; e.slowT = 0;
+  G.st = 'mix'; G.t = 0; thbNext(s, G);
+  thbSeat(s, G, e, T, 0);
+  s.events.push('thbdrop');
+}
+function thbNext(s, G) {   // which two now: never the same pair twice running
+  const p = G.last < 0 ? Math.floor(s.rng() * 3) : (G.last + 1 + Math.floor(s.rng() * 2)) % 3;
+  G.last = p; G.a = p === 1 ? 1 : 0; G.b = p === 0 ? 1 : 2;   // 0: left and middle, 1: middle and right, 2: the outer two
+  s.events.push('thbmix' + G.k % 4);
+}
+function thbSeat(s, G, e, T, dt) {   // whoever is under a thimble goes with it, whoever stands in its way is shoved aside
+  for (const c of G.cups) {
+    if (c.her) { e.x = c.x; e.y = c.y; }
+    else if (c.who) { const o = s.enemies.find(q => q.id === c.who); if (o && !o.dead && o.lasso) { o.x = c.x; o.y = c.y; } }
+    forEnemiesNear(s, c.x, c.y, T.R + 16, o => {
+      if (!toyHits(o) || o.lasso) return;
+      const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1, R = T.R + o.r * 0.7;
+      if (d < R) { const v = Math.min(R - d, 150 * dt); o.x += dx / d * v; o.y += dy / d * v; }
+    });
+  }
+}
+function thbFree(o) { o.lasso = null; o.under = false; }
+function thbOut(s, G, e, T, rage) {   // all of them out from under the thimbles; the foes in a `rage` or dizzy
+  const L = [];
+  if (e) { e.thbId = 0; e.under = false; e.thbCd = T.every; e.kbx = e.kby = 0; }
+  for (const c of G.cups) {
+    const o = c.who && !c.her ? s.enemies.find(q => q.id === c.who && !q.dead) : null;
+    c.who = 0;
+    if (!o || !o.lasso || o.lasso.ph !== 'thb') continue;
+    thbFree(o); L.push(o);
+    if (rage) { o.surgeT = T.rage; o.surge = Math.max(1, Math.min(T.fast, CONFIG.hero.speed * 1.7 / o.speed)); } else o.dazeT = Math.max(o.dazeT || 0, T.dizzy);
+  }
+  return L;
+}
+function thbEnd(s, G, e, how) {   // the game is over, the thimbles fly up and away
+  const T = CONFIG.elite.traits.thimble;
+  thbOut(s, G, e, T, how !== 'gone'); G.gone = true;
+  G.cups.forEach((c, i) => addFx(s, { type: 'thbfly', x: c.x, y: c.y, k: i, n: G.st === 'drop' ? Math.min(1, G.t / T.drop) : 1, seed: (G.id * 5 + i * 31) % 97, t: 0, life: 0.6 }));
+  if (how === 'late') addFx(s, { type: 'thblate', x: e.x, y: e.y, r: e.r, t: 0, life: 0.9 });
+  if (how !== 'miss') s.events.push(how === 'late' ? 'thblate' : 'thbgone');
+}
+function thbPick(s, G, e, T, c) {   // his hand on a thimble
+  const h = s.hero, src = s.dmgSrc, k0 = s.kills;
+  if (!c.her) {   // a fist on a spring
+    const dx = h.x - c.x, dy = h.y - c.y, d = Math.hypot(dx, dy) || 1;
+    s.thbMiss++;
+    addFx(s, { type: 'thbpunch', x: c.x, y: c.y, ux: dx / d, uy: dy / d, t: 0, life: 0.7 });
+    thbEnd(s, G, e, 'miss'); s.events.push('thbmiss');
+    if (h.iframes <= 0) hurtHero(s, e.dmg * T.hurt, e.type, c.x, c.y);
+    return;
+  }
+  s.thbWins++;
+  addFx(s, { type: 'thbwin', x: c.x, y: c.y, r: e.r, seed: G.id % 97, t: 0, life: 0.8 });
+  s.events.push('thbwin');
+  thbOut(s, G, e, T, false);
+  G.st = 'hop'; G.t = 0;
+  for (let i = 0; i < T.coins; i++) { const a = (i + 0.5) / T.coins * Math.PI * 2 + G.id; s.pickups.push({ kind: 'coin', x: c.x + Math.cos(a) * 16, y: c.y + Math.sin(a) * 11, v: T.gold }); }
+  G.cups.forEach(q => { q.n = T.hops; q.her = false; q.x1 = q.x; q.y1 = q.y; });
+  G.cups.forEach(q => thbAim(s, G, T, q));
+  e.dazeT = Math.max(e.dazeT || 0, T.daze);
+  s.dmgSrc = null; s.pureHit = true; damageEnemy(s, e, e.maxHp * T.own, 0, 0, 0);
+  s.dmgSrc = src; s.thbKills += s.kills - k0;
+}
+function thbAim(s, G, T, c) {   // where to next: the thickest of the crowd in reach that no other thimble is bound for
+  const L = [];
+  forEnemiesNear(s, c.x, c.y, T.leap + 10, o => { if (toyHits(o) && !(o.huskHp > 0) && Math.hypot(o.x - c.x, o.y - c.y) < T.leap) L.push(o); });
+  L.sort((p, q) => p.id - q.id);
+  let best = null, bn = 0;
+  for (const o of L) {
+    if (G.cups.some(q => q !== c && q.n > 0 && q.t >= 0 && Math.hypot(q.x1 - o.x, q.y1 - o.y) < T.r)) continue;
+    let n = 0; for (const q of L) if (Math.hypot(q.x - o.x, q.y - o.y) < T.r) n += G.hit.includes(q.id) ? 0.35 : 1;
+    if (n > bn + 1e-9) { bn = n; best = o; }
+  }
+  c.x0 = c.x; c.y0 = c.y; c.t = 0;
+  if (best) { c.x1 = best.x; c.y1 = best.y; }
+  else { c.x1 = c.x + (c.x < s.hero.x ? -14 : 14); c.y1 = c.y; c.n = 1; }   // nobody about: one last bound to the side
+}
+function thbHop(s, G, T, dt) {
+  const src = s.dmgSrc, k0 = s.kills;
+  for (const c of G.cups) {
+    if (c.n <= 0) continue;
+    c.t += dt;
+    const q = Math.min(1, c.t / T.hop);
+    c.x = c.x0 + (c.x1 - c.x0) * q; c.y = c.y0 + (c.y1 - c.y0) * q;
+    if (q < 1) continue;
+    const L = [];
+    forEnemiesNear(s, c.x, c.y, T.r + 16, o => { if (toyHits(o) && !(o.huskHp > 0) && Math.hypot(o.x - c.x, o.y - c.y) < T.r + o.r * 0.5) L.push(o); });
+    L.sort((p, q2) => p.id - q2.id);
+    s.thbHops++; s.dmgSrc = null;
+    addFx(s, { type: 'thbland', x: c.x, y: c.y, r: T.r, n: L.length, seed: s.thbHops * 13 % 97, t: 0, life: 0.45 });
+    s.events.push(L.length ? 'thbhit' + s.thbHops % 3 : 'thbhop');
+    for (const o of L) {
+      if (o.dead) continue;
+      const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1;
+      s.thbHits++; if (!G.hit.includes(o.id)) G.hit.push(o.id);
+      o.dazeT = Math.max(o.dazeT || 0, T.dizzy);
+      damageEnemy(s, o, Math.max(T.dmg, o.maxHp * T.foe), dx / d, dy / d, T.kb);
+    }
+    s.dmgSrc = src;
+    if (--c.n > 0) thbAim(s, G, T, c);
+    else addFx(s, { type: 'thbfly', x: c.x, y: c.y, k: 1, n: 1, seed: s.thbHops * 13 % 97, t: 0, life: 0.6 });
+  }
+  s.thbKills += s.kills - k0; s.thbBest = Math.max(s.thbBest, G.hit.length);
+  if (!G.cups.some(c => c.n > 0)) G.gone = true;
+}
+
 // Элита с лаптой. She throws the ball up (e.lapK s left) and bats it; the ball (s.laps) then keeps its own time, and she stands till it
 // is gone (e.lapId). Scared off, stunned or sunk before the blow she drops it; when it comes back to her so, she misses it
 const lapBusy = e => e.fearT > 0 || !!e.lost || e.under || !!e.blink || e.dazeT > 0 || e.trapT > 0 || e.gildT > 0 || e.yawnT > 0 || e.napT > 0 || e.combT > 0 || e.frogT > 0 || e.irisT > 0 || e.jigT > 0 || e.gazeT > 0 || e.quiltN > 0 || e.feastT > 0 || e.turT > 0 || e.depT > 0 || e.sawI > 0 || !!e.net || !!e.pile || !!e.bub;
@@ -2580,6 +2752,13 @@ function enemySystem(s, dt) {
     if (e.jinxT > 0) e.jinxT -= dt;   // Чёрная кошка: the bad luck wears off
     if (e.swapT > 0 || e.swapFly) {   // Элита-подменыш winding up: no steps, no bites, though a blow still slides it; or in the air
       if (!e.swapFly) { e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86; }
+      if (e.flash > 0) e.flash -= dt;
+      if (e.orbitCd > 0) e.orbitCd -= dt;
+      if (e.stepCd > 0) e.stepCd -= dt;
+      continue;
+    }
+    if (e.thbId) {   // Элита-напёрсточница, a game on: she stands while the thimbles come down, or sits under hers (thbSystem moves it)
+      if (!e.under) { e.x += e.kbx * dt; e.y += e.kby * dt; e.kbx *= 0.86; e.kby *= 0.86; }
       if (e.flash > 0) e.flash -= dt;
       if (e.orbitCd > 0) e.orbitCd -= dt;
       if (e.stepCd > 0) e.stepCd -= dt;
@@ -3638,7 +3817,7 @@ function chmFit(s, e) {   // who walks, and is not in the middle of something th
   const d = ENEMIES[e.type];
   if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.blink || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.pile || e.ride || e.pitT > 0 || e.pitUp > s.t || e.swimT > 0 || e.huskHp > 0 || e.quiltN > 0) return false;
   if (d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.egg || d.thief || d.latch || d.burrow) return false;
-  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
+  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.thbId && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
 }
 function chasmSystem(s, dt) {
   const C = CONFIG.chasm, h = s.hero, foot = CONFIG.bog.foot, P = s.chmP, F = s.chmIn;
@@ -11190,6 +11369,7 @@ function lassoFly(s, o, dt) {
   if (o.flash > 0) o.flash -= dt;
   L.t += dt;
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
+  if (L.ph === 'thb') { if (!s.thbs.some(g => g.id === L.m)) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
   if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
   if (L.ph === 'mitfly') { mitFly(s, o, L); return; }   // …or shaken out of it
   if (L.ph === 'pull') {
@@ -18253,6 +18433,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.thbs = s.thbs || []; for (const k of ['thbN', 'thbGames', 'thbWins', 'thbMiss', 'thbLate', 'thbHops', 'thbHits', 'thbBest', 'thbKills']) s[k] = s[k] || 0;   // saves before Элита-напёрсточница (C358)
   s.mntP = s.mntP || []; for (const k of ['mntN', 'mntLays', 'mntHits', 'mntPulls', 'mntFell', 'mntBest', 'mntTrips', 'mntKills', 'mntSaved', 'mntT', 'mntL']) s[k] = s[k] || 0;   // saves before Элита в мантии (C349)
   for (const k of ['blnN', 'blnFull', 'blnKicks', 'blnHits', 'blnBangs', 'blnBossed', 'blnKills', 'blnZips', 'blnBites']) s[k] = s[k] || 0;   // saves before Надутая элита (C340)
   s.laps = s.laps || []; for (const k of ['lapN', 'lapServes', 'lapBacks', 'lapOuts', 'lapLate', 'lapWounds', 'lapHits', 'lapKills']) s[k] = s[k] || 0;   // saves before Элита с лаптой (C331)

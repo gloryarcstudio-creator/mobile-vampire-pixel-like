@@ -9977,6 +9977,52 @@ function mkMithand(f) {
   mitPaint(p, S + 3, S + 3, S, f < 16 ? 0 : 0.25, 0, f % 16 * Math.PI / 8);
   return PF.outline(p);
 }
+// Элита-напёрсточница: `thimble`, a tailor's thimble big enough for a troll, seen a little from above, in four turns: dimples in rows round it, a waffled crown, a red enamel
+// band with gold lozenges, a rolled rim; `thbfist`: a fist in a red boxing glove, sixteen ways round
+const THBSILVER = ['#1e2230', '#454c66', '#7a84a2', '#b4c0da', '#e6eefc', '#ffffff'], THBRED = ['#4a0a1e', '#8e1632', '#cc2a48', '#f2706a'], THBGOLD = ['#7a4a10', '#d8962a', '#ffe078'];
+function mkThimble(f) {
+  const p = PF.create(42, 48), cx = 20.5, top = 3, H = 37, ph = f / 4;
+  const half = v => v < 0.24 ? 13.2 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - v / 0.24, 2))) : 13.2 + (v - 0.24) / 0.76 * 5.2;
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    let col = null;
+    for (let k = 0; k < 2 && !col; k++) {   // the wall, bent round towards the eye; then its rolled rim
+      const u0 = (x - cx) / (k ? 19.6 : 18.4); if (Math.abs(u0) > 1) continue;
+      let v = (y - top) / H, w = 1, u = 0;
+      for (let i = 0; i < 3; i++) { w = Math.max(0.1, half(Math.max(0, Math.min(1, v)))); u = (x - cx) / (k ? 19.6 : w); if (Math.abs(u) > 1) break; v = (y - top - 5 * Math.max(0, v) * Math.sqrt(1 - u * u)) / H; }
+      if (Math.abs(u) > 1) continue;
+      const a = Math.asin(u), z = Math.sqrt(1 - u * u), lit = z * 0.62 - u * 0.62 + (v < 0.24 ? (0.24 - v) * 2.2 : 0);
+      if (k) { if (v > 0.93 && v < 1.03) col = THBSILVER[Math.max(1, Math.min(5, Math.round(lit * 3.4 + 1.5 - (v > 1 ? 1.4 : 0))))]; continue; }
+      if (v < 0 || v > 0.95) continue;
+      const g = a / Math.PI * 16 + ph * 2;
+      if (v > 0.7 && v < 0.9) {   // the band
+        const s = Math.floor(lit * 2.6 + 0.9), t = (v - 0.8) / 0.075, m = Math.abs(((g / 2 % 1) + 1) % 1 - 0.5) * 2;
+        col = v < 0.725 || v > 0.875 ? THBGOLD[Math.max(0, Math.min(2, s))] : m + Math.abs(t) * 0.75 < 0.72 ? THBGOLD[Math.max(0, Math.min(2, s + (m + Math.abs(t) < 0.35 ? 1 : 0)))] : THBRED[Math.max(0, Math.min(3, s))];
+        continue;
+      }
+      let i = Math.round(lit * 3.2 + 1.35);
+      if (v > 0.12) {   // dimples, every other row half a step aside: dark towards the light, a glint at the far lip
+        const r = (v - 0.12) * 8.4, row = Math.floor(r), du = ((a / Math.PI * 11 + ph * 2 + (row % 2 ? 0.5 : 0)) % 1 + 1) % 1 - 0.5, dv = r - row - 0.5;
+        if (v < 0.68 && du * du + dv * dv < 0.13) i += du + dv < 0.05 ? -2 : 1;
+      } else if ((Math.floor(x / 2) + Math.floor(y / 2)) % 2) i--;   // the waffled crown
+      col = THBSILVER[Math.max(0, Math.min(5, i))];
+    }
+    if (col) PF.px(p, x, y, col);
+  }
+  return PF.outline(p);
+}
+function mkThbfist(f) {
+  const p = PF.create(26, 26), a = f / 16 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), up = c < 0 ? -1 : 1;
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) {
+    const dx = x - 12.5, dy = y - 12.5, u = dx * c + dy * n, v = (-dx * n + dy * c) * up; let col = null;
+    const sh = (cx, cy, rx, ry, r) => { const e = (u - cx) / rx, q = (v - cy) / ry, d = e * e + q * q; if (d > 1) return null; const X = e * c - q * up * n, Y = e * n + q * up * c, l = -X * 0.45 - Y * 0.65 + Math.sqrt(1 - d) * 0.6; return r[Math.max(0, Math.min(r.length - 1, Math.floor(l * 2.4 + 1.3)))]; };
+    col = sh(3, 0, 7.6, 7.4, THBRED) || col;
+    if (col && (Math.abs(v - 1.6) < 0.5 || Math.abs(v + 2.2) < 0.5) && u > 6.5) col = THBRED[0];   // between the fingers
+    col = sh(1, -5.6, 4.6, 2.8, THBRED) || col;   // the thumb
+    if (u < -3.4 && u > -8.4 && Math.abs(v) < 5) col = u < -7.2 || Math.abs(u + 4) < 0.6 ? THBGOLD[1] : v < -2 ? '#ffffff' : v > 2.4 ? '#a8a0b8' : '#e8e0ea';   // the cuff
+    if (col) PF.px(p, x, y, col);
+  }
+  return PF.outline(p);
+}
 // Клубок-путеводник: `clew`, the ball of wool in five sizes (radius 5, 8, 12, 16, 20 px) by eight turns as it rolls to the right: three
 // windings, one across another, each strand with its groove
 const CLEWRED = ['#3a0616', '#7c0e28', '#c41e36', '#f0504a', '#ffb09a'], CLEWR = [5, 8, 12, 16, 20];
@@ -11422,6 +11468,8 @@ const SPRITES = {
   quilter:  { n: 6, make: mkQuilter },
   gusliar:  { n: 6, make: mkGusliar },
   bead: { n: 24, make: mkBead },   // Стеклянные бусы: six colours by four turns
+  thimble: { n: 4, make: mkThimble },   // Элита-напёрсточница
+  thbfist: { n: 16, make: mkThbfist },
   mitten: { n: 24, make: mkMitten },   // Рукавичка
   mithand: { n: 32, make: mkMithand },
   clew: { n: 40, make: mkClew },   // Клубок-путеводник

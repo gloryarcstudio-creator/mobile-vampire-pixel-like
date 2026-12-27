@@ -221,7 +221,7 @@ namespace Twilight.Core
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
-            if (L == null || e.dead || L.ph == "butt" || L.ph == "mit" || L.ph == "mitfly") continue;
+            if (L == null || e.dead || L.ph == "butt" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
             if (L.ph == "pull")
             {

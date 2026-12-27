@@ -3344,7 +3344,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -8958,6 +8958,120 @@ function createRenderer(canvas) {
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // Элита-напёрсточница (thbStep, thbSystem in core.js). `thbDraw`: a thimble with whoever is under it; `thbGround`: rings where they come down, the arcs of a trade, beads that go out
+  // one by one round each while he may pick; `thbSigns`: over the crowd's heads, a question over each, hers giving her away; `thbFx`: they fly off, the fist on its spring, picked right
+  const THB_ASK = ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'], THB_FOOT = 13;
+  function thbCup(x, y, f, a, kx, ky) {   // its foot at (x, y), leaning by `a`, squashed
+    const im = SP.thimble[(f % 4 + 4) % 4], w = im.w, h = im.h;
+    l.save(); l.translate(Math.round(x), Math.round(y)); if (a) l.rotate(a); l.scale(kx, ky); l.drawImage(im.n, -Math.round(w / 2), -h + 3, w, h); l.restore();
+  }
+  function thbDraw(s, G, i, X, Y) {
+    const T = CONFIG.elite.traits.thimble, c = G.cups[i], x = X(c.x), y = Y(c.y) + THB_FOOT;
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 90 || (G.st === 'hop' && c.n <= 0)) return;
+    if (G.st === 'drop') {   // one after another out of the sky
+      const q = Math.max(0, Math.min(1, (G.t - i * 0.05) / (T.drop - 0.1))), z = (1 - q * q) * 170;
+      if (q <= 0) return;
+      l.globalAlpha = Math.min(1, q * 3); thbCup(x, y - z, i, 0, 0.94, 1.08); l.globalAlpha = 1;
+      return;
+    }
+    if (G.st === 'hop') {
+      const q = Math.min(1, c.t / T.hop), z = Math.sin(q * Math.PI) * 40, dir = c.x1 < c.x0 ? -1 : 1, b = q < 0.15 ? 1 - q / 0.15 : 0;
+      pxEllipse(l, Math.round(x), Math.round(y), Math.round(15 - z * 0.15), 5, 'rgba(10,6,20,0.45)');
+      if (b) { thbCup(x, y, c.n, 0, 1 + b * 0.14, 1 - b * 0.2); return; }
+      l.save(); l.translate(Math.round(x), Math.round(y - z - 21)); l.rotate(dir * (q - 0.15) / 0.85 * Math.PI * 2); const im = SP.thimble[c.n % 4]; l.drawImage(im.n, -Math.round(im.w / 2), -Math.round(im.h / 2), im.w, im.h); l.restore();
+      return;
+    }
+    let a = 0, kx = 1, ky = 1, z = 0, sh = 0, f = 0;
+    pxEllipse(l, Math.round(x), Math.round(y), 21, 6, 'rgba(10,6,20,0.45)');
+    if (G.st === 'mix') {
+      const L = thbSpan(T, G.k), q = Math.min(1, G.t / L), on = i === G.a ? 1 : i === G.b ? -1 : 0, b = G.k === 0 && G.t < 0.14 ? 1 - G.t / 0.14 : 0;
+      a = on * Math.sin(q * Math.PI) * 0.13; kx = 1 + b * 0.14; ky = 1 - b * 0.18; f = on ? Math.floor(q * 8) * on : 0; z = on ? 0 : Math.abs(Math.sin(q * Math.PI)) * 2;
+    } else {
+      const left = T.wait - G.t; z = Math.max(0, Math.sin(s.t * 5 + i * 2.1)) * 2;
+      if (c.her && left < T.hint && G.t % 0.5 < 0.3) { sh = Math.floor(s.t * 26) % 2 ? 1 : -1; a = sh * 0.05; }
+    }
+    if (c.her && G.st === 'ask' && T.wait - G.t < T.hint) {   // her light gets out from under the rim
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 2, 26, 'rgba(255,220,90,A)', 0.55 + 0.25 * Math.sin(s.t * 14)); l.globalCompositeOperation = 'source-over';
+    }
+    thbCup(x + sh, y - z, f, a, kx, ky);
+  }
+  function thbGround(s, G, X, Y) {
+    const T = CONFIG.elite.traits.thimble, R = Math.round((T.R + T.touch) * PPU);
+    if (G.st === 'hop') {   // where each comes down next
+      for (const c of G.cups) if (c.n > 0) { const x = Math.round(X(c.x1)), y = Math.round(Y(c.y1)) + THB_FOOT, r = T.r * PPU * (0.6 + 0.4 * Math.min(1, c.t / T.hop)); pxEllipse(l, x, y, r, r * 0.6, 'rgba(255,214,90,0.2)'); lapRing(x, y, r, 0.6, 18, s.t * 3, '#ffe07a'); }
+      return;
+    }
+    G.cups.forEach((c, i) => {
+      const x = Math.round(X(c.x)), y = Math.round(Y(c.y)) + THB_FOOT;
+      if (G.st === 'drop') {
+        const q = Math.min(1, G.t / T.drop); pxEllipse(l, x, y, 6 + 14 * q, 2 + 5 * q, `rgba(10,6,20,${(0.15 + 0.35 * q).toFixed(3)})`); lapRing(x, y, 38 - 16 * q, 0.42, 16, s.t * 2, i === 1 ? '#ffe07a' : '#c8d4ee');
+        return;
+      }
+      if (G.st === 'mix') {
+        if (i !== G.a && i !== G.b) return;   // the way each has come: a streak of dust
+        const L = thbSpan(T, G.k), dir = i === G.a ? 1 : -1, w = (G.b - G.a) * T.gap, x0 = G.x + (i - 1) * T.gap;
+        for (let k = 1; k < 8; k++) {
+          const q = Math.min(1, G.t / L) - k * 0.045; if (q < 0) break;
+          const u = q * q * (3 - 2 * q); l.globalAlpha = 0.6 * (1 - k / 8); l.fillStyle = k % 2 ? '#e8eefc' : '#9aa6c4';
+          l.fillRect(Math.round(X(x0 + dir * w * u)) - 7 + k % 3 * 5, Math.round(Y(G.y + dir * Math.sin(q * Math.PI) * T.bow * (G.b - G.a > 1 ? 1.5 : 1))) + THB_FOOT, 5, 2);
+        }
+        l.globalAlpha = 1;
+        return;
+      }
+      const n = 16, left = Math.ceil(n * (1 - G.t / T.wait)), hot = T.wait - G.t < 1.2 && Math.floor(s.t * 10) % 2;
+      pxEllipse(l, x, y, R, R * 0.5, 'rgba(255,220,110,0.13)');
+      for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + k / n * Math.PI * 2; l.fillStyle = k < left ? hot ? '#ff6a4a' : '#ffe07a' : '#4a4258'; l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y + Math.sin(a) * R * 0.5) - 1, 3, 2); }
+    });
+  }
+  function thbSigns(s, G, X, Y) {
+    if (G.st !== 'ask') return;
+    const T = CONFIG.elite.traits.thimble, late = T.wait - G.t < T.hint, on = Math.min(1, G.t / 0.18);
+    G.cups.forEach((c, i) => {
+      const x = Math.round(X(c.x)), y = Math.round(Y(c.y)) + THB_FOOT - 62 - Math.round(Math.abs(Math.sin(s.t * 4 + i * 0.9)) * 6 + (1 - on) * -10), her = c.her && late, col = her ? '#fff6c0' : late ? '#b8b0c8' : '#ffe060';
+      for (const [cc, m] of [['#3a1a08', 1], [col, 0]]) {
+        l.fillStyle = cc;
+        THB_ASK.forEach((r, v) => { for (let u = 0; u < 5; u++) if ((her && m >= 0 ? ['..#..', '..#..', '..#..', '..#..', '.....', '..#..'][v] : r)[u] === '#') l.fillRect(x - 5 + u * 2 - m, y + v * 2 - m, 2 + m * 2, 2 + m * 2); });
+      }
+    });
+  }
+  function thbFx(s, f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y) + THB_FOOT, e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'thbfly') {   // up and away, head over heels
+      l.globalAlpha = Math.min(1, (1 - q) * 2.4);
+      l.save(); l.translate(Math.round(x + (f.k - 1) * 46 * q), Math.round(y - 21 - (1 - f.n) * 90 - e * 150)); l.rotate((f.k === 1 ? 1 : f.k - 1) * q * 5); const im = SP.thimble[f.seed % 4]; l.drawImage(im.n, -Math.round(im.w / 2), -Math.round(im.h / 2), im.w, im.h); l.restore();
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + f.seed; l.globalAlpha = 0.7 * (1 - q); l.fillStyle = i % 2 ? '#d8d0c0' : '#a89c90'; l.fillRect(Math.round(x + Math.cos(a) * (10 + e * 18)) - 1, Math.round(y + Math.sin(a) * (4 + e * 8)) - 1, 4, 3); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'thbpunch') {   // out it shoots, quivers, and is drawn in again
+      const k = q < 0.16 ? q / 0.16 : q < 0.6 ? 1 + Math.sin((q - 0.16) * 60) * 0.08 * (0.6 - q) / 0.44 : Math.max(0, 1 - (q - 0.6) / 0.4), D = 34 * k, bx = x, by = y - 16, n = 16;
+      const im = SP.thbfist[((Math.round(Math.atan2(f.uy, f.ux) / (Math.PI / 8)) % 16) + 16) % 16];
+      for (const [c, z] of [['#1a1222', 5], ['#cfd6e8', 3], ['#ffffff', 1]]) for (let i = 0; i <= n * 3; i++) {   // the spring
+        const u = i / (n * 3), w = Math.sin(u * Math.PI * 9) * 6, px = bx + f.ux * D * u - f.uy * w, py = by + f.uy * D * u + f.ux * w; l.fillStyle = c; l.fillRect(Math.round(px - z / 2), Math.round(py - z / 2), z, z);
+      }
+      l.drawImage(im.n, Math.round(bx + f.ux * (D + 7) - im.w / 2), Math.round(by + f.uy * (D + 7) - im.h / 2));
+      if (q > 0.12 && q < 0.4) { const u = (q - 0.12) / 0.28; l.globalAlpha = 1 - u; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; for (let j = 0; j < 3; j++) { l.fillStyle = j ? '#ffd84a' : '#ffffff'; l.fillRect(Math.round(bx + f.ux * 52 + Math.cos(a) * (8 + u * 16 + j * 3)) - 1, Math.round(by + f.uy * 52 + Math.sin(a) * (8 + u * 16 + j * 3)) - 1, 3, 3); } } l.globalAlpha = 1; }
+      return;
+    }
+    if (f.type === 'thbland') {   // down on their heads
+      const R = f.r * PPU;
+      if (q < 0.2) { l.globalAlpha = 0.7; pxEllipse(l, Math.round(x), Math.round(y), R * 0.7, R * 0.36, '#ffffff'); }
+      l.globalAlpha = 1 - q; l.lineWidth = 2; l.strokeStyle = f.n ? '#ffe07a' : '#c8d4ee'; l.beginPath(); l.ellipse(Math.round(x), Math.round(y), 8 + (R - 8) * e, (8 + (R - 8) * e) * 0.6, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;
+      for (let i = 0; i < 10; i++) { const a = i * 2.39996 + f.seed, d = 10 + R * 0.9 * hash(i + f.seed, 3) * e; l.fillStyle = f.n && i % 2 ? '#ffe89a' : '#c8b8a0'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.6 - Math.sin(q * Math.PI) * 10 * (i % 3)) - 1, 3, 3); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'thblate') {   // she laughs at him: three pairs of crooked little arcs
+      l.globalAlpha = 1 - q * q; l.lineWidth = 2;
+      for (let i = 0; i < 6; i++) { const u = i % 3, d = i < 3 ? -1 : 1, ax = Math.round(x + d * (f.r * PPU + 6 + u * 6 + e * 6)), ay = Math.round(y - THB_FOOT - 10 - u * 5 - Math.abs(Math.sin(q * 16 + u)) * 4); for (const [c, m] of [['#3a1a08', 1], ['#ffe060', 0]]) { l.fillStyle = c; for (let k = 0; k < 4; k++) l.fillRect(ax + d * (k === 0 || k === 3 ? 0 : 2) - m, ay + k * 2 - m, 2 + m * 2, 2 + m * 2); } }
+      l.lineWidth = 1; l.globalAlpha = 1; return;
+    }
+    if (q < 0.16) { l.globalAlpha = 0.9; pxEllipse(l, Math.round(x), Math.round(y - 14), 30, 24, '#fff6c8'); l.globalAlpha = 1; }   // thbwin: there she is!
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2 + 0.1, r0 = 20 + e * 34, len = (1 - q) * 14; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffd84a' : '#ffffff';
+      for (let k = 0; k < len; k += 3) l.fillRect(Math.round(x + Math.cos(a) * (r0 + k)) - 1, Math.round(y - 14 + Math.sin(a) * (r0 + k) * 0.8) - 1, 3, 3);
+    }
+    for (let i = 0; i < 12; i++) { const a = i * 2.39996 + f.seed, d = (10 + 34 * hash(i + f.seed, 5)) * e; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = ['#ffe078', '#cc2a48', '#e6eefc'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y - 14 + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 22) - 1, 3, 3); }
+    l.globalAlpha = 1;
+  }
   function mntOver(s, e, X, Y) {
     const T = CONFIG.elite.traits.mantle, h = s.hero, foot = Math.round(e.r * PPU * 0.8);
     if (e.mntSt === 'wind') {
@@ -9515,7 +9629,8 @@ function createRenderer(canvas) {
   }
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
-  const ELITE_GLOW = { mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+  const BOUND_S = 0.5;   // one bound of a foe sent on by the tabor (its `surge`) or let out from under a wrong thimble, s
+const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -9537,6 +9652,7 @@ function createRenderer(canvas) {
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    thimble:  ['#dfe8ff', ['.111.', '.1.1.', '.111.', '11111', '11.11']],   // a thimble, somebody under it
     mantle:   ['#ff5a78', ['11...', '111..', '.111.', '.1111', '..111']],   // a train sweeping away, wider to the hem
     balloon:  ['#ff8ac8', ['.111.', '1.111', '11111', '.111.', '..1..']],   // a balloon, a glint on it
     lapta:    ['#e6ff6a', ['1...1', '...11', '..11.', '.11..', '11...']],   // a bat and a ball
@@ -10313,6 +10429,7 @@ function createRenderer(canvas) {
     if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) blnGround(s, e, X, Y);   // Надутая элита
     if (s.mntN) for (const e of s.enemies) if (e.trait === 'mantle' && !e.mntOff && !e.dead && !e.under) mntGround(s, e, X, Y);   // Элита в мантии
     if (s.mntT > 0 && !h.fly && !s.over) mntCloth(s.mntP, X, Y, Math.round(CONFIG.bog.foot * PPU), 7, CONFIG.elite.traits.mantle.half * PPU, s.mntT < 1.5 && Math.floor(s.t * 8) % 2 ? 0 : s.mntT / CONFIG.elite.traits.mantle.wear);
+    for (const G of s.thbs) thbGround(s, G, X, Y);   // Элита-напёрсточница
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
     if (s.vanka) vankaGround(s, s.vanka, X, Y);   // Ванька-встанька
@@ -11271,6 +11388,7 @@ function createRenderer(canvas) {
     if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over) actors.push({ grief: true, x: s.grief.x, y: s.grief.y });   // «Горе верёвочкой»
     if (s.apart && s.apart.st === 'out' && !s.over) actors.push({ apart: true, x: s.apart.soul.x, y: s.apart.soul.y + 0.01 });   // «Душа нараспашку»: the soul
     if (s.oddFires) oddFlames(s, X, Y, actors);   // «Чёт и нечет»: the fire on the tiles
+    for (const G of s.thbs) G.cups.forEach((c, i) => actors.push({ thbS: G, i, x: c.x, y: c.y + 1 }));   // Элита-напёрсточница: her thimbles
     for (const k of s.doors) { actors.push({ doorS: k, i: 0, x: k.ax, y: k.ay }); actors.push({ doorS: k, i: 1, x: k.bx, y: k.by }); }   // Элита-привратница: her two doors
     for (const k of s.husks) actors.push({ huskS: k, x: k.x, y: k.y });   // Элита-матрёшка: her empty shells
     if (s.comb && s.comb.st !== 'fly') { const C = s.comb, n = combCount(C.hl); for (let i = 0; i < n; i++) { const p = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.push({ combC: C, i, x: p[0], y: p[1] }); } }   // Гребень Яги: its trees
@@ -11704,6 +11822,7 @@ function createRenderer(canvas) {
         continue;
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
+      if (a.thbS) { thbDraw(s, a.thbS, a.i, X, Y); continue; }   // Элита-напёрсточница
       if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
       if (a.grief) { drawGrief(s, X, Y); continue; }   // «Горе верёвочкой»
       if (a.apart) { drawSoul(s, X, Y); continue; }   // «Душа нараспашку»
@@ -11800,6 +11919,7 @@ function createRenderer(canvas) {
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
       if (a.quilt) { drawQuilt(s, a.quilt, X, Y); continue; }
       if (a.quiltN > 0) continue;   // under a quilt: only its hump shows
+      if (a.under && (a.thbId || (a.lasso && a.lasso.ph === 'thb'))) continue;   // Элита-напёрсточница: under a thimble
       if (a.hatS) { drawHatGhost(s, X, Y); continue; }
       if (a.rugS) { drawRug(s, a.rugS, X, Y); continue; }
       if (a.besom) { drawBroom(s, a.w, a.i, X, Y); if (a.w.sweep.leaf[a.i] && !a.w.sweep.done) leafWhirl(s, h, a.w.sweep, a.i, X, Y); continue; }
@@ -11945,7 +12065,7 @@ function createRenderer(canvas) {
       }
       const surge = a.surgeT > 0 && !ice && !a.elite, held = a.hushT > 0 && !surge && !ice && !a.elite;   // Элита с бубном: bounding on the beat, or holding still before it
       if (surge) {   // golden streaks fly off behind it
-        const ax = a.x - h.x, ay = a.y - h.y, k = a.surgeT / CONFIG.elite.traits.tabor.surge;
+        const ax = a.x - h.x, ay = a.y - h.y, k = Math.min(1, a.surgeT / BOUND_S);
         l.fillStyle = `rgba(255,216,100,${(0.3 + 0.6 * k).toFixed(3)})`;
         for (const [o, len] of [[-5, 5], [-1, 9], [3, 6]]) {
           if (Math.abs(ax) >= Math.abs(ay)) { const x0 = Math.round(sx + Math.sign(ax) * sz.w / 2); l.fillRect(ax > 0 ? x0 : x0 - len, sy + o, len, 1); }
@@ -12014,7 +12134,7 @@ function createRenderer(canvas) {
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
-        + (surge && !a.state ? Math.round(Math.sin(Math.PI * a.surgeT / CONFIG.elite.traits.tabor.surge) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
+        + (surge && !a.state ? Math.round(Math.sin(Math.PI * Math.min(1, a.surgeT / BOUND_S)) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
         + (a.toySt === 'run' && !ice ? Math.round(Math.abs(Math.sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits.toy.run) : 0)   // Заводная элита: hopping along while the spring is strong
         + (a.swapFly && s.swap ? Math.round(Math.sin(Math.PI * Math.min(1, s.swap.t / CONFIG.elite.traits.swap.air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
         + (a.matT > 0 ? Math.round(Math.sin(Math.PI * (1 - a.matT / CONFIG.elite.traits.matry.air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Math.round(Math.abs(Math.sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
@@ -12730,6 +12850,7 @@ function createRenderer(canvas) {
         if (a.orgS) continue;   // Хрустальный орган: a pipe before him is half clear
         if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
+        if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
@@ -13138,6 +13259,7 @@ function createRenderer(canvas) {
     for (const k of s.laps) lapAir(s, k, X, Y);   // Элита с лаптой
     if (s.blnN) for (const e of s.enemies) if (!e.dead && (e.blnSt === 'ball' || e.blnSt === 'aim')) blnArrows(s, e, X, Y);
     if (s.blnN) for (const f of s.fx) if (f.type === 'blnkick' || f.type === 'blnbang') blnFx(f, X, Y);   // Надутая элита
+    if (s.thbN) for (const f of s.fx) if (f.type.startsWith('thb')) thbFx(s, f, X, Y);   // Элита-напёрсточница
     if (s.mntN) { for (const e of s.enemies) if (!e.dead && e.mntSt) mntOver(s, e, X, Y); for (const f of s.fx) if (f.type === 'mntslip' || f.type === 'mntpull' || f.type === 'mntdrop') mntFx(f, X, Y); }   // Элита в мантии
     if (s.lapN) for (const f of s.fx) if (f.type.startsWith('lap')) lapFx(f, X, Y);
     if (s.dorN) for (const f of s.fx) doorFx(s, f, X, Y);   // Элита-привратница
@@ -13352,6 +13474,7 @@ function createRenderer(canvas) {
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        for (const G of s.thbs) for (const c of G.cups) if (G.st !== 'hop' || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st === 'ask' ? 46 : 36, 0.65);   // Элита-напёрсточница
         if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
@@ -13519,6 +13642,7 @@ function createRenderer(canvas) {
     drawBlasts(s, X, Y);
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
+    for (const G of s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
     if (s.doors.length) doorSigns(s, X, Y);   // Элита-привратница
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
     if (s.salRows.length || s.salute) saluteSky(s, X, Y);   // Потешные огни

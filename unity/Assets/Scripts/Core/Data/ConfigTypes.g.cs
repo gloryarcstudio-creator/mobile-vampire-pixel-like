@@ -1196,6 +1196,16 @@ namespace Twilight.Core
         public double again = double.NaN;
         public double trip = double.NaN;
         public double tripMin = double.NaN;
+        public double drop = double.NaN;
+        public double[] swap;
+        public double trail = double.NaN;
+        public double hint = double.NaN;
+        public double coins = double.NaN;
+        public double gold = double.NaN;
+        public double hops = double.NaN;
+        public double dizzy = double.NaN;
+        public double mend = double.NaN;
+        public double rage = double.NaN;
     }
 
     public sealed partial class CfgGold
