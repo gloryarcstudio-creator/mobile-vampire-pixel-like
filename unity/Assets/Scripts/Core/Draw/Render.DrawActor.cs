@@ -742,6 +742,7 @@ namespace Twilight.Core
             + (a.state == "ringrush" && !ice ? Round(Sin(PI * Max(0, Min(1, 1 - (a.stateT - ENEMIES["shewolf"].howl.on) / ENEMIES["shewolf"].howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
             + (surge && !T(a.state) ? Round(Sin(PI * Min(1, a.surgeT / BOUND_S)) * 7) : held ? -1 : 0)   // Элита с бубном: up in the bound, or crouched for it
             + (a.toySt == "run" && !ice ? Round(Abs(Sin(s.t * 13)) * 5 * a.toyT / CONFIG.elite.traits["toy"].run) : 0)   // Заводная элита: hopping along while the spring is strong
+            + (T(a.stlSt) ? stlTall(a, ice) : 0)   // Элита на ходулях
             + (a.swapFly && s.swap != null ? Round(Sin(PI * Min(1, s.swap.t / CONFIG.elite.traits["swap"].air)) * 24) : 0)   // Элита-подменыш: flying to the hero's place
             + (a.matT > 0 ? Round(Sin(PI * (1 - a.matT / CONFIG.elite.traits["matry"].air)) * 26) : a.matN > 0 && !ice && !(a.dazeT > 0) && !(a.trapT > 0) ? Round(Abs(Sin(s.t * (7 + 1.5 * (3 - a.matN)) + a.phase)) * 5) : 0)   // Элита-матрёшка: leaping out of her shell, or hopping along in it
             + (a.pitUp > s.t && !ice ? Round(Sin(PI * (a.pitUp - s.t) / CONFIG.chasm.hop) * 15) : 0)   // «Пропасть за спиной»: springing out of it
@@ -811,6 +812,7 @@ namespace Twilight.Core
             }
             if (a.toySt == "run" || a.toySt == "rest") toyKey(Round(sx + (eflip ? 1 : -1) * dw * 0.3) + (a.toySt == "rest" && !ice ? Floor(s.t * 20) % 2 : 0), Round(top + dh * 0.5), eflip ? 1 : -1, a.toyKey);   // Заводная элита: the key in her back
             if (whirl) toyWhirl(s, sx, top, im.w * k, dh, false);
+            if (T(a.stlSt) && a.stlSt != "sway") stlPoles(s, a, X, Y, sx, top + dh, ice);   // Элита на ходулях
             if (tr == "mantle" && !a.mntOff) mntDrape(sx, top, dw, dh, ice ? 0 : Sin(s.t * 5 + a.phase));   // Элита в мантии
             if (d.ghost) l.globalAlpha = 0.85;
             if (T(d.chainBall)) convictBall(a, X, Y, sx, top + dh / 2, dh / 2, eflip, false, k);
@@ -829,6 +831,9 @@ namespace Twilight.Core
               l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
               l.restore();
               departFeet(a, sx, t0 + dh / 2, dw, dh);
+            } else if (a.stlSt == "sway") stlTopple(s, a, X, Y, img, dw, dh, sx, sy);   // Элита на ходулях: on her way down
+            else if (stlLies(a)) {   // …and flat on the ground
+              l.save(); l.translate(Round(sx), Round(top + dh * 0.7)); l.rotate((a.stlUx >= 0 ? 1 : -1) * PI / 2); l.drawImage(img, -Floor(dw / 2), -Floor(dh / 2), dw, dh); l.restore();
             } else if (a.mntFell > s.t) {   // Элита в мантии: pulled off her feet, she lies on her back
               double q = Min(1, (CONFIG.elite.traits["mantle"].fell - a.mntFell + s.t) / 0.22);
               l.save(); l.translate(Round(sx), Round(top + dh * (0.5 + 0.25 * q) - Sin(q * PI) * 14)); l.rotate((eflip ? 1 : -1) * Round(q * 4) / 4 * PI / 2); l.drawImage(img, -Floor(dw / 2), -Floor(dh / 2), dw, dh); l.restore();
@@ -921,6 +926,7 @@ namespace Twilight.Core
                 l.fillStyle = Sin(an) > 0 ? "#dcfff2" : "#7ff0c8"; l.fillRect(x, y - 2, 1, 4); l.fillRect(x - 1, y - 1 + (i % 2) * 2, 1, 1); l.fillRect(x + 1, y - 1 + ((i + 1) % 2) * 2, 1, 1);
               }
             }
+            if (a.stlSt == "sway") return;   // Элита на ходулях: her crown comes down with her
             // crown marker, and the gift's sign beside it
             l.fillStyle = "#ffd54a"; var cy0 = top - 5;
             l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);

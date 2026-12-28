@@ -14,7 +14,7 @@ namespace Twilight.Core
         // elite gifts: aura colour and a tiny 5×5 sign next to the crown
         static double eliteScale(string name) => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
         const double BOUND_S = 0.5;   // one bound of a foe sent on by the tabor (its `surge`) or let out from under a wrong thimble, s
-        static readonly JsMap<string> ELITE_GLOW = new JsMap<string> { ["thimble"] = "200,214,255", ["mantle"] = "255,90,120", ["balloon"] = "255,120,190", ["lapta"] = "225,255,110", ["door"] = "130,150,255", ["matry"] = "255,120,90", ["toy"] = "240,176,70", ["swift"] = "120,220,255", ["ward"] = "140,180,255", ["volatile"] = "255,90,60", ["leader"] = "150,235,110", ["mend"] = "255,140,200", ["frost"] = "215,242,255", ["shade"] = "175,120,255", ["bind"] = "255,178,64", ["viscous"] = "255,226,150", ["twins"] = "214,170,255", ["glutton"] = "205,235,60", ["charm"] = "90,230,190", ["gyre"] = "214,190,150", ["shackle"] = "170,184,220", ["hurler"] = "255,150,90", ["rewind"] = "255,110,220", ["burr"] = "200,110,215", ["leech"] = "235,60,95", ["tabor"] = "255,205,60", ["swap"] = "110,235,240" };
+        static readonly JsMap<string> ELITE_GLOW = new JsMap<string> { ["stilt"] = "255,150,60", ["thimble"] = "200,214,255", ["mantle"] = "255,90,120", ["balloon"] = "255,120,190", ["lapta"] = "225,255,110", ["door"] = "130,150,255", ["matry"] = "255,120,90", ["toy"] = "240,176,70", ["swift"] = "120,220,255", ["ward"] = "140,180,255", ["volatile"] = "255,90,60", ["leader"] = "150,235,110", ["mend"] = "255,140,200", ["frost"] = "215,242,255", ["shade"] = "175,120,255", ["bind"] = "255,178,64", ["viscous"] = "255,226,150", ["twins"] = "214,170,255", ["glutton"] = "205,235,60", ["charm"] = "90,230,190", ["gyre"] = "214,190,150", ["shackle"] = "170,184,220", ["hurler"] = "255,150,90", ["rewind"] = "255,110,220", ["burr"] = "200,110,215", ["leech"] = "235,60,95", ["tabor"] = "255,205,60", ["swap"] = "110,235,240" };
         static readonly JsMap<(string c, string[] rows)> ELITE_SIGN = new JsMap<(string c, string[] rows)> {
             ["swift"] = ("#8ae0ff", new[] { "1.1..", ".1.1.", "..1.1", ".1.1.", "1.1.." }),     // »
             ["ward"] = ("#b0d0ff", new[] { "11111", "1...1", "1...1", ".1.1.", "..1.." }),      // a shield
@@ -35,6 +35,7 @@ namespace Twilight.Core
             ["burr"] = ("#d878d8", new[] { ".1.1.", "..1..", ".111.", "11111", ".111." }),   // a burr with its tuft   // back to the start: a bar and a triangle pointing at it
             ["leech"] = ("#ff5a7e", new[] { "1...1", ".1.1.", "..1..", ".111.", ".111." }),   // a mouth drawing a drop in
             ["tabor"] = ("#ffd23c", new[] { "1.1.1", ".111.", "11.11", ".111.", "1.1.1" }),   // a tambourine, jingles round it
+            ["stilt"] = ("#ffb060", new[] { "..1..", ".111.", ".1.1.", "1...1", "1...1" }),   // somebody up on two long legs
             ["thimble"] = ("#dfe8ff", new[] { ".111.", ".1.1.", ".111.", "11111", "11.11" }),   // a thimble, somebody under it
             ["mantle"] = ("#ff5a78", new[] { "11...", "111..", ".111.", ".1111", "..111" }),   // a train sweeping away, wider to the hem
             ["balloon"] = ("#ff8ac8", new[] { ".111.", "1.111", "11111", ".111.", "..1.." }),   // a balloon, a glint on it

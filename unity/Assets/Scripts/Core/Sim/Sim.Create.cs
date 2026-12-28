@@ -550,6 +550,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                stlN = 0, stlUps = 0, stlSteps = 0, stlStomps = 0, stlKicks = 0, stlFalls = 0, stlHits = 0, stlBest = 0, stlBossed = 0, stlKills = 0,
                 thbs = new System.Collections.Generic.List<ThbGame>(), thbN = 0, thbGames = 0, thbWins = 0, thbMiss = 0, thbLate = 0, thbHops = 0, thbHits = 0, thbBest = 0, thbKills = 0,
                 mntN = 0, mntLays = 0, mntHits = 0, mntPulls = 0, mntFell = 0, mntBest = 0, mntTrips = 0, mntKills = 0, mntSaved = 0, mntT = 0, mntL = 0, mntP = new List<MantlePoint>(),
                 blnN = 0, blnFull = 0, blnKicks = 0, blnHits = 0, blnBangs = 0, blnBossed = 0, blnKills = 0, blnZips = 0, blnBites = 0,

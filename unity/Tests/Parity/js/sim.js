@@ -58,9 +58,10 @@ function botDash(s) {
 // comes back when it is done, straight through the crowd
 // `toSneeze` (--to-sneeze): Чих к правде: in the last quarter of a second turns to the thickest of the crowd, with every fourth sneeze to the toughest foe in reach, with the next one does as he likes
 // `toPave` (--to-pave): Китоврас: he runs straight for a road; of five the first two he walks to the end (then turns, or runs on), at the third he steps off, at the fourth stands still on it, at the fifth turns back
+// `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -319,6 +320,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.swn, m = k.n % 4, to = (x, y) => { const dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
     if (k.st === 'sit' && k.t > 0.6 && m) { if (!k.has) return to(k.ax, k.ay); if (m !== 3) return to(k.x, k.y); }   // the third time he keeps the arrow, the fourth he leaves it
     if (k.st === 'dance') { if (m === 1) return { x: k.step % 3 === 1 ? 1 : -1, y: Math.sin(k.stT) * 0.5 }; if (k.step % 4 === 2) return { x: 0, y: 0 }; }
+  }
+  if (toStilt && !h.fly && s.stlN > 0) {
+    let e = null, bd = 130; for (const o of s.enemies) if (!o.dead && o.trait === 'stilt') { const d = Math.hypot(o.x - h.x, o.y - h.y); if (d < bd) { bd = d; e = o; } }
+    if (e && !e.stlSt && e.id % 4 < 3) return bd < 50 ? { x: 0, y: 0 } : { x: (e.x - h.x) / bd, y: (e.y - h.y) / bd };   // he waits for her to climb on
+    if (e && e.stlSt === 'lift' && e.id % 4 < 3) {
+      const B = e.stlF[1 - e.stlI], dx = B.x - h.x, dy = B.y - h.y, d = Math.hypot(dx, dy) || 1;
+      if (e.stlC >= [0, 3, 5][e.id % 4]) return { x: dx / d, y: dy / d };
+      if (e.id % 4 === 2) return { x: 0, y: 0 };
+      const ax = h.x - e.stlTx, ay = h.y - e.stlTy, a = Math.hypot(ax, ay) || 1; if (a < 26) return { x: ax / a, y: ay / a };
+    }
   }
   if (toPyatak && !h.fly && s.pyt) {
     const P = s.pyt, x = P.x - h.x, y = P.y - h.y, d = Math.hypot(x, y) || 1, m = s.pytN % 5;

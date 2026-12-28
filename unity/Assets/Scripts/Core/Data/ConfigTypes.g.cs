@@ -1274,6 +1274,13 @@ namespace Twilight.Core
         public double dizzy = double.NaN;
         public double mend = double.NaN;
         public double rage = double.NaN;
+        public double leave = double.NaN;
+        public double up = double.NaN;
+        public double @lock = double.NaN;
+        public double off = double.NaN;
+        public double steps = double.NaN;
+        public double sway = double.NaN;
+        public double crush = double.NaN;
     }
 
     public sealed partial class CfgGold

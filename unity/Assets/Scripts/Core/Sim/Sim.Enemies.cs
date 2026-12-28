@@ -91,6 +91,7 @@ namespace Twilight.Core
                     continue;
                 }
                 if (T(e.blnSt)) { blnAct(s, e, dt); continue; }   // Надутая элита: a taut ball, flying off, or with the air rushing out
+                if (T(e.stlSt)) { stlAct(s, e, dt); continue; }   // Элита на ходулях, up on them: strides, or falls
                 if (e.toySt == "spin") { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
                 if (T(e.blink)) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches

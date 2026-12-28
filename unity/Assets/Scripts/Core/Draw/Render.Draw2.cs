@@ -645,6 +645,7 @@ namespace Twilight.Core
         if (T(s.blnN)) foreach (var e in s.enemies) if (!e.dead && (e.blnSt == "ball" || e.blnSt == "aim")) blnArrows(s, e, X, Y);
         if (T(s.blnN)) foreach (var f in s.fx) if (f.type == "blnkick" || f.type == "blnbang") blnFx(f, X, Y);   // Надутая элита
         if (T(s.thbN)) foreach (var f in s.fx) if (f.type.StartsWith("thb", StringComparison.Ordinal)) thbFx(s, f, X, Y);   // Элита-напёрсточница
+        if (T(s.stlN)) foreach (var f in s.fx) if (f.type.StartsWith("stl", StringComparison.Ordinal)) stlFx(s, f, X, Y);   // Элита на ходулях
         if (T(s.mntN)) { foreach (var e in s.enemies) if (!e.dead && T(e.mntSt)) mntOver(s, e, X, Y); foreach (var f in s.fx) if (f.type == "mntslip" || f.type == "mntpull" || f.type == "mntdrop") mntFx(f, X, Y); }   // Элита в мантии
         if (T(s.lapN)) foreach (var f in s.fx) if (f.type.StartsWith("lap", StringComparison.Ordinal)) lapFx(f, X, Y);
         if (T(s.dorN)) foreach (var f in s.fx) doorFx(s, f, X, Y);   // Элита-привратница
@@ -863,6 +864,7 @@ namespace Twilight.Core
             foreach (var r in s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6); }   // Заговорённая элита: the stone's rune glows in the dark
             if (T(s.blnN)) foreach (var e in s.enemies) if (T(e.blnSt) && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+            if (T(s.stlN)) foreach (var e in s.enemies) if (T(e.stlSt) && !e.dead) { light(X(e.x), Y(e.y) - (e.stlSt == "sway" ? 10 : 34), 44, 0.6); foreach (var p in e.stlF) light(X(p.x), Y(p.y) + 8, 26, 0.7); }   // Элита на ходулях: herself up there, and the feet of the stilts
             foreach (var G in s.thbs) foreach (var c in G.cups) if (G.st != "hop" || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st == "ask" ? 46 : 36, 0.65);   // Элита-напёрсточница
             if (T(s.mntN)) foreach (var e in s.enemies) if (T(e.mntSt) && !e.dead) for (int i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits["mantle"].len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits["mantle"].len * i / 7), 46, 0.7);   // Элита в мантии
             foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && !e.under && e.blink == null && e.toySt != "done") light(X(e.x), Y(e.y), e.toySt == "spin" ? 46 : 34, e.toySt == "spin" ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
@@ -1045,6 +1047,7 @@ namespace Twilight.Core
         if (T(s.gusN)) jigSigns(s, X, Y);   // Гусли-самогуды
         if (s.beads.Count > 0) beadGlints(s, X, Y);   // Стеклянные бусы
         foreach (var G in s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
+        if (T(s.stlN)) foreach (var e in s.enemies) if (e.stlSt == "lift" && !e.dead) stlSigns(s, e, X, Y);   // Элита на ходулях
         if (s.doors.Count > 0) doorSigns(s, X, Y);   // Элита-привратница
         if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр
         if (s.salRows.Count > 0 || s.salute != null) saluteSky(s, X, Y);   // Потешные огни
