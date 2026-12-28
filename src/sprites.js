@@ -3857,6 +3857,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iBow: p => { bowIcon(p, 0); },   // Тугой лук, an arrow on its string
+  iTruearrow: p => { bowIcon(p, 1); },   // Верная стрела: gilded, and the way she comes back
   iGorodki: p => { grdIcon(p, 0); },   // Городки: three pins and the bat
   iCleangame: p => { grdIcon(p, 1); },   // Чистая игра: gilded, a thread on the bat
   iDomino: p => { dominoIcon(p, 0); },   // Каменное домино: three slabs falling on each other
@@ -7069,6 +7071,49 @@ function castBlocks(S, blocks, a, paint) {
 const DOMINO_CUT = [{ w: 58, h: 77, x: 12, y: 42, k: 1, el: 50, grain: 0.7, W: 9, T: 3.2, H: 36 }, { w: 66, h: 91, x: 13, y: 50, k: 1, el: 50, grain: 0.3, W: 10.5, T: 3, H: 43 }];
 const DOMINO_RAMP = [['#2c2838', '#4a4658', '#6c687a', '#918d9c', '#b6b2bc', '#d8d5da'], ['#142c70', '#2450a4', '#3c80d4', '#64b0f0', '#a0deff', '#ecfaff']];
 const DOMINO_TILT = [0, 26, 52, 76, 90], DOMINO_PIPS = [[-4.4, 6.5], [4.4, 14], [-4.4, 23], [0, 27.5], [4.4, 32], [0, 10.2]];
+// Тугой лук and Верная стрела. `bow`: 16 ways round × 4 (0 the string slack … 3 drawn to the full, from 1 on with an arrow) × 2 skins (wood bound with birch bark, gilded);
+// `bowarrow`: an arrow, 16 ways × 3 (plain, shot at the golden gleam, the faithful one); `bowstuck`: a faithful one in the ground, 6 pictures of its swaying
+const BOW_WOOD = [['#2c1712', '#5e3420', '#93582e', '#c98a48', '#f2cd8c', '#efe6d4', '#b9a58c'], ['#4a1c10', '#a05410', '#e0921c', '#ffcc4c', '#fff6c8', '#d8344a', '#ff7a80']];   // ink, four shades, the binding light and dark
+const BOW_ARROW = [['#241a24', '#a87848', '#e2bc80', '#9aa8c0', '#f4f8ff', '#c22e34', '#f4f0e8'], ['#4a1c08', '#d88a18', '#ffe07a', '#ffd040', '#ffffff', '#ff8a2a', '#fff2b0'], ['#231c40', '#b8c4e0', '#ffffff', '#ffd45a', '#fff8d8', '#ff5a3c', '#ffc23c']];   // ink, shaft dark and light, head dark and light, feathers
+const bowU = (v, d) => { const q = Math.abs(v) / 14; return 6 - q * q * (5 + 4.4 * d) + (q > 0.82 ? (q - 0.82) * 14 : 0); };   // its limb: how far ahead of the hand, at `v` to the side, drawn by `d`
+function bowShaft(p, m, C, ca, sa, u0, u1) {   // an arrow along the way (ca, sa), its nock at u0, its point at u1, seen in a picture whose middle is m
+  const dot = (u, v, c) => PF.px(p, Math.round(m + u * ca - v * sa), Math.round(m + u * sa + v * ca), c);
+  for (let u = u0; u <= u1 - 4; u += 0.5) { dot(u, 0, C[2]); dot(u, 0.8, C[1]); }
+  for (let u = u1 - 5; u <= u1; u += 0.4) { const w = (u1 - u) / 5 * 2.6; for (let v = -w; v <= w; v += 0.5) dot(u, v, v < 0 ? C[4] : C[3]); }
+  for (let u = u0; u <= u0 + 5; u += 0.5) for (const n of [-1, 1]) for (let k = 1; k <= 2.6; k += 0.6) dot(u - k * 0.7, n * k, Math.floor(u - u0) % 3 === 1 ? C[6] : C[5]);
+}
+function mkBow(f) {
+  const p = PF.create(41, 41), skin = f >= 64 ? 1 : 0, C = BOW_WOOD[skin], a = (f >> 2) % 16 / 16 * Math.PI * 2, d = f % 4 / 3, ca = Math.cos(a), sa = Math.sin(a), m = 20;
+  const dot = (u, v, c) => PF.px(p, Math.round(m + u * ca - v * sa), Math.round(m + u * sa + v * ca), c);
+  for (let v = -14; v <= 14; v += 0.25) {   // the limbs, thick at the hand
+    const u = bowU(v, d), w = 1.7 - Math.abs(v) * 0.05, bark = Math.abs(v) < 2.4 || Math.abs(Math.abs(v) - 7.5) < 1;
+    for (let k = -w; k <= w; k += 0.4) { const lit = -(k * (ca * 0.4 + sa * 0.85)) / w; dot(u + k, v, bark ? C[lit > -0.1 ? 5 : 6] : C[lit > 0.55 ? 4 : lit > 0 ? 3 : lit > -0.55 ? 2 : 1]); }
+  }
+  const out = PF.outline(p, { ink: C[0], amount: 1 }), t = bowU(14, d) - 0.4, n = t - 9 * d, line = (u0, v0, u1, v1) => { const k = Math.ceil(Math.hypot(u1 - u0, v1 - v0) * 2); for (let i = 0; i <= k; i++) { const u = u0 + (u1 - u0) * i / k, v = v0 + (v1 - v0) * i / k; PF.px(out, Math.round(m + u * ca - v * sa), Math.round(m + u * sa + v * ca), skin ? '#fff6d0' : '#e8ecf8'); } };
+  line(t, 13.6, n, 0); line(t, -13.6, n, 0);
+  if (d > 0) { const q = PF.create(41, 41); bowShaft(q, m, BOW_ARROW[skin ? 2 : 0], ca, sa, n, Math.min(19, n + 21)); PF.outline(q, { ink: BOW_ARROW[skin ? 2 : 0][0], amount: 1 }); q.px.forEach((c, i) => { if (c) out.px[i] = c; }); }
+  return out;
+}
+function mkBowArrow(f) {
+  const p = PF.create(33, 33), a = f % 16 / 16 * Math.PI * 2, C = BOW_ARROW[f >> 4];
+  bowShaft(p, 16, C, Math.cos(a), Math.sin(a), -11, 13);
+  return PF.outline(p, { ink: C[0], amount: 1 });
+}
+function mkBowStuck(f) {
+  const p = PF.create(17, 25), C = BOW_ARROW[2], a = -Math.PI / 2 + 0.32 + [0, 0.12, 0.05, -0.1, -0.05, 0.03][f], ca = Math.cos(a), sa = Math.sin(a);
+  for (let u = 0; u <= 17; u += 0.5) { PF.px(p, Math.round(5 + u * ca), Math.round(22 + u * sa), C[2]); PF.px(p, Math.round(6 + u * ca), Math.round(22 + u * sa), C[1]); }
+  for (let u = 12; u <= 17; u += 0.5) for (const n of [-1, 1]) for (let k = 1; k <= 2.6; k += 0.6) PF.px(p, Math.round(5.4 + (u + k * 0.7) * ca - n * k * sa), Math.round(22 + (u + k * 0.7) * sa + n * k * ca), Math.floor(u) % 3 === 1 ? C[6] : C[5]);
+  for (const [x, y] of [[4, 23], [5, 23], [6, 23], [7, 23], [3, 24], [5, 24], [8, 24]]) PF.px(p, x, y, '#6a4a34');   // the earth it has thrown up
+  return PF.outline(p, { ink: C[0], amount: 1 });
+}
+function bowIcon(p, gold) {   // the bow, bent, its arrow to the upper right
+  const C = BOW_WOOD[gold], A = BOW_ARROW[gold ? 2 : 0], c = Math.SQRT1_2, at = (u, v) => [Math.round(7.5 + (u + v) * c), Math.round(8.5 + (v - u) * c)];
+  for (let v = -8.6; v <= 8.6; v += 0.3) { const q = Math.abs(v) / 8.6, u = 3.4 - q * q * 5; for (const [k, o] of [[-1.3, 1], [1.4, 0], [-0.5, gold ? 2 : 2], [0.5, 3]]) { const [x, y] = at(u + k, v); PF.px(p, x, y, o === 0 ? C[0] : Math.abs(v) < 1.4 ? C[5] : C[o + (k > 0 && gold ? 1 : 0)]); } }
+  for (const m of [-1, 1]) for (let i = 0; i <= 18; i++) { const q = i / 18, [x, y] = at(-1.6 - q * 4.6, m * 8.4 * (1 - q)); PF.px(p, x, y, gold ? '#fff6d0' : '#dfe6f6'); }
+  for (let u = -8; u <= 7; u += 0.5) { const [x, y] = at(u, 0); PF.px(p, x, y, A[2]); PF.px(p, x, y + 1, A[1]); }
+  for (const [u, v, k] of [[9, 0, 4], [8, 0, 4], [7, 1, 3], [7, -1, 4], [6, 1.6, 3], [6, -1.6, 4], [-7, 1.4, 5], [-7, -1.4, 5], [-8.4, 1.4, 6], [-8.4, -1.4, 6]]) { const [x, y] = at(u, v); PF.px(p, x, y, A[k]); }
+  if (gold) for (const [x, y] of [[13, 12], [12, 13], [11, 14], [10, 14], [13, 11], [13, 10]]) PF.px(p, x, y, '#ff7a5a');
+}
 // Городки and Чистая игра. `grdpin`: a turned wooden pin with painted ends, 9 pictures × 2 skins (plain, gilded): 0 it stands, 1 … 8 it lies, each an eighth of
 // half a turn farther with the clock (1 along the x axis); `grdbat`: the bat, 16 ways round × 2 skins, its thick end where the way points
 const GRD_WOOD = [['#4a2a1a', '#8a5a34', '#c8924e', '#ecc684', '#fff0c4', '#d23c34', '#ff8468'], ['#6a3408', '#b06a10', '#f0a81e', '#ffd860', '#fffbd0', '#2c5cc8', '#8ac4ff']];
@@ -11860,6 +11905,7 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  bow: { n: 128, make: mkBow }, bowarrow: { n: 48, make: mkBowArrow }, bowstuck: { n: 6, make: mkBowStuck },   // Тугой лук and Верная стрела
   grdpin: { n: 18, make: mkGrdPin }, grdbat: { n: 32, make: mkGrdBat },   // Городки and Чистая игра
   domino: { n: 90, make: mkDomino },   // Каменное домино and Хрустальное домино
   kubar: { n: 80, make: mkKubar }, kubarlie: { n: 8, make: mkKubarLie },   // Кубарь and Спящий кубарь

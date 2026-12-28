@@ -78,6 +78,7 @@ namespace Twilight.Core
                 * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
                 * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
+                * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
                 * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread

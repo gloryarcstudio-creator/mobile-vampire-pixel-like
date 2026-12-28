@@ -3709,6 +3709,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+24 урона, +2 плиты", mod = new WNums { dmg = 24.0, count = 2.0 } },
                     },
                 } },
+                { "bow", new WeaponDef
+                {
+                    name = "Тугой лук",
+                    icon = "iBow",
+                    kind = "bow",
+                    max = 6.0,
+                    desc = "Пока бежишь прямо, тетива натягивается. Свернёшь, и стрела летит назад, в погоню. Натянул до золотого блеска, и она прошивает всех насквозь.",
+                    @base = new WNums { dmg = 24.0, cd = 1.5, count = 1.0, len = 150.0, wide = 7.0, kb = 60.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+10 урона стрелы", mod = new WNums { dmg = 10.0 } },
+                        new WeaponDefLevel { text = "Тетива натягивается быстрее", mod = new WNums { cd = -0.3 } },
+                        new WeaponDefLevel { text = "+1 стрела", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "Стрела летит дальше и бьёт шире", mod = new WNums { len = 40.0, wide = 3.0 } },
+                        new WeaponDefLevel { text = "+20 урона стрелы", mod = new WNums { dmg = 20.0 } },
+                    },
+                } },
                 { "gorodki", new WeaponDef
                 {
                     name = "Городки",
@@ -4495,6 +4512,18 @@ namespace Twilight.Core
                     max = 1.0,
                     desc = "Встают сразу три золочёные фигуры. Бита на нитке одним броском выбивает все три и возвращается в руку. Каждый удар силён, как из-за черты.",
                     @base = new WNums { dmg = 46.0, cd = 2.0, count = 7.0, figs = 3.0, bat = 42.0, fly = 60.0, kb = 60.0, home = 1.0 },
+                } },
+                { "truearrow", new WeaponDef
+                {
+                    name = "Верная стрела",
+                    icon = "iTruearrow",
+                    kind = "bow",
+                    from = "bow",
+                    needs = "mitten",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Три стрелы разом, и каждая втыкается в землю позади толпы. Свернёшь снова, и они поднимутся и полетят к тебе, прямо сквозь погоню.",
+                    @base = new WNums { dmg = 62.0, cd = 1.0, count = 3.0, len = 200.0, wide = 10.0, kb = 70.0, home = 1.0 },
                 } },
                 { "crystaldom", new WeaponDef
                 {
@@ -8878,6 +8907,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
+                } },
+                { "bow", new TipDef
+                {
+                    run = true,
+                    text = "Тугой лук: беги прямо, и тетива натянется. Блеснула золотом, сворачивай: стрела полетит назад и прошьёт всю погоню, а тебя сорвёт вперёд",
                 } },
                 { "gorodki", new TipDef
                 {

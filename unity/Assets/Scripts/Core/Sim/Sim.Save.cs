@@ -58,7 +58,7 @@ namespace Twilight.Core
             foreach (var w in s.weapons)
             {
                 restat(s, w);
-                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.doms = null; w.tips = null; w.figs = null; w.bats = null; w.echoes = null; w.wells = new List<WeaponWell>();
+                w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.doms = null; w.tips = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.echoes = null; w.wells = new List<WeaponWell>();
                 w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null;
             }
             s.jolts = new List<Jolt>(); s.joltHop = 0; s.pureHit = false;   // sparks in flight are not kept
@@ -180,6 +180,7 @@ namespace Twilight.Core
             if (s.waves == null) s.waves = new List<Wave>(); if (double.IsNaN(s.yokeA)) { s.yokeA = 0; s.yokeB = 0; s.yokeTurn = 0; s.yokeCd = 0; s.yokeDrinkT = 0; s.yokeN = 0; s.yokeHits = 0; s.yokeKills = 0; s.yokeBest = 0; s.yokeDrinks = 0; s.yokeHeal = 0; s.yokeAtA = s.yokeAtB = -1e9; }   // and before Коромысло (C303)
             if (s.quilts == null) s.quilts = new List<Quilt>(); if (double.IsNaN(s.quiltT)) { s.quiltT = 0; s.scraps = 0; s.quiltN = 0; s.quiltScraps = 0; s.quiltCovered = 0; s.quiltFelled = 0; s.quiltBest = 0; }   // and before Лоскутница (C302)
             if (s.glasses == null) s.glasses = new List<Glass>(); if (double.IsNaN(s.glassT)) s.glassT = 1; if (double.IsNaN(s.glassN)) s.glassN = 0; if (double.IsNaN(s.glassEchoes)) s.glassEchoes = 0; if (double.IsNaN(s.glassHits)) s.glassHits = 0; if (double.IsNaN(s.glassKills)) s.glassKills = 0; if (double.IsNaN(s.glassBroke)) s.glassBroke = 0;   // and before Зеркальщица (C293)
+            if (double.IsNaN(s.bowN)) { s.bowN = 0; s.bowFull = 0; s.bowGold = 0; s.bowSeq = 0; s.bowHits = 0; s.bowKills = 0; s.bowHome = 0; s.bowBest = 0; s.bowGems = 0; s.bowRush = 0; }   // before Тугой лук (C364)
             if (double.IsNaN(s.grdSeq)) { s.grdSeq = 0; s.grdFigs = 0; s.grdThrows = 0; s.grdSure = 0; s.grdHits = 0; s.grdKills = 0; s.grdShots = 0; s.grdGems = 0; s.grdBest = 0; }   // before Городки (C355)
             if (double.IsNaN(s.domLaid)) { s.domLaid = 0; s.domRows = 0; s.domRings = 0; s.domRound = 0; s.domGems = 0; s.domShots = 0; s.domShort = 0; s.domSlabs = 0; s.domHits = 0; s.domKills = 0; s.domBest = 0; s.domSlips = 0; }   // before the stone dominoes (C346)
             if (double.IsNaN(s.kubarN)) { s.kubarSeq = 0; s.kubarN = 0; s.kubarLash = 0; s.kubarHits = 0; s.kubarGrinds = 0; s.kubarKills = 0; s.kubarBest = 0; s.kubarFell = 0; s.kubarWakes = 0; s.kubarSnd = -9; }   // before the whipped top (C337)

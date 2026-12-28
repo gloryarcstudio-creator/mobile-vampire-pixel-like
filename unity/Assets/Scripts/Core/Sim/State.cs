@@ -600,6 +600,7 @@ namespace Twilight.Core
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double bowN = double.NaN, bowFull = double.NaN, bowGold = double.NaN, bowSeq = double.NaN, bowHits = double.NaN, bowKills = double.NaN, bowHome = double.NaN, bowBest = double.NaN, bowGems = double.NaN, bowRush = double.NaN;   // Тугой лук: shots, those drawn to the full, at the gleam, the number of the last arrow, blows, felled, arrows come back, most by one arrow, crystals sent to him, till when he is flung on
         public double grdSeq = double.NaN, grdFigs = double.NaN, grdThrows = double.NaN, grdSure = double.NaN, grdHits = double.NaN, grdKills = double.NaN, grdShots = double.NaN, grdGems = double.NaN, grdBest = double.NaN;   // Городки: the number of the next throw, figures knocked out, throws, from behind the line, blows, foes felled, shots knocked out of the air, crystals, most blows by one figure
         public double domLaid = double.NaN, domRows = double.NaN, domRings = double.NaN, domRound = double.NaN, domGems = double.NaN, domShots = double.NaN, domShort = double.NaN, domSlabs = double.NaN, domHits = double.NaN, domKills = double.NaN, domBest = double.NaN, domSlips = double.NaN;   // Каменное домино
         public double kubarSeq = double.NaN, kubarN = double.NaN, kubarLash = double.NaN, kubarHits = double.NaN, kubarGrinds = double.NaN, kubarKills = double.NaN, kubarBest = double.NaN, kubarFell = double.NaN, kubarWakes = double.NaN, kubarSnd = double.NaN;   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
@@ -960,6 +961,7 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public Bow bow; public List<BowArrow> arrows;      // Тугой лук: the string, the arrows about now
         public List<GrdFig> figs; public List<GrdBat> bats; public double figN = double.NaN;   // Городки: the figures about now, the bats, how many figures so far
         public List<DomRow> doms; public List<DomTip> tips;   // Каменное домино: the rows about now, those about to be knocked over
         public List<KubarTop> tops;                        // Кубарь: those about now
@@ -1404,6 +1406,7 @@ namespace Twilight.Core
         public double bynW = double.NaN, bynAt = double.NaN;   // Кот учёный: the last song that struck it, when his chain did
         public double yawnT = double.NaN, yawnW = double.NaN, napT = double.NaN, napD = double.NaN; public bool napF;   // Сон-трава: s of its yawn left, which yawn, s asleep yet, of how many, which way it looks
         public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
+        public double bowN = double.NaN, bowM = double.NaN;   // Тугой лук: the number of the arrow that struck it last, the one before
         public double grdAt = double.NaN, grdB = double.NaN;   // Городки: till when no pin strikes it again, the throw whose bat has struck it
         public double kubN = double.NaN;                   // Кубарь: the number of the dash that struck it last
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
@@ -2558,6 +2561,11 @@ namespace Twilight.Core
     public sealed partial class GildSnake { public double t = double.NaN, n = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> way; }
     // s.gildQ: a golden foe felled, s till it flies to pieces, how hard they strike
     public sealed partial class GildPiece { public double x = double.NaN, y = double.NaN, t = double.NaN, dmg = double.NaN; }
+    // w.bow: s since the last shot, the line he runs along, how far the string is drawn (0 … 1), s since it was drawn to the full, which way he would shoot now, s till he looks round again.
+    // w.arrows: 'fly' | 'stuck' | 'home' | 'gone', s in that, where, which way, how far it has flown, how far it will, half its width, how far the string was drawn, at the gleam (0 | 1), the
+    // blow, the push, how many foes it goes through yet, how many it has struck
+    public sealed partial class Bow { public double t = double.NaN, ux = double.NaN, uy = double.NaN, p = double.NaN, full = double.NaN, a = double.NaN, look = double.NaN; }
+    public sealed partial class BowArrow { public string st; public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, run = double.NaN, len = double.NaN, r = double.NaN, p = double.NaN, gold = double.NaN, dmg = double.NaN, kb = double.NaN, left = double.NaN, n = double.NaN; }
     // w.figs: a figure of pins: id of its throw, 'set' | 'go' (its pins fly) | 'lie' | 'gone', s in that, which one (0 a star, 1 a fork, 2 an arrow, 3 a well, 4 a letter), where, pins, how far they go, the way
     // the bat struck it, from behind the line, blows by it, where its pins are. w.bats: 'fly' | 'fall' | 'home' | 'gone', s in that, where, which way, how far past its last figure, its turn
     public sealed partial class GrdFig { public string st; public double id = double.NaN, t = double.NaN, k = double.NaN, x = double.NaN, y = double.NaN, n = double.NaN, fly = double.NaN, a = double.NaN, sure = double.NaN, hits = double.NaN; public List<double> px, py; }

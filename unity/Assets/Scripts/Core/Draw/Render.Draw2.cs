@@ -626,6 +626,7 @@ namespace Twilight.Core
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
         if (s.grdSeq > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) grdAir(s, X, Y);   // Городки
+        if (!s.over && !(s.shaft != null && T(s.shaft.ride))) bowAir(s, X, Y);   // Тугой лук
         if (s.domLaid > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) dominoFx(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
         if (T(s.goatN) || T(s.mitN)) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
@@ -792,6 +793,7 @@ namespace Twilight.Core
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            foreach (var w in s.weapons) if (w.arrows != null) { foreach (var o in w.arrows) light(X(o.x), Y(o.y) - 5, o.st == "stuck" ? 14 : o.gold > 0 || T(w.st.home) ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Cos(w.bow.a) * 13, Y(s.hero.y) + Sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
             if (s.grdSeq > 0) foreach (var w in s.weapons) if (w.figs != null) { foreach (var F in w.figs) if (F.st == "set") light(X(F.x), Y(F.y), 34, 0.65); else for (int i = 0; i < F.px.Count; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st == "go" ? 0.6 : 0.6 * Max(0, 1 - F.t / GRD.lie)); foreach (var b in w.bats) if (b.st != "fall") light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
             if (s.bayun != null && s.bayun.ring != null) { double r = bynReach(s, s.bayun.ring) * PPU; for (int i = 0; i < 10; i++) { double a = i / 10.0 * PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Cos(a) * r, Y(s.hero.y) + Sin(a) * r, 40, 0.8); } }   // Кот учёный
             if (s.sneeze != null && s.sneeze.st == "itch") { var h = s.hero; double r = CONFIG.omen.sneeze.cone.len * PPU, a = Atan2(h.dirY, h.dirX); for (int i = 0; i < 2; i++) { double u = i == 0 ? 0.25 : 0.62; light(X(h.x) + Cos(a) * r * u, Y(h.y) + Sin(a) * r * u, r * (0.25 + u * 0.5), 0.5); } }   // Чих к правде

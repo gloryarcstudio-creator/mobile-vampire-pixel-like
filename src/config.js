@@ -2000,6 +2000,22 @@ const WEAPONS = {
       { text: '+24 урона, +2 плиты', mod: { dmg: 24, count: 2 } },
     ],
   },
+  // Тугой лук: as long as he runs straight the string is drawn, to the full in `cd` s; when he turns (more than BOW.turn from his line), or stops, he shoots over his shoulder at
+  // those who are after him: `count` arrows along the line where most of them are. The farther drawn, the farther (`len`), the wider (`wide`) and the harder (`dmg`) it flies;
+  // a full one goes through them all, a weaker one stops after a few. Drawn to the full it glows gold for BOW.hold s: turn now, and it strikes BOW.gold times as hard and stuns, and flings him on; run on, and it
+  // goes off by itself, a plain one. Turned before it is half drawn, it stays drawn as it is. Верная стрела (`home`): its arrows stick in the ground past the crowd and wait; at the next shot they rise and fly back to him, through whoever is between
+  bow: {
+    name: 'Тугой лук', icon: 'iBow', kind: 'bow', max: 6,
+    desc: 'Пока бежишь прямо, тетива натягивается. Свернёшь, и стрела летит назад, в погоню. Натянул до золотого блеска, и она прошивает всех насквозь.',
+    base: { dmg: 24, cd: 1.5, count: 1, len: 150, wide: 7, kb: 60 },
+    levels: [
+      { text: '+10 урона стрелы', mod: { dmg: 10 } },
+      { text: 'Тетива натягивается быстрее', mod: { cd: -0.3 } },
+      { text: '+1 стрела', mod: { count: 1 } },
+      { text: 'Стрела летит дальше и бьёт шире', mod: { len: 40, wide: 3 } },
+      { text: '+20 урона стрелы', mod: { dmg: 20 } },
+    ],
+  },
   // Городки: a figure of `count` wooden pins drops down among the thickest of the foes (GRD.near … GRD.far from the hero), and a chalk line is drawn before it.
   // GRD.set s later he swings his bat, driving off whoever is at his side, and throws it: `bat` to each one in its way. The bat strikes the figure and the
   // pins fly apart, `fly` far, `dmg` to each foe they meet, thrown along with them (`kb`). Every figure flies its own way: a star, a fork,
@@ -2281,6 +2297,11 @@ Object.assign(WEAPONS_EVOLVED, {
     name: 'Чистая игра', icon: 'iCleangame', kind: 'gorodki', from: 'gorodki', needs: 'clew', evolved: true, max: 1,
     desc: 'Встают сразу три золочёные фигуры. Бита на нитке одним броском выбивает все три и возвращается в руку. Каждый удар силён, как из-за черты.',
     base: { dmg: 46, cd: 2, count: 7, figs: 3, bat: 42, fly: 60, kb: 60, home: 1 },
+  },
+  truearrow: {
+    name: 'Верная стрела', icon: 'iTruearrow', kind: 'bow', from: 'bow', needs: 'mitten', evolved: true, max: 1,
+    desc: 'Три стрелы разом, и каждая втыкается в землю позади толпы. Свернёшь снова, и они поднимутся и полетят к тебе, прямо сквозь погоню.',
+    base: { dmg: 62, cd: 1, count: 3, len: 200, wide: 10, kb: 70, home: 1 },
   },
   crystaldom: {
     name: 'Хрустальное домино', icon: 'iCrystaldom', kind: 'domino', from: 'domino', needs: 'beads', evolved: true, max: 1,
@@ -3386,6 +3407,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  bow: { run: true, text: 'Тугой лук: беги прямо, и тетива натянется. Блеснула золотом, сворачивай: стрела полетит назад и прошьёт всю погоню, а тебя сорвёт вперёд' },
   gorodki: { run: true, text: 'Герой ставит городки! Успей отбежать за белую черту: оттуда рюхи бьют в полтора раза сильнее и летят дальше' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },

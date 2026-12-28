@@ -2317,6 +2317,84 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
     l.globalAlpha = 1;
   }
+  // Тугой лук (bowAct in core.js). `bowGround`: the line he would shoot along, growing as he draws, golden at the full, and then which way to turn; shadows; `bowAir`: the bow over his shoulder,
+  // the arrows on the wing; `bowStand`: a faithful arrow in the ground, among the foes; `bowFx`: the string let go, an arrow going through a foe
+  const bowWay = a => ((Math.round(a / Math.PI * 8) % 16) + 16) % 16;
+  function bowGround(s, X, Y) {
+    const h = s.hero, x = X(h.x), y = Y(h.y) + 2;
+    if (s.bowRush > s.t && !h.fly) {   // flung on by the string: golden wind off his back
+      const k = (s.bowRush - s.t) / BOW.rushT, n = Math.hypot(h.dirX, h.dirY) || 1, ux = h.dirX / n, uy = h.dirY / n;
+      for (let i = 0; i < 7; i++) {
+        const j = (i - 3) * 3.4, q = (s.t * 4.5 + hash(i, 71)) % 1, d = 8 + q * 26, L = 7 + 9 * hash(i, 73);
+        l.globalAlpha = Math.min(1, k * 2.5) * (1 - q); l.strokeStyle = i % 2 ? '#fff6c0' : '#ffc048'; l.lineWidth = i % 3 ? 1 : 2;
+        l.beginPath(); l.moveTo(x - ux * d - uy * j, y - uy * d + ux * j); l.lineTo(x - ux * (d + L) - uy * j, y - uy * (d + L) + ux * j); l.stroke();
+      }
+      l.globalAlpha = 1;
+    }
+    for (const w of s.weapons) {
+      if (!w.arrows) continue;
+      const B = w.bow, ws = w.st, full = B.p >= 1, n = Math.max(1, ws.count);
+      if (B.p > BOW.min && !h.fly) {
+        const len = ws.len * s.stats.area * (BOW.near + (1 - BOW.near) * B.p) * PPU, puls = 0.5 + 0.5 * Math.sin(s.t * 22), q = Math.min(1, (B.p - BOW.min) / 0.2);
+        for (let i = 0; i < n; i++) {   // chalk dashes running out along the line
+          const a = B.a + (i - (n - 1) / 2) * BOW.fan, c = Math.cos(a), u = Math.sin(a);
+          for (let d = 26 + (s.t * 60) % 12; d < len; d += 12) {
+            const e = Math.min(1, (len - d) / 40) * q;
+            l.globalAlpha = e * (full ? 0.95 : 0.65); l.strokeStyle = 'rgba(30,18,40,0.6)'; l.lineWidth = full ? 4 : 3; l.beginPath(); l.moveTo(x + c * d, y + u * d); l.lineTo(x + c * (d + 6), y + u * (d + 6)); l.stroke();
+            l.strokeStyle = full ? puls > 0.5 ? '#fff6c0' : '#ffd040' : '#e6ecff'; l.lineWidth = full ? 2 : 1; l.beginPath(); l.moveTo(x + c * d, y + u * d); l.lineTo(x + c * (d + 6), y + u * (d + 6)); l.stroke();
+          }
+        }
+        if (full) for (const m of [-1, 1]) {   // turn: this way or that
+          const a = Math.atan2(B.uy, B.ux), r = 25 + 3 * puls, a0 = a + m * 0.35, a1 = a + m * (0.95 + 0.12 * puls), px = x + Math.cos(a1) * r, py = y - 4 + Math.sin(a1) * r, t = a1 + m * Math.PI / 2;
+          for (const [c, lw] of [['#5a2c08', 5], ['#ffd040', 2]]) {
+            l.globalAlpha = 0.95; l.strokeStyle = c; l.lineWidth = lw; l.beginPath(); l.arc(x, y - 4, r, Math.min(a0, a1), Math.max(a0, a1)); l.stroke();
+            l.beginPath(); l.moveTo(px - Math.cos(t - 0.7) * 6, py - Math.sin(t - 0.7) * 6); l.lineTo(px + Math.cos(t) * 2, py + Math.sin(t) * 2); l.lineTo(px - Math.cos(t + 0.7) * 6, py - Math.sin(t + 0.7) * 6); l.stroke();
+          }
+        }
+        l.globalAlpha = 1;
+      }
+      for (const o of w.arrows) if (o.st !== 'stuck') pxEllipse(l, X(o.x), Y(o.y) + 7, 7, 3, 'rgba(12,6,20,0.34)');
+    }
+  }
+  function bowStand(s, o, X, Y) {
+    const x = X(o.x), y = Y(o.y) + 6, k = Math.max(0, 1 - o.t / 0.5), f = k > 0 ? 1 + Math.floor(o.t * 28) % 4 : Math.floor(s.t * 2 + o.id) % 6;
+    if (x < -20 || y < -30 || x > W + 20 || y > H + 30) return;
+    pxEllipse(l, x - 2, y, 6, 3, 'rgba(12,6,20,0.4)');
+    spr('bowstuck', f, x + 3, y - 10, false, false, Math.min(1, (BOW.stay - o.t) / 0.6));
+    if (Math.floor(s.t * 3 + o.id * 0.7) % 4 === 0) { l.fillStyle = '#fff6c0'; const u = Math.round(x + 6 + (o.id % 3)), v = Math.round(y - 22 + (o.id % 4)); l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+  }
+  function bowAir(s, X, Y) {
+    const h = s.hero;
+    for (const w of s.weapons) {
+      if (!w.arrows) continue;
+      const B = w.bow, king = WEAPONS[w.id].evolved ? 1 : 0;
+      for (const o of w.arrows) {
+        if (o.st === 'stuck') continue;
+        const x = X(o.x), y = Y(o.y) - 5 - (o.st === 'home' ? Math.min(1, o.t * 8) * 3 : 0), k = king ? 2 : o.gold, a = Math.atan2(o.uy, o.ux), L = Math.min(o.st === 'home' ? o.t * BOW.back : o.run, 26 + 34 * o.p) * PPU * 0.6;
+        for (const [c, lw, al, m] of k ? [['#ff9a2a', 5, 0.35, 1], ['#ffe07a', 3, 0.6, 0.75], ['#ffffff', 1, 0.95, 0.55]] : [['#a8c0ec', 3, 0.35, 1], ['#ffffff', 1, 0.8, 0.7]]) { l.globalAlpha = al; l.strokeStyle = c; l.lineWidth = lw; l.beginPath(); l.moveTo(x - o.ux * 8, y - o.uy * 8); l.lineTo(x - o.ux * (8 + L * m), y - o.uy * (8 + L * m)); l.stroke(); }
+        if (k) for (let i = 0; i < 6; i++) { const d = 8 + L * hash(i, o.id % 89) * 1.2, j = (hash(i, o.id % 83 + 7) - 0.5) * 9; l.globalAlpha = 0.9 * (1 - d / (L * 1.3 + 10)); l.fillStyle = i % 2 ? '#fff6c0' : '#ffb03a'; l.fillRect(Math.round(x - o.ux * d - o.uy * j), Math.round(y - o.uy * d + o.ux * j), 2, 2); }
+        l.globalAlpha = 1; spr('bowarrow', k * 16 + bowWay(a), x, y);
+      }
+      if (h.fly || B.p <= 0 && B.t > 0.5) continue;
+      const d = B.p <= 0 ? 0 : 1 + Math.min(2, Math.floor(B.p * 2.999)), x = X(h.x) + Math.cos(B.a) * 13, y = Y(h.y) - 3 + Math.sin(B.a) * 13, full = B.p >= 1, sh = full ? Math.round(Math.sin(s.t * 70) * 0.7) : 0, jolt = B.p <= 0 && B.t < 0.12 ? Math.sin(B.t * 90) * 2 : 0;
+      if (full) { l.globalCompositeOperation = 'lighter'; glow(x, y, 26, 'rgba(255,200,80,A)', 0.45 + 0.2 * Math.sin(s.t * 22)); l.globalCompositeOperation = 'source-over'; }
+      spr('bow', king * 64 + bowWay(B.a) * 4 + d, x + sh + Math.cos(B.a) * jolt, y + Math.sin(B.a) * jolt, false, full && B.full < 0.06, B.p <= 0 ? Math.min(1, (0.5 - B.t) / 0.2) : 1);
+      if (full) { const q = Math.min(1, B.full / 0.3), u = x + Math.cos(B.a) * 15, v = y + Math.sin(B.a) * 15, r = 3 + 6 * Math.sin(q * Math.PI); l.fillStyle = '#ffffff'; if (q < 1) { l.fillRect(Math.round(u - r), Math.round(v), Math.round(r * 2 + 1), 1); l.fillRect(Math.round(u), Math.round(v - r), 1, Math.round(r * 2 + 1)); } }   // a gleam runs over the point
+    }
+  }
+  function bowFx(f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y) - 4, c = Math.cos(f.a), u = Math.sin(f.a);
+    if (f.type === 'bowloose') {
+      const r = (10 + 22 * e) * (0.6 + 0.4 * f.n);
+      for (const [col, lw] of f.k ? [['#ff9a2a', 5], ['#fff0a0', 2]] : [['#6f86c0', 4], ['#ffffff', 2]]) { l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = col; l.lineWidth = lw; l.beginPath(); l.arc(x + c * 6, y + u * 6, r, f.a - 0.7, f.a + 0.7); l.stroke(); }
+      for (let i = 0; i < 7; i++) { const a = f.a + (hash(i, 61) - 0.5) * 1.6, d = 10 + 24 * e * (0.5 + hash(i, 63)); l.globalAlpha = 1 - k; l.fillStyle = f.k ? '#ffd040' : '#e6ecff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
+    } else {
+      const r = 5 + 12 * e; l.globalAlpha = 1 - k;
+      l.strokeStyle = f.k ? '#ffd040' : '#ffffff'; l.lineWidth = f.k ? 3 : 2; l.beginPath(); l.moveTo(x - c * r, y - u * r); l.lineTo(x + c * r * 1.3, y + u * r * 1.3); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = f.a + (hash(i, f.seed) - 0.5) * 1.8, d = 4 + 20 * e * (0.4 + 0.6 * hash(i, f.seed + 5)); l.fillStyle = i % 3 ? f.k ? '#fff0a0' : '#ffffff' : '#ff7a4a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, i % 2 ? 1 : 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // Городки (gorodkiAct in core.js). `grdPose`: how the i-th pin of a figure stands or lies before the blow (px from the middle, how high, which picture); `grdFigure`: the
   // figure among the foes; `grdGround`: the chalk line, shadows, the pins and the bat that lie; `grdAir`: pins and bat on the wing; `grdFx`: the swing, the blow, the stamp
   function grdPose(k, i, n) {
@@ -10987,6 +11065,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.grdSeq > 0 && !s.over) grdGround(s, X, Y);   // Городки
+    if (!s.over) bowGround(s, X, Y);   // Тугой лук
     if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
     if (s.goat) goatGround(s, X, Y);   // Коза-дереза
@@ -11998,6 +12077,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     }
     for (const P of s.piles) if (P.st === 'mill') actors.push({ pileP: P, x: P.x, y: P.y + P.r * 0.4 });   // Просыпанная соль: the free-for-all
     if (s.league && s.league.st === 'solo') actors.push({ leagueK: s.league, x: s.league.x, y: s.league.y + (s.league.up ? 14 : 0) });   // Сапоги-скороходы, by themselves
+    if (s.bowSeq > 0 && !s.over) for (const w of s.weapons) if (w.arrows) for (const o of w.arrows) if (o.st === 'stuck') actors.push({ bowA: o, x: o.x, y: o.y });   // Верная стрела
     if (s.grdSeq > 0 && !s.over) for (const w of s.weapons) if (w.figs) for (const F of w.figs) if (F.st === 'set') actors.push({ grdF: F, grdK: WEAPONS[w.id].evolved ? 1 : 0, x: F.x, y: F.y });   // Городки
     if (s.domLaid > 0 && !s.over) for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) actors.push({ domP: p, domR: R, domK: WEAPONS[w.id].evolved ? 1 : 0, x: p.x, y: p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
     if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
@@ -12538,6 +12618,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       if (a.kasP) { drawKasPot(s, a.kasP, X, Y); continue; }   // Горшочек каши
       if (a.sauA) { sauFruit(s, a.sauA, X, Y); continue; }   // Яблочко на блюдечке
       if (a.turB) { turnipBody(s, a.turB, X, Y); continue; }   // Репка
+      if (a.bowA) { bowStand(s, a.bowA, X, Y); continue; }   // Верная стрела
       if (a.grdF) { grdFigure(s, a.grdF, a.grdK, X, Y); continue; }   // Городки
       if (a.domP) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); continue; }   // Каменное домино
       if (a.depP) { departPole(s, a.depP, X, Y); continue; }   // Присядем на дорожку
@@ -13833,6 +13914,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
     if (s.grdSeq > 0 && !s.over && !(s.shaft && s.shaft.ride)) grdAir(s, X, Y);   // Городки
+    if (!s.over && !(s.shaft && s.shaft.ride)) bowAir(s, X, Y);   // Тугой лук
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
     if (s.goatN || s.mitN) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
@@ -14007,6 +14089,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        for (const w of s.weapons) if (w.arrows) { for (const o of w.arrows) light(X(o.x), Y(o.y) - 5, o.st === 'stuck' ? 14 : o.gold || w.st.home ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Math.cos(w.bow.a) * 13, Y(s.hero.y) + Math.sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
         if (s.sneeze && s.sneeze.st === 'itch') { const h = s.hero, r = CONFIG.omen.sneeze.cone.len * PPU, a = Math.atan2(h.dirY, h.dirX); for (const d of [0.25, 0.62]) light(X(h.x) + Math.cos(a) * r * d, Y(h.y) + Math.sin(a) * r * d, r * (0.25 + d * 0.5), 0.5); }   // Чих к правде
@@ -14727,6 +14810,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         l.globalAlpha = 1;
       } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
         chinaFx(f, X, Y);
+      } else if (f.type === 'bowloose' || f.type === 'bowhit') {   // Тугой лук
+        bowFx(f, X, Y);
       } else if (f.type === 'grdswing' || f.type === 'grdclack' || f.type === 'grdstamp' || f.type === 'grdshot') {   // Городки
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде

@@ -57,7 +57,8 @@ function botDash(s) {
 // `toKasha` (--to-kasha): Горшочек каши: by the pot's number: stays about and tells it to stop in the last two seconds; as soon as it may be told; stands in the porridge till it boils over;
 // comes back when it is done, straight through the crowd
 // `toSneeze` (--to-sneeze): Чих к правде: in the last quarter of a second turns to the thickest of the crowd, with every fourth sneeze to the toughest foe in reach, with the next one does as he likes
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze) {
+// `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -316,6 +317,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.swn, m = k.n % 4, to = (x, y) => { const dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
     if (k.st === 'sit' && k.t > 0.6 && m) { if (!k.has) return to(k.ax, k.ay); if (m !== 3) return to(k.x, k.y); }   // the third time he keeps the arrow, the fourth he leaves it
     if (k.st === 'dance') { if (m === 1) return { x: k.step % 3 === 1 ? 1 : -1, y: Math.sin(k.stT) * 0.5 }; if (k.step % 4 === 2) return { x: 0, y: 0 }; }
+  }
+  if (toBow && !h.fly) {
+    const w = s.weapons.find(w => w.bow), B = w && w.bow, m = s.bowN % 4;
+    if (B && B.p > 0.05) {
+      if (m === 3 && B.p > 0.7 && B.p < 1) return { x: 0, y: 0 };
+      if (m === 0 && B.full > 0.1 || m === 2 && B.p > 0.5) { const k = s.bowN % 8 < 4 ? 1 : -1; return { x: B.ux * 0.4 - B.uy * k * 0.917, y: B.uy * 0.4 + B.ux * k * 0.917 }; }
+      return { x: B.ux, y: B.uy };
+    }
   }
   if (toSneeze && !h.fly && s.sneeze && s.sneeze.st === 'itch' && s.sneeze.id % 4 !== 3 && s.sneeze.t > 1.55) {
     let ux = 0, uy = 0, best = null;

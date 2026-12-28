@@ -544,6 +544,7 @@ namespace Twilight.Core
               l.fillStyle = "rgba(255,255,255," + (0.85 * a).toFixed(3) + ")"; l.fillRect(px, py - hgt - 3, 1, hgt + 3);
             }
             l.globalCompositeOperation = "source-over";
+          } else if (f.type == "bowloose" || f.type == "bowhit") { bowFx(f, X, Y);   // Тугой лук
           } else if (f.type == "grdswing" || f.type == "grdclack" || f.type == "grdstamp" || f.type == "grdshot") { grdFx(f, X, Y);   // Городки
           } else if (f.type == "snzgust" || f.type == "snzshot" || f.type == "snzbless") { sneezeFx(f, X, Y);   // Чих к правде
           } else if (f.type == "crnhit" || f.type == "crnshot" || f.type == "crncatch") { craneFx(f, X, Y);   // Журавлиный клин

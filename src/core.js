@@ -137,6 +137,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    bowN: 0, bowFull: 0, bowGold: 0, bowSeq: 0, bowHits: 0, bowKills: 0, bowHome: 0, bowBest: 0, bowGems: 0, bowRush: 0,   // Тугой лук: shots, of them drawn to the full, of them turned at the golden gleam, the number of the next arrow, blows, foes felled, arrows that came back to him, most struck by one arrow, crystals sent to him, till when he is flung on
     grdSeq: 0, grdFigs: 0, grdThrows: 0, grdSure: 0, grdHits: 0, grdKills: 0, grdShots: 0, grdGems: 0, grdBest: 0,   // Городки: the number of the next throw, figures knocked out, throws, from behind the line, blows, foes felled, shots knocked out of the air, crystals sent to him, most blows by one figure
     domLaid: 0, domRows: 0, domRings: 0, domRound: 0, domGems: 0, domShots: 0, domShort: 0, domSlabs: 0, domHits: 0, domKills: 0, domBest: 0, domSlips: 0,   // Каменное домино: rows that fell, closed rings among them, short ones, slabs fallen, foes struck, felled, most struck by one row, laid flat by crystal; when one was last heard
     kubarSeq: 0, kubarN: 0, kubarLash: 0, kubarHits: 0, kubarGrinds: 0, kubarKills: 0, kubarBest: 0, kubarFell: 0, kubarWakes: 0, kubarSnd: -9,   // Кубарь: the last dash's number, tops wound up, lashed on, foes struck by the dashes, ground, felled by all of it, most lashes in a row, tops that fell, sleepers woken; when one last knocked
@@ -514,6 +515,7 @@ function stepGame(s, dt, input) {
     * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
+    * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
     * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
@@ -3614,7 +3616,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -12240,6 +12242,7 @@ function weaponSystem(s, dt0) {
       case 'kubar': kubarAct(s, w, ws, dt); break;
       case 'domino': dominoAct(s, w, ws, dt); break;
       case 'gorodki': gorodkiAct(s, w, ws, dt); break;
+      case 'bow': bowAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
         w.cd -= dt;
@@ -13189,6 +13192,100 @@ function dominoTips(s, w, ws, dt) {
     damageEnemy(s, e, ws.dmg * (ws.share || 0), q.ux, q.uy, ws.kb);
     if (!e.dead) dominoSlip(s, w, ws, e, q.ux, q.uy);
   }
+}
+
+// Тугой лук: w.bow {t s since the last shot, ux, uy the line he runs along, p how far the string is drawn (0 … 1), full s since it was drawn to the full, a which way he would shoot now, look s till he
+// looks round again}, w.arrows: {id, st 'fly' | 'stuck' | 'home', t s in that, x, y, ux, uy, run how far it has flown, len how far it will, r half its width, p how far it was drawn, gold 0 | 1, dmg, kb,
+// left how many foes it goes through yet, n how many it has struck}. On a foe: e.bowN the number of the arrow that struck it last, e.bowM the one before
+// `nock` s before he draws again; `turn`, `cone`: how far (rad) from his line he turns to shoot, how far to each side of straight back he may aim; `ease`: his line follows him, a share a second; `min`: drawn
+// less than that there is no shot; `hold`, `gold`, `daze`: the golden gleam; `weak`: the hardness of a barely drawn one; `few`: how many foes a full string's worth goes through; `near`: its shortest
+// flight, a share of `len`; `thin`: its narrowest, a share of `wide`; `speed`; `fan`: rad between two arrows; `stay` s an arrow waits in the ground, `most` of them; `past`: farther than that from him it is not called; `back`: flies home so fast; `rush`: a golden shot flings him on, so many times his speed, for `rushT` s; `gem`: the crystals so near an arrow's way fly to him; `boss`, `elite`: it goes so many times deeper into those
+const BOW = { nock: 0.25, turn: 0.7, cone: 1, ease: 1.1, min: 0.5, hold: 0.7, gold: 1.5, daze: 0.45, weak: 0.4, few: 6, near: 0.5, thin: 0.5, speed: 380, fan: 0.15, look: 0.12, stay: 9, most: 9, past: 330, back: 430, rush: 1.35, rushT: 0.7, gem: 7, boss: 2.5, elite: 1.5 };
+function bowAct(s, w, ws, dt) {
+  const h = s.hero, B = w.bow || (w.bow = { t: 9, ux: 1, uy: 0, p: 0, full: 0, a: Math.PI, look: 0 }), A = w.arrows || (w.arrows = []), k0 = s.kills;
+  for (const o of A) bowFly(s, ws, o, dt);
+  if (A.some(o => o.st === 'gone')) w.arrows = A.filter(o => o.st !== 'gone');
+  s.bowKills += s.kills - k0;
+  B.t += dt;
+  if (h.fly || s.shaft && s.shaft.ride || h.tumT > 0 || h.hp <= 0) { B.p = B.full = 0; return; }
+  if (B.t < BOW.nock) return;
+  const l = Math.hypot(h.dirX, h.dirY) || 1, dx = h.dirX / l, dy = h.dirY / l, run = h.moving || h.dashT > 0;
+  if (B.p <= 0) { if (!run) return; B.ux = dx; B.uy = dy; B.full = 0; B.look = 0; }
+  else if (!run ? s.stillT > 0.06 : dx * B.ux + dy * B.uy < Math.cos(BOW.turn)) { bowLoose(s, w, ws, B.p >= 1); return; }
+  else { const q = BOW.ease * dt, x = B.ux + (dx - B.ux) * q, y = B.uy + (dy - B.uy) * q, m = Math.hypot(x, y) || 1; B.ux = x / m; B.uy = y / m; }
+  const p = B.p; B.p = Math.min(1, p + dt / (ws.cd * s.stats.cd));
+  if (p < 0.3 && B.p >= 0.3) s.events.push('bowdraw');
+  if (B.p >= 1) { if (p < 1) s.events.push('bowfull'); else if ((B.full += dt) >= BOW.hold) { bowLoose(s, w, ws, false); return; } }
+  if ((B.look -= dt) <= 0) { B.look = BOW.look; const a = bowAim(s, ws, B); if (a !== null) B.a = a; else B.a = Math.atan2(-B.uy, -B.ux); }
+}
+function bowAim(s, ws, B) {   // the line behind him with most foes on it; nobody there: the nearest one anywhere; nobody at all: null
+  const h = s.hero, len = ws.len * s.stats.area * (BOW.near + (1 - BOW.near) * B.p), r = ws.wide * s.stats.area * (BOW.thin + (1 - BOW.thin) * B.p) + 3, all = [], C = Math.cos(BOW.cone);
+  let one = null, od = 1e9;
+  forEnemiesNear(s, h.x, h.y, len, e => {
+    if (!grdFair(e) || e.prop || !inSight(s, e)) return;
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+    if (d > len) return;
+    if (d < od) { od = d; one = e; }
+    if (-(x * B.ux + y * B.uy) >= d * C) all.push([x, y, e.boss ? 5 : e.elite ? 2 : 1, d]);
+  });
+  if (!all.length) return one ? Math.atan2(one.y - h.y, one.x - h.x) : null;
+  const step = Math.max(1, Math.ceil(all.length / 20));
+  let best = -1, a = 0;
+  for (let i = 0; i < all.length; i += step) {
+    const [x, y, , d] = all[i], ux = x / d, uy = y / d;
+    let n = 0; for (const [ox, oy, v] of all) if (ox * ux + oy * uy > 0 && Math.abs(oy * ux - ox * uy) < r) n += v;
+    if (n > best) { best = n; a = Math.atan2(y, x); }
+  }
+  return a;
+}
+function bowLoose(s, w, ws, gold) {
+  const h = s.hero, B = w.bow, p = B.p, a = p < BOW.min ? null : bowAim(s, ws, B), full = p >= 1;
+  if (a === null) {   // drawn less than `min`, or nobody to shoot at: the string waits as it is, he takes a new line
+    const l = Math.hypot(h.dirX, h.dirY) || 1;
+    B.ux = h.dirX / l; B.uy = h.dirY / l; B.full = 0;
+    return;
+  }
+  const n = Math.max(1, ws.count), area = s.stats.area, g = full && gold ? 1 : 0, hard = ws.dmg * (BOW.weak + (1 - BOW.weak) * p) * (g ? BOW.gold : 1);
+  if (ws.home) for (const o of w.arrows) if (o.st === 'stuck' && Math.hypot(o.x - h.x, o.y - h.y) < BOW.past) { o.st = 'home'; o.t = 0; o.id = ++s.bowSeq; o.n = 0; o.left = 99; }
+  if (ws.home && w.arrows.some(o => o.st === 'home' && !o.t)) s.events.push('bowcall');
+  for (let i = 0; i < n; i++) {
+    const b = a + (i - (n - 1) / 2) * BOW.fan;
+    w.arrows.push({ id: ++s.bowSeq, st: 'fly', t: 0, x: h.x, y: h.y, ux: Math.cos(b), uy: Math.sin(b), run: 0, len: ws.len * area * (BOW.near + (1 - BOW.near) * p), r: ws.wide * area * (BOW.thin + (1 - BOW.thin) * p), p, gold: g, dmg: hard, kb: ws.kb * p, left: full ? 99 : 1 + Math.floor(p * BOW.few), n: 0 });
+  }
+  if (w.arrows.length > BOW.most * 2) for (const o of w.arrows) if (o.st === 'stuck') { o.st = 'gone'; if (w.arrows.filter(q => q.st !== 'gone').length <= BOW.most * 2) break; }
+  s.bowN++; if (full) s.bowFull++; if (g) { s.bowGold++; s.bowRush = s.t + BOW.rushT; }
+  addFx(s, { type: 'bowloose', x: h.x, y: h.y, a, k: g, n: p, t: 0, life: 0.25 });
+  s.events.push(g ? 'bowgold' : full ? 'bowloose1' : 'bowloose0');
+  B.t = 0; B.p = B.full = 0; B.a = a;
+}
+function bowFly(s, ws, o, dt) {
+  const h = s.hero;
+  o.t += dt;
+  if (o.st === 'stuck') { if (o.t > BOW.stay) o.st = 'gone'; return; }
+  if (o.st === 'home') {
+    const dx = h.x - o.x, dy = h.y - o.y, d = Math.hypot(dx, dy) || 1; o.ux = dx / d; o.uy = dy / d;
+    if (d < BOW.back * dt + 6 || o.t > 2) { o.st = 'gone'; s.bowHome++; s.events.push('bowback'); return; }
+  }
+  const v = (o.st === 'home' ? BOW.back : BOW.speed) * dt, x = o.x + o.ux * v / 2, y = o.y + o.uy * v / 2, near = [];
+  forEnemiesNear(s, x, y, v / 2 + o.r + 14, e => {
+    if (e.bowN === o.id || e.bowM === o.id || !grdFair(e)) return;
+    const dx = e.x - x, dy = e.y - y;
+    if (Math.abs(dx * o.ux + dy * o.uy) < v / 2 + e.r && Math.abs(dy * o.ux - dx * o.uy) < o.r + e.r) near.push(e);
+  });
+  for (const g of s.gems) if (!g.mag) { const dx = g.x - x, dy = g.y - y; if (Math.abs(dx * o.ux + dy * o.uy) < v / 2 + 2 && Math.abs(dy * o.ux - dx * o.uy) < o.r + BOW.gem) { g.mag = true; g.age = 0; s.bowGems++; } }   // the wind of it lifts them
+  o.x += o.ux * v; o.y += o.uy * v; o.run += v;
+  if (near.length > 1) near.sort((a, b) => (a.x - x) * o.ux + (a.y - y) * o.uy - (b.x - x) * o.ux - (b.y - y) * o.uy);
+  for (const e of near) {
+    if (e.dead) continue;
+    const m = (e.y - o.y) * o.ux - (e.x - o.x) * o.uy < 0 ? -1 : 1;
+    e.bowM = e.bowN; e.bowN = o.id; o.n++; s.bowHits++; s.bowBest = Math.max(s.bowBest, o.n);
+    if (o.gold && !e.boss && !e.prop) e.dazeT = Math.max(e.dazeT || 0, BOW.daze * (e.elite ? 0.5 : 1));
+    addFx(s, { type: 'bowhit', x: e.x, y: e.y, a: Math.atan2(o.uy, o.ux), k: o.gold, seed: s.bowHits % 97, t: 0, life: 0.25 });
+    if (o.n < 4) s.events.push('bowhit' + Math.min(2, o.n - 1));
+    damageEnemy(s, e, o.dmg * (e.boss ? BOW.boss : e.elite ? BOW.elite : 1), o.ux - o.uy * m * 0.5, o.uy + o.ux * m * 0.5, e.boss || e.prop ? 0 : o.kb);
+    if (--o.left <= 0) { o.st = 'gone'; return; }
+  }
+  if (o.st === 'fly' && o.run >= o.len) { if (ws.home) { o.st = 'stuck'; o.t = 0; s.events.push('bowstick'); } else o.st = 'gone'; }
 }
 
 // Городки: w.figs, the figures about now, w.bats, the bats, w.figN how many figures so far. A figure {id of its throw, st 'set' (it stands) | 'go' (its pins fly) | 'lie' | 'gone', t s in
@@ -19137,6 +19234,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['bowN', 'bowFull', 'bowGold', 'bowSeq', 'bowHits', 'bowKills', 'bowHome', 'bowBest', 'bowGems', 'bowRush']) s[k] = s[k] || 0;   // before Тугой лук (C364)
   for (const k of ['grdSeq', 'grdFigs', 'grdThrows', 'grdSure', 'grdHits', 'grdKills', 'grdShots', 'grdGems', 'grdBest']) s[k] = s[k] || 0;   // before Городки (C355)
   for (const k of ['domLaid', 'domRows', 'domRings', 'domRound', 'domGems', 'domShots', 'domShort', 'domSlabs', 'domHits', 'domKills', 'domBest', 'domSlips']) s[k] = s[k] || 0;   // before the stone dominoes (C346)
   for (const k of ['kubarSeq', 'kubarN', 'kubarLash', 'kubarHits', 'kubarGrinds', 'kubarKills', 'kubarBest', 'kubarFell', 'kubarWakes']) s[k] = s[k] || 0; s.kubarSnd = s.kubarSnd ?? -9;   // before the whipped top (C337)
