@@ -263,6 +263,7 @@ namespace Twilight.Core
         if (s.anv != null && s.anv.st == "up" && !s.over) edgeArrow(s.anv.x, s.anv.y - 14, "#ff9a4a", 24);   // Небесная кузня: the anvil off screen
         if (s.saw != null && s.saw.st == "up" && !s.over) edgeArrow(s.saw.x - s.saw.side * CONFIG.seesaw.half, s.saw.y - 8, "#ffcf6a", 24);   // Подкидная доска: its high end off screen
         if (s.bkh != null && s.bkh.st == "up" && !s.over) edgeArrow(s.bkh.x, s.bkh.y, "#ffe0a0", 24);   // Бархан off screen
+        if (!s.over) foreach (var k in s.kas) if (k.st == "boil") edgeArrow(k.x, k.y - 12, k.t > CONFIG.props.kasha.t - CONFIG.props.kasha.late ? "#ff7a3a" : "#ffe6a4", 30, "kasha", k.t > CONFIG.props.kasha.t * CONFIG.props.kasha.ripe ? 1.35 : 1.1);   // Горшочек каши: where it boils
         if (s.sman != null && s.sman.st == "ball" && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, "#dff0ff", 24);   // the ball of snow off screen
         if (T(s.mill) && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, "#d8ccb4", 24);   // the millstone off screen   // a beached sand yacht off screen
         if (T(s.pend) && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, "#c44a34", 24);   // the pendulum off screen

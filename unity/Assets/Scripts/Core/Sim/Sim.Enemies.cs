@@ -124,6 +124,7 @@ namespace Twilight.Core
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
                     * (s.organ != null && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
                     * (s.bkh != null && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
+                    * (s.kas.Count > 0 && !e.boss && !T(def.@float) && !T(def.wobble) && !T(def.dive) && !T(def.ghost) && kasIn(s, e.x, e.y + e.r * 0.6) ? CONFIG.props.kasha.wade : 1)   // Горшочек каши: wading through the porridge
                     * (s.flax != null && !e.boss && flxLulls(s, e) ? ENEMIES["noon"].flax.lazy : 1)   // Полудница: in her noon nobody hurries
                     * (s.yearSeason == 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
                 if (e.slowT > 0) e.slowT -= dt;

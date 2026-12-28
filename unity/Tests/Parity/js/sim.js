@@ -54,7 +54,9 @@ function botDash(s) {
 // `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
 // `toSaucer` (--to-saucer): Яблочко на блюдечке: swings the apple at the crowd, runs the way it rolls; with every third saucer he stands, with every fourth he does as he likes
 // `toCrane` (--to-crane): Журавлиный клин: every third flock he lets go by, the rest he runs to meet
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax) {
+// `toKasha` (--to-kasha): Горшочек каши: by the pot's number: stays about and tells it to stop in the last two seconds; as soon as it may be told; stands in the porridge till it boils over;
+// comes back when it is done, straight through the crowd
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -313,6 +315,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.swn, m = k.n % 4, to = (x, y) => { const dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
     if (k.st === 'sit' && k.t > 0.6 && m) { if (!k.has) return to(k.ax, k.ay); if (m !== 3) return to(k.x, k.y); }   // the third time he keeps the arrow, the fourth he leaves it
     if (k.st === 'dance') { if (m === 1) return { x: k.step % 3 === 1 ? 1 : -1, y: Math.sin(k.stT) * 0.5 }; if (k.step % 4 === 2) return { x: 0, y: 0 }; }
+  }
+  if (toKasha && !h.fly) {
+    const k = s.kas.find(o => o.st === 'boil');
+    if (k) {
+      const dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1, m = k.id % 4, to = { x: dx / d, y: dy / d }, go = m === 1 ? k.t > 10 : m === 2 ? k.t > 4 : m === 3 ? k.t > 9 : false;
+      if (m === 0) { if (d > 40) return to; if (d > 30 || k.t % 3 < 2) return { x: 0, y: 0 }; }
+      else if (!k.on) return d > 1 ? { x: -dx / d, y: -dy / d } : { x: 1, y: 0 };
+      else if (go) return to;
+      else if (d > (m === 3 ? 60 : 90)) return to;
+    }
   }
   if (toFlax && !h.fly) {
     const k = s.flax, m = s.flxSeen % 4, e = s.flxWraths ? s.enemies.find(o => o.type === 'noon' && !o.dead) : null;

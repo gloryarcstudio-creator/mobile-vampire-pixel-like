@@ -205,6 +205,7 @@ namespace Twilight.Core
             if (hasOmen(s, "rush")) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
             if (hasOmen(s, "place") && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
             if (s.chinaGlow > 0) st.crit += s.chinaLuck;   // Посуда к счастью
+            if (s.kasMight > 0) st.might += CONFIG.props.kasha.might;   // Горшочек каши: he has had a good bowl
             if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
             if (s.depGlow > 0) st.might += s.depMight;   // Присядем на дорожку: the milestones behind him…
             if (s.depart != null && s.depart.st == "go") st.speed += CONFIG.omen.depart.speed;   // …and a light step on the road

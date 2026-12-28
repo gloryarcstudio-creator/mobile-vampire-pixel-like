@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1306,6 +1306,143 @@ function createRenderer(canvas) {
   // Скатерть-самобранка. On the ground: the cloth, tile over tile, its shade under it, the dishes with what is left on them; `clothRoll`: what is
   // still rolled up (or rolled up again, heads sticking out of it), `clothSack`: the knot, hopping before it bursts
   const clothDir = (a, n) => ((Math.round(a / Math.PI * n) % n) + n) % n;
+  // Горшочек каши. `kasGround`: the porridge on the ground; `drawKasPot`: the pot among the crowd; `kasLip`: the porridge round the feet of
+  // whoever stands in it; `kasAir`: the steam, the smell that calls them, the sign over the pot
+  const KAS_COL = ['#7a4a18', '#d8a24a', '#f0ca78', '#fbe6ac', '#fffbe4'];
+  function kasEdge(R, a, seed, t) { return R * (1 + 0.055 * Math.sin(a * 3 + seed * 9) + 0.04 * Math.sin(a * 5 - t * 0.5 + seed * 4) + 0.022 * Math.sin(a * 9 + t * 0.8)); }   // it runs in tongues, and they creep
+  const kasLo = new Float64Array(400), kasHi = new Float64Array(400);
+  function kasBlob(x, y, R, seed, t, col) {   // one layer of it: an outline of 56 points, filled row by row
+    const sq = CONFIG.props.kasha.squash, hy = Math.min(199, Math.ceil(R * 1.13 * sq)), n = 56;
+    for (let j = 0; j <= hy * 2; j++) { kasLo[j] = 1e9; kasHi[j] = -1e9; }
+    let u0 = 0, v0 = 0;
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * Math.PI * 2, r = kasEdge(R, a, seed, t), u = Math.cos(a) * r, v = Math.sin(a) * r * sq + hy;
+      if (i) for (let j = Math.max(0, Math.ceil(Math.min(v0, v))), e = Math.min(hy * 2, Math.floor(Math.max(v0, v))); j <= e; j++) {
+        const q = v === v0 ? 0 : (j - v0) / (v - v0), w = u0 + (u - u0) * q; if (w < kasLo[j]) kasLo[j] = w; if (w > kasHi[j]) kasHi[j] = w;
+      }
+      u0 = u; v0 = v;
+    }
+    l.fillStyle = col;
+    for (let j = 0; j <= hy * 2; j++) if (kasHi[j] > kasLo[j]) { const a = Math.round(kasLo[j]); l.fillRect(x + a, y - hy + j, Math.round(kasHi[j]) - a, 1); }
+  }
+  function kasGround(s, X, Y) {
+    const C = CONFIG.props.kasha, sq = C.squash;
+    for (const k of s.kas) {
+      const R = kasReach(k) * PPU, x = Math.round(X(k.x)), y = Math.round(Y(k.y)), full = C.r[1] * PPU, late = k.st === 'boil' && k.t > C.t - C.late, fade = k.st === 'over' ? Math.max(0, Math.min(1, (C.over.t - k.t) / 0.5)) : 1;
+      if (k.st === 'done') {   // a few dabs of it are left where it lay, sinking into the ground
+        const q = 1 - k.t / C.done; l.globalAlpha = 0.75 * q;
+        for (let i = 0; i < 16; i++) { const a = i * 2.4 + k.seed * 6, d = k.R * PPU * (0.25 + 0.7 * ((i * 37 % 17) / 17)); pxEllipse(l, x + Math.cos(a) * d, y + Math.sin(a) * d * sq, (2 + i % 4) * (0.5 + 0.5 * q), (1.4 + i % 3 * 0.7) * (0.5 + 0.5 * q), KAS_COL[2 + i % 2]); }
+        l.globalAlpha = 1; continue;
+      }
+      if (R < 4) continue;
+      const t = k.st === 'suck' ? s.t * 5 : s.t;
+      l.globalAlpha = 0.45 * fade; kasBlob(x + 1, y + 4, R + 1, k.seed, t, KAS_COL[0]);
+      l.globalAlpha = 0.95 * fade; kasBlob(x, y + 2, R, k.seed, t, '#b87c30'); kasBlob(x, y, R, k.seed, t, KAS_COL[1]);
+      l.globalAlpha = fade; kasBlob(x, y - 1, R * 0.96, k.seed, t, KAS_COL[2]); kasBlob(x - 1, y - 3, R * 0.88, k.seed, t, '#f7da94'); kasBlob(x - 2, y - 4, R * 0.74, k.seed + 0.2, t, KAS_COL[3]);
+      const put = (a, d, w, h, col) => { l.fillStyle = col; l.fillRect(Math.round(x + Math.cos(a) * d - w / 2), Math.round(y - 1 + Math.sin(a) * d * sq), w, h); };
+      if (k.st !== 'suck') {
+        for (let i = 0; i < 2; i++) {   // a slow swell after each helping
+          const q = (s.t * 0.3 + i / 2 + k.seed) % 1, r = R * (0.2 + 0.7 * q); l.globalAlpha = 0.55 * fade * Math.sin(q * Math.PI);
+          for (let j = 0, n = Math.max(8, Math.round(r * 0.5)); j < n; j++) if ((j + i) % 5 < 3) put(j / n * Math.PI * 2 + k.seed * 3, kasEdge(r, j / n * Math.PI * 2, k.seed, t), 2, 1, j % 5 ? KAS_COL[4] : KAS_COL[1]);
+        }
+        for (let i = 0; i < 9; i++) {   // folds, as of something thick stirred round
+          const r0 = 0.3 + 0.07 * i, a0 = i * 2.2 + k.seed * 6 + Math.sin(s.t * 0.3 + i) * 0.15, r = kasEdge(R * r0, a0, k.seed, t); if (r < 20) continue;
+          for (let j = 0, n = Math.round(r * (0.7 + i % 3 * 0.25)); j < n; j++) { const a = a0 + j / r, e = Math.sin(j / n * Math.PI); l.globalAlpha = 0.85 * e * fade; put(a, r, 1, 1, '#dcae58'); put(a, r - 1.6, 1, 1, KAS_COL[4]); }
+        }
+        l.globalAlpha = 0.9 * fade;
+        for (let i = 0, n = Math.round(R * 0.8); i < n; i++) { const a = -2.75 + i / n * 1.15; if (i % 13 < 10) put(a, kasEdge(R * 0.9, a, k.seed, t), 2, 1, '#ffffff'); }   // it shines along the far edge
+        for (let i = 0; i < 46; i++) { const a = i * 2.399 + k.seed * 6, d = full * 0.94 * Math.sqrt((i + 0.5) / 46); if (d < R * 0.9) put(a, d, 1 + (i % 3 === 0 ? 1 : 0), 1, i % 4 === 0 ? KAS_COL[4] : i % 2 ? '#e2b45c' : '#c98e3a'); }   // grains
+        const bx = x + 17, by = y + Math.round(13 * sq), br = Math.min(1, (R - 26) / 20);   // butter, and the pool it melts into
+        if (br > 0) { pxEllipse(l, bx, by, 11 * br + Math.sin(s.t * 2) * 0.6, 5 * br, '#f0b028'); pxEllipse(l, bx - 1, by - 1, 8.6 * br, 3.6 * br, '#ffd84a'); l.fillStyle = '#fff6b8'; l.fillRect(bx - 4, by - 5, 6, 3); l.fillStyle = '#ffe680'; l.fillRect(bx - 4, by - 2, 6, 2); l.fillStyle = '#e0a020'; l.fillRect(bx + 2, by - 4, 1, 4); }
+        for (let i = 0, n = late ? 14 : 9; i < n; i++) {   // bubbles: they swell, stand a moment, burst
+          const p = s.t * (late ? 1.7 : 0.8) + i / n * 7 + k.seed * 3, c = Math.floor(p), q = p - c, a = (i * 5.1 + c * 2.7) % 6.283, d = R * (0.24 + 0.62 * ((i * 7 + c * 5) % 11) / 11), px = Math.round(x + Math.cos(a) * d), py = Math.round(y - 1 + Math.sin(a) * d * sq), r = 2.6 + (i + c) % 4;
+          l.globalAlpha = fade;
+          if (q < 0.72) { const g = r * Math.min(1, q / 0.5); pxEllipse(l, px, py + 1, g + 1, g * 0.8 + 0.8, '#cf9640'); pxEllipse(l, px, py - 1, g, g * 0.85, KAS_COL[3]); if (g > 1.6) { l.fillStyle = '#ffffff'; l.fillRect(px - Math.round(g * 0.5), py - Math.round(g * 0.8), 2, 1); l.fillRect(px - Math.round(g * 0.5), py - Math.round(g * 0.8), 1, 2); } }
+          else { const g = (q - 0.72) / 0.28; pxEllipse(l, px, py, r + 1, r * 0.6 + 0.5, '#cf9640'); pxEllipse(l, px, py + 1, r * 0.8, r * 0.4, KAS_COL[2]); l.fillStyle = KAS_COL[4]; for (const e of [-1, 0, 1]) l.fillRect(px + Math.round(e * (r + g * 4)), py - Math.round(Math.sin(g * Math.PI) * 5) - (e ? 0 : 2), 1, 1); }
+        }
+      } else {   // all of it runs back at once
+        l.globalAlpha = 0.95;
+        for (let i = 0; i < 34; i++) { const a = i * 2.399, q = (s.t * 2.6 + i * 0.37) % 1, d = R * (1 - q * 0.95), w = 6 * (1 - q) + 2; for (let j = 0; j < w; j++) put(a + j * 0.012, d + j, 1, 1, i % 3 ? KAS_COL[4] : KAS_COL[1]); }
+      }
+      if (k.st === 'boil' && k.t >= C.first) {   // how near he must come to tell it to stop
+        const hot = k.on, r = C.grab * PPU + 4 + Math.sin(s.t * 5) * 1.2, n = 18; l.globalAlpha = hot ? 0.95 : 0.35;
+        for (let i = 0; i < n; i++) if (i % 3 < 2) put(i / n * Math.PI * 2 + s.t * (late ? 3 : 1), r, 2, 2, late && Math.floor(s.t * 8) % 2 ? '#ff5a2a' : '#b0581a');
+      }
+      l.globalAlpha = 1;
+    }
+  }
+  function drawKasPot(s, k, X, Y) {
+    const C = CONFIG.props.kasha, x = Math.round(X(k.x)), y = Math.round(Y(k.y)); let f, dx = 0, up = 0, a = 1;
+    if (k.st === 'boil') {
+      const left = C.t - k.t, late = left < C.late;
+      f = late ? 3 + Math.floor(k.t / 0.15) % 2 : Math.floor(k.t * (2.5 + 4 * kasDone(k))) % 3;
+      dx = late ? Math.round(Math.sin(k.t * 47) * 1.4) : 0; if (k.t < 0.3) up = Math.round((1 - k.t / 0.3) ** 2 * 26);   // it comes down with a thump
+    } else if (k.st === 'suck') f = k.t < C.pull * 0.72 ? 5 : 6;
+    else if (k.st === 'done') { f = 7; a = Math.min(1, (C.done - k.t) / 0.35); if (k.t < 0.25) up = Math.round(Math.sin(k.t / 0.25 * Math.PI) * 7); }
+    else { f = 8; a = Math.min(1, (C.over.t - k.t) / 0.5); }
+    if (k.st === 'suck') dx = Math.round(Math.sin(k.t * 60) * (1 + 2 * k.t / C.pull));
+    l.globalAlpha = 0.4 * a; pxEllipse(l, x, y + 1, 17 - up * 0.2, 5 - up * 0.05, k.st === 'done' ? '#0a0608' : '#7a4a18'); l.globalAlpha = 1;
+    spr('kaspot', f, x + dx, y - 21 - up, false, k.st === 'suck' && k.t > C.pull - 0.07, a);
+  }
+  function kasLip(s, a, sx, sy) {   // …it comes up to their ankles
+    if (!kasIn(s, a.x, a.y + a.r * 0.6)) return;
+    const w = Math.max(4, Math.round(a.r * PPU * 0.75)), q = Math.sin(s.t * 6 + a.phase);
+    pxEllipse(l, sx, sy + 1, w + 2, 2.6, KAS_COL[1]); pxEllipse(l, sx, sy, w + 1, 2, KAS_COL[3]); l.fillStyle = KAS_COL[4]; l.fillRect(sx - w + 1, sy - 1, 3, 1); l.fillRect(sx + w - 4, sy, 3, 1);
+    if (q > 0.55 && !(a.dazeT > 0)) { l.fillStyle = KAS_COL[4]; const u = (q - 0.55) / 0.45, d = a.id % 2 ? 1 : -1; l.fillRect(sx + d * Math.round(3 + u * 2), sy - Math.round(6 + u * 6), 2, 2); l.fillRect(sx + d * Math.round(5 + u * 3), sy - Math.round(3 + u * 5), 1, 1); }   // scooping it up
+  }
+  function kasAir(s, X, Y) {
+    const C = CONFIG.props.kasha;
+    for (const k of s.kas) {
+      if (k.st === 'done') continue;
+      const x = Math.round(X(k.x)), y = Math.round(Y(k.y)), late = k.st === 'boil' && k.t > C.t - C.late, q0 = Math.min(1, k.t / 0.8), top = y - 50;
+      l.fillStyle = '#ffffff';
+      for (let i = 0; i < (late ? 8 : 5); i++) {   // steam
+        const q = (s.t * (late ? 1.1 : 0.6) + i / 5 + k.seed) % 1, r = 2 + q * 5; l.globalAlpha = (k.st === 'over' ? 0.5 * Math.max(0, 1 - k.t / C.over.t) : 0.42) * (1 - q) * q0;
+        pxEllipse(l, x + Math.sin(q * 5 + i * 2) * (3 + q * 5) + (late ? (i % 2 ? 7 : -7) : 0), top - q * 26, r, r * 0.8, '#fff6e4');
+      }
+      if (k.st === 'boil') {   // the smell of it: ribbons that wander off to every side
+        for (let i = 0; i < 5; i++) {
+          const q = (s.t * 0.32 + i / 5 + k.seed) % 1, a = i * 1.2566 + k.seed * 6 + Math.floor(s.t * 0.32 + i / 5 + k.seed) * 2.1, d = 22 + q * C.call * PPU * 0.5;
+          for (let j = 0; j < 22; j++) { const e = d + j * 2, w = Math.sin(j * 0.45 - s.t * 5) * 3.4, u = Math.cos(a), v = Math.sin(a); l.globalAlpha = 0.5 * Math.sin(q * Math.PI) * Math.sin((j + 1) / 23 * Math.PI) * q0; l.fillStyle = j % 3 ? '#ffe9b0' : '#ffffff'; l.fillRect(Math.round(x + u * e - v * w), Math.round(y - 22 + (v * e + u * w) * C.squash), 2, 1); }
+        }
+        if (k.on && k.t >= C.t * C.ripe && !s.over) {   // done: come and say it
+          const b = Math.round(Math.abs(Math.sin(s.t * (late ? 9 : 5))) * 4), ty = top - 14 - b, c = late && Math.floor(s.t * 8) % 2 ? '#ff6a3a' : '#ffd84a'; l.globalAlpha = 1;
+          l.fillStyle = '#2a1408'; for (let i = 0; i < 8; i++) l.fillRect(x - 8 + i, ty + i - 1, 17 - i * 2, 2); l.fillRect(x - 4, ty - 7, 9, 8); l.fillStyle = c; for (let i = 0; i < 7; i++) l.fillRect(x - 6 + i, ty + i, 13 - i * 2, 1); l.fillRect(x - 3, ty - 6, 7, 6); l.fillStyle = '#fff6c0'; l.fillRect(x - 3, ty - 6, 2, 6);
+        }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  function kasAura(s, x, y) {   // the strength of a good bowl: warm in the belly, steam off his shoulders
+    const m = s.kasMight, a = m < 2 ? 0.45 + 0.55 * Math.abs(Math.cos(m * 6)) : 1, u = s.t * 1.1;
+    l.globalCompositeOperation = 'lighter'; glow(x, y + 2, 24, 'rgba(255,190,80,A)', (0.42 + 0.1 * Math.sin(s.t * 6)) * a); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 4; i++) { const q = (u + i / 4) % 1; l.globalAlpha = 0.6 * (1 - q) * a; l.fillStyle = i % 2 ? '#ffe9b0' : '#ffc24a'; l.fillRect(Math.round(x + [-9, 8, -5, 10][i] + Math.sin(q * 7 + i) * 2), Math.round(y - 4 - q * 18), 2, 3); }
+    l.globalAlpha = 1;
+  }
+  function kasFx(f, X, Y) {
+    const x = Math.round(X(f.x)), y = Math.round(Y(f.y)), k = f.t / f.life, C = CONFIG.props.kasha;
+    if (f.type === 'kasboom') {   // out with it all: a crown of porridge, the lid sky-high
+      const e = 1 - (1 - k) ** 3, R = f.r * PPU, sq = C.squash;
+      if (k < 0.12) { l.globalCompositeOperation = 'lighter'; glow(x, y - 20, R * 0.9, 'rgba(255,240,190,A)', 0.8 * (1 - k / 0.12)); l.globalCompositeOperation = 'source-over'; }
+      for (let i = 0; i < 72; i++) {   // a wave of it along the ground
+        const a = i / 72 * Math.PI * 2, q = kasEdge(R * Math.min(1, e), a, f.seed / 97, k * 9), r = (3.6 + (i * 29 % 7) * 0.5) * (1 - k), px = x + Math.cos(a) * q, py = y + Math.sin(a) * q * sq; l.globalAlpha = Math.min(1, (1 - k) * 1.8);
+        if (r > 0.6) { pxEllipse(l, px, py + 1, r + 0.8, r * 0.7 + 0.5, KAS_COL[1]); pxEllipse(l, px, py - 1, r, r * 0.7, i % 4 ? KAS_COL[3] : '#ffffff'); }
+      }
+      for (let i = 0; i < 44; i++) {   // gobbets
+        const h1 = (i * 73 + f.seed * 31) % 97 / 97, h2 = (i * 41 + f.seed * 17) % 89 / 89, a = i * 2.399 + f.seed, d = (0.3 + 0.75 * h1) * R * e, up = Math.sin(Math.min(1, k * 1.25) * Math.PI) * (16 + 34 * h2), r = 1.4 + h2 * 3 * (1 - k * 0.5), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * sq - up; l.globalAlpha = Math.min(1, (1 - k) * 2.2);
+        pxEllipse(l, px, py + 1, r + 0.7, r * 0.8 + 0.6, KAS_COL[1]); pxEllipse(l, px, py, r, r * 0.8, i % 3 ? KAS_COL[3] : KAS_COL[4]);
+      }
+      const up = Math.sin(Math.min(1, k * 1.05) * Math.PI) * 92; l.globalAlpha = 1; spr('kaslid', Math.floor(f.t * 14) % 4, x + 20 * k, y - 40 - up, false, false, Math.min(1, (1 - k) * 5));
+    } else if (f.type === 'kaseat') {   // a bowl for him
+      const u = Math.min(1, f.t / 0.15), n = k < 0.35 ? 0 : k < 0.65 ? 1 : 2, by = y - 26 - 6 * u, a = Math.min(1, (1 - k) * 4);
+      if (n < 2) { l.globalCompositeOperation = 'lighter'; glow(x, by, 18, 'rgba(255,220,130,A)', 0.4 * a); l.globalCompositeOperation = 'source-over'; }
+      spr('kasbowl', n, x, by, false, false, a); if (n < 2) { const q = f.t * 9; spr('kasspoon', 0, x + 9 + Math.cos(q) * 2, by - 7 + Math.sin(q) * 4, false, false, a); }
+      l.fillStyle = '#ff9ab0'; for (let i = 0; i < 4; i++) { const q = k * 1.4 - i * 0.16; if (q <= 0 || q >= 1) continue; const hx = x + [-13, 12, -6, 16][i] + Math.round(Math.sin(q * 6 + i) * 2), hy = Math.round(by + 6 - q * 22); l.globalAlpha = 1 - q; l.fillRect(hx - 2, hy, 2, 2); l.fillRect(hx + 1, hy, 2, 2); l.fillRect(hx - 2, hy + 1, 5, 2); l.fillRect(hx - 1, hy + 3, 3, 1); l.fillRect(hx, hy + 4, 1, 1); }
+    } else {   // kasfed: one of them has eaten himself whole
+      l.globalAlpha = 1 - k; l.fillStyle = '#8af06a'; const py = y - 16 - Math.round(k * 12); l.fillRect(x - 3, py, 7, 1); l.fillRect(x, py - 3, 1, 7);
+    }
+    l.globalAlpha = 1;
+  }
   // Яблочко на блюдечке. `sauGround`: the painted saucer, sinking on the side he runs to; `sauFruit`: the apple on it, then in his hand
   function sauSpot(s, k, X, Y, x, y) {   // where a place on the saucer is on the screen
     const C = CONFIG.props.saucer;
@@ -10290,6 +10427,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       }
     }
 
+    if (s.kas.length) kasGround(s, X, Y);   // Горшочек каши: the porridge, under every mark on the ground
     if (s.sau && !s.over) sauGround(s, X, Y);   // Яблочко на блюдечке: under every mark on the ground
 
     const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
@@ -10481,6 +10619,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       if (p.kind === 'ward') glow(px, py, 18, 'rgba(255,90,70,A)', 0.32 + Math.sin(s.t * 4) * 0.12);
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
+      if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'saucer') glow(px, py, 20, 'rgba(150,190,255,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turnip') glow(px, py, 20, 'rgba(255,220,100,A)', 0.36 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turslice') {   // Репка: a slice, still sweet
@@ -10507,7 +10646,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -11788,6 +11927,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.grdSeq > 0 && !s.over) for (const w of s.weapons) if (w.figs) for (const F of w.figs) if (F.st === 'set') actors.push({ grdF: F, grdK: WEAPONS[w.id].evolved ? 1 : 0, x: F.x, y: F.y });   // Городки
     if (s.domLaid > 0 && !s.over) for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) actors.push({ domP: p, domR: R, domK: WEAPONS[w.id].evolved ? 1 : 0, x: p.x, y: p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
     if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+    for (const k of s.kas) actors.push({ kasP: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Горшочек каши
     if (s.sau && !s.over) actors.push({ sauA: s.sau, x: h.x + s.sau.x, y: s.sau.st === 'bite' ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
     if (s.turnip) actors.push({ turB: s.turnip, x: s.turnip.x, y: s.turnip.st === 'air' ? 1e9 : (s.turnip.st === 'lie' ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
     if (s.cloth && s.cloth.st !== 'feast') actors.push({ clothK: s.cloth, x: s.cloth.bx, y: s.cloth.by - (s.cloth.st === 'lay' ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
@@ -11858,7 +11998,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -11937,6 +12077,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
           l.globalAlpha = 1;
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+        if (s.kasMight > 0) kasAura(s, sx, sy);   // Горшочек каши
         if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
         if (s.chinaGlow > 0) chinaAura(s, sx, sy);   // Посуда к счастью
         if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
@@ -12319,6 +12460,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       if (a.seineS) { drawSeine(s, a.seineS, X, Y); continue; }
       if (a.salS) { drawRocket(s, a.salS, X, Y); continue; }
       if (a.leagueK) { leagueSolo(s, a.leagueK, X, Y); continue; }   // Сапоги-скороходы
+      if (a.kasP) { drawKasPot(s, a.kasP, X, Y); continue; }   // Горшочек каши
       if (a.sauA) { sauFruit(s, a.sauA, X, Y); continue; }   // Яблочко на блюдечке
       if (a.turB) { turnipBody(s, a.turB, X, Y); continue; }   // Репка
       if (a.grdF) { grdFigure(s, a.grdF, a.grdK, X, Y); continue; }   // Городки
@@ -12688,6 +12830,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+        if (s.kas.length && !a.boss && !d.float && !d.wobble && !d.dive && !d.ghost && !a.under) kasLip(s, a, sx, Math.round(Y(a.y + a.r * 0.6)) + 3);   // Горшочек каши: in it up to the ankles
         continue;
       }
       if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
@@ -13807,6 +13950,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (s.captive) light(X(s.captive.x), Y(s.captive.y) - 12, 26, 0.6);
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
+        for (const k of s.kas) if (k.st !== 'done') light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
         if (s.sau && !s.over) { const C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
         if (s.turnip) {   // Репка: gold in the dark, and brighter once there are enough of them
           const k = s.turnip, C = CONFIG.props.turnip, up = k.st === 'air', q = Math.min(1, k.t / C.air), on = k.st === 'row' && k.row.length >= C.need;
@@ -14004,6 +14148,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
+    if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.swnN) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
     if (s.anv) anvAir(s, X, Y);   // Небесная кузня: the hammer
     if (s.saw) sawAirDraw(s, X, Y);   // Подкидная доска: the arrow over its high end, its chest
@@ -14549,6 +14694,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         l.globalCompositeOperation = 'source-over';
       } else if (f.type === 'lgup' || f.type === 'lgland' || f.type === 'lgpoof') {   // Сапоги-скороходы
         leagueFx(f, X, Y);
+      } else if (f.type === 'kasboom' || f.type === 'kaseat' || f.type === 'kasfed') {   // Горшочек каши
+        kasFx(f, X, Y);
       } else if (f.type === 'sauhit' || f.type === 'sauclang' || f.type === 'sauripe' || f.type === 'saueat') {   // Яблочко на блюдечке
         sauFx(f, X, Y);
       } else if (f.type === 'turland' || f.type === 'turfall') {   // Репка
@@ -17071,6 +17218,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.anv && s.anv.st === 'up' && !s.over) edgeArrow(s.anv.x, s.anv.y - 14, '#ff9a4a', 24);   // Небесная кузня: the anvil off screen
     if (s.saw && s.saw.st === 'up' && !s.over) edgeArrow(s.saw.x - s.saw.side * CONFIG.seesaw.half, s.saw.y - 8, '#ffcf6a', 24);   // Подкидная доска: its high end off screen
     if (s.bkh && s.bkh.st === 'up' && !s.over) edgeArrow(s.bkh.x, s.bkh.y, '#ffe0a0', 24);   // Бархан off screen
+    if (!s.over) for (const k of s.kas) if (k.st === 'boil') edgeArrow(k.x, k.y - 12, k.t > CONFIG.props.kasha.t - CONFIG.props.kasha.late ? '#ff7a3a' : '#ffe6a4', 30, 'kasha', k.t > CONFIG.props.kasha.t * CONFIG.props.kasha.ripe ? 1.35 : 1.1);   // Горшочек каши: where it boils
     if (s.sman && s.sman.st === 'ball' && !s.over) edgeArrow(s.sman.x, s.sman.y - 6, '#dff0ff', 24);   // the ball of snow off screen
     if (s.mill && !s.over) edgeArrow(s.mill.x, s.mill.y - 10, '#d8ccb4', 24);   // the millstone off screen   // a beached sand yacht off screen
     if (s.pend && !s.over) edgeArrow(s.pend.x, s.pend.y - 10, '#c44a34', 24);   // the pendulum off screen

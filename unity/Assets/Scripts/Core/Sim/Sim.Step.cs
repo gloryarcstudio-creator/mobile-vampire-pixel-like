@@ -74,6 +74,7 @@ namespace Twilight.Core
               if (load >= CONFIG.pouch.warn && !s.pouchWarned) { s.pouchWarned = true; s.events.Add("pouchheavy"); }
             }
             double sp = CONFIG.hero.speed * (1 - CONFIG.pouch.slow * load) * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - Or(s.latchSlow, 0))   // Лесной клещ: ticks weigh him down
+                * (s.kas.Count > 0 && kasIn(s, h.x, h.y + CONFIG.bog.foot) ? CONFIG.props.kasha.hero : 1)   // Горшочек каши: he wades in it too
                 * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
                 * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
@@ -283,6 +284,7 @@ namespace Twilight.Core
             if (s.seine != null) seineSystem(s, dt);   // Невод
             if (s.sword != null) swordSystem(s, dt);   // Меч-кладенец
             if (s.salute != null || s.salRows.Count > 0) saluteSystem(s, dt);   // Потешные огни
+            if (s.kas.Count > 0 || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
             if (s.sau != null) sauSystem(s, dt);   // Яблочко на блюдечке
             if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка

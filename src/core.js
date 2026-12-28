@@ -101,6 +101,7 @@ function createGame(seed, opts = {}) {
     depart: null, depN: 0, depBroke: 0, depSat: 0, depBest: 0, depShots: 0, depRoads: 0, depPosts: 0, depFull: 0, depBack: 0, depHits: 0, depKills: 0, depGlow: 0, depMight: 0,   // Присядем на дорожку (OMENS): his bundle, his road (see departStep), times he sat down, got up too soon, foes that sat down, the most at once, shots that fell, roads, milestones, whole roads, times he came back, foes thrown by the milestones, felled, s his blows are heavier yet, by how much
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
+    kas: [], kasN: 0, kasStops: 0, kasLate: 0, kasOver: 0, kasHeld: 0, kasHits: 0, kasKills: 0, kasBest: 0, kasAte: 0, kasGold: 0, kasFed: 0, kasMight: 0, kasSafe: -9,   // Горшочек каши: the pots boiling now, how many he had, told to stop, in the last seconds, boiled over, foes dragged in, struck, felled, the most by one, health eaten, coins, foes who ate themselves whole; s of strength left; till when no one can hurt him
     sau: null, sauN: 0, sauHits: 0, sauKills: 0, sauClangs: 0, sauRang: 0, sauShots: 0, sauRipe: 0, sauAte: 0, sauSeeds: 0, sauBest: 0,   // Яблочко на блюдечке: the saucer now, how many he had, foes struck, felled, rings of the rim, foes they struck, shots crushed, apples ripe, health eaten, crystals, most by one
     turnip: null, turSeq: 0, turN: 0, turJoined: 0, turTugs: 0, turPulls: 0, turSelf: 0, turFell: 0, turHits: 0, turKills: 0, turBest: 0, turSlices: 0, turGold: 0, turChests: 0, turNoAt: -9,   // Репка: the one in the ground (see turnipSystem), its number, how many were sown, foes that took hold, his tugs before there were enough, pulled out with him, without him, foes toppled, struck where it fell, felled, the longest row, slices eaten, gold, chests, when he tugged last
     cloth: null, clothSeq: 0, clothN: 0, clothSat: 0, clothFed: 0, clothAte: 0, clothRolled: 0, clothStruck: 0, clothKills: 0, clothChests: 0, clothGold: 0, clothBest: 0, clothBare: 0, clothSnd: -9,   // Скатерть-самобранка: the one that lies (see clothSystem), how many were laid, foes seated, fed their fill, dishes he ate himself, foes rolled up, struck as they were shaken out, felled, chests, gold, the most fed at one, how many ended with every dish empty, when one last sat down
@@ -425,6 +426,7 @@ function recalcStats(s) {
   if (hasOmen(s, 'thick')) st.might += s.thick * CONFIG.omen.thick.step;   // В гуще: the foes pressing round him
   if (hasOmen(s, 'rush')) st.might += s.rush * CONFIG.omen.rush.step;   // Разбег: the seconds run without a stop
   if (hasOmen(s, 'place') && s.placeLeft > 0) st.might += CONFIG.omen.place.might;   // Место силы: in the golden circle, and `linger` s after
+  if (s.kasMight > 0) st.might += CONFIG.props.kasha.might;   // Горшочек каши: he has had a good bowl
   if (s.irisMight > 0) st.might += CONFIG.omen.iris.might;   // Радуга: he has run under it
   if (s.chinaGlow > 0) st.crit += s.chinaLuck;   // Посуда к счастью
   if (s.depGlow > 0) st.might += s.depMight;   // Присядем на дорожку: the milestones behind him…
@@ -507,6 +509,7 @@ function stepGame(s, dt, input) {
     if (load >= CONFIG.pouch.warn && !s.pouchWarned) { s.pouchWarned = true; s.events.push('pouchheavy'); }
   }
   const sp = CONFIG.hero.speed * (1 - CONFIG.pouch.slow * load) * st.speed * (h.chillT > 0 ? h.chill : 1) * (h.wade ? CONFIG.bog.slow : 1) * (1 - (s.latchSlow || 0))   // Лесной клещ: ticks weigh him down
+    * (s.kas.length && kasIn(s, h.x, h.y + CONFIG.bog.foot) ? CONFIG.props.kasha.hero : 1)   // Горшочек каши: he wades in it too
     * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
@@ -703,6 +706,7 @@ function stepGame(s, dt, input) {
   if (s.seine) seineSystem(s, dt);   // Невод
   if (s.sword) swordSystem(s, dt);   // Меч-кладенец
   if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
+  if (s.kas.length || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
   if (s.sau) sauSystem(s, dt);   // Яблочко на блюдечке
   if (s.turnip) turnipSystem(s, dt);   // Репка
   if (s.cloth) clothSystem(s, dt);   // Скатерть-самобранка
@@ -2807,6 +2811,7 @@ function enemySystem(s, dt) {
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
       * (s.organ && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
       * (s.bkh && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
+      * (s.kas.length && !e.boss && !def.float && !def.wobble && !def.dive && !def.ghost && kasIn(s, e.x, e.y + e.r * 0.6) ? CONFIG.props.kasha.wade : 1)   // Горшочек каши: wading through the porridge
       * (s.flax && !e.boss && flxLulls(s, e) ? ENEMIES.noon.flax.lazy : 1)   // Полудница: in her noon nobody hurries
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
@@ -10464,6 +10469,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   if (glassy) { if (dmg > 1) s.events.push('mimeting'); dmg = Math.max(1, Math.round(dmg * ENEMIES[e.type].mime.guard)); }
   const guarded = e.gateT > 0 && !!s.dmgSrc;   // Ворота заставы: the garrison at the run, shields up
   if (guarded) { if (dmg > 1) s.events.push('clank'); dmg = Math.max(1, Math.round(dmg * CONFIG.gate.guard)); }
+  if (s.kas.length && s.dmgSrc && kasSoft(s, e)) dmg = Math.max(1, Math.round(dmg * CONFIG.props.kasha.soft));   // Горшочек каши: blows sink into the porridge
   if (e.turT > 0 && s.dmgSrc) dmg = Math.max(1, Math.round(dmg * CONFIG.props.turnip.guard));   // Репка: busy pulling, and of more use to him alive
   if (e.sawI > 0 && s.dmgSrc) dmg = Math.max(1, Math.round(dmg * CONFIG.seesaw.guard));   // Подкидная доска: out of harm's way till it flies
   const charmed = e.charm > 0;   // Заговорённая элита: while its stone stands the blow mostly glances off
@@ -12369,6 +12375,7 @@ function runeLures(s) {
   if (wf && !wf.end) { wf.lureR = CONFIG.watch.lure; wf.pull = CONFIG.watch.pull; wf.lured = 0; (out || (out = [])).push(wf); }
   const m = s.mirage;   // Морок: the hero's double beckons too, from further off and wholly
   if (m && m.t > 0) { m.lureR = CONFIG.props.mirage.r; m.pull = CONFIG.props.mirage.pull; m.lured = 0; (out || (out = [])).push(m); }
+  for (const k of s.kas) if (k.st === 'boil' && k.t > 0.6) { const K = CONFIG.props.kasha; k.lureR = K.call; k.pull = 1; k.stop = K.stop; k.rush = K.rush; k.brawl = true; k.lured = 0; (out || (out = [])).push(k); }   // Горшочек каши: it smells good, and he who has smelt it has no mind for biting
   const v = s.vanka;   // Ванька-встанька: he teases them, and they go and shove him
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const w = s.mitten;   // Рукавичка: warm in there, and room for everyone, the shooters too
@@ -15940,6 +15947,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'sword') swordDraw(s);   // Меч-кладенец
       if (p.kind === 'salute') saluteTake(s);   // Потешные огни
       if (p.kind === 'league') leagueTake(s);   // Сапоги-скороходы
+      if (p.kind === 'kasha') kasTake(s, p);   // Горшочек каши
       if (p.kind === 'saucer') sauTake(s);   // Яблочко на блюдечке
       if (p.kind === 'turnip') turnipTake(s);   // Репка
       if (p.kind === 'turslice') { h.hp = Math.min(h.maxHp, h.hp + CONFIG.props.turnip.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.turSlices++; s.events.push('turslice'); }
@@ -16727,6 +16735,100 @@ function clothSystem(s, dt) {
     }
   } else if (k.st === 'roll') { if (k.t > 0) clothRoll(s, k, dt); }
   else if (k.t >= C.tie) clothShake(s, k);
+}
+
+// ---------- Горшочек каши: a pot that cooks by itself till it is told to stop ----------
+// `s.kas`: the pots, each { id, x, y, st, t, q, R, on, blub, ate, n, seed }: st 'boil' (t s on the fire) | 'suck' (the porridge runs back into it) | 'done' (it
+// has spat; the bowl) | 'over' (it has boiled over), t how long in it, q how well done it was told to stop (0 … 1), R how far the porridge reached then,
+// on: he has been away from it, blub s to the next bubble, n foes dragged in, lureR … lured as a rune's (runeLures). `x`, `y`: its foot on the ground
+const kasDone = k => Math.min(1, k.t / CONFIG.props.kasha.t);   // how well done, while it boils
+function kasReach(k) {   // how far its porridge lies now
+  const C = CONFIG.props.kasha, O = C.over;
+  if (k.st === 'boil') return C.r[0] + (C.r[1] - C.r[0]) * Math.sqrt(kasDone(k));
+  if (k.st === 'suck') return Math.max(0, k.R * (1 - Math.pow(Math.min(1, k.t / C.pull), 1.6)));
+  if (k.st === 'over') return k.t > O.t - 0.5 ? 0 : k.R + (O.r - k.R) * Math.min(1, k.t / 0.4);
+  return 0;
+}
+function kasIn(s, x, y) { const sq = CONFIG.props.kasha.squash; for (const k of s.kas) { const R = kasReach(k); if (R > 4 && Math.hypot(x - k.x, (y - k.y) / sq) < R) return true; } return false; }
+const kasFit = e => { if (!mitFit(e)) return false; const D = ENEMIES[e.type]; return !D.float && !D.wobble && !D.dive && !D.ghost; };   // whom it drags along: a plain foe on foot
+function kasSoft(s, e) {   // a plain foe standing in it while it boils, or dragged along as it runs back: weapons hardly reach him
+  if (e.elite || e.boss) return false;
+  const sq = CONFIG.props.kasha.squash;
+  for (const k of s.kas) if (k.st === 'suck' ? e.kasId === k.id : k.st === 'boil' && Math.hypot(e.x - k.x, (e.y + e.r * 0.6 - k.y) / sq) < kasReach(k)) return true;
+  return false;
+}
+function kasTake(s, p) {
+  s.kas.push({ id: ++s.kasN, x: p.x, y: p.y + CONFIG.bog.foot, st: 'boil', t: 0, q: 0, R: 0, on: false, blub: 0.5, ate: false, n: 0, seed: (s.kasN * 37 % 97) / 97 });
+  s.events.push('kastake');
+}
+function kasStop(s, k, C) {   // «Горшочек, не вари!»
+  const h = s.hero, left = C.t - k.t;
+  k.q = kasDone(k); k.R = kasReach(k); k.st = 'suck'; k.t = 0;
+  s.kasStops++; if (left <= C.late) s.kasLate++;
+  h.iframes = Math.max(h.iframes, C.pull + C.safe); s.kasSafe = s.t + C.pull + C.safe;
+  s.events.push('kasstop');
+}
+function kasDrag(s, k, C, dt) {   // the porridge runs back, and whoever stands in it with it
+  forEnemiesNear(s, k.x, k.y, k.R + 12, e => {
+    if (!kasFit(e)) return;
+    const dx = k.x - e.x, dy = k.y - e.y - e.r * 0.6, d = Math.hypot(dx, dy / C.squash);
+    if (d > k.R || d < C.near) return;
+    if (e.kasId !== k.id) { if (s.kas.some(o => o.st === 'suck' && o.id === e.kasId)) return; e.kasId = k.id; k.n++; s.kasHeld++; }   // two pots don't tear one foe apart
+    const m = Math.min(1 - C.near / d, C.drag * dt / d); e.x += dx * m; e.y += dy * m;
+    e.dazeT = Math.max(e.dazeT || 0, 0.15);
+  });
+}
+function kasBoom(s, k, C) {   // and out again with it all
+  const B = C.boom, mix = v => v[0] + (v[1] - v[0]) * k.q, near = [], src = s.dmgSrc, k0 = s.kills;
+  forEnemiesNear(s, k.x, k.y, B.r + 14, e => { if (mitFair(e) && Math.hypot(e.x - k.x, (e.y + e.r * 0.6 - k.y) / C.squash) < B.r + e.r * 0.5) near.push(e); });
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - k.x, dy = e.y + e.r * 0.6 - k.y, l = Math.hypot(dx, dy), a = l > 2 ? 0 : e.id * 2.4, nx = l > 2 ? dx / l : Math.cos(a), ny = l > 2 ? dy / l : Math.sin(a);
+    damageEnemy(s, e, e.boss ? e.maxHp * mix(B.boss) : e.elite ? e.maxHp * mix(B.elite) : mix(B.dmg) * enemyHpMul(s) + e.maxHp * mix(B.part), nx, ny, e.boss ? 0 : B.kb);
+    if (!e.dead && !e.boss) e.dazeT = Math.max(e.dazeT || 0, B.daze * (e.elite ? 0.5 : 1));
+  }
+  s.dmgSrc = src; s.kasHits += near.length; s.kasKills += s.kills - k0; s.kasBest = Math.max(s.kasBest, k.n);
+  k.st = 'done'; k.t = 0;
+  if (k.q >= C.ripe) for (let i = 0; i < C.coins; i++) {
+    const a = (i + 0.5) / C.coins * Math.PI * 2 + k.seed * 6, v = C.gold[0] + Math.floor(bogHash(s.bogSeed, 7900 + k.id, i) * (C.gold[1] - C.gold[0] + 1));
+    s.pickups.push({ kind: 'coin', x: k.x + Math.cos(a) * 26, y: k.y - CONFIG.bog.foot + Math.sin(a) * 18, v }); s.kasGold += v;
+  }
+  if (k.q >= C.ripe) for (let i = 0; i < C.seeds; i++) { const a = i / C.seeds * Math.PI * 2 + k.seed * 6; dropGem(s, k.x + Math.cos(a) * 38, k.y - CONFIG.bog.foot + Math.sin(a) * 27, C.gem); }
+  addFx(s, { type: 'kasboom', x: k.x, y: k.y, r: B.r, n: near.length, v: k.q, seed: k.id * 7 % 97, t: 0, life: 0.8 });
+  s.events.push(k.q >= C.ripe ? 'kasboom1' : 'kasboom0');
+}
+function kasEat(s, k, C) {   // a bowl for him
+  const h = s.hero; k.ate = true;
+  if (h.hp <= 0) return;
+  if (chMod(s, 'potions', 1, (a, v) => a * v) > 0) { const was = h.hp; h.hp = Math.min(h.maxHp, h.hp + C.heal[0] + (C.heal[1] - C.heal[0]) * k.q); s.kasAte += h.hp - was; }   // «Без зелий» holds here too
+  if (hungerOn(s)) feedHero(s, CONFIG.hut.food);
+  if (k.q >= C.ripe) { s.kasMight = C.strong; recalcStats(s); }
+  addFx(s, { type: 'kaseat', x: h.x, y: h.y, n: k.q >= C.ripe ? 1 : 0, t: 0, life: 0.9 });
+  s.events.push(k.q >= C.ripe ? 'kaseat' : 'kasraw');
+}
+function kasSpill(s, k, C) {   // boiled over: they have eaten their fill
+  s.kasOver++;
+  forEnemiesNear(s, k.x, k.y, k.R + 12, e => { if (!kasFit(e) || !(e.hp < e.maxHp) || Math.hypot(e.x - k.x, (e.y + e.r * 0.6 - k.y) / C.squash) > k.R) return; e.hp = e.maxHp; s.kasFed++; addFx(s, { type: 'kasfed', x: e.x, y: e.y, t: 0, life: 0.8 }); });
+  s.events.push('kasover');
+}
+function kasSystem(s, dt) {
+  const C = CONFIG.props.kasha, h = s.hero;
+  if (s.kasMight > 0 && (s.kasMight -= dt) <= 0) { s.kasMight = 0; recalcStats(s); s.events.push('kasweak'); }
+  for (const k of s.kas) {
+    const t0 = k.t; k.t += dt;
+    if (k.st === 'suck') { kasDrag(s, k, C, dt); if (k.t >= C.pull) kasBoom(s, k, C); continue; }
+    if (k.st === 'done') { if (!k.ate && k.t >= C.eat) kasEat(s, k, C); continue; }
+    if (k.st === 'over') continue;
+    const d = Math.hypot(h.x - k.x, (h.y + CONFIG.bog.foot - k.y) / C.squash);
+    if (!k.on && d > C.out) k.on = true;
+    if ((k.blub -= dt) <= 0) { k.blub = 1 - 0.6 * kasDone(k); if (d < 150) s.events.push('kasblub' + Math.floor(k.t * 7) % 3); }
+    if (t0 < C.t * C.ripe && k.t >= C.t * C.ripe) s.events.push('kasripe');
+    if (k.t > C.t - C.late && Math.floor(t0 / 0.3) !== Math.floor(k.t / 0.3)) s.events.push('kaslid');   // the lid rattles
+    if (k.on && k.t >= C.first && d < C.grab && !h.fly && h.hp > 0 && !s.over) { kasStop(s, k, C); continue; }
+    if (k.t >= C.t || s.over) { k.R = kasReach(k); k.q = 1; k.st = 'over'; k.t = 0; if (!s.over) kasSpill(s, k, C); }
+  }
+  if (s.kas.some(k => k.t >= (k.st === 'done' ? C.done : k.st === 'over' ? C.over.t : 1e9))) s.kas = s.kas.filter(k => k.t < (k.st === 'done' ? C.done : k.st === 'over' ? C.over.t : 1e9));
 }
 
 // ---------- Яблочко на блюдечке: a painted saucer under his feet, an apple that rolls on it ----------
@@ -18963,6 +19065,7 @@ function loadRun(json) {
   for (const k of ['heronFlights', 'heronJabs', 'heronHits', 'heronFoes', 'heronKills', 'heronGulps']) s[k] = s[k] || 0;   // and before Цапля (C256)
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   s.league = s.league || null; for (const k of ['leagueN', 'leagueSteps', 'leagueFull', 'leagueSevens', 'leagueBest', 'leagueBroke', 'leagueHits', 'leagueKills', 'leagueSolo', 'leagueSoloHits']) s[k] = s[k] || 0;   // and before the seven-league boots (C335)
+  s.kas = s.kas || []; if (s.kasSafe === undefined) s.kasSafe = -9; for (const k of ['kasN', 'kasStops', 'kasLate', 'kasOver', 'kasHeld', 'kasHits', 'kasKills', 'kasBest', 'kasAte', 'kasGold', 'kasFed', 'kasMight']) s[k] = s[k] || 0;   // and before the porridge pot (C362)
   s.sau = s.sau || null; for (const k of ['sauN', 'sauHits', 'sauKills', 'sauClangs', 'sauRang', 'sauShots', 'sauRipe', 'sauAte', 'sauSeeds', 'sauBest']) s[k] = s[k] || 0;   // and before the saucer (C353)
   s.turnip = s.turnip || null; s.turNoAt = s.turNoAt ?? -9; for (const k of ['turSeq', 'turN', 'turJoined', 'turTugs', 'turPulls', 'turSelf', 'turFell', 'turHits', 'turKills', 'turBest', 'turSlices', 'turGold', 'turChests']) s[k] = s[k] || 0;   // and before Репка (C344)
   s.cloth = s.cloth || null; s.clothSnd = s.clothSnd ?? -9; for (const k of ['clothSeq', 'clothN', 'clothSat', 'clothFed', 'clothAte', 'clothRolled', 'clothStruck', 'clothKills', 'clothChests', 'clothGold', 'clothBest', 'clothBare']) s[k] = s[k] || 0;   // and before Скатерть-самобранка (C326)
@@ -19039,7 +19142,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    crnBest: s.crnBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    crnBest: s.crnBest || 0, kasBest: s.kasBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

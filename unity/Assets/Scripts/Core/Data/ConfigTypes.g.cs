@@ -1247,6 +1247,7 @@ namespace Twilight.Core
         public CfgPropsLeague league;
         public CfgPropsTurnip turnip;
         public CfgPropsSaucer saucer;
+        public CfgPropsKasha kasha;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
         public CfgPropsSeine seine;
@@ -1473,6 +1474,56 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double push = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKasha
+    {
+        public double t = double.NaN;
+        public double[] r;
+        public double squash = double.NaN;
+        public double first = double.NaN;
+        public double @out = double.NaN;
+        public double grab = double.NaN;
+        public double call = double.NaN;
+        public double rush = double.NaN;
+        public double stop = double.NaN;
+        public double wade = double.NaN;
+        public double hero = double.NaN;
+        public double soft = double.NaN;
+        public double late = double.NaN;
+        public double ripe = double.NaN;
+        public double pull = double.NaN;
+        public double drag = double.NaN;
+        public double near = double.NaN;
+        public CfgPropsKashaBoom boom;
+        public double[] heal;
+        public double might = double.NaN;
+        public double strong = double.NaN;
+        public double coins = double.NaN;
+        public double[] gold;
+        public double seeds = double.NaN;
+        public double gem = double.NaN;
+        public double safe = double.NaN;
+        public double eat = double.NaN;
+        public double done = double.NaN;
+        public CfgPropsKashaOver over;
+    }
+
+    public sealed partial class CfgPropsKashaBoom
+    {
+        public double r = double.NaN;
+        public double[] dmg;
+        public double[] part;
+        public double[] elite;
+        public double[] boss;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKashaOver
+    {
+        public double r = double.NaN;
+        public double t = double.NaN;
     }
 
     public sealed partial class CfgPropsCloth

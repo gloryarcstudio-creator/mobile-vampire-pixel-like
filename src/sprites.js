@@ -9789,6 +9789,90 @@ function mkCraneShade(f) {
   for (const [x, y, r, q] of [[-4, 4, 3, 2.5], [4, 15, 1.6, 1.3], [-14, -5, 0.8, 1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Горшочек каши. `kasha`: the little pot by a broken lantern (f 1: it glints). `kaspot`: the pot at work, glazed clay with a belt of white slip:
+// f 0–2 it boils, the lid riding on the foam; 3, 4 the lid hops, about to boil over; 5 told to stop: the lid off, the porridge runs down inside; 6 shut, full to
+// bursting; 7 empty; 8 boiled over, all but buried. `kaslid`: the lid in flight, a quarter of a turn a frame. `kasbowl`: his wooden bowl, 0 full, 1 half, 2 empty.
+// `kasspoon`
+const KAS_CLAY = ['#4a1c12', '#7c3418', '#ae5222', '#d47a34', '#f0a85a'];
+const KAS_SLIP = ['#b09068', '#e4cfa0', '#fff3d2'];
+const KAS_MASH = ['#a8702a', '#d8a24a', '#f0ca78', '#fbe6ac', '#fffbe4'];
+const KAS_WOOD = ['#4a2a14', '#7c4a20', '#b0733a', '#d8a05a'];
+function kasLidAt(p, x, y, r, tilt) {   // the lid, its near edge at x, y
+  const d = tilt * r * 0.4;
+  PF.poly(p, [[x - r, y - d], [x - r * 0.62, y - r * 0.42 - d * 0.6], [x, y - r * 0.56], [x + r * 0.62, y - r * 0.42 + d * 0.6], [x + r, y + d], [x + r * 0.6, y + r * 0.2 + d * 0.6], [x, y + r * 0.27], [x - r * 0.6, y + r * 0.2 - d * 0.6]], KAS_CLAY, { bias: 0.42 });
+  for (let i = -3; i <= 3; i++) { const u = i / 3.6; PF.px(p, Math.round(x + u * r), Math.round(y - r * 0.2 * (1 - u * u) + d * u - 0.6), KAS_SLIP[i % 2 ? 1 : 2]); }
+  PF.ellipse(p, x + tilt * r * 0.08, y - r * 0.68, r * 0.17 + 0.6, r * 0.14 + 0.6, KAS_CLAY.slice(1), { bias: 0.5 });   // its knob
+}
+function kasFoam(p, list) { for (const [x, y, rx, ry] of list) PF.ellipse(p, x, y, rx, ry, KAS_MASH.slice(1), { bias: 0.46 }); }
+function kasBody(p, cx, y0, w, h) {   // the belly: y0 the rim, w its half-width at the widest
+  PF.poly(p, [[cx - w * 0.72, y0], [cx - w * 0.78, y0 + h * 0.1], [cx - w, y0 + h * 0.36], [cx - w * 0.97, y0 + h * 0.6], [cx - w * 0.72, y0 + h * 0.88], [cx - w * 0.5, y0 + h], [cx + w * 0.5, y0 + h], [cx + w * 0.72, y0 + h * 0.88], [cx + w * 0.97, y0 + h * 0.6], [cx + w, y0 + h * 0.36], [cx + w * 0.78, y0 + h * 0.1], [cx + w * 0.72, y0]], KAS_CLAY, { bias: 0.34 });
+  PF.ellipse(p, cx, y0 + h * 0.48, w * 0.98, h * 0.44, KAS_CLAY, { bias: 0.36 });
+}
+function mkKasha(f) {
+  const p = PF.create(25, 24), cx = 12;
+  for (const d of [-1, 1]) { PF.line(p, cx + d * 8, 10, cx + d * 10, 11, KAS_CLAY[2]); PF.line(p, cx + d * 10, 11, cx + d * 9, 14, KAS_CLAY[1]); }
+  kasBody(p, cx, 8, 9, 14);
+  for (let x = -8; x <= 8; x++) { const v = Math.abs(x) > 6 ? 0 : 1; PF.px(p, cx + x, 14 + v, KAS_SLIP[1]); if (x % 4 === 0) PF.px(p, cx + x, 13 + v, KAS_SLIP[2]); if ((x + 40) % 4 === 2) PF.px(p, cx + x, 15 + v, KAS_SLIP[2]); }
+  kasFoam(p, [[cx, 8, 7, 2.6], [cx - 6, 9.6, 2.2, 2.4], [cx + 5, 10, 2, 3]]);
+  kasLidAt(p, cx + 0.5, 6.6, 6.6, 0.4);
+  PF.px(p, cx - 5, 13, KAS_CLAY[4]); PF.px(p, cx - 6, 14, KAS_CLAY[4]);
+  if (f) { for (const [x, y] of [[-6, 13], [-5, 12], [-7, 13], [-6, 12], [-6, 11], [-6, 14], [-5, 13], [-8, 13], [-4, 13]]) PF.px(p, cx + x, y, '#ffffff'); }
+  return PF.outline(p, { color: '#2a0e08' });
+}
+const KASPOT_W = 53, KASPOT_H = 56;
+function mkKasPot(f) {
+  const p = PF.create(KASPOT_W, KASPOT_H), cx = 26, y0 = 24, w = f === 6 ? 19 : 17.4, h = 27;
+  for (const d of [-1, 1]) { PF.capsule(p, cx + d * (w - 3), y0 + 5, cx + d * (w + 3), y0 + 7, 1.5, 1.6, KAS_CLAY); PF.capsule(p, cx + d * (w + 3), y0 + 7, cx + d * (w + 1), y0 + 13, 1.6, 1.4, KAS_CLAY); }   // two ears
+  kasBody(p, cx, y0, w, h);
+  for (let i = -Math.floor(w) + 1; i < w; i++) {   // a belt of slip: a wave between two lines, a dot in each bend
+    const u = i / w, c = Math.sqrt(1 - u * u), y = y0 + 10 + c * 2.4, x = cx + i, a = i * 0.72;
+    PF.px(p, x, Math.round(y - 3), KAS_SLIP[u < 0.45 ? 1 : 0]); PF.px(p, x, Math.round(y + 5), KAS_SLIP[u < 0.45 ? 1 : 0]);
+    PF.px(p, x, Math.round(y + 1 + Math.sin(a) * 2), KAS_SLIP[u < 0.3 ? 2 : u < 0.7 ? 1 : 0]);
+    if (Math.abs(Math.sin(a)) > 0.93) PF.px(p, x, Math.round(y + 1 - Math.sin(a) * 1.6), '#d8344a');
+  }
+  PF.line(p, cx - w * 0.7, y0 + 7, cx - w * 0.84, y0 + 14, KAS_CLAY[4]); PF.line(p, cx - w * 0.62, y0 + 5, cx - w * 0.7, y0 + 8, '#ffd8a0'); PF.px(p, cx - w * 0.84, y0 + 16, '#ffd8a0');   // the glaze shines
+  const rim = () => { PF.ellipse(p, cx, y0 + 0.5, 13.6, 3.8, KAS_CLAY.slice(1), { bias: 0.5 }); PF.ellipse(p, cx, y0, 11.4, 2.7, ['#2a0c08', '#3c140c', '#4a1c12']); };
+  if (f <= 4) {   // the foam under the lid, tongues of it down the sides
+    const b = [0, 1, 0.4, 2.4, 3][f], q = [0, 1.4, 2.6, 1, 2][f];
+    rim();
+    kasFoam(p, [[cx, y0 - 1 - b * 0.7, 13, 4.6 + b], [cx - 11, y0 + 2 + q, 4, 4 + q * 0.8], [cx + 10, y0 + 3 + (3 - q), 4.2, 5 + (2.6 - q) * 0.8], [cx - 3, y0 + 3 + q * 0.5, 4.4, 4.2], [cx + 4, y0 + 2, 4, 3]]);
+    kasFoam(p, [[cx - 8 + q, y0 - 3 - b, 3, 2.6], [cx + 8 - q, y0 - 3 - b, 2.6, 2.4]]);
+    for (const [x, y] of [[-12, 2], [-4, 3], [9, 3], [5, 0]]) PF.px(p, cx + x, Math.round(y0 + y + q * 0.5), KAS_MASH[4]);
+    kasLidAt(p, cx + [0, 1, -1, -2, 2.4][f], y0 - 5 - [0, 1.6, 0.8, 6, 7.6][f], 11.4, [0.3, -0.35, 0.1, 1.1, -1.2][f]);
+  } else if (f === 5) {   // the way down
+    rim(); PF.ellipse(p, cx, y0 + 0.4, 10, 2.2, KAS_MASH.slice(0, 4), { bias: 0.3 });
+    for (const [a, b] of [[-13, -6], [12, 5], [-5, -2], [6, 3]]) PF.capsule(p, cx + a, y0 + 3, cx + b, y0 - 0.6, 2.4, 1.2, KAS_MASH.slice(1));
+    PF.ellipse(p, cx, y0 + 0.2, 3.4, 1, ['#5a2c10', '#8a5020', '#a8702a']);
+  } else if (f === 6) {   // shut, and swollen
+    PF.ellipse(p, cx, y0 + 0.5, 13.6, 3.8, KAS_CLAY.slice(1), { bias: 0.5 });
+    kasFoam(p, [[cx - 9, y0, 3, 2], [cx + 8, y0 + 0.4, 3, 2.2], [cx, y0 + 1.6, 3, 1.8]]);
+    kasLidAt(p, cx, y0 - 1.4, 13, 0);
+  } else if (f === 7) {   // scraped clean, nearly
+    rim(); PF.ellipse(p, cx + 1, y0 + 1.4, 7, 1.2, KAS_MASH.slice(0, 3)); kasFoam(p, [[cx + 11, y0 + 2.6, 2.4, 3.2], [cx - 12, y0 + 1.4, 1.8, 1.8]]);
+  } else {   // buried
+    kasFoam(p, [[cx, y0 + 2, 17, 10], [cx - 13, y0 + 14, 9, 11], [cx + 13, y0 + 15, 9.4, 11], [cx, y0 + 20, 13, 9], [cx - 6, y0 - 4, 8, 6], [cx + 8, y0 - 3, 7, 5]]);
+    kasLidAt(p, cx + 3, y0 - 8, 10, 0.9);
+  }
+  return PF.outline(p, { color: '#2a0e08' });
+}
+function mkKasLid(f) {
+  const p = PF.create(29, 29), a = f * Math.PI / 2, q = Math.abs(Math.cos(a)), up = Math.cos(a) >= 0;
+  if (f % 2 === 0) { kasLidAt(p, 14, up ? 16 : 13, 11, 0); if (!up) { PF.ellipse(p, 14, 15, 9, 3, ['#5a2412', '#7c3418', '#8c4420']); kasFoam(p, [[11, 15.4, 4, 1.4]]); } }
+  else { const d = f === 1 ? 1 : -1; PF.ellipse(p, 14, 14, 3.4, 11, KAS_CLAY, { bias: 0.4 }); PF.ellipse(p, 14 + d * 5, 14, 2.2, 2.2, KAS_CLAY.slice(1), { bias: 0.5 }); for (let i = -3; i <= 3; i++) PF.px(p, 14 + d, 14 + i * 3, KAS_SLIP[2]); }
+  return PF.outline(p, { color: '#2a0e08' });
+}
+function mkKasBowl(f) {
+  const p = PF.create(27, 21);
+  PF.poly(p, [[3, 9], [23, 9], [21, 15], [17, 18], [9, 18], [5, 15]], KAS_WOOD, { bias: 0.36 });
+  for (let x = 6; x <= 20; x += 2) PF.px(p, x, 13 + (x % 4 ? 1 : 0), x % 4 ? '#d8344a' : '#ffd86a');
+  PF.ellipse(p, 13, 9, 10.4, 2.8, KAS_WOOD.slice(1), { bias: 0.5 }); PF.ellipse(p, 13, 9, 8.8, 2, ['#3a1e0c', '#4a2a14', '#5c3618']);
+  if (f < 2) { PF.ellipse(p, 13, f ? 9.6 : 7.4, f ? 7.6 : 8.8, f ? 1.4 : 3.4, KAS_MASH.slice(1), { bias: 0.46 }); if (!f) { PF.box(p, 11, 4, 4, 3, ['#e8a81c', '#ffd23c', '#fff0a0']); PF.px(p, 16, 7, '#ffd23c'); PF.px(p, 17, 8, '#ffd23c'); PF.px(p, 10, 7, '#ffe27a'); } }
+  return PF.outline(p, { color: '#2a1408' });
+}
+function mkKasSpoon() {
+  const p = PF.create(17, 17); PF.capsule(p, 7, 9, 14, 2, 0.9, 1.2, KAS_WOOD.slice(1)); PF.ellipse(p, 4.6, 11.6, 3.4, 2.9, KAS_WOOD.slice(1), { bias: 0.4 }); PF.ellipse(p, 4.4, 10.6, 2.4, 1.7, KAS_MASH.slice(1), { bias: 0.5 }); PF.px(p, 14, 2, '#d8344a'); PF.px(p, 13, 3, '#ffd86a');
+  return PF.outline(p, { color: '#2a1408' });
+}
 // Яблочко на блюдечке. `saucer`: the little one by a broken lantern (f 1: it glints). `sauplate`: the big one, painted in blue, a silver rim, seen
 // from a little above. `sauapple`: the apple, f = ripeness (0 green … 2 ruby, freckled with gold) × 8 + turn (an eighth each); `saubite`: in
 // his hand, f 0 whole, 1 bitten, 2 the core
@@ -11655,6 +11739,11 @@ const SPRITES = {
   lgfoot:    { n: 11, make: mkLgFoot },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  kasha:     { n: 2, make: mkKasha },
+  kaspot:    { n: 9, make: mkKasPot },
+  kaslid:    { n: 4, make: mkKasLid },
+  kasbowl:   { n: 3, make: mkKasBowl },
+  kasspoon:  { n: 1, make: mkKasSpoon },
   saucer:    { n: 2, make: mkSaucer },
   sauplate:  { n: 1, make: mkSauPlate },
   sauapple:  { n: 24, make: mkSauApple },

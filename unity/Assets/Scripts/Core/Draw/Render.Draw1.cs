@@ -213,6 +213,7 @@ namespace Twilight.Core
           }
         }
 
+        if (s.kas.Count > 0) kasGround(s, X, Y);   // Горшочек каши: the porridge, under every mark on the ground
         if (s.sau != null && !s.over) sauGround(s, X, Y);   // Яблочко на блюдечке: under every mark on the ground
 
         al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
@@ -395,6 +396,7 @@ namespace Twilight.Core
           if (p.kind == "flies") glow(px, py, 18, "rgba(210,255,120,A)", 0.35 + Sin(s.t * 5) * 0.12);
           if (p.kind == "ward") glow(px, py, 18, "rgba(255,90,70,A)", 0.32 + Sin(s.t * 4) * 0.12);
           if (p.kind == "league") glow(px, py, 20, "rgba(255,130,90,A)", 0.4 + Sin(s.t * 4.5) * 0.13);
+          if (p.kind == "kasha") glow(px, py, 20, "rgba(255,214,130,A)", 0.4 + Sin(s.t * 3.7) * 0.12);
           if (p.kind == "saucer") glow(px, py, 20, "rgba(150,190,255,A)", 0.4 + Sin(s.t * 3.7) * 0.12);
           if (p.kind == "turnip") glow(px, py, 20, "rgba(255,220,100,A)", 0.36 + Sin(s.t * 3.7) * 0.12);
           if (p.kind == "turslice") { drawTurSlice(s, p, px, py); continue; }   // Репка: a slice, still sweet
@@ -419,7 +421,7 @@ namespace Twilight.Core
           }
           if (p.kind == "coin") { shadow(px, py + 5, 5); spr("coin", Floor(s.t * 8 + p.x), px, py); continue; }
           shadow(px, py + 8, p.big ? 15 : 12);
-          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" || p.kind == "salute" || p.kind == "fern" || p.kind == "league" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" || p.kind == "cloth" || p.kind == "turnip" || p.kind == "saucer" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
+          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" || p.kind == "salute" || p.kind == "fern" || p.kind == "league" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" || p.kind == "cloth" || p.kind == "turnip" || p.kind == "saucer" || p.kind == "kasha" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
         }
 
         }

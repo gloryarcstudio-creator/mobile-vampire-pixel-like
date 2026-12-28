@@ -67,6 +67,7 @@ namespace Twilight.Core
         if (s.grdSeq > 0 && !s.over) foreach (var w in s.weapons) if (w.figs != null) foreach (var F in w.figs) if (F.st == "set") actors.Add(new Foe { grdF = F, grdK = WEAPONS[w.id].evolved ? 1 : 0, x = F.x, y = F.y });   // Городки
         if (s.domLaid > 0 && !s.over) foreach (var w in s.weapons) if (w.doms != null) foreach (var R in w.doms) foreach (var p in R.L) if (p.f < DOMINO.drop) actors.Add(new Foe { domP = p, domR = R, domK = WEAPONS[w.id].evolved ? 1 : 0, x = p.x, y = p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
         if (s.depart != null) foreach (var p in s.depart.posts) actors.Add(new Foe { depP = p, x = p.x, y = p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+        foreach (var k in s.kas) actors.Add(new Foe { kasP = k, x = k.x, y = k.y - CONFIG.bog.foot });   // Горшочек каши
         if (s.sau != null && !s.over) actors.Add(new Foe { sauA = s.sau, x = h.x + s.sau.x, y = s.sau.st == "bite" ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
         if (s.turnip != null) actors.Add(new Foe { turB = s.turnip, x = s.turnip.x, y = s.turnip.st == "air" ? 1e9 : (s.turnip.st == "lie" ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
         if (s.cloth != null && s.cloth.st != "feast") actors.Add(new Foe { clothK = s.cloth, x = s.cloth.bx, y = s.cloth.by - (s.cloth.st == "lay" ? 4 : 0) });   // Скатерть-самобранка: the roll, the knot
@@ -143,7 +144,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.swn != null && s.swn.st == "turn") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.swn != null && s.swn.st == "turn") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -213,6 +214,7 @@ namespace Twilight.Core
             }
             forkHero(s, sx, sy);   // Распутье: the heat of the sword's road, or the falling green of the heart's
             foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
+            if (s.kasMight > 0) kasAura(s, sx, sy);   // Горшочек каши
             if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
             if (s.chinaGlow > 0) chinaAura(s, sx, sy);   // Посуда к счастью
             if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
@@ -548,6 +550,7 @@ namespace Twilight.Core
           if (a.seineS != null) { drawSeine(s, a.seineS, X, Y); return; }
           if (a.salS != null) { drawRocket(s, a.salS, X, Y); return; }
           if (a.leagueK != null) { leagueSolo(s, a.leagueK, X, Y); return; }   // Сапоги-скороходы
+          if (a.kasP != null) { drawKasPot(s, a.kasP, X, Y); return; }   // Горшочек каши
           if (a.sauA != null) { sauFruit(s, a.sauA, X, Y); return; }   // Яблочко на блюдечке
           if (a.turB != null) { turnipBody(s, a.turB, X, Y); return; }   // Репка
           if (a.grdF != null) { grdFigure(s, a.grdF, a.grdK, X, Y); return; }   // Городки
@@ -917,6 +920,7 @@ namespace Twilight.Core
             l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
             if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+            if (s.kas.Count > 0 && !a.boss && !T(d.@float) && !T(d.wobble) && !T(d.dive) && !T(d.ghost) && !a.under) kasLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // Горшочек каши: in it up to the ankles
             return;
           }
           if (a.lasso != null && (a.lasso.ph == "butt" || a.lasso.ph == "mitfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
