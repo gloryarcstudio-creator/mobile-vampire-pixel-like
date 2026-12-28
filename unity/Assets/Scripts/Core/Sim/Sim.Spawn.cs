@@ -78,6 +78,7 @@ namespace Twilight.Core
                     if (s.t < s.jinNext || s.jins.Exists(q => q.st != "gone") || countAlive(s, type) >= D.jinn.max) continue;
                     s.jinNext = s.t + D.jinn.gap;
                 }
+                if (T(D.flax)) { flxCome(s, type); continue; }   // Полудница: no foe yet
                 if (T(D.knife))
                 {   // Волкодлак: one at a time (on his feet or lying), a while between them
                     if (s.t < s.vlkNext || s.knives.Exists(q => q.st != "gone") || countAlive(s, type) >= D.knife.max) continue;
@@ -193,7 +194,7 @@ namespace Twilight.Core
             {
                 s.nextElite += CONFIG.elite.every * (hasOmen(s, "hunt") ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
                 var et = pickEnemyType(s);
-                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague) || T(ENEMIES[et].rides) || T(ENEMIES[et].gaggle) || T(ENEMIES[et].knife) || T(ENEMIES[et].jinn)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet, a goose or a Волкодлак
+                while (T(ENEMIES[et].elk) || T(ENEMIES[et].plague) || T(ENEMIES[et].rides) || T(ENEMIES[et].gaggle) || T(ENEMIES[et].knife) || T(ENEMIES[et].jinn) || T(ENEMIES[et].flax)) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet, a goose or a Волкодлак
                 makeElite(s, spawnEnemy(s, et));
                 s.events.Add("elite");
             }
@@ -244,7 +245,7 @@ namespace Twilight.Core
             return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !T(o.illusion) && !o.under && o.blink == null && !(o.riseT > 0) && o.thrall == null && o.hurl == null && o.lasso == null && o.bub == null && !o.net && !(o.pile > 0)
                 && !T(d.thief) && !T(d.egg) && !T(d.song) && !T(d.chain) && !T(d.dive) && !T(d.elk) && !T(d.final);
         }
-        internal static bool toyable(EnemyDef d) => shackleable(d) && !(T(d.charge) || T(d.@float) || T(d.ranged) || T(d.rides) || T(d.jab) || T(d.elk) || T(d.gaze) || T(d.toss) || T(d.moth) || T(d.howl) || T(d.rank) || T(d.mime) || T(d.stove) || T(d.knife) || T(d.jinn));   // Заводная элита: one that simply walks at the hero, so her pace is seen
+        internal static bool toyable(EnemyDef d) => shackleable(d) && !(T(d.charge) || T(d.@float) || T(d.ranged) || T(d.rides) || T(d.jab) || T(d.elk) || T(d.gaze) || T(d.toss) || T(d.moth) || T(d.howl) || T(d.rank) || T(d.mime) || T(d.stove) || T(d.knife) || T(d.jinn) || T(d.flax));   // Заводная элита: one that simply walks at the hero, so her pace is seen
         internal static bool matryable(EnemyDef d) => toyable(d) && !(T(d.rise) || T(d.split) || T(d.mimic) || T(d.gaggle) || T(d.plague));   // Элита-матрёшка: a walker that falls once and for all
         internal static bool leechable(EnemyDef d) => !(T(d.thief) || T(d.egg));   // Элита-пиявка: not a magpie or an egg
         internal static bool burrable(EnemyDef d) => !(T(d.burrow) || T(d.thief) || T(d.egg));   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg

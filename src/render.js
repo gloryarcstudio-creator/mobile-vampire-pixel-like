@@ -244,6 +244,10 @@ function createRenderer(canvas) {
       l.fillStyle = '#4a3414'; l.fillRect(bx, by - 2, bw, 1);
       l.fillStyle = '#ffd060'; l.fillRect(bx, by - 2, w, 1);
     }
+    if (s && s.shirt > 0) {   // Полудница's linen shirt: a white strip with red stitches over the bar, as long as it still holds
+      const w = Math.max(1, Math.round(bw * Math.min(1, s.shirt / ENEMIES.noon.flax.shirt)));
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 4, bw + 2, 3); l.fillStyle = '#eef2ff'; l.fillRect(bx, by - 3, w, 2); l.fillStyle = '#e04a3a'; for (let x = 1; x < w; x += 3) l.fillRect(bx + x, by - 3, 1, 1);
+    }
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
       const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / full)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
       if (x1 > x0) { l.fillStyle = on ? '#8ee07a' : '#4e8a46'; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? '#d8ffc8' : '#7cb86a'; l.fillRect(bx + x0, by, x1 - x0, 1); }
@@ -4061,6 +4065,133 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Полудница (ENEMIES.noon.flax): her round of noon on the ground with the sun going round its rim, the sign that is next, the slice her sickle
+  // will strike over; she herself while she is no foe; the sickle going round him; `noonFrame`, `noonLift`: she as a foe
+  const NOON_LIFT = 22, NOON_PALE = '#fff2b4';
+  const noonBob = (s, q) => Math.round(Math.sin(s.t * 2.4 + q) * 1.6);
+  const noonShow = k => { const F = ENEMIES.noon.flax; return k.st === 'come' ? 0.25 * Math.min(1, k.t / 0.4) : k.st === 'ask' ? 0.25 + 0.75 * Math.min(1, k.t / 0.5) : k.st === 'reap' ? 1 : Math.max(0, 1 - k.t / F.bye); };
+  const noonTurn = k => { const R = ENEMIES.noon.flax.reap; return Math.max(0, Math.min(1, (k.t - R.up) / R.t)) * Math.PI * 2; };   // how far round the sickle has gone
+  function noonFrame(s, a, ice) {
+    const W = ENEMIES[a.type].flax.wrath;
+    if (a.state === 'flxup') return a.stateT < 0.1 ? 13 : 12;
+    if (a.state === 'flxrest') return a.stateT > W.rest - 0.3 ? 13 : 14;
+    if (a.state === 'flxgo') return 14;
+    return 10 + (ice ? 0 : Math.floor(s.t * 6 + a.phase) % 2);
+  }
+  function noonSun(x, y, r, red) {   // the sun that goes round the rim
+    l.globalCompositeOperation = 'lighter'; glow(x, y, r * 3, red ? 'rgba(255,90,40,A)' : 'rgba(255,210,90,A)', 0.55); l.globalCompositeOperation = 'source-over';
+    l.fillStyle = red ? '#ff7a3a' : '#ffc83a'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * (r + 2.4)) - 1, Math.round(y + Math.sin(a) * (r + 2.4)) - 1, 2, 2); }
+    pxEllipse(l, x, y, r, r, red ? '#ff5a2a' : '#ffd84a'); pxEllipse(l, x - 1, y - 1, r * 0.55, r * 0.55, '#fffbe0');
+  }
+  function noonDisc(s, k, X, Y) {
+    const F = ENEMIES.noon.flax, q = noonShow(k), x = X(k.x), y = Y(k.y + CONFIG.bog.foot), r = F.r * PPU * (0.6 + 0.4 * q), sq = FLX_SQ, ask = k.st === 'ask', p = ask ? k.t / F.ask : 0, late = ask && F.ask - k.t < 3 && Math.floor(s.t * 6) % 2 === 0;
+    l.globalAlpha = 0.17 * q; l.fillStyle = NOON_PALE; l.beginPath(); l.ellipse(x, y, r, r * sq, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = 0.1 * q; l.beginPath(); l.ellipse(x, y, r * 0.66, r * 0.66 * sq, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = 0.07 * q; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.t * 0.25; l.beginPath(); l.moveTo(x, y); l.lineTo(x + Math.cos(a - 0.12) * r, y + Math.sin(a - 0.12) * r * sq); l.lineTo(x + Math.cos(a + 0.12) * r, y + Math.sin(a + 0.12) * r * sq); l.closePath(); l.fill(); }   // rays
+    const n = 144; for (let i = 0; i < n; i++) {   // the rim, going out behind the sun
+      const a = -Math.PI / 2 + i / n * Math.PI * 2, gone = i / n < p, big = i % 12 === 0; if (gone && i % 3) continue;
+      l.globalAlpha = q * (gone ? 0.35 : 0.9); l.fillStyle = gone ? '#8a7a5a' : late ? '#ff6a3a' : big ? '#ffffff' : '#ffe08a'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * sq) - (big ? 1 : 0), big ? 3 : 2, big ? 3 : 2);
+    }
+    l.globalAlpha = 1;
+    if (ask) { const a = -Math.PI / 2 + p * Math.PI * 2; noonSun(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * sq), 5, late); }
+  }
+  function flxGround(s, X, Y) {   // under the crystals: her noon, the flax he has told of
+    const k = s.flax, h = s.hero, F = ENEMIES.noon.flax;
+    if (k) noonDisc(s, k, X, Y);
+    for (const f of s.fx) if (f.type === 'flxgrow') flxGrow(f, X, Y);
+    if (!k || k.st !== 'ask') return;
+    const x = X(k.mx), y = Y(k.my), r = F.grab * PPU, q = Math.min(1, k.mt / 0.2), hx = X(h.x), hy = Y(h.y + CONFIG.bog.foot), D = Math.hypot(x - hx, y - hy) || 1;
+    l.fillStyle = '#a8c8ff'; for (let d = 18 + s.t * 24 % 8; d < D - r; d += 8) { l.globalAlpha = 0.85; l.fillRect(Math.round(hx + (x - hx) * d / D) - 1, Math.round(hy + (y - hy) * d / D), 2, 2); }   // the way to it
+    l.globalAlpha = 0.24 * q; l.fillStyle = '#6a94f0'; l.beginPath(); l.ellipse(x, y, r, r * FLX_SQ, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = 0.95 * q; l.strokeStyle = '#dcebff'; l.lineWidth = 2; const g = r * (1 + 0.5 * (1 - q)) + Math.sin(s.t * 6); l.beginPath(); l.ellipse(x, y, g, g * FLX_SQ, 0, 0, Math.PI * 2); l.stroke();
+    l.globalAlpha = 1;
+  }
+  function flxGrow(f, X, Y) {   // blue flax shoots up from the middle outwards, stands, withers
+    const x = X(f.x), y = Y(f.y), R = f.r * PPU, left = f.life - f.t, a0 = Math.min(1, left / 0.5);
+    l.globalAlpha = 0.2 * a0; l.fillStyle = '#3c8a4a'; const g = R * Math.min(1, f.t / 0.25); l.beginPath(); l.ellipse(x, y, g, g * FLX_SQ, 0, 0, Math.PI * 2); l.fill();
+    for (let i = 0; i < 24; i++) {
+      const a = i * 2.4 + f.seed, d = Math.sqrt((i + 0.5) / 24), t = f.t - d * 0.22; if (t < 0) continue;
+      spr('flxbush', t < 0.05 ? 0 : t < 0.1 ? 1 : 2 + (Math.floor(f.t * 4 + i * 0.7) & 1), x + Math.cos(a) * d * R, y + Math.sin(a) * d * R * FLX_SQ - 9, i % 2 === 0, false, a0);
+    }
+    l.globalAlpha = 1;
+  }
+  function flxSlice(s, e, X, Y) {   // where the sickle will come down: it fills as the time runs out
+    const W = ENEMIES[e.type].flax.wrath, x = X(e.x), y = Y(e.y) + 6, r = W.r * PPU, a = Math.atan2(e.cdy, e.cdx), p = Math.max(0, Math.min(1, 1 - e.stateT / W.warn));
+    const slice = k => { l.beginPath(); l.moveTo(x, y); for (let i = 0; i <= 16; i++) { const b = a - W.arc + i / 16 * W.arc * 2; l.lineTo(x + Math.cos(b) * r * k, y + Math.sin(b) * r * k); } l.closePath(); };
+    l.fillStyle = '#ff4a30'; l.globalAlpha = 0.2; slice(1); l.fill(); l.globalAlpha = 0.26; slice(p); l.fill();
+    l.globalAlpha = 0.9; l.strokeStyle = p > 0.75 ? '#ffffff' : '#ff8a6a'; l.lineWidth = 1; slice(1); l.stroke(); l.globalAlpha = 1;
+  }
+  function drawFlx(s, k, X, Y) {   // she herself, no foe
+    const h = s.hero, F = ENEMIES.noon.flax, q = noonShow(k), reap = k.st === 'reap', on = reap && k.t > F.reap.up, a = k.a + noonTurn(k);
+    const x = Math.round(on ? X(h.x + Math.cos(a) * 24) : X(k.x)), y = Math.round(on ? Y(h.y + Math.sin(a) * 17) : Y(k.y)), up = k.st === 'bye' ? k.t * 26 : 0;
+    const f = k.st === 'come' ? Math.floor(s.t * 5) % 4 : reap ? (on ? 7 + Math.floor(k.t * 14) % 2 : 6) : k.st === 'bye' ? 9 : k.k && k.mt < 0.3 ? 9 : 4 + Math.floor(s.t * 1.5) % 2;
+    l.globalAlpha = 0.45 * Math.min(1, q * 2); shadow(x, y + 10, 18); l.globalAlpha = 1;
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 36, 30, 'rgba(255,220,120,A)', 0.4 * q); l.globalCompositeOperation = 'source-over';
+    const m = k.st === 'come' ? 0.35 + 0.55 * Math.min(1, k.t) + 0.1 * Math.sin(s.t * 22) : k.st === 'bye' ? 1 - k.t / F.bye : 1;
+    spr('noon', f === 9 && k.st === 'ask' ? 4 : f, x, y - NOON_LIFT + noonBob(s, k.id) - up, on ? false : h.x < k.x, k.st === 'ask' && k.k > 0 && k.mt < 0.1 ? 'gild' : false, Math.max(0, Math.min(1, m)));
+  }
+  function flxAir(s, X, Y) {   // over the crowd: how much is told, the sign, the great sickle
+    const k = s.flax, F = ENEMIES.noon.flax, h = s.hero;
+    if (!k || s.over) return;
+    if (k.st === 'ask') {
+      const x = Math.round(X(k.x)), y = Math.round(Y(k.y)) - 74 + noonBob(s, k.id);
+      for (let i = 0; i < F.n; i++) {   // seven flowers over her: blue for each sign told
+        const px = x + (i - (F.n - 1) / 2) * 8, py = Math.round(y + Math.abs(i - (F.n - 1) / 2) * 1.6), on = i < k.k;
+        l.fillStyle = '#10142a'; l.fillRect(px - 3, py - 3, 7, 7);
+        if (on) { l.fillStyle = '#6a9cff'; l.fillRect(px - 2, py - 1, 5, 3); l.fillRect(px - 1, py - 2, 3, 5); l.fillStyle = '#fff6c0'; l.fillRect(px, py, 1, 1); }
+        else { l.fillStyle = i === k.k && Math.floor(s.t * 5) % 2 ? '#dcebff' : '#4a5478'; l.fillRect(px - 1, py - 1, 3, 3); }
+      }
+      const q = Math.min(1, k.mt / 0.2), sx = X(k.mx), sy = Y(k.my) - 20 - 10 * (1 - q) + Math.round(Math.sin(s.t * 4) * 2);
+      l.globalAlpha = 0.3 * q; l.fillStyle = '#bcd4ff'; l.fillRect(Math.round(sx) - 5, Math.round(sy), 11, Math.round(Y(k.my) - sy)); l.globalAlpha = 1;   // a beam it stands on
+      spr('flxsign', k.k, sx, sy, false, k.mt < 0.07, q);
+      return;
+    }
+    if (k.st !== 'reap') return;
+    const R = F.reap.r * PPU, x = X(h.x), y = Y(h.y + CONFIG.bog.foot), T = noonTurn(k), a = k.a + T;
+    if (k.t < F.reap.up) { const q = k.t / F.reap.up; l.globalAlpha = 0.7 * q; l.strokeStyle = '#ffe08a'; l.lineWidth = 1; l.setLineDash([6, 5]); l.lineDashOffset = -s.t * 40; l.beginPath(); l.ellipse(x, y, R * q, R * q, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.globalAlpha = 1; return; }
+    for (let i = 5; i > 0; i--) { l.globalAlpha = 0.13; l.fillStyle = i < 3 ? '#ffffff' : '#ffe08a'; flxWedge(x, y, a - Math.min(T, i * 0.36), a, R * 0.3, R); }   // the light it leaves behind
+    l.globalAlpha = 1; flxBlade(x, y, a, R * 0.3, R, '#ffffff', '#c89a3a');
+  }
+  function flxWedge(x, y, a0, a1, r0, r1) {   // a piece of a ring, from the bearing a0 to a1
+    l.beginPath(); for (let i = 0; i <= 10; i++) { const b = a0 + (a1 - a0) * i / 10; if (i) l.lineTo(x + Math.cos(b) * r1, y + Math.sin(b) * r1); else l.moveTo(x + Math.cos(b) * r1, y + Math.sin(b) * r1); }
+    for (let i = 10; i >= 0; i--) { const b = a0 + (a1 - a0) * i / 10; l.lineTo(x + Math.cos(b) * r0, y + Math.sin(b) * r0); }
+    l.closePath(); l.fill();
+  }
+  function flxBlade(x, y, a, r0, r1, c, c2) {   // a sickle's crescent from r0 to r1 along the bearing a, its belly behind
+    const P = (u, w) => [x + Math.cos(a) * u - Math.sin(a) * w, y + Math.sin(a) * u + Math.cos(a) * w], L = r1 - r0;
+    for (const [k, col] of [[1, c2], [0, c]]) {
+      l.fillStyle = col; l.beginPath();
+      for (let i = 0; i <= 12; i++) { const t = i / 12, v = P(r0 - k * 2 + (L + k * 4) * t, L * 0.26 * Math.sin(t * Math.PI) + k * 2 - L * 0.1); if (i) l.lineTo(v[0], v[1]); else l.moveTo(v[0], v[1]); }
+      for (let i = 12; i >= 0; i--) { const t = i / 12, v = P(r0 - k * 2 + (L + k * 4) * t, L * 0.1 * Math.sin(t * Math.PI) - k * 2 - L * 0.1); l.lineTo(v[0], v[1]); }
+      l.closePath(); l.fill();
+    }
+  }
+  function flxFx(f, X, Y) {
+    const t = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - t) * (1 - t);
+    if (f.type === 'flxcut') {   // mown: a white stroke, straws fly
+      const L = 9 * (1 - t) + 3; l.globalAlpha = 1 - t; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.moveTo(x - Math.cos(f.a) * L, y - Math.sin(f.a) * L); l.lineTo(x + Math.cos(f.a) * L, y + Math.sin(f.a) * L); l.stroke();
+      l.fillStyle = '#ffd45a'; for (let i = 0; i < 5; i++) { const b = f.a + (i - 2) * 0.5; l.fillRect(Math.round(x + Math.cos(b) * 16 * e), Math.round(y + Math.sin(b) * 16 * e - 8 * Math.sin(t * Math.PI)), 3, 1); }
+    } else if (f.type === 'flxslash') {   // the stroke itself
+      const W = ENEMIES.noon.flax.wrath, R = f.r * PPU, y1 = y + 6, k = Math.min(1, t * 2.4);
+      const b = f.a - W.arc + k * W.arc * 2; for (let i = 5; i > 0; i--) { l.globalAlpha = 0.24 * (1 - t); l.fillStyle = i < 3 ? '#ffffff' : '#ff7a4a'; flxWedge(x, y1, b - Math.min(k * W.arc * 2, i * 0.4), b, R * 0.35, R); }
+      l.globalAlpha = 1 - t; flxBlade(x, y1, b, R * 0.35, R, '#ffffff', '#c0301c');
+    } else if (f.type === 'flxwrath') {   // the noon goes red and breaks
+      const r = 30 + 90 * e; l.globalAlpha = 0.3 * (1 - t); l.fillStyle = '#ff5a2a'; l.beginPath(); l.ellipse(x, y + 8, r, r * FLX_SQ, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = 1 - t; l.strokeStyle = '#ffb03a'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y + 8, r, r * FLX_SQ, 0, 0, Math.PI * 2); l.stroke();
+      l.fillStyle = '#fff0a0'; for (let i = 0; i < 14; i++) { const a = i * 2.4, d = 20 + 70 * e; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 20 + Math.sin(a) * d * 0.8), 2, 4); }
+    } else if (f.type === 'flxshirt') {   // the shirt comes down on him
+      const q = Math.min(1, t * 1.6), sy = y - 60 + 52 * q; if (q < 1) spr('flxsign', 6, x, sy, false, false, 1);
+      else { const k = (t - 0.625) / 0.375, r = 10 + 26 * k; l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.72, 0, 0, Math.PI * 2); l.stroke(); l.fillStyle = '#ffd0c8'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 4 + Math.sin(a) * r * 0.8), 2, 2); } }
+    } else {   // 'shirthit': threads fly; torn through (`n`), rags too
+      const m = f.n ? 14 : 7; for (let i = 0; i < m; i++) { const a = i * 2.4 + 0.4, d = (f.n ? 24 : 15) * e; l.globalAlpha = 1 - t; l.fillStyle = i % 4 ? '#ffffff' : '#ff6a5a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 4 + Math.sin(a) * d * 0.8 + 12 * t * t), i % 3 ? 3 : 2, f.n && i % 3 === 0 ? 3 : 1); }
+    }
+    l.globalAlpha = 1;
+  }
+  function flxLights(s, X, Y, light) {
+    const k = s.flax, F = ENEMIES.noon.flax; if (!k) return;
+    const q = noonShow(k), r = F.r * PPU; light(X(k.x), Y(k.y) + 4, r * 1.15, 0.95 * q); light(X(k.x), Y(k.y) - 26, 40, 0.8 * q);
+    if (k.st === 'ask') light(X(k.mx), Y(k.my) - 10, 34, 0.8);
+  }
   // Джинн (ENEMIES.genie.jinn). He floats JIN_LIFT render pixels over the ground; the palms hang JIN_PALM over theirs, and close in JIN_SLAM s
   const JIN_LIFT = 15, JIN_PALM = 21, JIN_SLAM = 0.13;
   const jinPose = a => a.jin ? 'genie' : 'genlamp';
@@ -10284,6 +10415,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       }
     }
 
+    if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
     if (s.swnN) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
 
     // pickups
@@ -11055,6 +11187,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].stove && e.state) stoveGround(s, e, X, Y);   // Печь-погорелица: the draught
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, true);
     if (s.jins.length) jinGround(s, X, Y);   // Джинн: where his palms will meet
+    if (s.flxWraths) for (const e of s.enemies) if (!e.dead && e.state === 'flxup') flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
     if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
 
@@ -11607,6 +11740,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     for (const k of s.jins) actors.push({ jinS: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Джинн: his lamp
+    if (s.flax) actors.push({ flxS: s.flax, x: s.flax.x, y: s.flax.st === 'reap' && s.flax.t > ENEMIES.noon.flax.reap.up ? h.y + Math.sin(s.flax.a + noonTurn(s.flax)) * 17 : s.flax.y });   // Полудница
     for (const k of s.knives) { actors.push({ vlkS: k, x: k.x, y: k.y - CONFIG.bog.foot }); if (k.lie > 0) actors.push({ vlkB: k, x: k.bx, y: k.by }); }   // Волкодлак: his stump, and he himself while he lies
     if (s.fork && !s.over) actors.push({ forkS: s.fork, x: s.fork.x, y: s.fork.y - CONFIG.bog.foot });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
@@ -12110,6 +12244,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         continue;
       }
       if (a.jinS) { jinLamp(s, a.jinS, X, Y); continue; }   // Джинн
+      if (a.flxS) { drawFlx(s, a.flxS, X, Y); continue; }   // Полудница
       if (a.vlkS) { vlkStump(s, a.vlkS, X, Y); continue; }   // Волкодлак
       if (a.vlkB) { vlkBody(s, a.vlkB, X, Y); continue; }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
@@ -12287,6 +12422,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
+      else if (d.flax) shadow(sx, sy + 10, 18);   // Полудница
       else if (d.jinn && !a.jin) shadow(sx, sy + 10, 14);   // Джинн: a lamp stands on the ground
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
@@ -12381,6 +12517,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.flax ? NOON_LIFT - (ice ? 0 : noonBob(s, a.phase)) + (a.state === 'flxgo' ? Math.round((d.flax.bye - a.stateT) * 26) : 0) : 0)   // Полудница: afloat
         + (d.jinn && !ice ? jinLift(s, a) : 0)   // Джинн: afloat, or in a hop of his lamp
         + (d.knife && a.state && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
@@ -12569,7 +12706,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.jinn ? jinFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -13087,7 +13224,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.swnS || a.swnA || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.flxS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.swnS || a.swnA || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -13617,6 +13754,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
             else if (open || e.state === 'stovetell') for (const q of [0.3, 0.55, 0.8]) light(X(e.x + Math.cos(e.face) * K.len * q), Y(e.y + Math.sin(e.face) * K.len * q) + 9, K.len * PPU * Math.tan(K.half) * q + 8, 0.6);
           }
           else if (ed.jinn) light(X(e.x), Y(e.y) - (e.jin ? 12 : 2), e.jin ? 40 : 22, e.jin ? 0.75 : 0.6);   // Джинн
+          else if (ed.flax) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
           else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
           else if (ed.mime && (e.state === 'mime' || e.state === 'mimebow')) {   // Передразница: the crystal glows, and the line
             light(X(e.x), Y(e.y), 26, 0.7);
@@ -13632,6 +13770,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.flax) flxLights(s, X, Y, light);   // Полудница
         if (s.jins.length) jinLights(s, X, Y, light);   // Джинн
         for (const k of s.knives) {   // Волкодлак: the knife in the stump, or on its way; the one who lies
           if (k.st === 'in') light(X(k.x), Y(k.y) - 14, 34, 0.8); else if (k.st === 'fly') light(X(k.kx), Y(k.ky) - 4, 40, 0.9); else light(X(k.x), Y(k.y) - 6, 20, 0.5);
@@ -13858,6 +13997,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
+    if (s.flax) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
@@ -15297,6 +15437,9 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         jinPuffFx(f, X, Y);
       } else if (f.type === 'jinwish') {
         jinWishFx(f, X, Y);
+      } else if (f.type === 'flxgrow') { /* Полудница: drawn on the ground (flxGround) */
+      } else if (f.type === 'flxcut' || f.type === 'flxslash' || f.type === 'flxwrath' || f.type === 'flxshirt' || f.type === 'shirthit') {
+        flxFx(f, X, Y);
       } else if (f.type === 'vlkturn') {   // Волкодлак
         vlkTurnFx(f, X, Y);
       } else if (f.type === 'vlkpull') {

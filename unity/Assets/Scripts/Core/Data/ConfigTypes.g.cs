@@ -4438,6 +4438,7 @@ namespace Twilight.Core
         public EnemyDefElk elk;
         public bool @float;
         public EnemyDefJinn jinn;
+        public EnemyDefFlax flax;
         public EnemyDefKnife knife;
         public double pack = double.NaN;
         public EnemyDefFrost frost;
@@ -4689,6 +4690,68 @@ namespace Twilight.Core
         public double gem = double.NaN;
         public double coins = double.NaN;
         public double[] gold;
+    }
+
+    public sealed partial class EnemyDefFlax
+    {
+        public double max = double.NaN;
+        public double gap = double.NaN;
+        public double ahead = double.NaN;
+        public double side = double.NaN;
+        public double up = double.NaN;
+        public double glide = double.NaN;
+        public double follow = double.NaN;
+        public double r = double.NaN;
+        public double lazy = double.NaN;
+        public double ask = double.NaN;
+        public double n = double.NaN;
+        public double grab = double.NaN;
+        public double[] off;
+        public double[] turn;
+        public double lost = double.NaN;
+        public EnemyDefFlaxBind bind;
+        public EnemyDefFlaxReap reap;
+        public double shirt = double.NaN;
+        public double gems = double.NaN;
+        public double gem = double.NaN;
+        public double bye = double.NaN;
+        public EnemyDefFlaxWrath wrath;
+    }
+
+    public sealed partial class EnemyDefFlaxBind
+    {
+        public double r = double.NaN;
+        public double t = double.NaN;
+    }
+
+    public sealed partial class EnemyDefFlaxReap
+    {
+        public double up = double.NaN;
+        public double t = double.NaN;
+        public double r = double.NaN;
+        public double cut = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+    }
+
+    public sealed partial class EnemyDefFlaxWrath
+    {
+        public double first = double.NaN;
+        public double ahead = double.NaN;
+        public double near = double.NaN;
+        public double warn = double.NaN;
+        public double r = double.NaN;
+        public double arc = double.NaN;
+        public double hurt = double.NaN;
+        public double cut = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double rest = double.NaN;
+        public double n = double.NaN;
     }
 
     public sealed partial class EnemyDefKnife

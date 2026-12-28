@@ -124,6 +124,7 @@ namespace Twilight.Core
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
                     * (s.organ != null && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
                     * (s.bkh != null && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
+                    * (s.flax != null && !e.boss && flxLulls(s, e) ? ENEMIES["noon"].flax.lazy : 1)   // Полудница: in her noon nobody hurries
                     * (s.yearSeason == 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
                 if (e.slowT > 0) e.slowT -= dt;
                 if (e.trapT > 0) e.trapT -= dt;
@@ -173,6 +174,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.rank) && T(e.state)) { e.state = null; e.ckA = 0; e.rankCd = def.rank.every; }   // a stone tower scared off, lost or charmed leaves its line
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.stove) && T(e.state) && e.state != "stovefull") { e.state = null; e.stoveCd = def.stove.every; }   // a stove scared off, lost or charmed shuts her door (choking, she has other cares)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jinn) && (e.state == "jinclap" || e.state == "jinshake")) { var lamp = s.jins.Find(q => q.id == e.jinK); if (lamp != null) lamp.ct = 0; e.state = null; e.jinCd = 1; }   // a genie scared off, lost or charmed lets his hands drop
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.flax) && T(e.state) && e.state != "flxgo") { e.state = null; e.flxCd = 1; }   // Полудница scared off, lost or charmed lowers her sickle
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.knife) && T(e.state) && e.state != "vlkflip") { if (e.state == "vlkstick") vlkDrop(s, e); e.state = null; e.vlkCd = 2; }   // Волкодлак scared off, lost or charmed forgets the knife (or his spring)
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.mime) && T(e.state)) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
@@ -268,6 +270,11 @@ namespace Twilight.Core
                     if (e.dead) continue;   // burst
                 }
                 else if (T(def.jinn)) (vx, vy) = jinAct(s, e, dt, dx, dy, d, vx, vy, spd, slow);
+                else if (T(def.flax))
+                {
+                    (vx, vy) = flxAct(s, e, dt, dx, dy, d, spd, slow);
+                    if (e.dead) continue;   // she has done, and is gone
+                }
                 else if (T(def.knife)) (vx, vy) = vlkAct(s, e, dt, dx, dy, d, vx, vy, slow);
                 else if (T(def.siege)) (vx, vy) = arbalistAct(s, e, dt, dx, dy, d, spd);
                 else if (T(def.lens)) (vx, vy) = lensmanAct(s, e, dt, dx, dy, d, spd);
@@ -437,7 +444,7 @@ namespace Twilight.Core
                         double ox = e.x - o.x, oy = e.y - o.y;
                         double rr = e.r + o.r - 1;
                         double dd = ox * ox + oy * oy;
-                        if (dd < rr * rr && dd > 0.0001)
+                        if (dd < rr * rr && dd > 0.0001 && !T(def.flax) && !T(ENEMIES[o.type].flax))   // Полудница in a rage flies over their heads
                         {
                             double dl = Sqrt(dd), push = (rr - dl) * 0.5;
                             double wE = o.boss || T(ENEMIES[o.type].song) || T(ENEMIES[o.type].elk) || T(ENEMIES[o.type].rank) || T(ENEMIES[o.type].stove) || heronHeld(o) ? 1 : (e.boss || T(def.song) || T(def.elk) || T(def.rank) || T(def.stove) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
@@ -465,7 +472,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(T(def.dive) && e.state == "feed") && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && !(T(def.knife) && (e.state == "vlkup" || e.state == "vlkback")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure != null && lure.brawl) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(T(def.dive) && e.state == "feed") && e.state != "flxup" && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && !(T(def.knife) && (e.state == "vlkup" || e.state == "vlkback")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

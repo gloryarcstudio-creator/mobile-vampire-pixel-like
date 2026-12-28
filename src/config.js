@@ -2453,6 +2453,19 @@ const ENEMIES = {
                       rest: 0.6, grab: 12, rub: 0.3, safe: 1, puff: { r: 46, push: 130, stun: 0.8 }, lie: 14, far: 230, bye: 0.9,
                       wish: { n: 3, first: 0.9, every: 1.2, warn: 0.6, low: 0.65, heal: 0.16, crowd: 4, reach: 86, r: 34, w: 20, cut: 30, part: 0.7, elite: 0.1, boss: 0.025,
                               kb: 150, stun: 1.2, ring: 58, push: 130, gems: 5, gem: 3, coins: 3, gold: [2, 4] } } },
+  // Полудница (field, C361): one at a time, `gap` s between them. A tall maid in white comes over the rye in a round of noon light (`r`), no
+  // foe yet: nothing touches her. She floats beside the hero, clear of his way (`side`, `up`) and wants the tale of the flax told: `n` signs, one after
+  // another, come up before him, `off` units away, now to the left of his way, now to the right of it (`turn` rad); he steps on one (`grab`)
+  // and it is told: blue flax shoots up there and holds every foe within `bind.r` for `bind.t` s. In her noon nobody hurries: foes go at `lazy` of
+  // their speed. A sign left `lost` behind comes up before him again. All told within `ask` s: she lifts her sickle (`reap.up`) and it goes once
+  // round the hero (`reap.t` s), mowing all within `reap.r`: `cut` + `part` of their health (elites `elite`, guardians `boss`); then she leaves him a
+  // linen shirt that takes the next `shirt` health of wounds on itself, `gems` crystals, and is gone. Not told in time, she is a foe like
+  // any other, and in a rage: flies `ahead` before him, stops within `near`, lifts the sickle for `warn` s over a slice (`r`, `arc` rad either way), strikes the hero for
+  // `hurt` × her bite and foes for `cut` + `part`, rests `rest` s; after `n` strokes she has done and leaves
+  noon:      { name: 'Полудница',       sprite: 'noon', hp: 150, speed: 130, dmg: 8, r: 6, xp: 8, from: 200, weight: 1, float: true,
+              flax: { max: 1, gap: 60, ahead: 150, side: 30, up: 10, glide: 130, follow: 5, r: 62, lazy: 0.55, ask: 12, n: 7, grab: 14, off: [46, 60], turn: [0.45, 1.05], lost: 110,
+                      bind: { r: 44, t: 1.3 }, reap: { up: 0.4, t: 0.7, r: 84, cut: 18, part: 0.6, elite: 0.1, boss: 0.025, kb: 70 }, shirt: 20, gems: 4, gem: 3, bye: 0.9,
+                      wrath: { first: 0.15, ahead: 48, near: 44, warn: 0.6, r: 40, arc: 1.1, hurt: 1.6, cut: 10, part: 0.4, elite: 0.05, boss: 0.01, kb: 80, rest: 1.1, n: 4 } } },
   // Волкодлак (forest, C343): one at a time, `gap` s between them. A man till he is within `near` of the hero: there an old stump comes
   // up `off` units before him, he drives a knife into it (`stick` s, the knife is in at `at` of that) and turns a somersault
   // over it (`flip` s, out of reach). He lands a wolf: `fur` × the health and whole again, `bite` × the bite, `run` fast. Within
@@ -2896,6 +2909,7 @@ const LORE = {
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   squirrel: 'Рыжая белка с хвостом больше её самой. Сумерки сделали её злой и меткой: держится поодаль, садится столбиком и швыряет шишки. Упав, шишка скачет дальше по полёту, так что уходи от неё вбок, а не назад.',
   genie: 'Тысячу лет просидел в медной лампе и отлежал себе всё, кроме ладоней. Лампа скачет по дюнам сама, а как увидит героя, выпускает хозяина: хлопнет он ладонями, и от того, кто между ними, мокрого места не останется. Но джинн служит тому, кто лампу потрёт. Проскочи мимо него к лампе, и он поклонится и исполнит три желания.',
+  noon: 'Высокая девица в белом, в венке из колосьев и васильков. Ходит по ниве в полдень и следит, чтобы никто не работал, а где она, там и полдень, хоть бы и ночь стояла. Любит слушать про лён: как посеяли, как взошёл, как спряли да сшили рубаху. Доскажешь до конца, и она скосит серпом всех, кто мешал слушать. Собьёшься, и косить станет тебя.',
   volkodlak: 'Мужик из дальней деревни, что знает старое слово. Воткнёт нож в трухлявый пень, перекинется через него и встанет волком в красной рубахе. Пока нож в пне, его не убить: полежит и поднимется. Но нож помнит хозяина. Выдерни его, и он сам полетит в волка, сквозь всех, кто на пути, и разметает тех, кто бежал с ним рядом.',
   elk: 'Старый лось с рогами как лопаты. Сумерки его не тронули: он бредёт через лес по своим делам и никого не замечает. Но задень его, и он опустит рога и бросится на тебя по прямой, раскидывая всех, кто окажется на пути. Трижды, потом остынет и уйдёт.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
@@ -3031,9 +3045,9 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу. А Полуднице расскажи про лён, от семени до рубахи, и она скосит всех вокруг тебя.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose', 'noon'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true, seesaw: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -3381,6 +3395,7 @@ const TIPS = {
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   squirrel: { run: true, text: 'Белка швыряет шишку: где сжимается круг, туда она упадёт и отскочит дальше. Уходи вбок, а не назад' },
   genie: { run: true, text: 'Джинн хлопает ладонями: шагни вверх или вниз, пока они не сошлись. А добежишь до его лампы и потрёшь её, он исполнит три твоих желания' },
+  noon: { run: true, text: 'Полудница просит рассказать про лён. Обеги приметы одну за другой, пока солнышко не обошло её круг: каждая держит врагов вокруг себя. Доскажешь, и она скосит толпу; не успеешь, и серп пойдёт на тебя' },
   volkodlak: { run: true, text: 'Волкодлак воткнул нож в пень и стал волком. Пока нож там, он встаёт снова. Добеги до пня и наступи: нож сам полетит в волка и посечёт всех, кто на пути и рядом с ним' },
   elk: { run: true, text: 'Сохатый разозлился: его задело твоё оружие. Сейчас он трижды бросится по прямой и раскидает всех на пути. Поставь между вами врагов, а в последний миг уйди вбок' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
@@ -3617,6 +3632,7 @@ const ACHIEVEMENTS = {
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
+  flaxTales: { name: 'Сказ про лён', text: 'Доскажи Полуднице про лён пять раз за один забег', stat: 'flxDone', goal: 5, gold: 150, maps: ['field'] },
   genieRubs: { name: 'Слушаю и повинуюсь', text: 'Потри три лампы с джинном за один забег', stat: 'jinRubs', goal: 3, gold: 150, maps: ['dunes'] },
   knifeRow:  { name: 'Нож сквозь строй', text: 'Выдерни нож Волкодлака так, чтобы на лету он достал 8 врагов', stat: 'vlkBest', goal: 8, gold: 150, maps: ['forest'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },

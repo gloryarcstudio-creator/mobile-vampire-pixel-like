@@ -29,6 +29,7 @@ namespace Twilight.Core
         internal Vanka vankaS;   // Ванька-встанька
         internal Samovar samS;   // Самовар
         internal JinLamp jinS;   // Джинн: his lamp
+        internal Flax flxS;   // Полудница, while she is no foe
         internal VlkKnife vlkS, vlkB;   // Волкодлак: his stump, and he himself while he lies
         internal Swn swnS, swnA;   // Царевна-лягушка: she, and the arrow in the ground
         internal Anvil anvS;   // Небесная кузня

@@ -9076,6 +9076,51 @@ const META = {
   });
   check('Джинн: лампа скачет, в 116 от героя дребезжит и выпускает джинна; он держится между героем и лампой; ладони сходятся там, где стоит герой, шаг вверх спасает; врагов между ними бьёт на половину здоровья; потри лампу, и толпу отбросит, а он исполнит три желания: здоровье, хлопок по толпе, золото; лампа сражённого лежит 14 с; отстал на 230 — снова лампа',
     JSON.stringify(jinT) === '{"lamp":["genlamp",0],"ev":"shake@0.6,out@1.1,up@3.0","out":[null,1,"out",52,true],"hit":"clap@0.3|12.8|1","miss":"up@0.0,clap@1.0|0|1","tail":98,"foes":"512/0/60/150:3:true","rub":"rub@0.0,serve@0.3|true|serve|true|true|true|1|1","heal":"heal@0.6|6600|1","clap":"up@0.9,smite@1.5|7.03/7.03/7.03/7.03|1|5","gold":"gold@0.7|5|3|1","bye":"bye@1.2|0","lie":"lie|fall@0.0,gone@14.0|1|0","early":"lie|fall@0.0,rub@0.0,serve@0.3|1","far":"0|genlamp|false|24|0","fear":"jinclap|true||0","dry":"rub@0.0,serve@0.3,gold@1.2|3000|0|1","save":"1:serve:1:1","cap":[1,1],"where":"dunes","spr":"56x50,34x22,44x58,20x17"}', JSON.stringify(jinT));
+  // Полудница (field, C361): from 3:20, one at a time, a minute between them. No foe at first: she floats to the hero's side, her round of noon
+  // opens (foes in it go at 0.55 of their speed) and seven signs come up one after another, 46–60 ahead, now left, now right of his way.
+  // A foot within 14 of one: it is told, foes within 44 of it are held 1.3 s. One left 110 behind comes up anew. All seven within 12 s: her
+  // sickle goes round the hero, 84 far (0.6 of their health + 18, elites 0.1, guardians 0.025), he has four crystals and a linen shirt that takes the next 20
+  // of his wounds, and she counts as beaten. Not in time: she is a foe, flies 48 ahead of him, lifts the sickle for 0.6 s over a slice
+  // 40 long and strikes: 12.8 for him, four strokes in all, then she leaves. Fear lowers her sickle; in the air the tale waits
+  const flaxT = await game(() => {
+    const S = window.__sr, D = S.ENEMIES.noon, F = D.flax, foot = S.CONFIG.bog.foot, r = {};
+    const mk = (o = {}) => { const g = createGame(5, { map: 'field', ...o }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.stats.crit = -1; g.stats.magnet = 0; g.props.length = 0; g.rng = () => 0.5; h.dirX = 1; h.dirY = 0; return g; };
+    const run = (g, sec, each) => { const ev = []; for (let i = 0; i < Math.round(sec * 60); i++) { S.stepGame(g, 1 / 60, each && each(i) || { x: 0, y: 0 }); for (const k of g.events) if (/^flx|^shirt/.test(k)) ev.push(k.replace('flx', '') + '@' + (i / 60).toFixed(1)); g.events.length = 0; g.xp = 0; g.offer = null; } return ev.join(); };
+    const foe = (g, x, y, hp = 1000, t = 'skeleton') => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); e.speed = 0; e.dmg = 0; e.riseT = 0; e.hp = e.maxHp = hp; return e; };
+    const come = g => { g.t = 300; g.spawnAcc = 1; const w = D.weight; D.weight = 1e9; g.hero.moving = true; S.stepGame(g, 1 / 60, { x: 1, y: 0 }); D.weight = w; g.spawnAcc = -1e9; for (const e of g.enemies) e.dead = true; g.events.length = 0; return g.flax; };
+    const ask = g => { const k = come(g); for (let i = 0; i < 240 && k.st === 'come'; i++) S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.enemies.length = 0; return k; };
+    const at = g => { g.hero.x = g.flax.mx; g.hero.y = g.flax.my - foot; };
+    { // she comes, she asks; the sign, her noon
+      const g = mk(), k = come(g), h = g.hero, st = [k.st, Math.round(Math.hypot(k.x - h.x, k.y - h.y)), g.enemies.filter(e => !e.dead && e.type === 'noon').length]; let draws = 0;
+      const ev = run(g, 2, i => { if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } }), a = foe(g, 0, 0), b = foe(g, 160, 0); a.speed = b.speed = 20; a.x = k.x - 30; a.y = k.y; const ax = a.x, ay = a.y, bx = b.x, by = b.y; run(g, 0.5);
+      r.come = [...st, ev, k.st, Math.round(Math.hypot(k.x - h.x, k.y - h.y)), +(Math.hypot(k.mx - h.x, k.my - h.y - foot)).toFixed(1), draws > 10].join('|'); r.lazy = +(Math.hypot(a.x - ax, a.y - ay) / Math.hypot(b.x - bx, b.y - by)).toFixed(2); }
+    { // sign after sign, left and right of his way; foes held; the sickle; the shirt
+      const g = mk(), k = ask(g), h = g.hero, ev = [], L = []; let held;
+      for (let i = 0; i < 7; i++) { run(g, 0.2); const a = Math.atan2(k.my - h.y - foot, k.mx - h.x); L.push(+a.toFixed(2)); at(g); if (i === 0) held = [foe(g, 30, 0), foe(g, 60, 0)]; ev.push(run(g, 1 / 60)); if (i === 0) { r.held = held.map(o => +(o.dazeT || 0).toFixed(1)).join('/') + ':' + g.flxHeld; for (const o of held) o.dead = true; } }
+      r.tell = [ev.join(), L.map(a => a > 0 ? '+' : '-').join(''), k.st, g.flxTold, g.flxDone].join('|');
+      const A = foe(g, 60, 0), B = foe(g, -50, 40), E = foe(g, 0, 70), G = foe(g, 20, -40, 1e4), O = foe(g, 100, 0); E.elite = true; G.boss = true; let draws = 0;
+      const ev2 = run(g, 1.3, i => { if (i % 5 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } });
+      r.reap = [ev2, [A, B, E, O].map(o => Math.round(1000 - o.hp)).join('/') + '/' + Math.round(1e4 - G.hp), g.flxReaped, g.flxBest, draws > 10, k.st, g.shirt, g.gems.length, g.killsBy.noon].join('|');
+      h.iframes = 0; const hp = h.hp; hurtHero(g, 12, 'skeleton', h.x + 9, h.y); const s1 = g.shirt, h1 = hp - h.hp; h.iframes = 0; hurtHero(g, 12, 'skeleton', h.x + 9, h.y); r.shirt = [s1, h1, g.shirt, +(hp - h.hp).toFixed(1), g.shirtTook, g.events.filter(e => /^shirt/.test(e)).join()].join('|'); r.bye = [run(g, 1), g.flax === null].join('|'); }
+    { // left behind it comes up again; in the air the tale waits
+      const g = mk(), k = ask(g), h = g.hero; h.x -= 80; const x0 = k.mx; run(g, 0.05); const far = k.mx !== x0; const t = k.t; h.fly = { t: 0, life: 9, x0: h.x, y0: h.y, x1: h.x, y1: h.y, h: 9 }; const q = JSON.stringify(h.fly); let same; try { flxSystem(g, 0.5); same = k.t === t || k.t - t; } catch (e) { same = String(e); } h.fly = null; r.wait = [far, same].join('|'); }
+    { // not told: a foe, ahead of him; her slice, a stroke on him and on a foe; one stepped out of; four, and she leaves
+      const g = mk(), k = ask(g), h = g.hero, w = F.wrath; k.t = F.ask; const ev = run(g, 0.05), e = g.enemies.find(o => o.type === 'noon'); r.wrath = [ev, g.flax === null, !!e, e.under || false, g.flxWraths].join('|'); e.hp = e.maxHp = 1e6;
+      const hp = h.hp; h.iframes = 0; let draws = 0; const ev2 = run(g, 2.2, i => { h.iframes = 0; if (e.state === 'flxup' && !r.up) { r.up = [Math.round(Math.hypot(e.x - h.x, e.y - h.y)) < w.near + 12, +e.stateT.toFixed(1)].join('|'); foe(g, 0, 0, 1000).x = e.x + e.cdx * 26; g.enemies[g.enemies.length - 1].y = e.y + e.cdy * 26; } if (i % 9 === 0) { S.renderer.draw(g, null, 0.5, 0); draws++; } });
+      const o = g.enemies[g.enemies.length - 1]; r.hit = [g.flxHits > 0, +(e.dmg * w.hurt / e.dmg).toFixed(1), hp - h.hp >= e.dmg * w.hurt - 1, o.type, Math.round(1000 - o.hp) >= 400, draws > 10].join('|'); o.dead = true;
+      const n0 = g.flxHits; e.state = null; e.flxCd = 0; run(g, 1.2, () => { h.iframes = 0; if (e.state === 'flxup') { h.x = e.x - e.cdx * 60; h.y = e.y - e.cdy * 60; } }); r.miss = g.flxHits - n0;
+      e.flxI = w.n - 1; e.state = null; e.flxCd = 0; const ev3 = run(g, 3.5); r.left = [/gone/.test(ev3), g.flxLeft, g.enemies.filter(o => !o.dead && o.type === 'noon').length, g.killsBy.noon || 0].join('|'); }
+    { const g = mk(), e = S.spawnEnemy(g, 'noon', g.hero.x + 30, g.hero.y); e.hp = e.maxHp = 1e6; run(g, 0.4); const st = e.state; e.fearT = 1; run(g, 0.05); r.fear = [st, e.state].join('|'); }
+    { const g = mk(), k = ask(g); at(g); run(g, 0.3); const q = loadRun(saveRun(g)); r.save = [q.flax.st, q.flax.k, q.flxTold, q.flxNext === g.flxNext].join(':'); }
+    { const g = mk(); g.t = 600; g.rng = Math.random; g.spawnAcc = 0; const w = D.weight; D.weight = 1e6; let most = 0; for (let i = 0; i < 60 * 40; i++) { g.hero.hp = 1e4; g.spawnAcc += 0.2; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); g.events.length = 0; g.xp = 0; g.offer = null; most = Math.max(most, g.enemies.filter(o => !o.dead && o.type === 'noon').length + (g.flax ? 1 : 0)); } D.weight = w; r.cap = [most, g.flxSeen].join(); }
+    r.where = Object.entries(S.MAPS).filter(([, m]) => m.roster.includes('noon')).map(([id]) => id).join();
+    r.spr = ['noon', 'flxsign', 'flxbush', 'flxicon'].map(n => { const c = S.renderer.sprite(n, 0); return c.width + 'x' + c.height; }).join();
+    return r;
+  });
+  check('Полудница: подплывает и просит рассказать про лён; семь примет встают впереди то слева, то справа; каждая держит врагов в 44; в её полдне враги вдвое ленивее; за 12 с досказал, и серп обходит круг в 84, а рубаха берёт на себя 20 ран; не успел, и она бьёт серпом, четыре раза, и уходит; в полёте сказ ждёт',
+    JSON.stringify(flaxT) === '{"come":"come|148|0|ask@0.8|ask|33|53|true","lazy":0.55,"held":"1.3/0:1","tell":"tell0@0.0,tell1@0.0,tell2@0.0,tell3@0.0,tell4@0.0,tell5@0.0,tell6@0.0,done@0.0|+-+-+-+|reap|7|1","reap":"reap@0.4,shirt@1.1|641/641/100/0/250|4|4|true|bye|20|4|1","shirt":"8|0|0|4|20|shirthit,shirttear","bye":"shirthit@0.0,shirttear@0.0|true","wait":"true|true","wrath":"wrath@0.0|true|true|false|1","up":"true|0.6","hit":"true|1.6|true|skeleton|true|true","miss":0,"left":"true|1|0|0","fear":"flxup|","save":"ask:1:1:true","cap":"1,1","where":"field","spr":"64x70,25x25,17x22,25x25"}', JSON.stringify(flaxT));
   // Волкодлак (forest, C343): from 3:20, one at a time. Within 112 of the hero he stops, a stump comes up 14 ahead of him, the
   // knife goes in at half of 0.8 s, he goes over it head first and stands up a wolf: half as much health again, 48 a second.
   // Killed while the knife is in, it lies 2.6 s and gets up with half its health, three times over; the fourth is the last. The

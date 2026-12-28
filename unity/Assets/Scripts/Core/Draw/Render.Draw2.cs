@@ -228,7 +228,7 @@ namespace Twilight.Core
             if (a.oddF != 0 || a.apartS || a.griefS) continue;   // «Чёт и нечет»
             if (a.huskS != null) continue;   // Элита-матрёшка: her empty shells lie low
             if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-            if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || a.jinS != null || a.vlkS != null || a.vlkB != null || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.swnS != null || a.swnA != null || a.anvS != null || a.sawS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
+            if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || a.jinS != null || a.flxS != null || a.vlkS != null || a.vlkB != null || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.swnS != null || a.swnA != null || a.anvS != null || a.sawS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
             if (ay > sy + 30) { if (s.hut != null || s.gate != null) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -761,6 +761,7 @@ namespace Twilight.Core
               else if (T(ed.egg)) { var k = Max(0, 1 - e.hatchT / ed.egg.hatch); light(X(e.x), Y(e.y), 12 + 10 * k, 0.4 + 0.4 * k); }   // Жаркое яйцо glows in the dark, hotter near hatching
               else if (T(ed.stove)) stoveLights(e, X, Y, light);   // Печь-погорелица: her eyes and her mouth, and the way the draught runs
               else if (T(ed.jinn)) light(X(e.x), Y(e.y) - (T(e.jin) ? 12 : 2), T(e.jin) ? 40 : 22, T(e.jin) ? 0.75 : 0.6);   // Джинн
+              else if (T(ed.flax)) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
               else if (T(ed.knife)) light(X(e.x), Y(e.y) - 3, T(e.vlk) ? 24 : 15, T(e.vlk) ? 0.6 : 0.4);   // Волкодлак: his eyes
               else if (T(ed.mime) && (e.state == "mime" || e.state == "mimebow")) {   // Передразница: the crystal glows, and the line
                 light(X(e.x), Y(e.y), 26, 0.7);
@@ -776,6 +777,7 @@ namespace Twilight.Core
             }
             if (T(s.funnel) && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
             if (T(s.watch) && s.watch.end != "out") light(X(s.watch.x), Y(s.watch.y) - 10, T(s.watch.end) ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, T(s.watch.end) ? 1 : 0.8);   // the watch fire lights the ruins round it
+            if (s.flax != null) flxLights(s, X, Y, light);   // Полудница
             if (s.jins.Count > 0) jinLights(s, X, Y, light);   // Джинн
             if (s.knives.Count > 0) vlkLights(s, X, Y, light);   // Волкодлак: the knife in the stump, or on its way; the one who lies
             foreach (var p in s.stoveAir) { double q = Min(1, p.t / p.life); light(X(p.x0 + (p.x - p.x0) * q), Y(p.y0 + (p.y - p.y0) * q) - Sin(q * PI) * 30, 18, 0.7); if (p.k == "coal") light(X(p.x), Y(p.y) + 8, 20, 0.6); }   // Печь-погорелица: coals and loaves on their way
@@ -1002,6 +1004,7 @@ namespace Twilight.Core
         if (s.gate != null) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
         if (s.turnip != null) turnipOver(s, X, Y);   // Репка: where to take hold
         if (s.crane != null && !s.over) craneAir(s, X, Y);   // Журавлиный клин
+        if (s.flax != null) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
         if (s.jins.Count > 0) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
         if (s.knives.Count > 0) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air

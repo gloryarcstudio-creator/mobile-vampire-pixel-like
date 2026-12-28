@@ -144,6 +144,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.anvN)) { s.anvN = 0; s.anvBlows = 0; s.anvForged = 0; s.anvDone = 0; s.anvLost = 0; s.anvHits = 0; s.anvKills = 0; s.anvBest = 0; s.anvHurt = 0; s.anvTmp = 0; s.anvEased = 0; }
             if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)
             if (double.IsNaN(s.drakeN)) { s.drakeN = 0; s.drakeTaken = 0; s.drakeLost = 0; s.drakeHatched = 0; s.drakeWarm = 0; s.drakeGulps = 0; s.drakeBlows = 0; s.drakeHits = 0; s.drakeKills = 0; s.drakeBest = 0; s.drakeSips = 0; }
+            if (double.IsNaN(s.flxNext)) { s.flxNext = 0; s.flxSeen = 0; s.flxTold = 0; s.flxHeld = 0; s.flxDone = 0; s.flxWraths = 0; s.flxReaped = 0; s.flxBest = 0; s.flxKills = 0; s.flxSlashes = 0; s.flxHits = 0; s.flxCuts = 0; s.flxLeft = 0; s.shirt = 0; s.shirtTook = 0; }   // and before Полудница (C361)
             s.jins = s.jins ?? new List<JinLamp>(); if (double.IsNaN(s.jinSafe)) s.jinSafe = -9;   // and before Джинн (C352)
             if (double.IsNaN(s.jinN)) { s.jinN = 0; s.jinNext = 0; s.jinSeen = 0; s.jinOuts = 0; s.jinClaps = 0; s.jinHit = 0; s.jinFoes = 0; s.jinRubs = 0; s.jinHeals = 0; s.jinSmites = 0; s.jinSmote = 0; s.jinGifts = 0; s.jinBest = 0; s.jinHealed = 0; s.jinKills = 0; s.jinLost = 0; }
             s.knives = s.knives ?? new List<VlkKnife>();   // and before Волкодлак (C343)

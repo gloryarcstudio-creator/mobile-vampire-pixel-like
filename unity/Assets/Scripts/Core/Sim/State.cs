@@ -513,6 +513,8 @@ namespace Twilight.Core
         public double knifeN = double.NaN, vlkNext = double.NaN, vlkSeen = double.NaN, vlkTurns = double.NaN, vlkLeaps = double.NaN, vlkBites = double.NaN, vlkFalls = double.NaN, vlkPulls = double.NaN, vlkCuts = double.NaN, vlkKills = double.NaN, vlkBest = double.NaN, vlkLapsed = double.NaN, vlkSpent = double.NaN;
         public List<JinLamp> jins;   // Джинн (C352): the lamps on the ground or in his service, when the next may come; how many came, got out, clapped, caught him, foes between the palms; lamps rubbed, wishes of each kind, foes under his claps and the most, health given, foes felled, lamps sunk; no wounds till when
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
+        public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
+        public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
         public double swnT = double.NaN;   // Царевна-лягушка (C360): the next, the one now, her lakes and flocks of swans; how many came, arrows picked up, brought, frogs gone without; lakes, flocks, foes in the water, under the swans, of those in the water, felled, most in one dance, shots beaten down, chests
         public Swn swn;
         public List<SwnLake> swnLakes;
@@ -1306,6 +1308,7 @@ namespace Twilight.Core
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
         public double jin = double.NaN, jinK = double.NaN, jinCd = double.NaN; public bool jinHis;   // Джинн: a lamp (0) or out of it (1), the lamp's id, how long till he acts; the hero's now, or only a lamp: no death to be seen
+        public double flxCd = double.NaN, flxI = double.NaN, flxHit = double.NaN;   // Полудница in a rage: how long till she may strike, strokes struck; …the last tale whose sickle struck this one
         public double sawI = double.NaN, sawW = double.NaN, sawAt = double.NaN, sawNo = double.NaN;   // Подкидная доска: its seat + 1, how long it has sat, when it last did, till when it won't come back
         public SawFly sawFly;                              // …thrown off it: in the air
         public double backCd = double.NaN;                 // Возвратная элита: the next step back, turning its glass, its own clock
@@ -1828,6 +1831,14 @@ namespace Twilight.Core
         public double t = double.NaN, rub = double.NaN, ct = double.NaN, cx = double.NaN, cy = double.NaN, n = double.NaN, wt = double.NaN;
         public string w;
         public double sd = double.NaN, gx = double.NaN, gy = double.NaN;
+    }
+    // s.flax (Полудница): she while she is no foe. `st` 'come' (on her way to him), 'ask' (she listens: `t` s of it gone, `k` signs told, the next one on the ground at mx, my for
+    // `mt` s), 'reap' (her sickle goes round him from the bearing `a`, `n` struck), 'bye' (she fades). `sd`: the side of his way she keeps to (ox, oy from him); `a`: while he
+    // stands, the way the signs lead
+    public sealed partial class Flax
+    {
+        public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
+        public string st;
     }
     // s.swn (Царевна-лягушка): `st` sit, turn, dance, bow, gone; `x`, `y` the foot of her pad, `ax`, `ay` the arrow, `px`, `py` where it was shot from; `down` it has struck,
     // `has` he carries it; `bt` s into the beat, `step` the waves done, `side` -1 left, 1 right, 0 not yet settled, `last` the one before. Her lakes slow whoever walks in every `at`; a

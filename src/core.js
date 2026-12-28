@@ -88,6 +88,7 @@ function createGame(seed, opts = {}) {
     stoveAir: [], stoveSpit: null, stoveT: 0,   // Печь-погорелица: loaves and coals on their way {k, x0, y0, x, y, t, life, v}, the hero spat out {x, y, t}, no other opens her door before then
     stoveSeen: 0, stoveBreaths: 0, stoveEaten: 0, stoveBites: 0, stoveBaked: 0, stoveLoaves: 0, stoveCoals: 0, stoveBurns: 0, stoveFull: 0, stoveStruck: 0, stoveKills: 0, stoveHungry: 0,
     jins: [], jinN: 0, jinNext: 0, jinSeen: 0, jinOuts: 0, jinClaps: 0, jinHit: 0, jinFoes: 0, jinRubs: 0, jinHeals: 0, jinSmites: 0, jinSmote: 0, jinGifts: 0, jinBest: 0, jinHealed: 0, jinKills: 0, jinLost: 0, jinSafe: -9,   // Джинн: the lamps with one out of them, when the next may come; how many came, came out, clapped, struck him, struck foes, lamps rubbed, wishes of each kind, foes under the clapping for him, the most at once, health given, foes felled, lamps sunk; no wounds till when
+    flax: null, flxNext: 0, flxSeen: 0, flxTold: 0, flxHeld: 0, flxDone: 0, flxWraths: 0, flxReaped: 0, flxBest: 0, flxKills: 0, flxSlashes: 0, flxHits: 0, flxCuts: 0, flxLeft: 0, shirt: 0, shirtTook: 0,   // Полудница: she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
     knives: [], knifeN: 0, vlkNext: 0, vlkSeen: 0, vlkTurns: 0, vlkLeaps: 0, vlkBites: 0, vlkFalls: 0, vlkPulls: 0, vlkCuts: 0, vlkKills: 0, vlkBest: 0, vlkLapsed: 0, vlkSpent: 0,   // Волкодлак: the stumps with a knife in them, when the next may come; how many came, turned, sprang, bit, fell (to rise), knives pulled, foes struck by them and felled, the most by one, spells run out, wolves felled for good without it
     mimeSeen: 0, mimeDances: 0, mimeCuts: 0, mimeKills: 0, mimeBroke: 0, mimeDashed: 0, mimeBumps: 0, mimeBursts: 0, mimeStruck: 0, mimeShards: 0, mimeOver: 0,   // Передразница: how many came, dances, foes cut and felled, shattered on the crowd, in a dash, on him; bursts, foes they struck; splinters flung, dances danced out
     castleLast: -1e9, castleSeen: 0, castleRuns: 0, castleHits: 0, castleTrod: 0, castleKills: 0, castleBest: 0, castleCracks: 0, castleProps: 0,   // Каменная тура: when one last took aim; how many came, slides, the hero struck, foes crushed, felled by it, the most felled in one slide, cracks, lanterns broken
@@ -691,6 +692,7 @@ function stepGame(s, dt, input) {
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
   if (s.jins.length) jinSystem(s, dt);   // Джинн: his lamp, and he himself in the hero's service
+  if (s.flax) flxSystem(s, dt);   // Полудница: she listens to the tale of the flax, or mows for him
   if (s.knives.length) vlkSystem(s, dt);   // Волкодлак: the stumps, the knife in one or on its way
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -835,6 +837,7 @@ function spawnSystem(s, dt) {
       if (s.t < s.jinNext || s.jins.some(q => q.st !== 'gone') || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jinn.max) continue;
       s.jinNext = s.t + ENEMIES[type].jinn.gap;
     }
+    if (ENEMIES[type].flax) { flxCome(s, type); continue; }   // Полудница: no foe yet
     if (ENEMIES[type].knife) {   // Волкодлак: one at a time (on his feet or lying), a while between them
       if (s.t < s.vlkNext || s.knives.some(q => q.st !== 'gone') || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].knife.max) continue;
       s.vlkNext = s.t + ENEMIES[type].knife.gap;
@@ -931,7 +934,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides || ENEMIES[et].gaggle || ENEMIES[et].knife || ENEMIES[et].jinn) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet, a goose or a Волкодлак
+    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides || ENEMIES[et].gaggle || ENEMIES[et].knife || ENEMIES[et].jinn || ENEMIES[et].flax) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet, a goose, a Волкодлак or Полудница
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -972,7 +975,7 @@ const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
 const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
-const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl || d.rank || d.mime || d.stove || d.knife || d.jinn);   // Заводная элита: one that simply walks at the hero, so her pace is seen
+const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl || d.rank || d.mime || d.stove || d.knife || d.jinn || d.flax);   // Заводная элита: one that simply walks at the hero, so her pace is seen
 const matryable = d => toyable(d) && !(d.rise || d.split || d.mimic || d.gaggle || d.plague);   // Элита-матрёшка: a walker that falls once and for all
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
@@ -980,9 +983,9 @@ const lapable = d => hurlerable(d);   // Элита с лаптой: one that st
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
 // what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
 // flier or ghost), not one already held, caught in a trap or busy with a state of its own
-const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn);   // Надутая элита: a walker with a skin to stretch
+const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax);   // Надутая элита: a walker with a skin to stretch
 const mantable = d => toyable(d);   // Элита в мантии: one that simply walks at the hero, her train after her
-const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn);   // Элита-напёрсточница: a walker that fits under a thimble
+const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax);   // Элита-напёрсточница: a walker that fits under a thimble
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
@@ -2408,6 +2411,7 @@ function spawnEnemy(s, type, x, y) {
   if (d.rank) s.castleSeen++;
   if (d.mime) s.mimeSeen++;
   if (d.jinn) { s.jinSeen++; e.jin = 0; e.jinK = 0; e.jinCd = d.jinn.first; e.spr = 'genlamp'; }   // Джинн: in his lamp (0) or out of it (1), the lamp's id, how long till he acts
+  if (d.flax) { e.flxCd = d.flax.wrath.first; e.flxI = 0; }   // Полудница in a rage: how long till she may strike, strokes struck
   if (d.knife) { s.vlkSeen++; e.vlk = 0; e.vlkK = 0; e.vlkCd = d.knife.first; e.vlkL = 0; }   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring
   if (d.stove) { s.stoveSeen++; e.face = Math.atan2(s.hero.y - y, s.hero.x - x); e.fed = 0; e.fedN = 0; e.fedXp = 0; e.stoveCd = d.stove.first; e.stoveI = 0; }   // Печь-погорелица: which way her door looks, mouthfuls in her life and in this breath, the crystals she owes
   if (d.elk) e.calm = true;   // Сохатый: minding nobody until something strikes it
@@ -2803,6 +2807,7 @@ function enemySystem(s, dt) {
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
       * (s.organ && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
       * (s.bkh && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
+      * (s.flax && !e.boss && flxLulls(s, e) ? ENEMIES.noon.flax.lazy : 1)   // Полудница: in her noon nobody hurries
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
@@ -2849,6 +2854,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost || e.thrall) && def.stove && e.state && e.state !== 'stovefull') { e.state = null; e.stoveCd = def.stove.every; }   // a stove scared off, lost or charmed shuts her door (choking, she has other cares)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.mime && e.state) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jinn && (e.state === 'jinclap' || e.state === 'jinshake')) { const k = s.jins.find(q => q.id === e.jinK); if (k) k.ct = 0; e.state = null; e.jinCd = 1; }   // a genie scared off, lost or charmed lets his hands drop
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.flax && e.state && e.state !== 'flxgo') { e.state = null; e.flxCd = 1; }   // Полудница scared off, lost or charmed lowers her sickle
     if ((e.fearT > 0 || e.lost || e.thrall) && def.knife && e.state && e.state !== 'vlkflip') { if (e.state === 'vlkstick') vlkDrop(s, e); e.state = null; e.vlkCd = 2; }   // Волкодлак scared off, lost or charmed forgets the knife (or his spring)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
     if ((e.fearT > 0 || e.lost || e.thrall) && def.rides && e.state) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
@@ -2932,6 +2938,9 @@ function enemySystem(s, dt) {
       if (e.dead) continue;   // shattered
     } else if (def.jinn) {
       [vx, vy] = jinAct(s, e, dt, dx, dy, d, vx, vy, spd, slow);
+    } else if (def.flax) {
+      [vx, vy] = flxAct(s, e, dt, dx, dy, d, spd, slow);
+      if (e.dead) continue;   // she has done, and is gone
     } else if (def.knife) {
       [vx, vy] = vlkAct(s, e, dt, dx, dy, d, vx, vy, slow);
     } else if (def.stove) {
@@ -3083,7 +3092,7 @@ function enemySystem(s, dt) {
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
-      if (dd < rr * rr && dd > 0.0001) {
+      if (dd < rr * rr && dd > 0.0001 && !def.flax && !ENEMIES[o.type].flax) {   // Полудница in a rage flies over their heads
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
         const wE = o.boss || ENEMIES[o.type].song || ENEMIES[o.type].elk || ENEMIES[o.type].rank || ENEMIES[o.type].stove || heronHeld(o) ? 1 : (e.boss || def.song || def.elk || def.rank || def.stove || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
@@ -3107,7 +3116,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -3670,7 +3679,7 @@ function beltGrab(s, b) {
 // `s.leanX/Y`: the slope just now, 0..1 along `a`; the hero's step adds it. A foe that has lost its feet has `rollV` > 0, its speed,
 // and `rollA`, how far it has turned over; the hero, `h.tumT` s left to roll and `h.tumA`
 const giantOn = s => chMod(s, 'giant', 0, Math.max) > 0;
-const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab || d.rank || d.mime || d.stove || d.knife || d.jinn);
+const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab || d.rank || d.mime || d.stove || d.knife || d.jinn || d.flax);
 const rollFit = o => quiltFit(o) && !o.elite && !o.state && !(o.huskTo > 0) && !(o.trapT > 0) && !(o.swimT > 0) && !(o.jigT > 0) && !(o.gazeT > 0) && rollable(ENEMIES[o.type]);
 // how far down the slope from the hero the screen reaches
 function leanReach(s, ux, uy) { return Math.min(s.view.w / 2 / Math.max(0.001, Math.abs(ux)), s.view.h / 2 / Math.max(0.001, Math.abs(uy))); }
@@ -9549,6 +9558,133 @@ function jinPick(s, k, W) {   // where the crowd is thickest
   k.cx = at.x; k.cy = at.y + at.r * 0.6;
   return true;
 }
+// ---------- Полудница (ENEMIES.noon.flax) ----------
+// `s.flax`: she while she is no foe: { id, st, t, x, y, sd, ox, oy, a, k, mx, my, mt, n }. `st` 'come' (on her way to him), 'ask' (she listens: `t` s of it gone,
+// `k` signs told, the next one on the ground at mx, my for `mt` s), 'reap' (her sickle goes round him from the bearing `a`, `n` struck), 'bye' (she fades).
+// `sd`: the side of his way she keeps to (ox, oy from him); `a`: while he stands, the way the signs lead.
+// In a rage she is the foe `noon`: states 'flxup' (the sickle over cdx, cdy), 'flxrest', 'flxgo' (leaving); `flxCd` s till she may strike, `flxI` strokes struck
+const flxLulls = (s, e) => { const k = s.flax, F = ENEMIES.noon.flax; return (k.st === 'ask' || k.st === 'reap') && Math.hypot(e.x - k.x, (e.y - k.y) / FLX_SQ) < F.r; };
+const FLX_SQ = 0.72;   // her noon lies flat on the ground
+function flxCome(s, type) {
+  const F = ENEMIES[type].flax, h = s.hero;
+  if (s.flax || s.t < s.flxNext || h.hp <= 0 || s.over || s.enemies.filter(o => !o.dead && o.type === type).length >= F.max) return;
+  s.flxNext = s.t + F.gap;
+  const a = (h.moving ? Math.atan2(h.dirY, h.dirX) : s.rng() * Math.PI * 2) + (s.rng() - 0.5) * 1.4, x = h.x + Math.cos(a) * F.ahead, y = h.y + Math.sin(a) * F.ahead;
+  s.flax = { id: ++s.flxSeen, st: 'come', t: 0, x, y, sd: x < h.x ? -1 : 1, ox: x < h.x ? -F.side : F.side, oy: -F.up, a, k: 0, mx: 0, my: 0, mt: 0, n: 0 };
+  s.events.push('flxcome');
+}
+function flxMark(s, k, F) {   // the next sign: a slalom along his way
+  const h = s.hero, sg = (k.id + k.k) % 2 ? 1 : -1, a = (h.moving ? Math.atan2(h.dirY, h.dirX) : k.a) + sg * (F.turn[0] + s.rng() * (F.turn[1] - F.turn[0])), d = F.off[0] + s.rng() * (F.off[1] - F.off[0]);
+  k.a = a; k.mx = h.x + Math.cos(a) * d; k.my = h.y + CONFIG.bog.foot + Math.sin(a) * d; k.mt = 0;
+  if (k.sd * Math.cos(a) > 0.3) k.sd = -k.sd;   // she keeps to one side of his way, never below him
+  k.ox = -Math.sin(a) * k.sd * F.side; k.oy = Math.cos(a) * k.sd * F.side * FLX_SQ - F.up;
+}
+function flxTell(s, k, F) {   // it is told: the flax shoots up round it
+  k.k++; s.flxTold++;
+  let n = 0;
+  forEnemiesNear(s, k.mx, k.my, F.bind.r + 14, o => {
+    if (!smanPrey(o) || o.boss || o.blink || Math.hypot(o.x - k.mx, o.y + o.r * 0.6 - k.my) > F.bind.r + o.r * 0.5) return;
+    o.dazeT = Math.max(o.dazeT || 0, F.bind.t * (o.elite ? 0.5 : 1)); n++;
+  });
+  s.flxHeld += n;
+  addFx(s, { type: 'flxgrow', x: k.mx, y: k.my, r: F.bind.r, n, v: k.k - 1, seed: (k.id * 13 + k.k * 5) % 97, t: 0, life: F.bind.t + 0.6 });
+  s.events.push('flxtell' + (k.k - 1));
+  if (k.k < F.n) { flxMark(s, k, F); return; }
+  const h = s.hero;
+  k.st = 'reap'; k.t = 0; k.n = 0; k.a = Math.atan2(k.y - h.y, k.x - h.x); s.flxDone++;
+  s.events.push('flxdone');
+}
+function flxSystem(s, dt) {
+  const F = ENEMIES.noon.flax, h = s.hero, k = s.flax, foot = CONFIG.bog.foot;
+  if (h.hp <= 0) return;
+  if (s.over && k.st !== 'bye') { k.st = 'bye'; k.t = 0; }
+  if (!(k.st === 'ask' && h.fly)) k.t += dt;   // up in the air he tells nothing, and she waits
+  if (k.st === 'bye') { if (k.t >= F.bye) s.flax = null; return; }
+  const tx = h.x + k.ox - k.x, ty = h.y + k.oy - k.y, d = Math.hypot(tx, ty) || 1;
+  if (k.st === 'come') {
+    const v = Math.min(d, F.glide * dt); k.x += tx / d * v; k.y += ty / d * v;
+    if (d < 8) { k.st = 'ask'; k.t = 0; flxMark(s, k, F); s.events.push('flxask'); }
+    return;
+  }
+  const m = Math.min(1, F.follow * dt); k.x += tx * m; k.y += ty * m;
+  if (k.st === 'reap') { flxReap(s, k, F, F.reap); return; }
+  k.mt += dt;
+  const q = Math.hypot(k.mx - h.x, k.my - h.y - foot);
+  if (!h.fly && k.mt > 0.12 && q < F.grab) flxTell(s, k, F);
+  else if (q > F.lost) flxMark(s, k, F);
+  if (k.st === 'ask' && k.t >= F.ask) {   // not told in time
+    spawnEnemy(s, 'noon', k.x, k.y); s.flax = null; s.flxWraths++;
+    addFx(s, { type: 'flxwrath', x: k.x, y: k.y, t: 0, life: 0.7 });
+    s.events.push('flxwrath');
+  }
+}
+function flxReap(s, k, F, R) {   // once round him, mowing the crowd like rye
+  const h = s.hero, q = Math.min(1, (k.t - R.up) / R.t), fy = h.y + CONFIG.bog.foot, near = [], src = s.dmgSrc;
+  if (q <= 0) return;
+  if (k.mt >= 0) { k.mt = -1; s.events.push('flxreap'); }
+  forEnemiesNear(s, h.x, fy, R.r + 14, o => {
+    if (o.flxHit === k.id || !smanPrey(o) || o.blink) return;
+    const ox = o.x - h.x, oy = o.y + o.r * 0.6 - fy, T = Math.PI * 2;
+    if (Math.hypot(ox, oy) < R.r + o.r * 0.5 && (((Math.atan2(oy, ox) - k.a) % T) + T) % T <= q * T) near.push(o);
+  });
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const o of near) {
+    if (o.dead) continue;
+    const ox = o.x - h.x, oy = o.y - h.y, l = Math.hypot(ox, oy) || 1, k0 = s.kills;
+    o.flxHit = k.id; k.n++; s.flxReaped++; s.flxBest = Math.max(s.flxBest, k.n);
+    damageEnemy(s, o, o.boss ? o.maxHp * R.boss : o.elite ? o.maxHp * R.elite : R.cut * enemyHpMul(s) + o.maxHp * R.part, ox / l, oy / l, o.boss ? 0 : R.kb);
+    if (s.kills > k0) s.flxKills++;
+    addFx(s, { type: 'flxcut', x: o.x, y: o.y, a: Math.atan2(oy, ox) + Math.PI / 2, t: 0, life: 0.35 });
+  }
+  s.dmgSrc = src;
+  if (q < 1) return;
+  k.st = 'bye'; k.t = 0; s.shirt = F.shirt; s.killsBy.noon = (s.killsBy.noon || 0) + 1;   // she counts as beaten: her page in the bestiary opens
+  for (let i = 0; i < F.gems; i++) { const a = i / F.gems * Math.PI * 2 + k.id; dropGem(s, h.x + Math.cos(a) * 24, h.y + Math.sin(a) * 17, F.gem); }
+  addFx(s, { type: 'flxshirt', x: h.x, y: h.y, t: 0, life: 0.9 });
+  s.events.push('flxshirt');
+}
+function flxAct(s, e, dt, dx, dy, d, spd, slow) {   // in a rage: before him, and the sickle down
+  const W = ENEMIES[e.type].flax.wrath, h = s.hero;
+  if (e.flxCd > 0) e.flxCd -= dt;
+  if (e.state === 'flxup') {
+    e.kbx = e.kby = 0;
+    if (slow && (e.stateT -= dt) <= 0) { flxSlash(s, e, W); e.state = 'flxrest'; e.stateT = W.rest; }
+    return [0, 0];
+  }
+  if (e.state === 'flxrest') {
+    if ((e.stateT -= dt) <= 0) {
+      e.state = null;
+      if (e.flxI >= W.n) { e.state = 'flxgo'; e.stateT = ENEMIES[e.type].flax.bye; e.under = true; s.flxLeft++; s.events.push('flxgone'); }
+    }
+    return [0, 0];
+  }
+  if (e.state === 'flxgo') { if ((e.stateT -= dt) <= 0) e.dead = true; return [0, 0]; }
+  e.cdx = dx / d; e.cdy = dy / d;
+  const m = h.moving ? W.ahead : 0, tx = h.x + h.dirX * m - e.x, ty = h.y + h.dirY * m - e.y, q = Math.hypot(tx, ty) || 1;
+  if (e.flxCd <= 0 && slow && h.hp > 0 && !h.fly && !s.over && d < W.near + 12 && (q < 14 || !h.moving)) { e.state = 'flxup'; e.stateT = W.warn; s.events.push('flxup'); return [0, 0]; }
+  if (!h.moving && d < W.near * 0.7) return [0, 0];
+  const v = Math.min(spd, q * 10);
+  return [tx / q * v, ty / q * v];
+}
+const flxIn = (W, e, x, y, r) => {   // within the slice she strikes over
+  const ox = x - e.x, oy = y - e.y, l = Math.hypot(ox, oy);
+  return l < W.r + r * 0.5 && (l < 6 || (ox * e.cdx + oy * e.cdy) / l >= Math.cos(W.arc));
+};
+function flxSlash(s, e, W) {
+  const h = s.hero, near = [], src = s.dmgSrc;
+  e.flxI++; e.flxCd = 0.3; s.flxSlashes++;
+  forEnemiesNear(s, e.x, e.y, W.r + 14, o => { if (o !== e && smanPrey(o) && !o.blink && flxIn(W, e, o.x, o.y, o.r)) near.push(o); });
+  s.dmgSrc = null;
+  for (const o of near) {
+    if (o.dead) continue;
+    s.flxCuts++;
+    damageEnemy(s, o, o.boss ? o.maxHp * W.boss : o.elite ? o.maxHp * W.elite : W.cut * enemyHpMul(s) + o.maxHp * W.part, e.cdx, e.cdy, o.boss ? 0 : W.kb);
+  }
+  s.dmgSrc = src;
+  if (h.hp > 0 && !h.fly && h.iframes <= 0 && flxIn(W, e, h.x, h.y, h.r)) { s.flxHits++; hurtHero(s, e.dmg * W.hurt, e.type, e.x, e.y); }
+  addFx(s, { type: 'flxslash', x: e.x, y: e.y, a: Math.atan2(e.cdy, e.cdx), r: W.r, n: near.length, t: 0, life: 0.35 });
+  s.events.push('flxslash');
+}
 // ---------- Волкодлак (ENEMIES.volkodlak.knife) ----------
 // `s.knives`: each { id, of, x, y, st, t, age, falls, lie, bx, by, flip, kx, ky, tx, ty, n }: a stump at x, y and the knife of the foe `of`.
 // `st` 'grow' (the stump comes up), 'in' (the knife is in it), 'fly' (pulled out: at kx, ky on its way to tx, ty, `n` struck so
@@ -10030,6 +10166,12 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (!s.wardN) s.wardT = 0;
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
+  }
+  if (s.shirt > 0 && ENEMIES[by]) {   // Полудница's linen shirt takes it on itself while it lasts
+    const x = Math.min(d, s.shirt); s.shirt -= x; s.shirtTook += x; d -= x;
+    addFx(s, { type: 'shirthit', x: h.x, y: h.y, n: s.shirt > 0 ? 0 : 1, t: 0, life: 0.5 });
+    s.events.push(s.shirt > 0 ? 'shirthit' : 'shirttear');
+    if (d <= 0) { h.iframes = Math.max(h.iframes, CONFIG.hero.iframes); return false; }
   }
   if (s.dreamN > 0 && ENEMIES[by]) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
   if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
@@ -10773,7 +10915,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { genie: '#b48cf0', volkodlak: '#b8433a', stove: '#c8674a', mime: '#b9d4ff', castle: '#b8ae98', carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { genie: '#b48cf0', noon: '#ffe08a', volkodlak: '#b8433a', stove: '#c8674a', mime: '#b9d4ff', castle: '#b8ae98', carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -12373,7 +12515,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.lob || def.sap || def.siege || def.rank || def.mime || def.stove || def.knife || def.jinn || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.lob || def.sap || def.siege || def.rank || def.mime || def.stove || def.knife || def.jinn || def.flax || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     if (p.saw && (e.sawNo > s.t || !sawFit(e))) continue;   // Подкидная доска: it has only just been on it
@@ -17490,7 +17632,7 @@ function forkTake(s, k, i, x, y) {
   s.events.push('fork' + kind);
 }
 // the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
-const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.rank || d.mime || d.stove || d.knife || d.jinn || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
+const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.rank || d.mime || d.stove || d.knife || d.jinn || d.flax || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
 function forkFoe(s) {
   let type = pickEnemyType(s);
   for (let n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
@@ -18831,6 +18973,7 @@ function loadRun(json) {
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   s.jins = s.jins || []; s.jinSafe = s.jinSafe ?? -9; for (const k of ['jinN', 'jinNext', 'jinSeen', 'jinOuts', 'jinClaps', 'jinHit', 'jinFoes', 'jinRubs', 'jinHeals', 'jinSmites', 'jinSmote', 'jinGifts', 'jinBest', 'jinHealed', 'jinKills', 'jinLost']) s[k] = s[k] || 0;   // and before Джинн (C352)
+  s.flax = s.flax || null; for (const k of ['flxNext', 'flxSeen', 'flxTold', 'flxHeld', 'flxDone', 'flxWraths', 'flxReaped', 'flxBest', 'flxKills', 'flxSlashes', 'flxHits', 'flxCuts', 'flxLeft', 'shirt', 'shirtTook']) s[k] = s[k] || 0;   // and before Полудница (C361)
   s.knives = s.knives || []; for (const k of ['knifeN', 'vlkNext', 'vlkSeen', 'vlkTurns', 'vlkLeaps', 'vlkBites', 'vlkFalls', 'vlkPulls', 'vlkCuts', 'vlkKills', 'vlkBest', 'vlkLapsed', 'vlkSpent']) s[k] = s[k] || 0;   // and before Волкодлак (C343)
   s.stoveAir = s.stoveAir || []; s.stoveSpit = s.stoveSpit || null;   // and before the stove (C334)
   for (const k of ['stoveT', 'stoveSeen', 'stoveBreaths', 'stoveEaten', 'stoveBites', 'stoveBaked', 'stoveLoaves', 'stoveCoals', 'stoveBurns', 'stoveFull', 'stoveStruck', 'stoveKills', 'stoveHungry']) s[k] = s[k] || 0;
@@ -18896,7 +19039,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    crnBest: s.crnBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    crnBest: s.crnBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

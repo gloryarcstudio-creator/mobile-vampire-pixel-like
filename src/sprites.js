@@ -7957,6 +7957,79 @@ function mkSwanShade(f) {
   for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Полудница. `noon`: a tall maid afloat, in white linen with a red woven hem that frays into chaff, long loose hair, a wreath of rye ears and
+// cornflowers: 0–3 she sways, the sickle low; 4, 5 she listens, a hand at her ear; 6 the sickle lifted; 7, 8 she whirls round with it; 9 she holds the
+// shirt out; 10, 11 in a rage, her hair on end like flames; 12 the sickle up; 13 it comes down; 14 out of breath. `flxsign`: the seven signs of her tale (a
+// seed, a shoot, the flower, a sheaf, a spindle, a bolt of linen, a shirt). `flxbush`: the flax, 0 a shoot, 1 a bud, 2, 3 in flower
+const NOON_L = ['#a07c52', '#dcc094', '#faefd2', '#ffffff'], NOON_H = ['#94601a', '#d09428', '#f6c444', '#ffe88c'], NOON_F = ['#b83a12', '#f0701c', '#ffb03a', '#fff0a0'];
+const NOON_LR = ['#7c3a34', '#c87c5c', '#f6cfa0', '#fff2d8'], NOON_S = ['#b87848', '#e8b07c', '#ffdcae', '#fff2d8'], NOON_B = ['#2448b0', '#4c7cf0', '#a8c8ff'];
+function noonSickle(p, x, y, a, r) {   // the grip at x, y, the blade a hook of radius r out along a
+  const ux = Math.cos(a), uy = Math.sin(a), cx = x + ux * (r + 3), cy = y + uy * (r + 3);
+  PF.capsule(p, x - ux * 2, y - uy * 2, x + ux * 3, y + uy * 3, 1.1, 1, ['#5a3416', '#a8703a', '#e0b070']);
+  for (let i = 0; i <= 22; i++) { const t = a + Math.PI + 0.1 + i / 22 * 3.9, w = i < 15 ? 1.9 : 1.9 * (1 - (i - 15) / 8); for (let j = 0; j <= w; j++) PF.px(p, Math.round(cx + Math.cos(t) * (r - j)), Math.round(cy + Math.sin(t) * (r - j)), j === 0 ? '#8a96b4' : j < 1.5 ? '#ffffff' : '#dfe6f8'); }
+}
+function mkNoon(f) {
+  const p = PF.create(64, 70), rage = f >= 10, calm = f < 4, spin = f === 7 || f === 8, k = calm ? f : rage && f < 12 ? (f - 10) * 2 : 1, sway = [0, 1.4, 0, -1.4][k % 4], b = k % 2 ? 1 : 0;
+  const L = rage ? NOON_LR : NOON_L, H = rage ? NOON_F : NOON_H, lean = f === 13 ? 4 : f === 12 ? -2 : f === 14 ? 3 : f === 9 ? 1.4 : rage ? 1.6 : 0, cx = 31, hx = cx + lean + (f === 4 || f === 5 ? -1 : 0), hy = 26 + b + (f === 14 ? 4 : f === 13 ? 2 : 0), sy = hy + 7, ink = rage ? '#ffffff' : '#2a4a9a', wy = sy + 9;
+  // her hair behind her: loose to the waist, or standing up like fire
+  if (rage && f !== 14) for (let i = -4; i <= 4; i++) { const w = (i * 7 + f * 5) % 3; PF.capsule(p, hx + i * 1.3, hy - 1, hx + i * 2.9 - lean * 0.6 + (w - 1), hy - 12 + Math.abs(i) * 1.7 - w * 1.4, 2, 0.7, H, { bias: 0.55 }); }
+  else for (const s of [-1, 1]) { const w = s < 0 ? 3 : 1; PF.capsule(p, hx + s * 2.8, hy + 1, cx + s * (6 + w * 0.5) - sway, sy + 7, 2.4, 2.6, H, { bias: 0.4 }); PF.capsule(p, cx + s * (6 + w * 0.5) - sway, sy + 7, cx + s * (6.6 + w) - sway * 2.4, sy + 17, 2.5, 0.9, H, { bias: 0.4 }); }
+  if (spin) for (const s of [-1, 1]) PF.capsule(p, hx, hy + 1, hx + s * 13, hy + 5 + (f === 7 ? s : -s) * 2, 2.4, 0.9, H, { bias: 0.45 });
+  // the gown: narrow at the waist, falling long, its hem frayed into chaff
+  const fl = spin ? 5 : f === 9 ? 1 : 0, hem = 58;
+  PF.poly(p, [[cx - 4.4 + lean * 0.8, sy - 1], [cx + 4.4 + lean * 0.8, sy - 1], [cx + 3.6 + lean * 0.4, wy], [cx + 9 + fl - sway, hem], [cx - 9 - fl - sway, hem], [cx - 3.6 + lean * 0.4, wy]], L, { vShade: 0.3, bias: 0.5 });
+  for (let i = -9; i <= 9; i++) { const d = (i * i * 5 + f * 3 + 40) % 7, x = cx + i * (1 + fl / 9) - sway * 1.15; for (let j = 0; j < 3 + d; j++) if (j < 3 || (j + i) % 2 === 0) PF.px(p, x - sway * j * 0.12, hem + j, j < 2 ? L[2] : j < 4 ? L[1] : H[2]); }
+  for (const q of [-0.55, 0, 0.55]) PF.line(p, cx + q * 5 + lean * 0.3, wy + 4, cx + q * 13 - sway, hem - 5, L[1]);
+  for (let x = -8 - fl; x <= 8 + fl; x++) { PF.px(p, cx + x - sway, hem - 3, (x + 40) % 3 ? '#d8402c' : '#ffb09a'); PF.px(p, cx + x - sway, hem - 1, (x + 40) % 4 < 2 ? '#d8402c' : L[2]); }
+  PF.line(p, cx - 3.6 + lean * 0.4, wy, cx + 3 + lean * 0.4, wy, '#d8402c'); PF.line(p, cx - 3.6 + lean * 0.4, wy + 1, cx + 3 + lean * 0.4, wy + 1, '#9a1c1c');
+  PF.line(p, cx - 2 + lean * 0.4, wy + 2, cx - 3 - sway, wy + 9, '#d8402c');
+  // her arms in wide sleeves
+  const arm = (s, ex, ey, x, y) => { const x0 = cx + s * 4 + lean * 0.8, y0 = sy + 0.6; PF.capsule(p, x0, y0, ex, ey, 1.9, 2, L, { bias: 0.55 }); PF.capsule(p, ex, ey, x, y, 2, 1.5, L, { bias: 0.55 }); PF.px(p, x, y, '#d8402c'); const l = Math.hypot(x - ex, y - ey) || 1; PF.ellipse(p, x + (x - ex) / l * 1.8, y + (y - ey) / l * 1.8, 1.4, 1.4, NOON_S); };
+  if (calm) { arm(-1, cx - 7, sy + 6, cx - 5 - sway * 0.4, sy + 11); arm(1, cx + 7, sy + 6, cx + 9 - sway * 0.4, sy + 11); noonSickle(p, cx + 10 - sway * 0.4, sy + 13, -0.5, 4.4); }
+  else if (f === 4 || f === 5) { arm(1, cx + 8, sy + 3, hx + 5.4, hy + 3); arm(-1, cx - 7, sy + 6, cx - 7, sy + 12); noonSickle(p, cx - 8, sy + 14, Math.PI + 0.5, 4.4); }
+  else if (f === 6 || f === 12) { arm(-1, cx - 8 + lean, sy + 4, cx - 11 + lean, sy + 1); arm(1, cx + 8 + lean, sy - 4, cx + 9 + lean, sy - 12); noonSickle(p, cx + 10 + lean, sy - 15, -1.2, 5.4); }
+  else if (spin) { const q = f === 7 ? 1 : -1; arm(-q, cx - q * 8, sy + 1, cx - q * 13, sy + 2); arm(q, cx + q * 8, sy + 1, cx + q * 14, sy); noonSickle(p, cx + q * 16.4, sy, q > 0 ? -0.2 : Math.PI + 0.2, 5.4); }
+  else if (f === 9) { arm(-1, cx - 4, sy + 7, cx + 3, sy + 8); arm(1, cx + 8, sy + 6, cx + 9, sy + 8); PF.poly(p, [[cx + 1, sy + 7], [cx + 15, sy + 7], [cx + 16, sy + 12], [cx + 2, sy + 12]], ['#c4cde8', '#eef2ff', '#ffffff'], { bias: 0.5 }); PF.line(p, cx + 2, sy + 9, cx + 15, sy + 9, '#d8402c'); PF.line(p, cx + 8, sy + 7, cx + 8, sy + 12, '#c4cde8'); }
+  else if (f === 13) { arm(-1, cx - 5, sy + 6, cx - 9, sy + 8); arm(1, cx + 11, sy + 4, cx + 16, sy + 9); noonSickle(p, cx + 18, sy + 11, 0.5, 5.4); }
+  else if (f === 14) { arm(-1, cx - 6, sy + 7, cx - 5, sy + 13); arm(1, cx + 8, sy + 8, cx + 9, sy + 14); noonSickle(p, cx + 10, sy + 16, 0.9, 4.4); }
+  else { arm(-1, cx - 8 + b, sy + 2, cx - 13 + b, sy + 5 - b * 2); arm(1, cx + 9 - b, sy + 3, cx + 13, sy + 7 - b * 2); noonSickle(p, cx + 15, sy + 8 - b * 2, -0.4, 5.4); }
+  for (const q of [0, 2, 4]) PF.px(p, cx + lean * 0.7, sy + 1 + q, '#d8402c'); for (const q of [-1, 1]) PF.px(p, cx + lean * 0.7 + q, sy + 2, '#d8402c');
+  // her face, tanned and shining; the wreath on it
+  PF.capsule(p, hx, hy + 4, hx - lean * 0.2, sy, 1.5, 1.6, NOON_S);
+  PF.ellipse(p, hx, hy + 1, 4.2, 4.7, NOON_S, { bias: 0.6 });
+  if (!spin || f === 7) {
+    const e = f === 9 || f === 4 ? 0 : 1;
+    PF.line(p, hx - 4, hy - 1, hx - 3, hy - 3, H[2]); PF.line(p, hx + 3, hy - 3, hx + 4, hy - 1, H[1]); PF.line(p, hx - 3, hy - 3, hx + 3, hy - 3, H[3]);
+    for (const s of [-2, 1]) { if (e) { PF.px(p, hx + s, hy, rage ? '#7c1010' : ink); PF.px(p, hx + s, hy + 1, rage ? '#ff3a1a' : ink); PF.px(p, hx + s + 1, hy, rage ? '#ffe08a' : '#ffffff'); } else PF.line(p, hx + s, hy + 1, hx + s + 1, hy + 1, '#7a4a2a'); }
+    if (rage) { PF.line(p, hx - 3, hy - 2, hx - 1, hy - 1, '#7c1010'); PF.line(p, hx + 1, hy - 1, hx + 3, hy - 2, '#7c1010'); PF.line(p, hx - 1, hy + 4, hx + 1, hy + 4, '#7c1010'); PF.px(p, hx, hy + 3, '#7c1010'); }
+    else { PF.px(p, hx - 3, hy + 2, '#f0907a'); PF.px(p, hx + 2, hy + 2, '#f0907a'); PF.line(p, hx - 1, hy + 4, hx, hy + 4, '#c8404a'); }
+  } else PF.ellipse(p, hx, hy + 1, 4.2, 4.6, H, { bias: 0.45 });
+  if (!rage || f === 14) for (let i = -4; i <= 4; i++) { const x = hx + i * 1.15, y = hy - 3.4 - (4 - Math.abs(i)) * 0.35; PF.line(p, x, y, x + i * 0.75, y - 4.6 + Math.abs(i) * 0.6, i % 2 ? H[2] : H[3]); PF.px(p, x + i * 0.75, y - 5.4 + Math.abs(i) * 0.6, H[3]); }   // ears of rye, like a sun's rays
+  for (const [i, c] of [[-3.6, 1], [-1.2, 2], [1.2, 1], [3.4, 2]]) { const x = hx + i, y = hy - 3 - (i * i < 4 ? 1 : 0); PF.px(p, x, y, NOON_B[c]); PF.px(p, x - 1, y, NOON_B[0]); PF.px(p, x, y - 1, NOON_B[1]); PF.px(p, x + 1, y, NOON_B[1]); }
+  return PF.outline(p, { ink: rage ? '#3a0c0c' : '#2c1c10' });
+}
+function flxShirt(p, x, y) { PF.poly(p, [[x - 4, y - 5], [x + 4, y - 5], [x + 8, y - 1], [x + 5.6, y + 1.4], [x + 4, y], [x + 4, y + 7], [x - 4, y + 7], [x - 4, y], [x - 5.6, y + 1.4], [x - 8, y - 1]], ['#b4bcdc', '#eef2ff', '#ffffff'], { bias: 0.6 }); for (const q of [-4, -2, 0, 2]) PF.px(p, x, y + q, '#d8402c'); PF.line(p, x - 2, y - 5, x + 2, y - 5, '#d8402c'); PF.line(p, x - 4, y + 6, x + 3, y + 6, '#d8402c'); }
+function mkFlxSign(f) {
+  const p = PF.create(25, 25), c = 12, g = ['#1c5a2a', '#38993a', '#8ee07a'];
+  PF.ellipse(p, 12.5, 12.5, 11.4, 11.4, ['#c89a3a', '#ffe08a'], { flat: 0.6 }); PF.ellipse(p, 12.5, 12.5, 10, 10, ['#0e3a6a', '#15508a', '#1c64a4'], { flat: 0.5, rim: false });
+  if (f === 0) for (const [x, y] of [[8, 14], [13, 9], [16, 15]]) { PF.ellipse(p, x, y, 2, 3, ['#6a3a14', '#c07a30', '#ffcf8a'], { bias: 0.6 }); }
+  else if (f === 1) { PF.line(p, c, 19, c, 11, g[2]); PF.capsule(p, c, 12, c - 5, 7, 1.2, 2.2, g); PF.capsule(p, c, 12, c + 5, 7, 1.2, 2.2, g); PF.line(p, 7, 19, 17, 19, '#a8703a'); }
+  else if (f === 2) { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 2; PF.ellipse(p, 12.5 + Math.cos(a) * 4.6, 12.5 + Math.sin(a) * 4.6, 3.1, 3.1, ['#4a7cf4', '#8ab4ff', '#dcebff'], { bias: 0.6 }); } PF.ellipse(p, 12.5, 12.5, 2, 2, ['#f2b93a', '#fff6c0'], { rim: false }); }
+  else if (f === 3) { for (let i = -3; i <= 3; i++) { PF.line(p, c + i * 0.6, 12, c + i * 1.7, 4, i % 2 ? '#f6c444' : '#ffe88c'); PF.line(p, c + i * 0.6, 12, c + i * 1.5, 20, i % 2 ? '#d09428' : '#f6c444'); } PF.line(p, c - 3, 12, c + 3, 12, '#e84a3a'); PF.line(p, c - 3, 13, c + 3, 13, '#a81c1c'); }
+  else if (f === 4) { PF.line(p, 12, 3, 12, 21, '#e0b070'); PF.line(p, 13, 3, 13, 21, '#8a5424'); PF.ellipse(p, 12.5, 11, 4.4, 5.4, ['#c4cde8', '#eef2ff', '#ffffff'], { bias: 0.55 }); for (const y of [8, 11, 14]) PF.line(p, 9, y + 1, 16, y - 1, '#a4b0d8'); PF.ellipse(p, 12.5, 18.4, 3.2, 1.2, ['#8a5424', '#c88a4a']); }
+  else if (f === 5) { PF.poly(p, [[6, 8], [16, 6], [19, 9], [9, 11]], ['#c4cde8', '#ffffff'], { bias: 0.6 }); PF.poly(p, [[9, 11], [19, 9], [19, 17], [9, 19]], ['#b4bcdc', '#eef2ff', '#ffffff'], { bias: 0.5 }); PF.ellipse(p, 7.6, 10.5, 2.4, 3, ['#8a96c0', '#ffffff'], { bias: 0.4 }); PF.line(p, 9, 16, 19, 14, '#d8402c'); PF.line(p, 9, 18, 19, 16, '#d8402c'); }
+  else flxShirt(p, 12, 11);
+  return PF.outline(p, { ink: '#0c1020' });
+}
+function mkFlxBush(f) {
+  const p = PF.create(17, 22), h = [6, 11, 15, 15][f], G = ['#2a6a3a', '#4c9a50', '#8ed07a'];
+  for (const [i, k] of [[-2, 0.8], [0, 1], [2, 0.9], [-1, 0.62], [1, 0.7]]) {
+    const x0 = 8 + i * 0.7, x1 = 8 + i * 2 + (f === 3 ? 0.8 : 0), y1 = 20 - h * k;
+    PF.line(p, x0, 20, x1, y1, G[(i + 4) % 3]); if (f) for (const q of [0.35, 0.65]) PF.px(p, x0 + (x1 - x0) * q + (i % 2 ? 1 : -1), 20 - h * k * q, G[2]);
+    if (f === 1) PF.px(p, x1, y1, '#6a94f0'); if (f > 1) { for (const [a, b2] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) PF.px(p, x1 + a, y1 + b2, a + b2 < 0 ? '#a8c8ff' : '#4c7cf0'); PF.px(p, x1, y1, '#fff6c0'); }
+  }
+  return PF.outline(p, { ink: '#10281c', amount: 0.8 });
+}
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -11429,6 +11502,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  noon:      { n: 15, make: mkNoon }, flxsign: { n: 7, make: mkFlxSign }, flxbush: { n: 4, make: mkFlxBush }, flxicon: { n: 1, make: () => mkFlxSign(2) },   // Полудница
   genie:     { n: 7, make: mkGenie },   // Джинн
   genlamp:   { n: 3, make: mkGenLamp },
   jinpalm:   { n: 1, make: mkJinPalm },

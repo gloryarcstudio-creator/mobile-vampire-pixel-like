@@ -288,6 +288,10 @@ namespace Twilight.Core
             l.fillStyle = "#4a3414"; l.fillRect(bx, by - 2, bw, 1);
             l.fillStyle = "#ffd060"; l.fillRect(bx, by - 2, w, 1);
           }
+          if (s != null && s.shirt > 0) {   // Полудница's linen shirt: a white strip with red stitches over the bar, as long as it still holds
+            double w = Max(1, Round(bw * Min(1, s.shirt / ENEMIES["noon"].flax.shirt)));
+            l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 4, bw + 2, 3); l.fillStyle = "#eef2ff"; l.fillRect(bx, by - 3, w, 2); l.fillStyle = "#e04a3a"; for (double x = 1; x < w; x += 3) l.fillRect(bx + x, by - 3, 1, 1);
+          }
           if (s != null && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
             double x0 = Round(bw * frac), x1 = Min(bw, Round(bw * (h.hp + s.leafPool) / full)); var on = s.leafOn && Floor(s.t * 6) % 2 == 0;
             if (x1 > x0) { l.fillStyle = on ? "#8ee07a" : "#4e8a46"; l.fillRect(bx + x0, by, x1 - x0, 2); l.fillStyle = on ? "#d8ffc8" : "#7cb86a"; l.fillRect(bx + x0, by, x1 - x0, 1); }

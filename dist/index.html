@@ -3219,6 +3219,19 @@ const ENEMIES = {
                       rest: 0.6, grab: 12, rub: 0.3, safe: 1, puff: { r: 46, push: 130, stun: 0.8 }, lie: 14, far: 230, bye: 0.9,
                       wish: { n: 3, first: 0.9, every: 1.2, warn: 0.6, low: 0.65, heal: 0.16, crowd: 4, reach: 86, r: 34, w: 20, cut: 30, part: 0.7, elite: 0.1, boss: 0.025,
                               kb: 150, stun: 1.2, ring: 58, push: 130, gems: 5, gem: 3, coins: 3, gold: [2, 4] } } },
+  // Полудница (field, C361): one at a time, `gap` s between them. A tall maid in white comes over the rye in a round of noon light (`r`), no
+  // foe yet: nothing touches her. She floats beside the hero, clear of his way (`side`, `up`) and wants the tale of the flax told: `n` signs, one after
+  // another, come up before him, `off` units away, now to the left of his way, now to the right of it (`turn` rad); he steps on one (`grab`)
+  // and it is told: blue flax shoots up there and holds every foe within `bind.r` for `bind.t` s. In her noon nobody hurries: foes go at `lazy` of
+  // their speed. A sign left `lost` behind comes up before him again. All told within `ask` s: she lifts her sickle (`reap.up`) and it goes once
+  // round the hero (`reap.t` s), mowing all within `reap.r`: `cut` + `part` of their health (elites `elite`, guardians `boss`); then she leaves him a
+  // linen shirt that takes the next `shirt` health of wounds on itself, `gems` crystals, and is gone. Not told in time, she is a foe like
+  // any other, and in a rage: flies `ahead` before him, stops within `near`, lifts the sickle for `warn` s over a slice (`r`, `arc` rad either way), strikes the hero for
+  // `hurt` × her bite and foes for `cut` + `part`, rests `rest` s; after `n` strokes she has done and leaves
+  noon:      { name: 'Полудница',       sprite: 'noon', hp: 150, speed: 130, dmg: 8, r: 6, xp: 8, from: 200, weight: 1, float: true,
+              flax: { max: 1, gap: 60, ahead: 150, side: 30, up: 10, glide: 130, follow: 5, r: 62, lazy: 0.55, ask: 12, n: 7, grab: 14, off: [46, 60], turn: [0.45, 1.05], lost: 110,
+                      bind: { r: 44, t: 1.3 }, reap: { up: 0.4, t: 0.7, r: 84, cut: 18, part: 0.6, elite: 0.1, boss: 0.025, kb: 70 }, shirt: 20, gems: 4, gem: 3, bye: 0.9,
+                      wrath: { first: 0.15, ahead: 48, near: 44, warn: 0.6, r: 40, arc: 1.1, hurt: 1.6, cut: 10, part: 0.4, elite: 0.05, boss: 0.01, kb: 80, rest: 1.1, n: 4 } } },
   // Волкодлак (forest, C343): one at a time, `gap` s between them. A man till he is within `near` of the hero: there an old stump comes
   // up `off` units before him, he drives a knife into it (`stick` s, the knife is in at `at` of that) and turns a somersault
   // over it (`flip` s, out of reach). He lands a wolf: `fur` × the health and whole again, `bite` × the bite, `run` fast. Within
@@ -3662,6 +3675,7 @@ const LORE = {
   rootling: 'Старый пень, что ушёл из земли на корнях. Ходит медленно, а подобравшись, пускает корни туда, где ты стоишь: там пробиваются ростки. Не сойдёшь с круга — корни схватят за ноги. Рывок вырывает из любой хватки.',
   squirrel: 'Рыжая белка с хвостом больше её самой. Сумерки сделали её злой и меткой: держится поодаль, садится столбиком и швыряет шишки. Упав, шишка скачет дальше по полёту, так что уходи от неё вбок, а не назад.',
   genie: 'Тысячу лет просидел в медной лампе и отлежал себе всё, кроме ладоней. Лампа скачет по дюнам сама, а как увидит героя, выпускает хозяина: хлопнет он ладонями, и от того, кто между ними, мокрого места не останется. Но джинн служит тому, кто лампу потрёт. Проскочи мимо него к лампе, и он поклонится и исполнит три желания.',
+  noon: 'Высокая девица в белом, в венке из колосьев и васильков. Ходит по ниве в полдень и следит, чтобы никто не работал, а где она, там и полдень, хоть бы и ночь стояла. Любит слушать про лён: как посеяли, как взошёл, как спряли да сшили рубаху. Доскажешь до конца, и она скосит серпом всех, кто мешал слушать. Собьёшься, и косить станет тебя.',
   volkodlak: 'Мужик из дальней деревни, что знает старое слово. Воткнёт нож в трухлявый пень, перекинется через него и встанет волком в красной рубахе. Пока нож в пне, его не убить: полежит и поднимется. Но нож помнит хозяина. Выдерни его, и он сам полетит в волка, сквозь всех, кто на пути, и разметает тех, кто бежал с ним рядом.',
   elk: 'Старый лось с рогами как лопаты. Сумерки его не тронули: он бредёт через лес по своим делам и никого не замечает. Но задень его, и он опустит рога и бросится на тебя по прямой, раскидывая всех, кто окажется на пути. Трижды, потом остынет и уйдёт.',
   wolf: 'Охотится стаей по три. Быстрый, но хрупкий.',
@@ -3797,9 +3811,9 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу. А Полуднице расскажи про лён, от семени до рубахи, и она скосит всех вокруг тебя.',
     cost: 650, unlockAt: 960,
-    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose'], from: { wraith: 160, troll: 240 },
+    roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose', 'noon'], from: { wraith: 160, troll: 240 },
     swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true, seesaw: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
@@ -4147,6 +4161,7 @@ const TIPS = {
   rootling: { run: true, text: 'Корнехват пускает корни под тебя: где пробились ростки, там схватит. Сойди с круга, а попался — вырвись рывком' },
   squirrel: { run: true, text: 'Белка швыряет шишку: где сжимается круг, туда она упадёт и отскочит дальше. Уходи вбок, а не назад' },
   genie: { run: true, text: 'Джинн хлопает ладонями: шагни вверх или вниз, пока они не сошлись. А добежишь до его лампы и потрёшь её, он исполнит три твоих желания' },
+  noon: { run: true, text: 'Полудница просит рассказать про лён. Обеги приметы одну за другой, пока солнышко не обошло её круг: каждая держит врагов вокруг себя. Доскажешь, и она скосит толпу; не успеешь, и серп пойдёт на тебя' },
   volkodlak: { run: true, text: 'Волкодлак воткнул нож в пень и стал волком. Пока нож там, он встаёт снова. Добеги до пня и наступи: нож сам полетит в волка и посечёт всех, кто на пути и рядом с ним' },
   elk: { run: true, text: 'Сохатый разозлился: его задело твоё оружие. Сейчас он трижды бросится по прямой и раскидает всех на пути. Поставь между вами врагов, а в последний миг уйди вбок' },
   closing: { run: true, text: 'Тесный круг: сумрак сжимается кольцом вокруг места, где ты начал. За кольцом жжёт. Когда покажется новое кольцо, успей зайти внутрь' },
@@ -4383,6 +4398,7 @@ const ACHIEVEMENTS = {
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
+  flaxTales: { name: 'Сказ про лён', text: 'Доскажи Полуднице про лён пять раз за один забег', stat: 'flxDone', goal: 5, gold: 150, maps: ['field'] },
   genieRubs: { name: 'Слушаю и повинуюсь', text: 'Потри три лампы с джинном за один забег', stat: 'jinRubs', goal: 3, gold: 150, maps: ['dunes'] },
   knifeRow:  { name: 'Нож сквозь строй', text: 'Выдерни нож Волкодлака так, чтобы на лету он достал 8 врагов', stat: 'vlkBest', goal: 8, gold: 150, maps: ['forest'] },
   hutFace:   { name: 'Ко мне передом',   text: 'Уговори сесть пять избушек за один забег', stat: 'hutSat', goal: 5, gold: 150, maps: ['forest'] },
@@ -12585,6 +12601,79 @@ function mkSwanShade(f) {
   for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Полудница. `noon`: a tall maid afloat, in white linen with a red woven hem that frays into chaff, long loose hair, a wreath of rye ears and
+// cornflowers: 0–3 she sways, the sickle low; 4, 5 she listens, a hand at her ear; 6 the sickle lifted; 7, 8 she whirls round with it; 9 she holds the
+// shirt out; 10, 11 in a rage, her hair on end like flames; 12 the sickle up; 13 it comes down; 14 out of breath. `flxsign`: the seven signs of her tale (a
+// seed, a shoot, the flower, a sheaf, a spindle, a bolt of linen, a shirt). `flxbush`: the flax, 0 a shoot, 1 a bud, 2, 3 in flower
+const NOON_L = ['#a07c52', '#dcc094', '#faefd2', '#ffffff'], NOON_H = ['#94601a', '#d09428', '#f6c444', '#ffe88c'], NOON_F = ['#b83a12', '#f0701c', '#ffb03a', '#fff0a0'];
+const NOON_LR = ['#7c3a34', '#c87c5c', '#f6cfa0', '#fff2d8'], NOON_S = ['#b87848', '#e8b07c', '#ffdcae', '#fff2d8'], NOON_B = ['#2448b0', '#4c7cf0', '#a8c8ff'];
+function noonSickle(p, x, y, a, r) {   // the grip at x, y, the blade a hook of radius r out along a
+  const ux = Math.cos(a), uy = Math.sin(a), cx = x + ux * (r + 3), cy = y + uy * (r + 3);
+  PF.capsule(p, x - ux * 2, y - uy * 2, x + ux * 3, y + uy * 3, 1.1, 1, ['#5a3416', '#a8703a', '#e0b070']);
+  for (let i = 0; i <= 22; i++) { const t = a + Math.PI + 0.1 + i / 22 * 3.9, w = i < 15 ? 1.9 : 1.9 * (1 - (i - 15) / 8); for (let j = 0; j <= w; j++) PF.px(p, Math.round(cx + Math.cos(t) * (r - j)), Math.round(cy + Math.sin(t) * (r - j)), j === 0 ? '#8a96b4' : j < 1.5 ? '#ffffff' : '#dfe6f8'); }
+}
+function mkNoon(f) {
+  const p = PF.create(64, 70), rage = f >= 10, calm = f < 4, spin = f === 7 || f === 8, k = calm ? f : rage && f < 12 ? (f - 10) * 2 : 1, sway = [0, 1.4, 0, -1.4][k % 4], b = k % 2 ? 1 : 0;
+  const L = rage ? NOON_LR : NOON_L, H = rage ? NOON_F : NOON_H, lean = f === 13 ? 4 : f === 12 ? -2 : f === 14 ? 3 : f === 9 ? 1.4 : rage ? 1.6 : 0, cx = 31, hx = cx + lean + (f === 4 || f === 5 ? -1 : 0), hy = 26 + b + (f === 14 ? 4 : f === 13 ? 2 : 0), sy = hy + 7, ink = rage ? '#ffffff' : '#2a4a9a', wy = sy + 9;
+  // her hair behind her: loose to the waist, or standing up like fire
+  if (rage && f !== 14) for (let i = -4; i <= 4; i++) { const w = (i * 7 + f * 5) % 3; PF.capsule(p, hx + i * 1.3, hy - 1, hx + i * 2.9 - lean * 0.6 + (w - 1), hy - 12 + Math.abs(i) * 1.7 - w * 1.4, 2, 0.7, H, { bias: 0.55 }); }
+  else for (const s of [-1, 1]) { const w = s < 0 ? 3 : 1; PF.capsule(p, hx + s * 2.8, hy + 1, cx + s * (6 + w * 0.5) - sway, sy + 7, 2.4, 2.6, H, { bias: 0.4 }); PF.capsule(p, cx + s * (6 + w * 0.5) - sway, sy + 7, cx + s * (6.6 + w) - sway * 2.4, sy + 17, 2.5, 0.9, H, { bias: 0.4 }); }
+  if (spin) for (const s of [-1, 1]) PF.capsule(p, hx, hy + 1, hx + s * 13, hy + 5 + (f === 7 ? s : -s) * 2, 2.4, 0.9, H, { bias: 0.45 });
+  // the gown: narrow at the waist, falling long, its hem frayed into chaff
+  const fl = spin ? 5 : f === 9 ? 1 : 0, hem = 58;
+  PF.poly(p, [[cx - 4.4 + lean * 0.8, sy - 1], [cx + 4.4 + lean * 0.8, sy - 1], [cx + 3.6 + lean * 0.4, wy], [cx + 9 + fl - sway, hem], [cx - 9 - fl - sway, hem], [cx - 3.6 + lean * 0.4, wy]], L, { vShade: 0.3, bias: 0.5 });
+  for (let i = -9; i <= 9; i++) { const d = (i * i * 5 + f * 3 + 40) % 7, x = cx + i * (1 + fl / 9) - sway * 1.15; for (let j = 0; j < 3 + d; j++) if (j < 3 || (j + i) % 2 === 0) PF.px(p, x - sway * j * 0.12, hem + j, j < 2 ? L[2] : j < 4 ? L[1] : H[2]); }
+  for (const q of [-0.55, 0, 0.55]) PF.line(p, cx + q * 5 + lean * 0.3, wy + 4, cx + q * 13 - sway, hem - 5, L[1]);
+  for (let x = -8 - fl; x <= 8 + fl; x++) { PF.px(p, cx + x - sway, hem - 3, (x + 40) % 3 ? '#d8402c' : '#ffb09a'); PF.px(p, cx + x - sway, hem - 1, (x + 40) % 4 < 2 ? '#d8402c' : L[2]); }
+  PF.line(p, cx - 3.6 + lean * 0.4, wy, cx + 3 + lean * 0.4, wy, '#d8402c'); PF.line(p, cx - 3.6 + lean * 0.4, wy + 1, cx + 3 + lean * 0.4, wy + 1, '#9a1c1c');
+  PF.line(p, cx - 2 + lean * 0.4, wy + 2, cx - 3 - sway, wy + 9, '#d8402c');
+  // her arms in wide sleeves
+  const arm = (s, ex, ey, x, y) => { const x0 = cx + s * 4 + lean * 0.8, y0 = sy + 0.6; PF.capsule(p, x0, y0, ex, ey, 1.9, 2, L, { bias: 0.55 }); PF.capsule(p, ex, ey, x, y, 2, 1.5, L, { bias: 0.55 }); PF.px(p, x, y, '#d8402c'); const l = Math.hypot(x - ex, y - ey) || 1; PF.ellipse(p, x + (x - ex) / l * 1.8, y + (y - ey) / l * 1.8, 1.4, 1.4, NOON_S); };
+  if (calm) { arm(-1, cx - 7, sy + 6, cx - 5 - sway * 0.4, sy + 11); arm(1, cx + 7, sy + 6, cx + 9 - sway * 0.4, sy + 11); noonSickle(p, cx + 10 - sway * 0.4, sy + 13, -0.5, 4.4); }
+  else if (f === 4 || f === 5) { arm(1, cx + 8, sy + 3, hx + 5.4, hy + 3); arm(-1, cx - 7, sy + 6, cx - 7, sy + 12); noonSickle(p, cx - 8, sy + 14, Math.PI + 0.5, 4.4); }
+  else if (f === 6 || f === 12) { arm(-1, cx - 8 + lean, sy + 4, cx - 11 + lean, sy + 1); arm(1, cx + 8 + lean, sy - 4, cx + 9 + lean, sy - 12); noonSickle(p, cx + 10 + lean, sy - 15, -1.2, 5.4); }
+  else if (spin) { const q = f === 7 ? 1 : -1; arm(-q, cx - q * 8, sy + 1, cx - q * 13, sy + 2); arm(q, cx + q * 8, sy + 1, cx + q * 14, sy); noonSickle(p, cx + q * 16.4, sy, q > 0 ? -0.2 : Math.PI + 0.2, 5.4); }
+  else if (f === 9) { arm(-1, cx - 4, sy + 7, cx + 3, sy + 8); arm(1, cx + 8, sy + 6, cx + 9, sy + 8); PF.poly(p, [[cx + 1, sy + 7], [cx + 15, sy + 7], [cx + 16, sy + 12], [cx + 2, sy + 12]], ['#c4cde8', '#eef2ff', '#ffffff'], { bias: 0.5 }); PF.line(p, cx + 2, sy + 9, cx + 15, sy + 9, '#d8402c'); PF.line(p, cx + 8, sy + 7, cx + 8, sy + 12, '#c4cde8'); }
+  else if (f === 13) { arm(-1, cx - 5, sy + 6, cx - 9, sy + 8); arm(1, cx + 11, sy + 4, cx + 16, sy + 9); noonSickle(p, cx + 18, sy + 11, 0.5, 5.4); }
+  else if (f === 14) { arm(-1, cx - 6, sy + 7, cx - 5, sy + 13); arm(1, cx + 8, sy + 8, cx + 9, sy + 14); noonSickle(p, cx + 10, sy + 16, 0.9, 4.4); }
+  else { arm(-1, cx - 8 + b, sy + 2, cx - 13 + b, sy + 5 - b * 2); arm(1, cx + 9 - b, sy + 3, cx + 13, sy + 7 - b * 2); noonSickle(p, cx + 15, sy + 8 - b * 2, -0.4, 5.4); }
+  for (const q of [0, 2, 4]) PF.px(p, cx + lean * 0.7, sy + 1 + q, '#d8402c'); for (const q of [-1, 1]) PF.px(p, cx + lean * 0.7 + q, sy + 2, '#d8402c');
+  // her face, tanned and shining; the wreath on it
+  PF.capsule(p, hx, hy + 4, hx - lean * 0.2, sy, 1.5, 1.6, NOON_S);
+  PF.ellipse(p, hx, hy + 1, 4.2, 4.7, NOON_S, { bias: 0.6 });
+  if (!spin || f === 7) {
+    const e = f === 9 || f === 4 ? 0 : 1;
+    PF.line(p, hx - 4, hy - 1, hx - 3, hy - 3, H[2]); PF.line(p, hx + 3, hy - 3, hx + 4, hy - 1, H[1]); PF.line(p, hx - 3, hy - 3, hx + 3, hy - 3, H[3]);
+    for (const s of [-2, 1]) { if (e) { PF.px(p, hx + s, hy, rage ? '#7c1010' : ink); PF.px(p, hx + s, hy + 1, rage ? '#ff3a1a' : ink); PF.px(p, hx + s + 1, hy, rage ? '#ffe08a' : '#ffffff'); } else PF.line(p, hx + s, hy + 1, hx + s + 1, hy + 1, '#7a4a2a'); }
+    if (rage) { PF.line(p, hx - 3, hy - 2, hx - 1, hy - 1, '#7c1010'); PF.line(p, hx + 1, hy - 1, hx + 3, hy - 2, '#7c1010'); PF.line(p, hx - 1, hy + 4, hx + 1, hy + 4, '#7c1010'); PF.px(p, hx, hy + 3, '#7c1010'); }
+    else { PF.px(p, hx - 3, hy + 2, '#f0907a'); PF.px(p, hx + 2, hy + 2, '#f0907a'); PF.line(p, hx - 1, hy + 4, hx, hy + 4, '#c8404a'); }
+  } else PF.ellipse(p, hx, hy + 1, 4.2, 4.6, H, { bias: 0.45 });
+  if (!rage || f === 14) for (let i = -4; i <= 4; i++) { const x = hx + i * 1.15, y = hy - 3.4 - (4 - Math.abs(i)) * 0.35; PF.line(p, x, y, x + i * 0.75, y - 4.6 + Math.abs(i) * 0.6, i % 2 ? H[2] : H[3]); PF.px(p, x + i * 0.75, y - 5.4 + Math.abs(i) * 0.6, H[3]); }   // ears of rye, like a sun's rays
+  for (const [i, c] of [[-3.6, 1], [-1.2, 2], [1.2, 1], [3.4, 2]]) { const x = hx + i, y = hy - 3 - (i * i < 4 ? 1 : 0); PF.px(p, x, y, NOON_B[c]); PF.px(p, x - 1, y, NOON_B[0]); PF.px(p, x, y - 1, NOON_B[1]); PF.px(p, x + 1, y, NOON_B[1]); }
+  return PF.outline(p, { ink: rage ? '#3a0c0c' : '#2c1c10' });
+}
+function flxShirt(p, x, y) { PF.poly(p, [[x - 4, y - 5], [x + 4, y - 5], [x + 8, y - 1], [x + 5.6, y + 1.4], [x + 4, y], [x + 4, y + 7], [x - 4, y + 7], [x - 4, y], [x - 5.6, y + 1.4], [x - 8, y - 1]], ['#b4bcdc', '#eef2ff', '#ffffff'], { bias: 0.6 }); for (const q of [-4, -2, 0, 2]) PF.px(p, x, y + q, '#d8402c'); PF.line(p, x - 2, y - 5, x + 2, y - 5, '#d8402c'); PF.line(p, x - 4, y + 6, x + 3, y + 6, '#d8402c'); }
+function mkFlxSign(f) {
+  const p = PF.create(25, 25), c = 12, g = ['#1c5a2a', '#38993a', '#8ee07a'];
+  PF.ellipse(p, 12.5, 12.5, 11.4, 11.4, ['#c89a3a', '#ffe08a'], { flat: 0.6 }); PF.ellipse(p, 12.5, 12.5, 10, 10, ['#0e3a6a', '#15508a', '#1c64a4'], { flat: 0.5, rim: false });
+  if (f === 0) for (const [x, y] of [[8, 14], [13, 9], [16, 15]]) { PF.ellipse(p, x, y, 2, 3, ['#6a3a14', '#c07a30', '#ffcf8a'], { bias: 0.6 }); }
+  else if (f === 1) { PF.line(p, c, 19, c, 11, g[2]); PF.capsule(p, c, 12, c - 5, 7, 1.2, 2.2, g); PF.capsule(p, c, 12, c + 5, 7, 1.2, 2.2, g); PF.line(p, 7, 19, 17, 19, '#a8703a'); }
+  else if (f === 2) { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i / 5 * Math.PI * 2; PF.ellipse(p, 12.5 + Math.cos(a) * 4.6, 12.5 + Math.sin(a) * 4.6, 3.1, 3.1, ['#4a7cf4', '#8ab4ff', '#dcebff'], { bias: 0.6 }); } PF.ellipse(p, 12.5, 12.5, 2, 2, ['#f2b93a', '#fff6c0'], { rim: false }); }
+  else if (f === 3) { for (let i = -3; i <= 3; i++) { PF.line(p, c + i * 0.6, 12, c + i * 1.7, 4, i % 2 ? '#f6c444' : '#ffe88c'); PF.line(p, c + i * 0.6, 12, c + i * 1.5, 20, i % 2 ? '#d09428' : '#f6c444'); } PF.line(p, c - 3, 12, c + 3, 12, '#e84a3a'); PF.line(p, c - 3, 13, c + 3, 13, '#a81c1c'); }
+  else if (f === 4) { PF.line(p, 12, 3, 12, 21, '#e0b070'); PF.line(p, 13, 3, 13, 21, '#8a5424'); PF.ellipse(p, 12.5, 11, 4.4, 5.4, ['#c4cde8', '#eef2ff', '#ffffff'], { bias: 0.55 }); for (const y of [8, 11, 14]) PF.line(p, 9, y + 1, 16, y - 1, '#a4b0d8'); PF.ellipse(p, 12.5, 18.4, 3.2, 1.2, ['#8a5424', '#c88a4a']); }
+  else if (f === 5) { PF.poly(p, [[6, 8], [16, 6], [19, 9], [9, 11]], ['#c4cde8', '#ffffff'], { bias: 0.6 }); PF.poly(p, [[9, 11], [19, 9], [19, 17], [9, 19]], ['#b4bcdc', '#eef2ff', '#ffffff'], { bias: 0.5 }); PF.ellipse(p, 7.6, 10.5, 2.4, 3, ['#8a96c0', '#ffffff'], { bias: 0.4 }); PF.line(p, 9, 16, 19, 14, '#d8402c'); PF.line(p, 9, 18, 19, 16, '#d8402c'); }
+  else flxShirt(p, 12, 11);
+  return PF.outline(p, { ink: '#0c1020' });
+}
+function mkFlxBush(f) {
+  const p = PF.create(17, 22), h = [6, 11, 15, 15][f], G = ['#2a6a3a', '#4c9a50', '#8ed07a'];
+  for (const [i, k] of [[-2, 0.8], [0, 1], [2, 0.9], [-1, 0.62], [1, 0.7]]) {
+    const x0 = 8 + i * 0.7, x1 = 8 + i * 2 + (f === 3 ? 0.8 : 0), y1 = 20 - h * k;
+    PF.line(p, x0, 20, x1, y1, G[(i + 4) % 3]); if (f) for (const q of [0.35, 0.65]) PF.px(p, x0 + (x1 - x0) * q + (i % 2 ? 1 : -1), 20 - h * k * q, G[2]);
+    if (f === 1) PF.px(p, x1, y1, '#6a94f0'); if (f > 1) { for (const [a, b2] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) PF.px(p, x1 + a, y1 + b2, a + b2 < 0 ? '#a8c8ff' : '#4c7cf0'); PF.px(p, x1, y1, '#fff6c0'); }
+  }
+  return PF.outline(p, { ink: '#10281c', amount: 0.8 });
+}
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -16057,6 +16146,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  noon:      { n: 15, make: mkNoon }, flxsign: { n: 7, make: mkFlxSign }, flxbush: { n: 4, make: mkFlxBush }, flxicon: { n: 1, make: () => mkFlxSign(2) },   // Полудница
   genie:     { n: 7, make: mkGenie },   // Джинн
   genlamp:   { n: 3, make: mkGenLamp },
   jinpalm:   { n: 1, make: mkJinPalm },
@@ -16798,6 +16888,7 @@ function createGame(seed, opts = {}) {
     stoveAir: [], stoveSpit: null, stoveT: 0,   // Печь-погорелица: loaves and coals on their way {k, x0, y0, x, y, t, life, v}, the hero spat out {x, y, t}, no other opens her door before then
     stoveSeen: 0, stoveBreaths: 0, stoveEaten: 0, stoveBites: 0, stoveBaked: 0, stoveLoaves: 0, stoveCoals: 0, stoveBurns: 0, stoveFull: 0, stoveStruck: 0, stoveKills: 0, stoveHungry: 0,
     jins: [], jinN: 0, jinNext: 0, jinSeen: 0, jinOuts: 0, jinClaps: 0, jinHit: 0, jinFoes: 0, jinRubs: 0, jinHeals: 0, jinSmites: 0, jinSmote: 0, jinGifts: 0, jinBest: 0, jinHealed: 0, jinKills: 0, jinLost: 0, jinSafe: -9,   // Джинн: the lamps with one out of them, when the next may come; how many came, came out, clapped, struck him, struck foes, lamps rubbed, wishes of each kind, foes under the clapping for him, the most at once, health given, foes felled, lamps sunk; no wounds till when
+    flax: null, flxNext: 0, flxSeen: 0, flxTold: 0, flxHeld: 0, flxDone: 0, flxWraths: 0, flxReaped: 0, flxBest: 0, flxKills: 0, flxSlashes: 0, flxHits: 0, flxCuts: 0, flxLeft: 0, shirt: 0, shirtTook: 0,   // Полудница: she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
     knives: [], knifeN: 0, vlkNext: 0, vlkSeen: 0, vlkTurns: 0, vlkLeaps: 0, vlkBites: 0, vlkFalls: 0, vlkPulls: 0, vlkCuts: 0, vlkKills: 0, vlkBest: 0, vlkLapsed: 0, vlkSpent: 0,   // Волкодлак: the stumps with a knife in them, when the next may come; how many came, turned, sprang, bit, fell (to rise), knives pulled, foes struck by them and felled, the most by one, spells run out, wolves felled for good without it
     mimeSeen: 0, mimeDances: 0, mimeCuts: 0, mimeKills: 0, mimeBroke: 0, mimeDashed: 0, mimeBumps: 0, mimeBursts: 0, mimeStruck: 0, mimeShards: 0, mimeOver: 0,   // Передразница: how many came, dances, foes cut and felled, shattered on the crowd, in a dash, on him; bursts, foes they struck; splinters flung, dances danced out
     castleLast: -1e9, castleSeen: 0, castleRuns: 0, castleHits: 0, castleTrod: 0, castleKills: 0, castleBest: 0, castleCracks: 0, castleProps: 0,   // Каменная тура: when one last took aim; how many came, slides, the hero struck, foes crushed, felled by it, the most felled in one slide, cracks, lanterns broken
@@ -17401,6 +17492,7 @@ function stepGame(s, dt, input) {
   const fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
   enemySystem(s, fdt);
   if (s.jins.length) jinSystem(s, dt);   // Джинн: his lamp, and he himself in the hero's service
+  if (s.flax) flxSystem(s, dt);   // Полудница: she listens to the tale of the flax, or mows for him
   if (s.knives.length) vlkSystem(s, dt);   // Волкодлак: the stumps, the knife in one or on its way
   if (s.shackle) shackleHold(s, dt);   // Кандальная элита: the hero on its chain
   if (s.chalk) chalkSystem(s, dt);
@@ -17545,6 +17637,7 @@ function spawnSystem(s, dt) {
       if (s.t < s.jinNext || s.jins.some(q => q.st !== 'gone') || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].jinn.max) continue;
       s.jinNext = s.t + ENEMIES[type].jinn.gap;
     }
+    if (ENEMIES[type].flax) { flxCome(s, type); continue; }   // Полудница: no foe yet
     if (ENEMIES[type].knife) {   // Волкодлак: one at a time (on his feet or lying), a while between them
       if (s.t < s.vlkNext || s.knives.some(q => q.st !== 'gone') || s.enemies.filter(o => !o.dead && o.type === type).length >= ENEMIES[type].knife.max) continue;
       s.vlkNext = s.t + ENEMIES[type].knife.gap;
@@ -17641,7 +17734,7 @@ function spawnSystem(s, dt) {
   if (s.t >= s.nextElite) {
     s.nextElite += CONFIG.elite.every * (hasOmen(s, 'hunt') ? CONFIG.omen.hunt.every : 1);   // Охотничий азарт calls them sooner
     let et = pickEnemyType(s);
-    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides || ENEMIES[et].gaggle || ENEMIES[et].knife || ENEMIES[et].jinn) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet, a goose or a Волкодлак
+    while (ENEMIES[et].elk || ENEMIES[et].plague || ENEMIES[et].rides || ENEMIES[et].gaggle || ENEMIES[et].knife || ENEMIES[et].jinn || ENEMIES[et].flax) et = pickEnemyType(s);   // Сохатый is no one's champion, nor is a locust, a carpet, a goose, a Волкодлак or Полудница
     makeElite(s, spawnEnemy(s, et));
     s.events.push('elite');
   }
@@ -17682,7 +17775,7 @@ const taborable = d => !(d.thief || d.egg || d.burrow || d.dive || d.latch || d.
 // who keeps time with it: a plain foe in the open that walks at the hero of its own accord (no thief, egg, singing face, crawler, flier on the dive, elk)
 const dances = o => { const d = ENEMIES[o.type]; return !o.dead && !(o.quiltN > 0) && !o.boss && !o.elite && !o.prop && !o.sleep && !o.illusion && !o.under && !o.blink && !(o.riseT > 0) && !o.thrall && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile
   && !d.thief && !d.egg && !d.song && !d.chain && !d.dive && !d.elk && !d.final; };
-const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl || d.rank || d.mime || d.stove || d.knife || d.jinn);   // Заводная элита: one that simply walks at the hero, so her pace is seen
+const toyable = d => shackleable(d) && !(d.charge || d.float || d.ranged || d.rides || d.jab || d.elk || d.gaze || d.toss || d.moth || d.howl || d.rank || d.mime || d.stove || d.knife || d.jinn || d.flax);   // Заводная элита: one that simply walks at the hero, so her pace is seen
 const matryable = d => toyable(d) && !(d.rise || d.split || d.mimic || d.gaggle || d.plague);   // Элита-матрёшка: a walker that falls once and for all
 const leechable = d => !(d.thief || d.egg);   // Элита-пиявка: not a magpie or an egg
 const burrable = d => !(d.burrow || d.thief || d.egg);   // Репейная элита: not one that lives under the ash, a magpie or an egg   // Возвратная элита: not one that sinks and gets up again, a magpie or an egg
@@ -17690,9 +17783,9 @@ const lapable = d => hurlerable(d);   // Элита с лаптой: one that st
 const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || d.chain || d.egg || d.float || d.wobble || d.ghost);   // Элита-метательница: one that walks the ground
 // what a hurler may grab: a plain foe in the open that walks (no burrower, diver, tick, chained crawler, singing face,
 // flier or ghost), not one already held, caught in a trap or busy with a state of its own
-const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn);   // Надутая элита: a walker with a skin to stretch
+const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax);   // Надутая элита: a walker with a skin to stretch
 const mantable = d => toyable(d);   // Элита в мантии: one that simply walks at the hero, her train after her
-const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn);   // Элита-напёрсточница: a walker that fits under a thimble
+const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax);   // Элита-напёрсточница: a walker that fits under a thimble
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
@@ -19118,6 +19211,7 @@ function spawnEnemy(s, type, x, y) {
   if (d.rank) s.castleSeen++;
   if (d.mime) s.mimeSeen++;
   if (d.jinn) { s.jinSeen++; e.jin = 0; e.jinK = 0; e.jinCd = d.jinn.first; e.spr = 'genlamp'; }   // Джинн: in his lamp (0) or out of it (1), the lamp's id, how long till he acts
+  if (d.flax) { e.flxCd = d.flax.wrath.first; e.flxI = 0; }   // Полудница in a rage: how long till she may strike, strokes struck
   if (d.knife) { s.vlkSeen++; e.vlk = 0; e.vlkK = 0; e.vlkCd = d.knife.first; e.vlkL = 0; }   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring
   if (d.stove) { s.stoveSeen++; e.face = Math.atan2(s.hero.y - y, s.hero.x - x); e.fed = 0; e.fedN = 0; e.fedXp = 0; e.stoveCd = d.stove.first; e.stoveI = 0; }   // Печь-погорелица: which way her door looks, mouthfuls in her life and in this breath, the crystals she owes
   if (d.elk) e.calm = true;   // Сохатый: minding nobody until something strikes it
@@ -19513,6 +19607,7 @@ function enemySystem(s, dt) {
       * (s.rick && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay
       * (s.organ && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
       * (s.bkh && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
+      * (s.flax && !e.boss && flxLulls(s, e) ? ENEMIES.noon.flax.lazy : 1)   // Полудница: in her noon nobody hurries
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
     if (e.trapT > 0) e.trapT -= dt;
@@ -19559,6 +19654,7 @@ function enemySystem(s, dt) {
     if ((e.fearT > 0 || e.lost || e.thrall) && def.stove && e.state && e.state !== 'stovefull') { e.state = null; e.stoveCd = def.stove.every; }   // a stove scared off, lost or charmed shuts her door (choking, she has other cares)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.mime && e.state) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
     if ((e.fearT > 0 || e.lost || e.thrall) && def.jinn && (e.state === 'jinclap' || e.state === 'jinshake')) { const k = s.jins.find(q => q.id === e.jinK); if (k) k.ct = 0; e.state = null; e.jinCd = 1; }   // a genie scared off, lost or charmed lets his hands drop
+    if ((e.fearT > 0 || e.lost || e.thrall) && def.flax && e.state && e.state !== 'flxgo') { e.state = null; e.flxCd = 1; }   // Полудница scared off, lost or charmed lowers her sickle
     if ((e.fearT > 0 || e.lost || e.thrall) && def.knife && e.state && e.state !== 'vlkflip') { if (e.state === 'vlkstick') vlkDrop(s, e); e.state = null; e.vlkCd = 2; }   // Волкодлак scared off, lost or charmed forgets the knife (or his spring)
     if ((e.fearT > 0 || e.lost || e.thrall) && def.toss && e.state === 'wind') { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
     if ((e.fearT > 0 || e.lost || e.thrall) && def.rides && e.state) { e.state = null; e.rideCd = def.rides.every * 0.5; }   // a carpet scared off, lost or charmed lets its riders go
@@ -19642,6 +19738,9 @@ function enemySystem(s, dt) {
       if (e.dead) continue;   // shattered
     } else if (def.jinn) {
       [vx, vy] = jinAct(s, e, dt, dx, dy, d, vx, vy, spd, slow);
+    } else if (def.flax) {
+      [vx, vy] = flxAct(s, e, dt, dx, dy, d, spd, slow);
+      if (e.dead) continue;   // she has done, and is gone
     } else if (def.knife) {
       [vx, vy] = vlkAct(s, e, dt, dx, dy, d, vx, vy, slow);
     } else if (def.stove) {
@@ -19793,7 +19892,7 @@ function enemySystem(s, dt) {
       const ox = e.x - o.x, oy = e.y - o.y;
       const rr = e.r + o.r - 1;
       const dd = ox * ox + oy * oy;
-      if (dd < rr * rr && dd > 0.0001) {
+      if (dd < rr * rr && dd > 0.0001 && !def.flax && !ENEMIES[o.type].flax) {   // Полудница in a rage flies over their heads
         const dl = Math.sqrt(dd), push = (rr - dl) * 0.5;
         const wE = o.boss || ENEMIES[o.type].song || ENEMIES[o.type].elk || ENEMIES[o.type].rank || ENEMIES[o.type].stove || heronHeld(o) ? 1 : (e.boss || def.song || def.elk || def.rank || def.stove || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
         e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
@@ -19817,7 +19916,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -20380,7 +20479,7 @@ function beltGrab(s, b) {
 // `s.leanX/Y`: the slope just now, 0..1 along `a`; the hero's step adds it. A foe that has lost its feet has `rollV` > 0, its speed,
 // and `rollA`, how far it has turned over; the hero, `h.tumT` s left to roll and `h.tumA`
 const giantOn = s => chMod(s, 'giant', 0, Math.max) > 0;
-const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab || d.rank || d.mime || d.stove || d.knife || d.jinn);
+const rollable = d => !(d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.elk || d.thief || d.egg || d.final || d.latch || d.rides || d.moth || d.gaggle || d.plague || d.jab || d.rank || d.mime || d.stove || d.knife || d.jinn || d.flax);
 const rollFit = o => quiltFit(o) && !o.elite && !o.state && !(o.huskTo > 0) && !(o.trapT > 0) && !(o.swimT > 0) && !(o.jigT > 0) && !(o.gazeT > 0) && rollable(ENEMIES[o.type]);
 // how far down the slope from the hero the screen reaches
 function leanReach(s, ux, uy) { return Math.min(s.view.w / 2 / Math.max(0.001, Math.abs(ux)), s.view.h / 2 / Math.max(0.001, Math.abs(uy))); }
@@ -26259,6 +26358,133 @@ function jinPick(s, k, W) {   // where the crowd is thickest
   k.cx = at.x; k.cy = at.y + at.r * 0.6;
   return true;
 }
+// ---------- Полудница (ENEMIES.noon.flax) ----------
+// `s.flax`: she while she is no foe: { id, st, t, x, y, sd, ox, oy, a, k, mx, my, mt, n }. `st` 'come' (on her way to him), 'ask' (she listens: `t` s of it gone,
+// `k` signs told, the next one on the ground at mx, my for `mt` s), 'reap' (her sickle goes round him from the bearing `a`, `n` struck), 'bye' (she fades).
+// `sd`: the side of his way she keeps to (ox, oy from him); `a`: while he stands, the way the signs lead.
+// In a rage she is the foe `noon`: states 'flxup' (the sickle over cdx, cdy), 'flxrest', 'flxgo' (leaving); `flxCd` s till she may strike, `flxI` strokes struck
+const flxLulls = (s, e) => { const k = s.flax, F = ENEMIES.noon.flax; return (k.st === 'ask' || k.st === 'reap') && Math.hypot(e.x - k.x, (e.y - k.y) / FLX_SQ) < F.r; };
+const FLX_SQ = 0.72;   // her noon lies flat on the ground
+function flxCome(s, type) {
+  const F = ENEMIES[type].flax, h = s.hero;
+  if (s.flax || s.t < s.flxNext || h.hp <= 0 || s.over || s.enemies.filter(o => !o.dead && o.type === type).length >= F.max) return;
+  s.flxNext = s.t + F.gap;
+  const a = (h.moving ? Math.atan2(h.dirY, h.dirX) : s.rng() * Math.PI * 2) + (s.rng() - 0.5) * 1.4, x = h.x + Math.cos(a) * F.ahead, y = h.y + Math.sin(a) * F.ahead;
+  s.flax = { id: ++s.flxSeen, st: 'come', t: 0, x, y, sd: x < h.x ? -1 : 1, ox: x < h.x ? -F.side : F.side, oy: -F.up, a, k: 0, mx: 0, my: 0, mt: 0, n: 0 };
+  s.events.push('flxcome');
+}
+function flxMark(s, k, F) {   // the next sign: a slalom along his way
+  const h = s.hero, sg = (k.id + k.k) % 2 ? 1 : -1, a = (h.moving ? Math.atan2(h.dirY, h.dirX) : k.a) + sg * (F.turn[0] + s.rng() * (F.turn[1] - F.turn[0])), d = F.off[0] + s.rng() * (F.off[1] - F.off[0]);
+  k.a = a; k.mx = h.x + Math.cos(a) * d; k.my = h.y + CONFIG.bog.foot + Math.sin(a) * d; k.mt = 0;
+  if (k.sd * Math.cos(a) > 0.3) k.sd = -k.sd;   // she keeps to one side of his way, never below him
+  k.ox = -Math.sin(a) * k.sd * F.side; k.oy = Math.cos(a) * k.sd * F.side * FLX_SQ - F.up;
+}
+function flxTell(s, k, F) {   // it is told: the flax shoots up round it
+  k.k++; s.flxTold++;
+  let n = 0;
+  forEnemiesNear(s, k.mx, k.my, F.bind.r + 14, o => {
+    if (!smanPrey(o) || o.boss || o.blink || Math.hypot(o.x - k.mx, o.y + o.r * 0.6 - k.my) > F.bind.r + o.r * 0.5) return;
+    o.dazeT = Math.max(o.dazeT || 0, F.bind.t * (o.elite ? 0.5 : 1)); n++;
+  });
+  s.flxHeld += n;
+  addFx(s, { type: 'flxgrow', x: k.mx, y: k.my, r: F.bind.r, n, v: k.k - 1, seed: (k.id * 13 + k.k * 5) % 97, t: 0, life: F.bind.t + 0.6 });
+  s.events.push('flxtell' + (k.k - 1));
+  if (k.k < F.n) { flxMark(s, k, F); return; }
+  const h = s.hero;
+  k.st = 'reap'; k.t = 0; k.n = 0; k.a = Math.atan2(k.y - h.y, k.x - h.x); s.flxDone++;
+  s.events.push('flxdone');
+}
+function flxSystem(s, dt) {
+  const F = ENEMIES.noon.flax, h = s.hero, k = s.flax, foot = CONFIG.bog.foot;
+  if (h.hp <= 0) return;
+  if (s.over && k.st !== 'bye') { k.st = 'bye'; k.t = 0; }
+  if (!(k.st === 'ask' && h.fly)) k.t += dt;   // up in the air he tells nothing, and she waits
+  if (k.st === 'bye') { if (k.t >= F.bye) s.flax = null; return; }
+  const tx = h.x + k.ox - k.x, ty = h.y + k.oy - k.y, d = Math.hypot(tx, ty) || 1;
+  if (k.st === 'come') {
+    const v = Math.min(d, F.glide * dt); k.x += tx / d * v; k.y += ty / d * v;
+    if (d < 8) { k.st = 'ask'; k.t = 0; flxMark(s, k, F); s.events.push('flxask'); }
+    return;
+  }
+  const m = Math.min(1, F.follow * dt); k.x += tx * m; k.y += ty * m;
+  if (k.st === 'reap') { flxReap(s, k, F, F.reap); return; }
+  k.mt += dt;
+  const q = Math.hypot(k.mx - h.x, k.my - h.y - foot);
+  if (!h.fly && k.mt > 0.12 && q < F.grab) flxTell(s, k, F);
+  else if (q > F.lost) flxMark(s, k, F);
+  if (k.st === 'ask' && k.t >= F.ask) {   // not told in time
+    spawnEnemy(s, 'noon', k.x, k.y); s.flax = null; s.flxWraths++;
+    addFx(s, { type: 'flxwrath', x: k.x, y: k.y, t: 0, life: 0.7 });
+    s.events.push('flxwrath');
+  }
+}
+function flxReap(s, k, F, R) {   // once round him, mowing the crowd like rye
+  const h = s.hero, q = Math.min(1, (k.t - R.up) / R.t), fy = h.y + CONFIG.bog.foot, near = [], src = s.dmgSrc;
+  if (q <= 0) return;
+  if (k.mt >= 0) { k.mt = -1; s.events.push('flxreap'); }
+  forEnemiesNear(s, h.x, fy, R.r + 14, o => {
+    if (o.flxHit === k.id || !smanPrey(o) || o.blink) return;
+    const ox = o.x - h.x, oy = o.y + o.r * 0.6 - fy, T = Math.PI * 2;
+    if (Math.hypot(ox, oy) < R.r + o.r * 0.5 && (((Math.atan2(oy, ox) - k.a) % T) + T) % T <= q * T) near.push(o);
+  });
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  for (const o of near) {
+    if (o.dead) continue;
+    const ox = o.x - h.x, oy = o.y - h.y, l = Math.hypot(ox, oy) || 1, k0 = s.kills;
+    o.flxHit = k.id; k.n++; s.flxReaped++; s.flxBest = Math.max(s.flxBest, k.n);
+    damageEnemy(s, o, o.boss ? o.maxHp * R.boss : o.elite ? o.maxHp * R.elite : R.cut * enemyHpMul(s) + o.maxHp * R.part, ox / l, oy / l, o.boss ? 0 : R.kb);
+    if (s.kills > k0) s.flxKills++;
+    addFx(s, { type: 'flxcut', x: o.x, y: o.y, a: Math.atan2(oy, ox) + Math.PI / 2, t: 0, life: 0.35 });
+  }
+  s.dmgSrc = src;
+  if (q < 1) return;
+  k.st = 'bye'; k.t = 0; s.shirt = F.shirt; s.killsBy.noon = (s.killsBy.noon || 0) + 1;   // she counts as beaten: her page in the bestiary opens
+  for (let i = 0; i < F.gems; i++) { const a = i / F.gems * Math.PI * 2 + k.id; dropGem(s, h.x + Math.cos(a) * 24, h.y + Math.sin(a) * 17, F.gem); }
+  addFx(s, { type: 'flxshirt', x: h.x, y: h.y, t: 0, life: 0.9 });
+  s.events.push('flxshirt');
+}
+function flxAct(s, e, dt, dx, dy, d, spd, slow) {   // in a rage: before him, and the sickle down
+  const W = ENEMIES[e.type].flax.wrath, h = s.hero;
+  if (e.flxCd > 0) e.flxCd -= dt;
+  if (e.state === 'flxup') {
+    e.kbx = e.kby = 0;
+    if (slow && (e.stateT -= dt) <= 0) { flxSlash(s, e, W); e.state = 'flxrest'; e.stateT = W.rest; }
+    return [0, 0];
+  }
+  if (e.state === 'flxrest') {
+    if ((e.stateT -= dt) <= 0) {
+      e.state = null;
+      if (e.flxI >= W.n) { e.state = 'flxgo'; e.stateT = ENEMIES[e.type].flax.bye; e.under = true; s.flxLeft++; s.events.push('flxgone'); }
+    }
+    return [0, 0];
+  }
+  if (e.state === 'flxgo') { if ((e.stateT -= dt) <= 0) e.dead = true; return [0, 0]; }
+  e.cdx = dx / d; e.cdy = dy / d;
+  const m = h.moving ? W.ahead : 0, tx = h.x + h.dirX * m - e.x, ty = h.y + h.dirY * m - e.y, q = Math.hypot(tx, ty) || 1;
+  if (e.flxCd <= 0 && slow && h.hp > 0 && !h.fly && !s.over && d < W.near + 12 && (q < 14 || !h.moving)) { e.state = 'flxup'; e.stateT = W.warn; s.events.push('flxup'); return [0, 0]; }
+  if (!h.moving && d < W.near * 0.7) return [0, 0];
+  const v = Math.min(spd, q * 10);
+  return [tx / q * v, ty / q * v];
+}
+const flxIn = (W, e, x, y, r) => {   // within the slice she strikes over
+  const ox = x - e.x, oy = y - e.y, l = Math.hypot(ox, oy);
+  return l < W.r + r * 0.5 && (l < 6 || (ox * e.cdx + oy * e.cdy) / l >= Math.cos(W.arc));
+};
+function flxSlash(s, e, W) {
+  const h = s.hero, near = [], src = s.dmgSrc;
+  e.flxI++; e.flxCd = 0.3; s.flxSlashes++;
+  forEnemiesNear(s, e.x, e.y, W.r + 14, o => { if (o !== e && smanPrey(o) && !o.blink && flxIn(W, e, o.x, o.y, o.r)) near.push(o); });
+  s.dmgSrc = null;
+  for (const o of near) {
+    if (o.dead) continue;
+    s.flxCuts++;
+    damageEnemy(s, o, o.boss ? o.maxHp * W.boss : o.elite ? o.maxHp * W.elite : W.cut * enemyHpMul(s) + o.maxHp * W.part, e.cdx, e.cdy, o.boss ? 0 : W.kb);
+  }
+  s.dmgSrc = src;
+  if (h.hp > 0 && !h.fly && h.iframes <= 0 && flxIn(W, e, h.x, h.y, h.r)) { s.flxHits++; hurtHero(s, e.dmg * W.hurt, e.type, e.x, e.y); }
+  addFx(s, { type: 'flxslash', x: e.x, y: e.y, a: Math.atan2(e.cdy, e.cdx), r: W.r, n: near.length, t: 0, life: 0.35 });
+  s.events.push('flxslash');
+}
 // ---------- Волкодлак (ENEMIES.volkodlak.knife) ----------
 // `s.knives`: each { id, of, x, y, st, t, age, falls, lie, bx, by, flip, kx, ky, tx, ty, n }: a stump at x, y and the knife of the foe `of`.
 // `st` 'grow' (the stump comes up), 'in' (the knife is in it), 'fly' (pulled out: at kx, ky on its way to tx, ty, `n` struck so
@@ -26740,6 +26966,12 @@ function hurtHero(s, dmg, by, fx, fy) {
     if (!s.wardN) s.wardT = 0;
     s.events.push(s.wardN ? 'wardblock' : 'wardgone');
     return false;
+  }
+  if (s.shirt > 0 && ENEMIES[by]) {   // Полудница's linen shirt takes it on itself while it lasts
+    const x = Math.min(d, s.shirt); s.shirt -= x; s.shirtTook += x; d -= x;
+    addFx(s, { type: 'shirthit', x: h.x, y: h.y, n: s.shirt > 0 ? 0 : 1, t: 0, life: 0.5 });
+    s.events.push(s.shirt > 0 ? 'shirthit' : 'shirttear');
+    if (d <= 0) { h.iframes = Math.max(h.iframes, CONFIG.hero.iframes); return false; }
   }
   if (s.dreamN > 0 && ENEMIES[by]) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
   if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
@@ -27483,7 +27715,7 @@ function enterEndless(s) {
   return true;
 }
 
-const ENEMY_BLOOD = { genie: '#b48cf0', volkodlak: '#b8433a', stove: '#c8674a', mime: '#b9d4ff', castle: '#b8ae98', carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
+const ENEMY_BLOOD = { genie: '#b48cf0', noon: '#ffe08a', volkodlak: '#b8433a', stove: '#c8674a', mime: '#b9d4ff', castle: '#b8ae98', carpet: '#e0b04a', convict: '#c9bfa6', brooder: '#ff7a24', bloater: '#ff8a3a', emberEgg: '#ff9a40', ringer: '#9a72e8', blower: '#d8b06a', kikimora: '#6f7a3e', beaver: '#8a5a34', bannerman: '#f6f0e1', shieldman: '#bfe8ff', slime: '#7be37f', bat: '#b07cff', skeleton: '#f6f0e1', wraith: '#9fe8ff', troll: '#9aa85a', golem: '#b8b8c8',
   ooze: '#c58cff', shaman: '#8fd16a', boar: '#b07a4a', frostling: '#e6f2ff', wolf: '#c0c8de', wisp: '#9fe8ff', icegolem: '#b9efff',
   cinder: '#ffa030', beetle: '#ff7a24', imp: '#d24434', ashgolem: '#ffb24a', magpie: '#e8eef8',
   mudling: '#8a9a4a', gnat: '#c8c8a0', toad: '#9ac45a', drowned: '#7aa890', boggolem: '#6a8a3a',
@@ -29083,7 +29315,7 @@ function ravenAct(s, w, ws, dt) {
   });
 }
 function lureOf(s, e, def, lures) {
-  if (!lures || e.boss || e.state || def.lob || def.sap || def.siege || def.rank || def.mime || def.stove || def.knife || def.jinn || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
+  if (!lures || e.boss || e.state || def.lob || def.sap || def.siege || def.rank || def.mime || def.stove || def.knife || def.jinn || def.flax || def.lens || def.jet || def.skate || def.prowl || def.hear || def.gaze || def.jab || def.rides || def.burrow || def.raise || def.roll || def.hook || def.muck || def.ring || def.blow || def.lord || def.thief) return null;
   let best = null, bd = Infinity;
   for (const p of lures) {
     if (p.saw && (e.sawNo > s.t || !sawFit(e))) continue;   // Подкидная доска: it has only just been on it
@@ -34200,7 +34432,7 @@ function forkTake(s, k, i, x, y) {
   s.events.push('fork' + kind);
 }
 // the foes the coins' road brings are plain ones of the hour: none of those that come only on their own terms
-const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.rank || d.mime || d.stove || d.knife || d.jinn || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
+const forkOdd = d => !!(d.latch || d.dive || d.watch || d.banner || d.lob || d.sap || d.siege || d.rank || d.mime || d.stove || d.knife || d.jinn || d.flax || d.lens || d.jet || d.skate || d.prowl || d.howl || d.rides || d.hear || d.gaze || d.jab || d.moth || d.toss || d.plague || d.gaggle || d.elk || d.song || d.chain || d.burrow || d.egg || d.lay || d.pack);
 function forkFoe(s) {
   let type = pickEnemyType(s);
   for (let n = 0; n < 12 && forkOdd(ENEMIES[type]); n++) type = pickEnemyType(s);
@@ -35541,6 +35773,7 @@ function loadRun(json) {
   for (const k of ['mortarN', 'mortarLands', 'mortarHits', 'mortarKills', 'mortarBest']) s[k] = s[k] || 0;   // and before Летучая ступа (C280)
   for (const k of ['packNext', 'packHowls', 'packRushes', 'packSprung', 'packBites', 'packCrashes', 'packDowned', 'packBest', 'packFelled', 'packScared']) s[k] = s[k] || 0;   // and before Седая волчица (C279)
   s.jins = s.jins || []; s.jinSafe = s.jinSafe ?? -9; for (const k of ['jinN', 'jinNext', 'jinSeen', 'jinOuts', 'jinClaps', 'jinHit', 'jinFoes', 'jinRubs', 'jinHeals', 'jinSmites', 'jinSmote', 'jinGifts', 'jinBest', 'jinHealed', 'jinKills', 'jinLost']) s[k] = s[k] || 0;   // and before Джинн (C352)
+  s.flax = s.flax || null; for (const k of ['flxNext', 'flxSeen', 'flxTold', 'flxHeld', 'flxDone', 'flxWraths', 'flxReaped', 'flxBest', 'flxKills', 'flxSlashes', 'flxHits', 'flxCuts', 'flxLeft', 'shirt', 'shirtTook']) s[k] = s[k] || 0;   // and before Полудница (C361)
   s.knives = s.knives || []; for (const k of ['knifeN', 'vlkNext', 'vlkSeen', 'vlkTurns', 'vlkLeaps', 'vlkBites', 'vlkFalls', 'vlkPulls', 'vlkCuts', 'vlkKills', 'vlkBest', 'vlkLapsed', 'vlkSpent']) s[k] = s[k] || 0;   // and before Волкодлак (C343)
   s.stoveAir = s.stoveAir || []; s.stoveSpit = s.stoveSpit || null;   // and before the stove (C334)
   for (const k of ['stoveT', 'stoveSeen', 'stoveBreaths', 'stoveEaten', 'stoveBites', 'stoveBaked', 'stoveLoaves', 'stoveCoals', 'stoveBurns', 'stoveFull', 'stoveStruck', 'stoveKills', 'stoveHungry']) s[k] = s[k] || 0;
@@ -35606,7 +35839,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    crnBest: s.crnBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    crnBest: s.crnBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
@@ -36116,6 +36349,10 @@ function createRenderer(canvas) {
       l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 3, bw + 2, 2);
       l.fillStyle = '#4a3414'; l.fillRect(bx, by - 2, bw, 1);
       l.fillStyle = '#ffd060'; l.fillRect(bx, by - 2, w, 1);
+    }
+    if (s && s.shirt > 0) {   // Полудница's linen shirt: a white strip with red stitches over the bar, as long as it still holds
+      const w = Math.max(1, Math.round(bw * Math.min(1, s.shirt / ENEMIES.noon.flax.shirt)));
+      l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 4, bw + 2, 3); l.fillStyle = '#eef2ff'; l.fillRect(bx, by - 3, w, 2); l.fillStyle = '#e04a3a'; for (let x = 1; x < w; x += 3) l.fillRect(bx + x, by - 3, 1, 1);
     }
     if (s && s.leafPool > 0.5) {   // Подорожник: the part of the wound that will mend, green after the red; blinking bright as it mends
       const x0 = Math.round(bw * frac), x1 = Math.min(bw, Math.round(bw * (h.hp + s.leafPool) / full)), on = s.leafOn && Math.floor(s.t * 6) % 2 === 0;
@@ -39934,6 +40171,133 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Полудница (ENEMIES.noon.flax): her round of noon on the ground with the sun going round its rim, the sign that is next, the slice her sickle
+  // will strike over; she herself while she is no foe; the sickle going round him; `noonFrame`, `noonLift`: she as a foe
+  const NOON_LIFT = 22, NOON_PALE = '#fff2b4';
+  const noonBob = (s, q) => Math.round(Math.sin(s.t * 2.4 + q) * 1.6);
+  const noonShow = k => { const F = ENEMIES.noon.flax; return k.st === 'come' ? 0.25 * Math.min(1, k.t / 0.4) : k.st === 'ask' ? 0.25 + 0.75 * Math.min(1, k.t / 0.5) : k.st === 'reap' ? 1 : Math.max(0, 1 - k.t / F.bye); };
+  const noonTurn = k => { const R = ENEMIES.noon.flax.reap; return Math.max(0, Math.min(1, (k.t - R.up) / R.t)) * Math.PI * 2; };   // how far round the sickle has gone
+  function noonFrame(s, a, ice) {
+    const W = ENEMIES[a.type].flax.wrath;
+    if (a.state === 'flxup') return a.stateT < 0.1 ? 13 : 12;
+    if (a.state === 'flxrest') return a.stateT > W.rest - 0.3 ? 13 : 14;
+    if (a.state === 'flxgo') return 14;
+    return 10 + (ice ? 0 : Math.floor(s.t * 6 + a.phase) % 2);
+  }
+  function noonSun(x, y, r, red) {   // the sun that goes round the rim
+    l.globalCompositeOperation = 'lighter'; glow(x, y, r * 3, red ? 'rgba(255,90,40,A)' : 'rgba(255,210,90,A)', 0.55); l.globalCompositeOperation = 'source-over';
+    l.fillStyle = red ? '#ff7a3a' : '#ffc83a'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * (r + 2.4)) - 1, Math.round(y + Math.sin(a) * (r + 2.4)) - 1, 2, 2); }
+    pxEllipse(l, x, y, r, r, red ? '#ff5a2a' : '#ffd84a'); pxEllipse(l, x - 1, y - 1, r * 0.55, r * 0.55, '#fffbe0');
+  }
+  function noonDisc(s, k, X, Y) {
+    const F = ENEMIES.noon.flax, q = noonShow(k), x = X(k.x), y = Y(k.y + CONFIG.bog.foot), r = F.r * PPU * (0.6 + 0.4 * q), sq = FLX_SQ, ask = k.st === 'ask', p = ask ? k.t / F.ask : 0, late = ask && F.ask - k.t < 3 && Math.floor(s.t * 6) % 2 === 0;
+    l.globalAlpha = 0.17 * q; l.fillStyle = NOON_PALE; l.beginPath(); l.ellipse(x, y, r, r * sq, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = 0.1 * q; l.beginPath(); l.ellipse(x, y, r * 0.66, r * 0.66 * sq, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = 0.07 * q; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.t * 0.25; l.beginPath(); l.moveTo(x, y); l.lineTo(x + Math.cos(a - 0.12) * r, y + Math.sin(a - 0.12) * r * sq); l.lineTo(x + Math.cos(a + 0.12) * r, y + Math.sin(a + 0.12) * r * sq); l.closePath(); l.fill(); }   // rays
+    const n = 144; for (let i = 0; i < n; i++) {   // the rim, going out behind the sun
+      const a = -Math.PI / 2 + i / n * Math.PI * 2, gone = i / n < p, big = i % 12 === 0; if (gone && i % 3) continue;
+      l.globalAlpha = q * (gone ? 0.35 : 0.9); l.fillStyle = gone ? '#8a7a5a' : late ? '#ff6a3a' : big ? '#ffffff' : '#ffe08a'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * sq) - (big ? 1 : 0), big ? 3 : 2, big ? 3 : 2);
+    }
+    l.globalAlpha = 1;
+    if (ask) { const a = -Math.PI / 2 + p * Math.PI * 2; noonSun(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * sq), 5, late); }
+  }
+  function flxGround(s, X, Y) {   // under the crystals: her noon, the flax he has told of
+    const k = s.flax, h = s.hero, F = ENEMIES.noon.flax;
+    if (k) noonDisc(s, k, X, Y);
+    for (const f of s.fx) if (f.type === 'flxgrow') flxGrow(f, X, Y);
+    if (!k || k.st !== 'ask') return;
+    const x = X(k.mx), y = Y(k.my), r = F.grab * PPU, q = Math.min(1, k.mt / 0.2), hx = X(h.x), hy = Y(h.y + CONFIG.bog.foot), D = Math.hypot(x - hx, y - hy) || 1;
+    l.fillStyle = '#a8c8ff'; for (let d = 18 + s.t * 24 % 8; d < D - r; d += 8) { l.globalAlpha = 0.85; l.fillRect(Math.round(hx + (x - hx) * d / D) - 1, Math.round(hy + (y - hy) * d / D), 2, 2); }   // the way to it
+    l.globalAlpha = 0.24 * q; l.fillStyle = '#6a94f0'; l.beginPath(); l.ellipse(x, y, r, r * FLX_SQ, 0, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = 0.95 * q; l.strokeStyle = '#dcebff'; l.lineWidth = 2; const g = r * (1 + 0.5 * (1 - q)) + Math.sin(s.t * 6); l.beginPath(); l.ellipse(x, y, g, g * FLX_SQ, 0, 0, Math.PI * 2); l.stroke();
+    l.globalAlpha = 1;
+  }
+  function flxGrow(f, X, Y) {   // blue flax shoots up from the middle outwards, stands, withers
+    const x = X(f.x), y = Y(f.y), R = f.r * PPU, left = f.life - f.t, a0 = Math.min(1, left / 0.5);
+    l.globalAlpha = 0.2 * a0; l.fillStyle = '#3c8a4a'; const g = R * Math.min(1, f.t / 0.25); l.beginPath(); l.ellipse(x, y, g, g * FLX_SQ, 0, 0, Math.PI * 2); l.fill();
+    for (let i = 0; i < 24; i++) {
+      const a = i * 2.4 + f.seed, d = Math.sqrt((i + 0.5) / 24), t = f.t - d * 0.22; if (t < 0) continue;
+      spr('flxbush', t < 0.05 ? 0 : t < 0.1 ? 1 : 2 + (Math.floor(f.t * 4 + i * 0.7) & 1), x + Math.cos(a) * d * R, y + Math.sin(a) * d * R * FLX_SQ - 9, i % 2 === 0, false, a0);
+    }
+    l.globalAlpha = 1;
+  }
+  function flxSlice(s, e, X, Y) {   // where the sickle will come down: it fills as the time runs out
+    const W = ENEMIES[e.type].flax.wrath, x = X(e.x), y = Y(e.y) + 6, r = W.r * PPU, a = Math.atan2(e.cdy, e.cdx), p = Math.max(0, Math.min(1, 1 - e.stateT / W.warn));
+    const slice = k => { l.beginPath(); l.moveTo(x, y); for (let i = 0; i <= 16; i++) { const b = a - W.arc + i / 16 * W.arc * 2; l.lineTo(x + Math.cos(b) * r * k, y + Math.sin(b) * r * k); } l.closePath(); };
+    l.fillStyle = '#ff4a30'; l.globalAlpha = 0.2; slice(1); l.fill(); l.globalAlpha = 0.26; slice(p); l.fill();
+    l.globalAlpha = 0.9; l.strokeStyle = p > 0.75 ? '#ffffff' : '#ff8a6a'; l.lineWidth = 1; slice(1); l.stroke(); l.globalAlpha = 1;
+  }
+  function drawFlx(s, k, X, Y) {   // she herself, no foe
+    const h = s.hero, F = ENEMIES.noon.flax, q = noonShow(k), reap = k.st === 'reap', on = reap && k.t > F.reap.up, a = k.a + noonTurn(k);
+    const x = Math.round(on ? X(h.x + Math.cos(a) * 24) : X(k.x)), y = Math.round(on ? Y(h.y + Math.sin(a) * 17) : Y(k.y)), up = k.st === 'bye' ? k.t * 26 : 0;
+    const f = k.st === 'come' ? Math.floor(s.t * 5) % 4 : reap ? (on ? 7 + Math.floor(k.t * 14) % 2 : 6) : k.st === 'bye' ? 9 : k.k && k.mt < 0.3 ? 9 : 4 + Math.floor(s.t * 1.5) % 2;
+    l.globalAlpha = 0.45 * Math.min(1, q * 2); shadow(x, y + 10, 18); l.globalAlpha = 1;
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 36, 30, 'rgba(255,220,120,A)', 0.4 * q); l.globalCompositeOperation = 'source-over';
+    const m = k.st === 'come' ? 0.35 + 0.55 * Math.min(1, k.t) + 0.1 * Math.sin(s.t * 22) : k.st === 'bye' ? 1 - k.t / F.bye : 1;
+    spr('noon', f === 9 && k.st === 'ask' ? 4 : f, x, y - NOON_LIFT + noonBob(s, k.id) - up, on ? false : h.x < k.x, k.st === 'ask' && k.k > 0 && k.mt < 0.1 ? 'gild' : false, Math.max(0, Math.min(1, m)));
+  }
+  function flxAir(s, X, Y) {   // over the crowd: how much is told, the sign, the great sickle
+    const k = s.flax, F = ENEMIES.noon.flax, h = s.hero;
+    if (!k || s.over) return;
+    if (k.st === 'ask') {
+      const x = Math.round(X(k.x)), y = Math.round(Y(k.y)) - 74 + noonBob(s, k.id);
+      for (let i = 0; i < F.n; i++) {   // seven flowers over her: blue for each sign told
+        const px = x + (i - (F.n - 1) / 2) * 8, py = Math.round(y + Math.abs(i - (F.n - 1) / 2) * 1.6), on = i < k.k;
+        l.fillStyle = '#10142a'; l.fillRect(px - 3, py - 3, 7, 7);
+        if (on) { l.fillStyle = '#6a9cff'; l.fillRect(px - 2, py - 1, 5, 3); l.fillRect(px - 1, py - 2, 3, 5); l.fillStyle = '#fff6c0'; l.fillRect(px, py, 1, 1); }
+        else { l.fillStyle = i === k.k && Math.floor(s.t * 5) % 2 ? '#dcebff' : '#4a5478'; l.fillRect(px - 1, py - 1, 3, 3); }
+      }
+      const q = Math.min(1, k.mt / 0.2), sx = X(k.mx), sy = Y(k.my) - 20 - 10 * (1 - q) + Math.round(Math.sin(s.t * 4) * 2);
+      l.globalAlpha = 0.3 * q; l.fillStyle = '#bcd4ff'; l.fillRect(Math.round(sx) - 5, Math.round(sy), 11, Math.round(Y(k.my) - sy)); l.globalAlpha = 1;   // a beam it stands on
+      spr('flxsign', k.k, sx, sy, false, k.mt < 0.07, q);
+      return;
+    }
+    if (k.st !== 'reap') return;
+    const R = F.reap.r * PPU, x = X(h.x), y = Y(h.y + CONFIG.bog.foot), T = noonTurn(k), a = k.a + T;
+    if (k.t < F.reap.up) { const q = k.t / F.reap.up; l.globalAlpha = 0.7 * q; l.strokeStyle = '#ffe08a'; l.lineWidth = 1; l.setLineDash([6, 5]); l.lineDashOffset = -s.t * 40; l.beginPath(); l.ellipse(x, y, R * q, R * q, 0, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.globalAlpha = 1; return; }
+    for (let i = 5; i > 0; i--) { l.globalAlpha = 0.13; l.fillStyle = i < 3 ? '#ffffff' : '#ffe08a'; flxWedge(x, y, a - Math.min(T, i * 0.36), a, R * 0.3, R); }   // the light it leaves behind
+    l.globalAlpha = 1; flxBlade(x, y, a, R * 0.3, R, '#ffffff', '#c89a3a');
+  }
+  function flxWedge(x, y, a0, a1, r0, r1) {   // a piece of a ring, from the bearing a0 to a1
+    l.beginPath(); for (let i = 0; i <= 10; i++) { const b = a0 + (a1 - a0) * i / 10; if (i) l.lineTo(x + Math.cos(b) * r1, y + Math.sin(b) * r1); else l.moveTo(x + Math.cos(b) * r1, y + Math.sin(b) * r1); }
+    for (let i = 10; i >= 0; i--) { const b = a0 + (a1 - a0) * i / 10; l.lineTo(x + Math.cos(b) * r0, y + Math.sin(b) * r0); }
+    l.closePath(); l.fill();
+  }
+  function flxBlade(x, y, a, r0, r1, c, c2) {   // a sickle's crescent from r0 to r1 along the bearing a, its belly behind
+    const P = (u, w) => [x + Math.cos(a) * u - Math.sin(a) * w, y + Math.sin(a) * u + Math.cos(a) * w], L = r1 - r0;
+    for (const [k, col] of [[1, c2], [0, c]]) {
+      l.fillStyle = col; l.beginPath();
+      for (let i = 0; i <= 12; i++) { const t = i / 12, v = P(r0 - k * 2 + (L + k * 4) * t, L * 0.26 * Math.sin(t * Math.PI) + k * 2 - L * 0.1); if (i) l.lineTo(v[0], v[1]); else l.moveTo(v[0], v[1]); }
+      for (let i = 12; i >= 0; i--) { const t = i / 12, v = P(r0 - k * 2 + (L + k * 4) * t, L * 0.1 * Math.sin(t * Math.PI) - k * 2 - L * 0.1); l.lineTo(v[0], v[1]); }
+      l.closePath(); l.fill();
+    }
+  }
+  function flxFx(f, X, Y) {
+    const t = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - t) * (1 - t);
+    if (f.type === 'flxcut') {   // mown: a white stroke, straws fly
+      const L = 9 * (1 - t) + 3; l.globalAlpha = 1 - t; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.moveTo(x - Math.cos(f.a) * L, y - Math.sin(f.a) * L); l.lineTo(x + Math.cos(f.a) * L, y + Math.sin(f.a) * L); l.stroke();
+      l.fillStyle = '#ffd45a'; for (let i = 0; i < 5; i++) { const b = f.a + (i - 2) * 0.5; l.fillRect(Math.round(x + Math.cos(b) * 16 * e), Math.round(y + Math.sin(b) * 16 * e - 8 * Math.sin(t * Math.PI)), 3, 1); }
+    } else if (f.type === 'flxslash') {   // the stroke itself
+      const W = ENEMIES.noon.flax.wrath, R = f.r * PPU, y1 = y + 6, k = Math.min(1, t * 2.4);
+      const b = f.a - W.arc + k * W.arc * 2; for (let i = 5; i > 0; i--) { l.globalAlpha = 0.24 * (1 - t); l.fillStyle = i < 3 ? '#ffffff' : '#ff7a4a'; flxWedge(x, y1, b - Math.min(k * W.arc * 2, i * 0.4), b, R * 0.35, R); }
+      l.globalAlpha = 1 - t; flxBlade(x, y1, b, R * 0.35, R, '#ffffff', '#c0301c');
+    } else if (f.type === 'flxwrath') {   // the noon goes red and breaks
+      const r = 30 + 90 * e; l.globalAlpha = 0.3 * (1 - t); l.fillStyle = '#ff5a2a'; l.beginPath(); l.ellipse(x, y + 8, r, r * FLX_SQ, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = 1 - t; l.strokeStyle = '#ffb03a'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y + 8, r, r * FLX_SQ, 0, 0, Math.PI * 2); l.stroke();
+      l.fillStyle = '#fff0a0'; for (let i = 0; i < 14; i++) { const a = i * 2.4, d = 20 + 70 * e; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 20 + Math.sin(a) * d * 0.8), 2, 4); }
+    } else if (f.type === 'flxshirt') {   // the shirt comes down on him
+      const q = Math.min(1, t * 1.6), sy = y - 60 + 52 * q; if (q < 1) spr('flxsign', 6, x, sy, false, false, 1);
+      else { const k = (t - 0.625) / 0.375, r = 10 + 26 * k; l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.72, 0, 0, Math.PI * 2); l.stroke(); l.fillStyle = '#ffd0c8'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.3; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 4 + Math.sin(a) * r * 0.8), 2, 2); } }
+    } else {   // 'shirthit': threads fly; torn through (`n`), rags too
+      const m = f.n ? 14 : 7; for (let i = 0; i < m; i++) { const a = i * 2.4 + 0.4, d = (f.n ? 24 : 15) * e; l.globalAlpha = 1 - t; l.fillStyle = i % 4 ? '#ffffff' : '#ff6a5a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 4 + Math.sin(a) * d * 0.8 + 12 * t * t), i % 3 ? 3 : 2, f.n && i % 3 === 0 ? 3 : 1); }
+    }
+    l.globalAlpha = 1;
+  }
+  function flxLights(s, X, Y, light) {
+    const k = s.flax, F = ENEMIES.noon.flax; if (!k) return;
+    const q = noonShow(k), r = F.r * PPU; light(X(k.x), Y(k.y) + 4, r * 1.15, 0.95 * q); light(X(k.x), Y(k.y) - 26, 40, 0.8 * q);
+    if (k.st === 'ask') light(X(k.mx), Y(k.my) - 10, 34, 0.8);
+  }
   // Джинн (ENEMIES.genie.jinn). He floats JIN_LIFT render pixels over the ground; the palms hang JIN_PALM over theirs, and close in JIN_SLAM s
   const JIN_LIFT = 15, JIN_PALM = 21, JIN_SLAM = 0.13;
   const jinPose = a => a.jin ? 'genie' : 'genlamp';
@@ -46157,6 +46521,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       }
     }
 
+    if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
     if (s.swnN) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
 
     // pickups
@@ -46928,6 +47293,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].stove && e.state) stoveGround(s, e, X, Y);   // Печь-погорелица: the draught
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, true);
     if (s.jins.length) jinGround(s, X, Y);   // Джинн: where his palms will meet
+    if (s.flxWraths) for (const e of s.enemies) if (!e.dead && e.state === 'flxup') flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
     if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
 
@@ -47480,6 +47846,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     for (const p of s.props) if (!p.dead) actors.push(p);
     for (const c of s.charms) if (!c.dead) actors.push({ charmS: c, x: c.x, y: c.y });
     for (const k of s.jins) actors.push({ jinS: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Джинн: his lamp
+    if (s.flax) actors.push({ flxS: s.flax, x: s.flax.x, y: s.flax.st === 'reap' && s.flax.t > ENEMIES.noon.flax.reap.up ? h.y + Math.sin(s.flax.a + noonTurn(s.flax)) * 17 : s.flax.y });   // Полудница
     for (const k of s.knives) { actors.push({ vlkS: k, x: k.x, y: k.y - CONFIG.bog.foot }); if (k.lie > 0) actors.push({ vlkB: k, x: k.bx, y: k.by }); }   // Волкодлак: his stump, and he himself while he lies
     if (s.fork && !s.over) actors.push({ forkS: s.fork, x: s.fork.x, y: s.fork.y - CONFIG.bog.foot });
     if (s.vein) actors.push({ veinS: s.vein, x: s.vein.x, y: s.vein.y - 3 });   // Самоцветная жила
@@ -47983,6 +48350,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         continue;
       }
       if (a.jinS) { jinLamp(s, a.jinS, X, Y); continue; }   // Джинн
+      if (a.flxS) { drawFlx(s, a.flxS, X, Y); continue; }   // Полудница
       if (a.vlkS) { vlkStump(s, a.vlkS, X, Y); continue; }   // Волкодлак
       if (a.vlkB) { vlkBody(s, a.vlkB, X, Y); continue; }
       if (a.charmS) {   // Заговорённая элита: the charm stone grinds up out of the ground; it shudders when a blow chips it
@@ -48160,6 +48528,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       else if (d.dive) { const up = flyLift(a, d.dive); shadow(sx, sy + sz.h / 2 - 1, up > 12 ? 12 : 18); }   // Пустынный гриф: high up, a small shadow
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
+      else if (d.flax) shadow(sx, sy + 10, 18);   // Полудница
       else if (d.jinn && !a.jin) shadow(sx, sy + 10, 14);   // Джинн: a lamp stands on the ground
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
       else shadow(sx, sy + sz.h / 2 + 3, d.float ? Math.max(8, sz.w * 0.55) : 8);
@@ -48254,6 +48623,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.flax ? NOON_LIFT - (ice ? 0 : noonBob(s, a.phase)) + (a.state === 'flxgo' ? Math.round((d.flax.bye - a.stateT) * 26) : 0) : 0)   // Полудница: afloat
         + (d.jinn && !ice ? jinLift(s, a) : 0)   // Джинн: afloat, or in a hop of his lamp
         + (d.knife && a.state && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
@@ -48442,7 +48812,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       const flip = d.stove ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.jinn ? jinFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -48960,7 +49330,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.swnS || a.swnA || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.flxS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.swnS || a.swnA || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -49490,6 +49860,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
             else if (open || e.state === 'stovetell') for (const q of [0.3, 0.55, 0.8]) light(X(e.x + Math.cos(e.face) * K.len * q), Y(e.y + Math.sin(e.face) * K.len * q) + 9, K.len * PPU * Math.tan(K.half) * q + 8, 0.6);
           }
           else if (ed.jinn) light(X(e.x), Y(e.y) - (e.jin ? 12 : 2), e.jin ? 40 : 22, e.jin ? 0.75 : 0.6);   // Джинн
+          else if (ed.flax) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
           else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
           else if (ed.mime && (e.state === 'mime' || e.state === 'mimebow')) {   // Передразница: the crystal glows, and the line
             light(X(e.x), Y(e.y), 26, 0.7);
@@ -49505,6 +49876,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         }
         if (s.funnel && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
         if (s.watch && s.watch.end !== 'out') light(X(s.watch.x), Y(s.watch.y) - 10, s.watch.end ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, s.watch.end ? 1 : 0.8);   // the watch fire lights the ruins round it
+        if (s.flax) flxLights(s, X, Y, light);   // Полудница
         if (s.jins.length) jinLights(s, X, Y, light);   // Джинн
         for (const k of s.knives) {   // Волкодлак: the knife in the stump, or on its way; the one who lies
           if (k.st === 'in') light(X(k.x), Y(k.y) - 14, 34, 0.8); else if (k.st === 'fly') light(X(k.kx), Y(k.ky) - 4, 40, 0.9); else light(X(k.x), Y(k.y) - 6, 20, 0.5);
@@ -49731,6 +50103,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
+    if (s.flax) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
@@ -51170,6 +51543,9 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         jinPuffFx(f, X, Y);
       } else if (f.type === 'jinwish') {
         jinWishFx(f, X, Y);
+      } else if (f.type === 'flxgrow') { /* Полудница: drawn on the ground (flxGround) */
+      } else if (f.type === 'flxcut' || f.type === 'flxslash' || f.type === 'flxwrath' || f.type === 'flxshirt' || f.type === 'shirthit') {
+        flxFx(f, X, Y);
       } else if (f.type === 'vlkturn') {   // Волкодлак
         vlkTurnFx(f, X, Y);
       } else if (f.type === 'vlkpull') {
@@ -54146,6 +54522,24 @@ function createAudio() {
     stovebite:  [300, () => { tone(110, 330, 0.16, 'sawtooth', 0.026); hiss(0, 0.3, 'bandpass', 2800, 0.05, 0.9); tone(330, 90, 0.26, 'square', 0.02, 0.16); }],   // burnt, and out he flies
     stovefull:  [500, () => { [[98, 0], [110, 0.24], [131, 0.46], [156, 0.66], [185, 0.84], [220, 1]].forEach(([f, d]) => tone(f, f * 1.12, 0.2, 'sawtooth', 0.02, d)); hiss(0, 1.3, 'bandpass', 2200, 0.02, 1.6, 0.5); [[0.1, 1700], [0.5, 2100], [0.8, 2500], [1.04, 2900]].forEach(([d, f]) => hiss(d, 0.05, 'highpass', f, 0.05, 0.8)); }],   // she has overeaten: the brickwork cracks
     stoveburst: [300, () => { tone(120, 34, 0.7, 'sine', 0.12); hiss(0, 0.7, 'lowpass', 620, 0.13, 0.7); hiss(0, 0.2, 'highpass', 2000, 0.05, 0.7); [[640, 0.2], [520, 0.3], [700, 0.36], [430, 0.46], [580, 0.6]].forEach(([f, d]) => { tone(f, f * 0.6, 0.06, 'square', 0.012, d); hiss(d, 0.05, 'bandpass', 1800, 0.03, 1); }); }],   // brick from brick
+    flxcome:    [900, () => { hiss(0, 0.9, 'highpass', 5200, 0.012, 0.8, 0.4); for (let i = 0; i < 12; i++) tone(4200, 4100, 0.03, 'square', 0.003, i * 0.06); tone(294, 392, 0.8, 'sine', 0.02); tone(587, 784, 0.7, 'triangle', 0.008, 0.14); }],   // Полудница: the air shimmers, crickets chirr, noon comes over the rye
+    flxask:     [900, () => { [392, 494, 587].forEach((f, i) => tone(f, f, 0.5, 'triangle', 0.02, i * 0.12)); tone(784, 880, 0.4, 'sine', 0.014, 0.4); tone(196, 196, 0.7, 'sine', 0.025); }],   // she asks
+    flxtell0:   [120, () => { tone(392, 392, 0.32, 'triangle', 0.032); tone(784, 784, 0.16, 'sine', 0.01, 0.02); tone(196, 196, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 2400, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],   // a sign told, each a step higher; the flax rustles up
+    flxtell1:   [120, () => { tone(440, 440, 0.32, 'triangle', 0.032); tone(880, 880, 0.16, 'sine', 0.01, 0.02); tone(220, 220, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 2600, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],
+    flxtell2:   [120, () => { tone(494, 494, 0.32, 'triangle', 0.032); tone(988, 988, 0.16, 'sine', 0.01, 0.02); tone(247, 247, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 2800, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],
+    flxtell3:   [120, () => { tone(587, 587, 0.32, 'triangle', 0.032); tone(1174, 1174, 0.16, 'sine', 0.01, 0.02); tone(293.5, 293.5, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 3000, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],
+    flxtell4:   [120, () => { tone(659, 659, 0.32, 'triangle', 0.032); tone(1318, 1318, 0.16, 'sine', 0.01, 0.02); tone(329.5, 329.5, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 3200, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],
+    flxtell5:   [120, () => { tone(784, 784, 0.32, 'triangle', 0.032); tone(1568, 1568, 0.16, 'sine', 0.01, 0.02); tone(392, 392, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 3400, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],
+    flxtell6:   [120, () => { tone(988, 988, 0.32, 'triangle', 0.032); tone(1976, 1976, 0.16, 'sine', 0.01, 0.02); tone(494, 494, 0.3, 'sine', 0.02); hiss(0, 0.2, 'bandpass', 3600, 0.03, 0.8); hiss(0.06, 0.24, 'highpass', 5000, 0.012, 0.8); }],
+    flxdone:    [900, () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.4, 'triangle', 0.02, i * 0.06)); [392, 587].forEach(f => tone(f, f, 0.7, 'sine', 0.018)); }],   // the tale is told out
+    flxreap:    [500, () => { hiss(0, 0.7, 'bandpass', 1100, 0.09, 0.8, 0.12); hiss(0.05, 0.6, 'highpass', 4600, 0.03, 0.8, 0.1); tone(1568, 1175, 0.6, 'triangle', 0.016); tone(150, 70, 0.6, 'sine', 0.06); }],   // the great sickle goes round
+    flxshirt:   [600, () => { hiss(0, 0.26, 'lowpass', 1400, 0.05, 0.7); [587, 784, 988].forEach((f, i) => tone(f, f, 0.34, 'triangle', 0.016, 0.2 + i * 0.08)); }],   // linen over his head
+    flxwrath:   [900, () => { tone(196, 98, 0.7, 'sawtooth', 0.03); tone(208, 104, 0.7, 'sawtooth', 0.022); hiss(0, 0.6, 'bandpass', 700, 0.06, 0.8); tone(880, 1320, 0.3, 'square', 0.012, 0.1); tone(70, 40, 0.5, 'sine', 0.08); }],   // the noon goes red
+    flxup:      [300, () => { tone(1320, 2640, 0.3, 'triangle', 0.018); tone(1330, 2660, 0.3, 'square', 0.004); hiss(0, 0.4, 'highpass', 3600, 0.012, 0.8, 0.3); }],   // the sickle rings as it goes up
+    flxslash:   [200, () => { hiss(0, 0.16, 'bandpass', 2200, 0.09, 0.9); tone(1760, 440, 0.14, 'triangle', 0.02); tone(140, 60, 0.18, 'sine', 0.05); }],   // and down
+    flxgone:    [600, () => { tone(587, 294, 0.7, 'sine', 0.018); hiss(0, 0.8, 'highpass', 4800, 0.012, 0.8, 0.2); }],   // she has done
+    shirthit:   [200, () => { hiss(0, 0.1, 'lowpass', 1200, 0.07, 0.7); tone(260, 180, 0.08, 'sine', 0.03); }],   // the linen takes a blow
+    shirttear:  [300, () => { for (let i = 0; i < 5; i++) hiss(i * 0.04, 0.05, 'bandpass', 1800 + i * 400, 0.05, 1.2); tone(300, 140, 0.2, 'triangle', 0.02, 0.05); }],   // and tears
     jinshake:   [300, () => { for (let i = 0; i < 9; i++) tone(1500 + (i * 7 % 4) * 210, 1300, 0.05, 'square', 0.006 + i * 0.0006, i * 0.055); hiss(0, 0.5, 'highpass', 5200, 0.014, 0.8, 0.3); }],   // Джинн: the lamp rattles on the sand
     jinout:     [600, () => { hiss(0, 0.8, 'bandpass', 520, 0.06, 0.8, 0.3); tone(110, 330, 0.7, 'sine', 0.05); [[196, 0.42], [175, 0.6], [147, 0.78]].forEach(([f, d]) => { tone(f, f * 0.86, 0.13, 'sawtooth', 0.018, d); tone(f * 2, f * 1.7, 0.12, 'triangle', 0.01, d); }); }],   // out he pours, and laughs: ho, ho, ho
     jinup:      [300, () => { hiss(0, 0.7, 'bandpass', 380, 0.035, 0.9, 0.4); tone(165, 262, 0.6, 'triangle', 0.02); tone(247, 392, 0.5, 'sine', 0.008, 0.12); }],   // two great palms rise
@@ -55106,8 +55500,8 @@ function createAudio() {
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
   const BUSY = new Set(['swnhit0', 'swnhit1', 'spdjug0', 'spdjug1', 'spdjug2', 'spdtick', 'spdhop0', 'spdhop1', 'spdhop2', 'thbhop', 'thbhit0', 'thbhit1', 'thbhit2', 'mitshot', 'mitout0', 'mitout1', 'mitout2', 'mithit0', 'mithit1', 'mithit2', 'mitdrop', 'bynfull0', 'bynfull1', 'bynhit0', 'bynhit1', 'bynhit2', 'bynoff', 'grdset', 'grdthrow', 'grdline', 'grdshot', 'grdback', 'grdstamp', 'crnflap0', 'crnflap1', 'crnhit0', 'crnhit1', 'crnhit2', 'crnshot', 'sauroll0', 'sauroll1', 'sauroll2', 'sauhit0', 'sauhit1', 'sauhit2', 'saushot', 'anvhit0', 'anvlock0', 'chmopen0', 'chmopen1', 'chmopen2', 'chmdunk0', 'chmdunk1', 'chmdunk2', 'chmgems', 'mntsoft', 'mntslip0', 'mntslip1', 'mntslip2', 'clewwind0', 'clewwind1', 'clewwind2', 'clewwind3', 'clewbump', 'clewtrip0', 'clewtrip1', 'clewhit0', 'clewhit1', 'clewhit2', 'domup0', 'domup1', 'domup2', 'domup3', 'domfall0', 'domfall1', 'domfall2', 'domfall3', 'domfall4', 'domfall5', 'domfall6', 'domfall7', 'domglass0', 'domglass1', 'domglass2', 'domglass3', 'domglass4', 'domglass5', 'domglass6', 'domglass7', 'domchip', 'turjoin0', 'turjoin1', 'turjoin2', 'turjoin3', 'turjoin4', 'turbeat0', 'turbeat1', 'turfall0', 'turfall1', 'turfall2', 'turfall3', 'turfall4', 'vlkcut0', 'vlkcut1', 'vlkcut2', 'vlkcut3', 'vlkcut4', 'sawsit0', 'sawsit1', 'sawsit2', 'sawsit3', 'sawland0', 'sawland1', 'sawland2', 'grfhit0', 'grfhit1', 'grfhit2', 'blntap', 'blnbowl0', 'blnbowl1', 'combcatch0', 'combcatch1', 'combcatch2', 'combshot0', 'combshot1', 'kubarhit0', 'kubarhit1', 'kubarhit2', 'kubargrind', 'kubarslow', 'lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { swnhit0: 0.08, swnhit1: 0.08, swnlake: 0.05, swnfly: 0.05, swnliftl: 0.03, swnliftr: 0.03, thbhop: 0.08, thbhit0: 0.06, thbhit1: 0.06, thbhit2: 0.06, mitin0: 0.06, mitin1: 0.06, mitin2: 0.06, mitin3: 0.06, mitin4: 0.05, mitin5: 0.05, mitin6: 0.04, mitin7: 0.04, mitshot: 0.08, mitout0: 0.05, mitout1: 0.05, mitout2: 0.05, mithit0: 0.06, mithit1: 0.06, mithit2: 0.06, mitdrop: 0.08, mitward: 0.05, bynhit0: 0.05, bynhit1: 0.05, bynhit2: 0.05, bynoff: 0.04, grdset: 0.05, grdthrow: 0.06, grdline: 0.03, grdshot: 0.08, grdstamp: 0.05, grdback: 0.05, grdclack0: 0.03, grdhard0: 0.03, grdclack1: 0.03, grdhard1: 0.03, grdclack2: 0.03, grdhard2: 0.03, grdclack3: 0.03, grdhard3: 0.03, grdclack4: 0.03, grdhard4: 0.03, crnup: 0.04, crnmiss: 0.05, crnflap0: 0.08, crnflap1: 0.08, crnhit0: 0.08, crnhit1: 0.08, crnhit2: 0.08, crnshot: 0.06, sauroll0: 0.08, sauroll1: 0.08, sauroll2: 0.08, sauclang: 0.03, saushot: 0.06, jinshake: 0.06, jinup: 0.05, jinclap: 0.06, jinrub: 0.05, jinfall: 0.05, anvhit0: 0.08, anvhit1: 0.08, anvlock0: 0.05, anvthx: 0.06, mntsoft: 0.1, mntslip0: 0.06, mntslip1: 0.06, mntslip2: 0.06, clewbump: 0.08, clewtrip0: 0.08, clewtrip1: 0.08, clewhit0: 0.06, clewhit1: 0.06, clewhit2: 0.06, goatbutt0: 0.05, goatbutt1: 0.04, goatbowl0: 0.03, goatbowl1: 0.03, goatbowl2: 0.03, goatbowl3: 0.03, goatbowl4: 0.03, goatland: 0.08, domup0: 0.05, domup1: 0.05, domup2: 0.05, domup3: 0.05, domfall0: 0.03, domfall1: 0.03, domfall2: 0.03, domfall3: 0.03, domfall4: 0.03, domfall5: 0.03, domfall6: 0.03, domfall7: 0.03, domchip: 0.08, depdot0: 0.03, depdot1: 0.03, turbeat0: 0.06, turbeat1: 0.06, turfall0: 0.05, turfall1: 0.05, turfall2: 0.05, turfall3: 0.05, turfall4: 0.05, turno: 0.04, vlkstump: 0.06, vlkcrouch: 0.06, vlkspring: 0.06, vlkfall: 0.06, sawsit0: 0.06, sawsit1: 0.06, sawsit2: 0.06, sawsit3: 0.05, sawland0: 0.1, sawland1: 0.1, sawland2: 0.1, sawtap: 0.05, blntap: 0.08, blnbowl0: 0.07, blnbowl1: 0.07, combcatch0: 0.1, combcatch1: 0.1, combcatch2: 0.1, combshot0: 0.08, combshot1: 0.08, clackman0: 0.06, clackman1: 0.06, clackman2: 0.05, clackbear0: 0.06, clackbear1: 0.06, clackbear2: 0.05, kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { swnup: 700, swnturn: 900, swnbow: 700, swngift: 500, thbask: 400, thbwin: 500, crnup: 900, crncatch: 600, crnform: 400, crnroad: 600, sauripe: 600, saueat: 400, jinout: 600, jinserve: 900, jinsmite: 400, jinheal: 300, jingold: 300, jinbye: 500, anvup: 600, anvclang0: 300, anvclang1: 300, anvclang2: 350, anvclang3: 500, anvkey: 800, anvcold: 600, domring: 500, domboom: 500, depsit: 600, depgo: 600, depfull: 700, depback: 500, turready: 500, turpop: 400, turland: 600, turprize: 700, vlkhowl: 700, vlkpull: 500, vlkdown: 500, sawup: 500, sawthrow1: 300, sawthrow2: 400, sawrich: 700, chinaset: 500, chinawhole: 800, lgon: 500, lgseven: 500, orgup: 600, orggold: 400, orgfull: 900, orgend: 600, irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, stoveopen: 500, stovefull: 700, stoveburst: 500, stovebite: 400, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { shirthit: 0.06, flxslash: 0.05, swnhit0: 0.08, swnhit1: 0.08, swnlake: 0.05, swnfly: 0.05, swnliftl: 0.03, swnliftr: 0.03, thbhop: 0.08, thbhit0: 0.06, thbhit1: 0.06, thbhit2: 0.06, mitin0: 0.06, mitin1: 0.06, mitin2: 0.06, mitin3: 0.06, mitin4: 0.05, mitin5: 0.05, mitin6: 0.04, mitin7: 0.04, mitshot: 0.08, mitout0: 0.05, mitout1: 0.05, mitout2: 0.05, mithit0: 0.06, mithit1: 0.06, mithit2: 0.06, mitdrop: 0.08, mitward: 0.05, bynhit0: 0.05, bynhit1: 0.05, bynhit2: 0.05, bynoff: 0.04, grdset: 0.05, grdthrow: 0.06, grdline: 0.03, grdshot: 0.08, grdstamp: 0.05, grdback: 0.05, grdclack0: 0.03, grdhard0: 0.03, grdclack1: 0.03, grdhard1: 0.03, grdclack2: 0.03, grdhard2: 0.03, grdclack3: 0.03, grdhard3: 0.03, grdclack4: 0.03, grdhard4: 0.03, crnup: 0.04, crnmiss: 0.05, crnflap0: 0.08, crnflap1: 0.08, crnhit0: 0.08, crnhit1: 0.08, crnhit2: 0.08, crnshot: 0.06, sauroll0: 0.08, sauroll1: 0.08, sauroll2: 0.08, sauclang: 0.03, saushot: 0.06, jinshake: 0.06, jinup: 0.05, jinclap: 0.06, jinrub: 0.05, jinfall: 0.05, anvhit0: 0.08, anvhit1: 0.08, anvlock0: 0.05, anvthx: 0.06, mntsoft: 0.1, mntslip0: 0.06, mntslip1: 0.06, mntslip2: 0.06, clewbump: 0.08, clewtrip0: 0.08, clewtrip1: 0.08, clewhit0: 0.06, clewhit1: 0.06, clewhit2: 0.06, goatbutt0: 0.05, goatbutt1: 0.04, goatbowl0: 0.03, goatbowl1: 0.03, goatbowl2: 0.03, goatbowl3: 0.03, goatbowl4: 0.03, goatland: 0.08, domup0: 0.05, domup1: 0.05, domup2: 0.05, domup3: 0.05, domfall0: 0.03, domfall1: 0.03, domfall2: 0.03, domfall3: 0.03, domfall4: 0.03, domfall5: 0.03, domfall6: 0.03, domfall7: 0.03, domchip: 0.08, depdot0: 0.03, depdot1: 0.03, turbeat0: 0.06, turbeat1: 0.06, turfall0: 0.05, turfall1: 0.05, turfall2: 0.05, turfall3: 0.05, turfall4: 0.05, turno: 0.04, vlkstump: 0.06, vlkcrouch: 0.06, vlkspring: 0.06, vlkfall: 0.06, sawsit0: 0.06, sawsit1: 0.06, sawsit2: 0.06, sawsit3: 0.05, sawland0: 0.1, sawland1: 0.1, sawland2: 0.1, sawtap: 0.05, blntap: 0.08, blnbowl0: 0.07, blnbowl1: 0.07, combcatch0: 0.1, combcatch1: 0.1, combcatch2: 0.1, combshot0: 0.08, combshot1: 0.08, clackman0: 0.06, clackman1: 0.06, clackman2: 0.05, clackbear0: 0.06, clackbear1: 0.06, clackbear2: 0.05, kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { flxask: 700, flxdone: 400, flxwrath: 700, swnup: 700, swnturn: 900, swnbow: 700, swngift: 500, thbask: 400, thbwin: 500, crnup: 900, crncatch: 600, crnform: 400, crnroad: 600, sauripe: 600, saueat: 400, jinout: 600, jinserve: 900, jinsmite: 400, jinheal: 300, jingold: 300, jinbye: 500, anvup: 600, anvclang0: 300, anvclang1: 300, anvclang2: 350, anvclang3: 500, anvkey: 800, anvcold: 600, domring: 500, domboom: 500, depsit: 600, depgo: 600, depfull: 700, depback: 500, turready: 500, turpop: 400, turland: 600, turprize: 700, vlkhowl: 700, vlkpull: 500, vlkdown: 500, sawup: 500, sawthrow1: 300, sawthrow2: 400, sawrich: 700, chinaset: 500, chinawhole: 800, lgon: 500, lgseven: 500, orgup: 600, orggold: 400, orgfull: 900, orgend: 600, irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, stoveopen: 500, stovefull: 700, stoveburst: 500, stovebite: 400, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -55976,7 +56370,7 @@ const ACH_SO_FAR = {
 // postcard: its ground and one of its locals), a foe or a find. A goal left out of the groups lands in the last one
 const ACH_GROUPS = [
   ['Забег', ['survive5', 'survive10', 'nohit', 'rich', 'kills1000', 'kills5000', 'level30', 'evolve', 'evolve2', 'boss', 'win', 'night20']],
-  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'organFull', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'stoveFull', 'mimeBall', 'gateBite', 'tideDry', 'dewBloom', 'hutFace', 'knifeRow', 'genieRubs', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'sawSky', 'gooseRun', 'drakes', 'anvilKeys', 'swanBest']],
+  ['Карты', ['winPass', 'winAsh', 'winMarsh', 'winRuins', 'winMines', 'winDunes', 'winField', 'rainDry', 'trample', 'helmBowl', 'caveCrush', 'gasBlast', 'veinHeart', 'organFull', 'funnelFeast', 'sailRam', 'rugRide', 'fairyRings', 'wildfire', 'alarmReap', 'watchHeld', 'castleMate', 'stoveFull', 'mimeBall', 'gateBite', 'tideDry', 'dewBloom', 'hutFace', 'knifeRow', 'genieRubs', 'flaxTales', 'wispChains', 'murkGhost', 'windGems', 'avalDry', 'snowmen', 'duneSong', 'samTea', 'sawSky', 'gooseRun', 'drakes', 'anvilKeys', 'swanBest']],
   ['Враги и находки', ['magpie3', 'shookTicks', 'untouched', 'quiet', 'bigSwing', 'quietHour', 'sevenLeague', 'bigFeast', 'bigPull', 'appleRoll', 'wheelRoad', 'noLook', 'firebird', 'bigCatch', 'mortarDrop', 'unpricked', 'headFirst', 'offKey', 'windEars', 'calm', 'elites4', 'starfall', 'vows3', 'trader', 'bestiary', 'witness']],
   ['Мастерство', ['allHeroes', 'armory4', 'trial', 'wonDark', 'wonLone', 'wonPowder', 'wonMelt', 'wonIce', 'wonHeels', 'wonHunger', 'wonFate', 'wonClosing', 'wonMoon', 'wonSeasoned', 'wonRestless', 'wonSnares', 'wonPouch', 'wonScars', 'wonShy', 'wonStare', 'wonBelt', 'wonGiant', 'wonOdd', 'wonApart', 'wonChasm', 'wonSpud', 'wonGrief', 'daily3']],
 ];
@@ -55984,7 +56378,7 @@ const ACH_PIC = {
   survive5: 'iTome', survive10: 'iOmenDusk', night20: 'iOmenMoons', nohit: 'iArmor', rich: 'iCoin', kills1000: 'iSkull', kills5000: 'iSkull',
   level30: 'iMight', evolve: 'iLaurel', evolve2: 'iLaurel', boss: 's:golem', win: 's:dusklord',
   winPass: 'm:pass', winAsh: 'm:ash', winMarsh: 'm:marsh', winRuins: 'm:ruins', winMines: 'm:mines', winDunes: 'm:dunes', winField: 'm:field',
-  organFull: 's:orgIcon', mimeBall: 's:mime', stoveFull: 's:loaf', gateBite: 's:gateIcon', rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', sawSky: 's:sawIcon', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', anvilKeys: 's:anvKey', swanBest: 's:swnicon', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', knifeRow: 's:vlkIcon', genieRubs: 's:genlamp', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
+  flaxTales: 's:flxicon', organFull: 's:orgIcon', mimeBall: 's:mime', stoveFull: 's:loaf', gateBite: 's:gateIcon', rainDry: 's:meteor', trample: 's:stag', helmBowl: 's:helmet', caveCrush: 's:caveheap', gasBlast: 's:gasPuff', veinHeart: 's:vein', funnelFeast: 's:ripple', sailRam: 's:sailIcon', rugRide: 's:carpet', fairyRings: 's:fairyShroom', wildfire: 's:thunderGrass', dewBloom: 's:sundew', samTea: 's:samovar', sawSky: 's:sawIcon', gooseRun: 's:goose', castleMate: 's:castle', drakes: 's:drakeling', anvilKeys: 's:anvKey', swanBest: 's:swnicon', snowmen: 's:snowmanM', duneSong: 's:barkhanIcon', hutFace: 's:hutIcon', knifeRow: 's:vlkIcon', genieRubs: 's:genlamp', wispChains: 's:bogLight', murkGhost: 's:murkBank', alarmReap: 's:armored', watchHeld: 's:watchFire', tideDry: 's:drowned', windGems: 's:gemBlue', avalDry: 's:crag',
   magpie3: 's:magpie', shookTicks: 's:tick', untouched: 's:vulture', quiet: 's:sentry', appleRoll: 's:saucer', wheelRoad: 'iOmenCrane', bigSwing: 's:sword', firebird: 's:salute', sevenLeague: 's:league', bigFeast: 's:cloth', bigPull: 's:turnip', quietHour: 'iYawn', noLook: 's:fern', bigCatch: 's:seine', mortarDrop: 's:mortar', headFirst: 's:crawler', offKey: 's:face', windEars: 's:hex',
   elites4: 's:chestOpen', starfall: 's:starshard', vows3: 's:altarGem', trader: 's:trader', bestiary: 'iBook',
   allHeroes: 's:hero', armory4: 'iPhoenix', trial: 'iSeal', wonDark: 'iEclipse', wonLone: 'iSickle', wonPowder: 's:flame', wonMelt: 's:gemRed', wonIce: 'iIce', wonHeels: 's:heelShade', wonClosing: 'iClosing', wonMoon: 'iBloodMoon', wonSeasoned: 'iRank', wonRestless: 'iRestless', wonSnares: 's:trap', wonPouch: 's:gemBlue', wonScars: 'iScar', wonShy: 'iShy', wonStare: 'iStare', wonBelt: 'iBelt', wonGiant: 'iGiant', wonOdd: 'iOdd', wonApart: 'iApart', wonChasm: 'iChasm', wonSpud: 'iSpud', wonGrief: 'iGrief', wonHunger: 'iBread', wonFate: 'iDice', calm: 'iGust', unpricked: 's:hedgehog', daily3: 'iDaily', witness: 'g:frost',
@@ -56255,6 +56649,9 @@ function showBeast(id, back) {
     ...(d.chainBall ? [['Ядро', `кружит на ${d.chainBall.R} шагов, бьёт на ${Math.round(d.dmg * d.chainBall.mul)}, задевает и своих`]] : []),
     ...(d.rank ? [['Ход', `только прямо; рывок до ${d.rank.far} шагов бьёт на ${Math.round(d.dmg * d.rank.bite)} и давит своих`], ['Камень', `целая держит ${Math.round((1 - d.rank.cut) * 100)}% удара, а застряв, получает на ${Math.round((d.rank.frail - 1) * 100)}% больше`]] : []),
     ...(d.stove ? [['Тяга', `${String(d.stove.draw).replace('.', ',')} с тянет в топку всё перед собой: врагов глотает, тебя обожжёт на ${Math.round(d.dmg * d.stove.bite)} и выплюнет`], ['Караваи', `один за каждых ${d.stove.per} съеденных, лечит ${d.stove.heal} здоровья; голодная плюёт углями`], ['Перекормишь', `на ${d.stove.need}-м враге лопнет и ударит всех вокруг`], ['Кирпич', `за закрытой дверцей удары слабее на ${Math.round((1 - d.stove.closed) * 100)}%, в открытую топку сильнее на ${Math.round((d.stove.opened - 1) * 100)}%`]] : []),
+    ...(d.flax ? [['Сказ про лён', `${d.flax.n} примет за ${d.flax.ask} секунд; каждая держит врагов в ${d.flax.bind.r} шагах от себя ${String(d.flax.bind.t).replace('.', ',')} с`],
+      ['Доскажешь', `серп обойдёт круг в ${d.flax.reap.r} шага: у врагов ${Math.round(d.flax.reap.part * 100)}% здоровья долой. А рубаха примет на себя ${d.flax.shirt} ран`],
+      ['Не успеешь', `станет врагом и ударит серпом на ${Math.round(d.dmg * d.flax.wrath.hurt)}, до ${d.flax.wrath.n} раз`]] : []),
     ...(d.jinn ? [['Ладони', `сходятся там, куда бежит герой: ранят его на ${Math.round(d.dmg * d.jinn.clap.hurt)}, а врагов между ними на половину здоровья`],
       ['Лампа', `потри её, и джинн исполнит ${d.jinn.wish.n} желания: вылечит, хлопнет по толпе или осыплет золотом. Лампа сражённого лежит ещё ${d.jinn.lie} секунд`]] : []),
     ...(d.knife ? [['Нож', `воткнёт в пень и встанет волком на ${d.knife.dur} секунд; пока нож в пне, сражённый волк поднимется до ${d.knife.most} раз`],
@@ -57372,6 +57769,7 @@ const HURT_TIP = {
   leopard: 'Снежный барс прыгает туда, куда ты идёшь, и чаще со спины: услышал рык, сверни вбок с линии когтей, а не беги прямо',
   archer: 'Стрела летит туда, где ты стоял: натянул лук — шагни в сторону. А в толпе она застревает в первом враге на пути: держи толпу между собой и стрелком',
   heron: 'Цапля бьёт клювом туда, куда ты идёшь: втянула шею — сверни или встань, а лучше держи между вами другого врага, он примет удар',
+  noon: 'Полудница в гневе залетает вперёд и бьёт серпом: сверни, как только покраснеет полукруг. А лучше доскажи ей сказ про лён, и она станет косить за тебя',
   genie: 'Ладони джинна сходятся слева и справа: шагни вверх или вниз из красной полосы. А потри его лампу, и он станет служить тебе',
   volkodlak: 'Волкодлак припал к земле — сейчас прыгнет по следам, уйди вбок. Бить его без толку, пока нож в пне: добеги до пня, и нож сам найдёт волка',
   elk: 'Сохатый бросается по прямой: опустил рога — уходи вбок, пока полоса не замерла. Оружие в него само не целится, злят его удары по площади и шальные выстрелы',
@@ -58201,7 +58599,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { swnturn: 0.45, spdboom: 0.6, spdouch: 1.0, spdmiss: 0.15, thbdrop: 0.7, thbwin: 0.6, thbhit0: 0.3, thbhit1: 0.3, thbhit2: 0.3, thbmiss: 0.6, mitput: 0.25, mitward: 0.3, mitlast: 0.35, mithit0: 0.12, mithit1: 0.12, mithit2: 0.15, mitburst: 0.8, bynchain: 0.4, grdhard0: 0.45, grdhard1: 0.45, grdhard2: 0.45, grdhard3: 0.45, grdhard4: 0.45, grdstamp: 0.35, crnroad: 0.8, sauclang: 0.6, jinout: 0.3, jinclap: 0.7, jinsmite: 0.9, anvup: 0.5, anvhit0: 0.5, anvhit1: 0.7, anvclang0: 0.8, anvclang1: 0.9, anvclang2: 1, anvclang3: 1.3, anvthx: 0.6, chmfirst: 0.5, chmfall: 0.6, chmland: 0.2, mntpull: 0.6, mntfall2: 0.5, clewcatch: 0.3, clewhit0: 0.15, clewhit1: 0.15, clewhit2: 0.2, goatbutt0: 0.25, goatbutt1: 0.5, goatbig: 0.6, goatland: 0.12, goatstamp: 0.9, domring: 0.3, domboom: 0.9, domfall0: 0.12, domfall3: 0.12, domfall6: 0.14, domglass0: 0.12, domglass4: 0.14, depsit: 0.25, deppost0: 0.2, deppost1: 0.22, deppost2: 0.24, deppost3: 0.26, deppost4: 0.35, depback: 0.3, turpop: 0.35, turland: 0.9, turgrown: 0.2, vlkstab: 0.2, vlkspring: 0.2, vlkbite: 0.5, vlkpull: 0.3, vlkdown: 0.7, sawup: 0.4, sawtap: 0.2, sawthrow0: 0.45, sawthrow1: 0.7, sawthrow2: 1, sawrich: 0.5, grfspin1: 0.6, grfspin0: 0.3, grfup: 0.5, blnkick: 0.4, blnbang: 1, combgrow: 0.4, combfall: 1.1, clackman1: 0.2, clackman2: 0.5, clackbear1: 0.25, clackbear2: 0.6, kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { flxreap: 0.5, flxwrath: 0.6, flxslash: 0.2, shirttear: 0.4, swnturn: 0.45, spdboom: 0.6, spdouch: 1.0, spdmiss: 0.15, thbdrop: 0.7, thbwin: 0.6, thbhit0: 0.3, thbhit1: 0.3, thbhit2: 0.3, thbmiss: 0.6, mitput: 0.25, mitward: 0.3, mitlast: 0.35, mithit0: 0.12, mithit1: 0.12, mithit2: 0.15, mitburst: 0.8, bynchain: 0.4, grdhard0: 0.45, grdhard1: 0.45, grdhard2: 0.45, grdhard3: 0.45, grdhard4: 0.45, grdstamp: 0.35, crnroad: 0.8, sauclang: 0.6, jinout: 0.3, jinclap: 0.7, jinsmite: 0.9, anvup: 0.5, anvhit0: 0.5, anvhit1: 0.7, anvclang0: 0.8, anvclang1: 0.9, anvclang2: 1, anvclang3: 1.3, anvthx: 0.6, chmfirst: 0.5, chmfall: 0.6, chmland: 0.2, mntpull: 0.6, mntfall2: 0.5, clewcatch: 0.3, clewhit0: 0.15, clewhit1: 0.15, clewhit2: 0.2, goatbutt0: 0.25, goatbutt1: 0.5, goatbig: 0.6, goatland: 0.12, goatstamp: 0.9, domring: 0.3, domboom: 0.9, domfall0: 0.12, domfall3: 0.12, domfall6: 0.14, domglass0: 0.12, domglass4: 0.14, depsit: 0.25, deppost0: 0.2, deppost1: 0.22, deppost2: 0.24, deppost3: 0.26, deppost4: 0.35, depback: 0.3, turpop: 0.35, turland: 0.9, turgrown: 0.2, vlkstab: 0.2, vlkspring: 0.2, vlkbite: 0.5, vlkpull: 0.3, vlkdown: 0.7, sawup: 0.4, sawtap: 0.2, sawthrow0: 0.45, sawthrow1: 0.7, sawthrow2: 1, sawrich: 0.5, grfspin1: 0.6, grfspin0: 0.3, grfup: 0.5, blnkick: 0.4, blnbang: 1, combgrow: 0.4, combfall: 1.1, clackman1: 0.2, clackman2: 0.5, clackbear1: 0.25, clackbear2: 0.6, kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   crncatch: ['Колесом дорога!', 'good'],   // Журавлиный клин
   sautake: ['Катись, яблочко, по блюдечку!', 'good'],   // Яблочко на блюдечке
@@ -58306,6 +58704,9 @@ const BANNERS = {
   smanfound: ['Снежный ком! Кати его перед собой: он растёт', 'good'],
   smanstand: ['Снеговик готов!', 'good'],
   anvup: ['Небесная кузня! Заведи молот на наковальню, пока железо горячо', 'good'],
+  flxask: ['Полудница просит: «Расскажи мне про лён»', 'good'],
+  flxdone: ['Сказ досказан: Полудница косит за тебя!', 'good'],
+  flxwrath: ['Полудница не дослушала сказ: берегись её серпа!', 'bad'],
   jinserve: ['«Слушаю и повинуюсь!» Три желания твои', 'good'],
   anvkey: ['Ключ откован! Сундук твой', 'good'],
   anvcold: ['Железо остыло, кузня ушла', 'bad'],
@@ -58614,6 +59015,7 @@ function handleEvents() {
     else if (ev === 'rugup') wantTip('carpet', 0.4);
     else if (ev === 'rugfall') wantTip('rug', 0.5);
     else if (ev === 'elkrage') wantTip('elk', 0.3);
+    else if (ev === 'flxask') wantTip('noon', 0.2);
     else if (ev === 'jinout') wantTip('genie', 0.6);
     else if (ev === 'vlkhowl') wantTip('volkodlak', 0.4);
     else if (ev === 'toadsnap') wantTip('toadsnap', 0.3);

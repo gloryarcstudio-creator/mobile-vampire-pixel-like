@@ -30,6 +30,12 @@ namespace Twilight.Core
             s.events.Add(T(s.wardN) ? "wardblock" : "wardgone");
             return false;
           }
+          if (s.shirt > 0 && T(ENEMIES[by])) {   // Полудница's linen shirt takes it on itself while it lasts
+            double x = Min(d, s.shirt); s.shirt -= x; s.shirtTook += x; d -= x;
+            addFx(s, new Fx { type = "shirthit", x = h.x, y = h.y, n = s.shirt > 0 ? 0 : 1, t = 0, life = 0.5 });
+            s.events.Add(s.shirt > 0 ? "shirthit" : "shirttear");
+            if (d <= 0) { h.iframes = Max(h.iframes, CONFIG.hero.iframes); return false; }
+          }
           if (s.dreamN > 0 && T(ENEMIES[by])) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
           if (s.stats.hat > 0 && T(ENEMIES[by]) && !(s.hatT > 0) && !(s.hatCd > 0) && !T(h.fly)) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
           if (s.burrs.Count > 0) { double x = d * CONFIG.elite.traits["burr"].frail * s.burrs.Count; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
@@ -690,7 +696,7 @@ namespace Twilight.Core
         }
 
         // the colour of a foe's sparks as it falls
-        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["genie"] = "#b48cf0", ["volkodlak"] = "#b8433a", ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
+        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["genie"] = "#b48cf0", ["noon"] = "#ffe08a", ["volkodlak"] = "#b8433a", ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
             ["convict"] = "#c9bfa6", ["brooder"] = "#ff7a24", ["bloater"] = "#ff8a3a", ["emberEgg"] = "#ff9a40", ["ringer"] = "#9a72e8",
             ["blower"] = "#d8b06a", ["kikimora"] = "#6f7a3e", ["beaver"] = "#8a5a34", ["bannerman"] = "#f6f0e1", ["shieldman"] = "#bfe8ff",
             ["slime"] = "#7be37f", ["bat"] = "#b07cff", ["skeleton"] = "#f6f0e1", ["wraith"] = "#9fe8ff", ["troll"] = "#9aa85a",

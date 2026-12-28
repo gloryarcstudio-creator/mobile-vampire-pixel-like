@@ -1386,6 +1386,8 @@ namespace Twilight.Core
           } else if (f.type == "jinhit") { jinHitFx(f, X, Y);   // Джинн
           } else if (f.type == "jinpuff") { jinPuffFx(f, X, Y);
           } else if (f.type == "jinwish") { jinWishFx(f, X, Y);
+          } else if (f.type == "flxgrow") { /* Полудница: drawn on the ground (flxGround) */
+          } else if (f.type == "flxcut" || f.type == "flxslash" || f.type == "flxwrath" || f.type == "flxshirt" || f.type == "shirthit") { flxFx(f, X, Y);
           } else if (f.type == "vlkturn") { vlkTurnFx(f, X, Y);   // Волкодлак
           } else if (f.type == "vlkpull") { vlkPullFx(f, X, Y);
           } else if (f.type == "vlkcut") { vlkCutFx(f, X, Y);

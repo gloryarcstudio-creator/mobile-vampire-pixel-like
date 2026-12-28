@@ -338,6 +338,7 @@ namespace Twilight.Core
           }
         } }
 
+        if (s.flxSeen > 0) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
         if (s.swnN > 0) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
 
         // pickups
@@ -1105,6 +1106,7 @@ namespace Twilight.Core
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].stove) && T(e.state)) stoveGround(s, e, X, Y); }   // Печь-погорелица: the draught
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, true);
         if (s.jins.Count > 0) jinGround(s, X, Y);   // Джинн: where his palms will meet
+        if (s.flxWraths > 0) foreach (var e in s.enemies) if (!e.dead && e.state == "flxup") flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
         if (s.knives.Count > 0) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].mime) && T(e.state)) mimeLineOn(s, e, X, Y); }   // Передразница: the line between them
 
