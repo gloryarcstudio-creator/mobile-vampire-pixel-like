@@ -3120,6 +3120,7 @@ namespace Twilight.Core
         public CfgOmenIris iris;
         public CfgOmenChina china;
         public CfgOmenDepart depart;
+        public CfgOmenSneeze sneeze;
         public CfgOmenCrane crane;
         public CfgOmenCat cat;
         public CfgOmenYear year;
@@ -3455,6 +3456,72 @@ namespace Twilight.Core
         public double step = double.NaN;
         public double gone = double.NaN;
         public double[] gold;
+    }
+
+    public sealed partial class CfgOmenSneeze
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double itch = double.NaN;
+        public double bossHurt = double.NaN;
+        public double again = double.NaN;
+        public CfgOmenSneezeCone cone;
+        public CfgOmenSneezeBack back;
+        public double[] after;
+        public double sway = double.NaN;
+        public double gen = double.NaN;
+        public double most = double.NaN;
+        public double daze = double.NaN;
+        public CfgOmenSneezeFoe foe;
+        public CfgOmenSneezeElite elite;
+        public CfgOmenSneezeBoss boss;
+        public double bless = double.NaN;
+        public double heal = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSneezeCone
+    {
+        public double len = double.NaN;
+        public double half = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSneezeBack
+    {
+        public double dist = double.NaN;
+        public double t = double.NaN;
+        public double safe = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSneezeFoe
+    {
+        public double len = double.NaN;
+        public double half = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double self = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSneezeElite
+    {
+        public double len = double.NaN;
+        public double half = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double self = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSneezeBoss
+    {
+        public double len = double.NaN;
+        public double half = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double self = double.NaN;
+        public double after = double.NaN;
     }
 
     public sealed partial class CfgOmenCrane

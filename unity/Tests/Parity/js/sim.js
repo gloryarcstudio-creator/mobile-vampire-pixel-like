@@ -56,7 +56,8 @@ function botDash(s) {
 // `toCrane` (--to-crane): Журавлиный клин: every third flock he lets go by, the rest he runs to meet
 // `toKasha` (--to-kasha): Горшочек каши: by the pot's number: stays about and tells it to stop in the last two seconds; as soon as it may be told; stands in the porridge till it boils over;
 // comes back when it is done, straight through the crowd
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha) {
+// `toSneeze` (--to-sneeze): Чих к правде: in the last quarter of a second turns to the thickest of the crowd, with every fourth sneeze to the toughest foe in reach, with the next one does as he likes
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -315,6 +316,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const k = s.swn, m = k.n % 4, to = (x, y) => { const dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
     if (k.st === 'sit' && k.t > 0.6 && m) { if (!k.has) return to(k.ax, k.ay); if (m !== 3) return to(k.x, k.y); }   // the third time he keeps the arrow, the fourth he leaves it
     if (k.st === 'dance') { if (m === 1) return { x: k.step % 3 === 1 ? 1 : -1, y: Math.sin(k.stT) * 0.5 }; if (k.step % 4 === 2) return { x: 0, y: 0 }; }
+  }
+  if (toSneeze && !h.fly && s.sneeze && s.sneeze.st === 'itch' && s.sneeze.id % 4 !== 3 && s.sneeze.t > 1.55) {
+    let ux = 0, uy = 0, best = null;
+    for (const e of s.enemies) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.dead || e.prop || d > 130) continue; ux += x / d / (d + 30); uy += y / d / (d + 30); if (!best || e.maxHp > best.maxHp) best = e; }
+    if (best && s.sneeze.id % 4 === 2) { ux = best.x - h.x; uy = best.y - h.y; }
+    const l = Math.hypot(ux, uy); if (l > 1e-6) return { x: ux / l, y: uy / l };
   }
   if (toKasha && !h.fly) {
     const k = s.kas.find(o => o.st === 'boil');

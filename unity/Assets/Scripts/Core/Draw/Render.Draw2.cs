@@ -794,6 +794,7 @@ namespace Twilight.Core
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
             if (s.grdSeq > 0) foreach (var w in s.weapons) if (w.figs != null) { foreach (var F in w.figs) if (F.st == "set") light(X(F.x), Y(F.y), 34, 0.65); else for (int i = 0; i < F.px.Count; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st == "go" ? 0.6 : 0.6 * Max(0, 1 - F.t / GRD.lie)); foreach (var b in w.bats) if (b.st != "fall") light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
             if (s.bayun != null && s.bayun.ring != null) { double r = bynReach(s, s.bayun.ring) * PPU; for (int i = 0; i < 10; i++) { double a = i / 10.0 * PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Cos(a) * r, Y(s.hero.y) + Sin(a) * r, 40, 0.8); } }   // Кот учёный
+            if (s.sneeze != null && s.sneeze.st == "itch") { var h = s.hero; double r = CONFIG.omen.sneeze.cone.len * PPU, a = Atan2(h.dirY, h.dirX); for (int i = 0; i < 2; i++) { double u = i == 0 ? 0.25 : 0.62; light(X(h.x) + Cos(a) * r * u, Y(h.y) + Sin(a) * r * u, r * (0.25 + u * 0.5), 0.5); } }   // Чих к правде
             if (s.crane != null) { var k = s.crane; if (k.st == "fly") light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); foreach (var b in k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
             if (s.depart != null) foreach (var p in s.depart.posts) if (p.st == 0) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
             if (s.china != null) foreach (var e in s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
@@ -931,6 +932,8 @@ namespace Twilight.Core
               else if (f.type == "grdclack") light(X(f.x), Y(f.y), T(f.n) ? 64 : 48, 0.9 * (1 - f.t / f.life));
               else if (f.type == "bynsong") { double r = Min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
               else if (f.type == "byntale") light(X(f.x), Y(f.y), f.r * PPU * 1.1, 0.6 * (1 - f.t / f.life));
+              else if (f.type == "snzgust") { double r = f.r * PPU; light(X(f.x) + Cos(f.a) * r * 0.5, Y(f.y) + Sin(f.a) * r * 0.5, r * 0.7, 0.8 * (1 - f.t / f.life)); }   // Чих к правде
+              else if (f.type == "snzbless") light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));
               else if (f.type == "crncatch") light(X(f.x), Y(f.y), 80, 0.95 * (1 - f.t / f.life));
               else if (f.type == "chinasmash") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
               else if (f.type == "turland") light(X(f.x), Y(f.y) - 8, 90, 0.95 * (1 - f.t / f.life));
@@ -1004,6 +1007,7 @@ namespace Twilight.Core
         if (s.organ != null) orgAir(s, X, Y);   // Хрустальный орган: its notes
         if (s.gate != null) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
         if (s.turnip != null) turnipOver(s, X, Y);   // Репка: where to take hold
+        if (s.sneeze != null) sneezeSign(s, X, Y);   // Чих к правде
         if (s.crane != null && !s.over) craneAir(s, X, Y);   // Журавлиный клин
         if (s.flax != null) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
         if (s.jins.Count > 0) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service

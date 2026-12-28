@@ -7677,6 +7677,79 @@ function createRenderer(canvas) {
     }
   }
 
+  // Чих к правде. `sneezeGround`: how far his sneeze will reach, filling up as he gasps; `sneezeHero`: he draws himself up, then doubles over; `sneezeFoe`: a foe
+  // that has caught it does the same, a red nose, a feather at it; `sneezeSign`: only those, over a guardian; `sneezeFx`: the gust, «Будь здоров!»
+  const sneezeGasp = q => { const u = q * 3, i = Math.min(2, Math.floor(u)); return Math.min(1, (i + Math.sin(Math.min(1, (u - i) * 1.7) * Math.PI / 2)) / 3); };   // three breaths in, each deeper
+  function sneezeFan(x, y, r, a, w, c, al) { l.globalAlpha = al; l.fillStyle = c; l.beginPath(); l.moveTo(x, y); l.arc(x, y, r, a - w, a + w); l.closePath(); l.fill(); }
+  function sneezeGround(s, X, Y) {
+    const k = s.sneeze, C = CONFIG.omen.sneeze, h = s.hero;
+    if (k.st !== 'itch') return;
+    const q = Math.min(1, k.t / C.itch), g = sneezeGasp(q), a = Math.atan2(h.dirY, h.dirX), x = X(h.x), y = Y(h.y) + 4, r = C.cone.len * PPU, w = C.cone.half, on = Math.min(1, k.t / 0.2), last = q > 0.8 && Math.floor(s.t * 16) % 2;
+    sneezeFan(x, y, r, a, w, '#a8e8e0', 0.16 * on); sneezeFan(x, y, r * g, a, w, last ? '#ffffff' : '#c8fff2', 0.24 * on);
+    for (const [c, lw] of [['#1c4a58', 4], [last ? '#ffffff' : '#a8f0e4', 2]]) {
+      l.globalAlpha = on * 0.9; l.strokeStyle = c; l.lineWidth = lw; l.setLineDash([9, 6]); l.lineDashOffset = -s.t * 22;
+      l.beginPath(); l.arc(x, y, r, a - w, a + w); l.stroke();
+      l.setLineDash([]); for (const m of [-w, w]) { l.beginPath(); l.moveTo(x + Math.cos(a + m) * 16, y + Math.sin(a + m) * 16); l.lineTo(x + Math.cos(a + m) * r * Math.max(0.2, g), y + Math.sin(a + m) * r * Math.max(0.2, g)); l.stroke(); }
+    }
+    l.globalAlpha = 1;
+  }
+  function sneezeNose(x, y, q, z) {   // red, and redder
+    const r = Math.round(z * (q > 0.6 ? 2 : 1)); pxEllipse(l, x, y, r + 1, r + 1, '#5a0c18'); pxEllipse(l, x, y, r, r, q > 0.6 ? '#ff4a3e' : '#e8604e'); l.fillStyle = '#ffd0c0'; l.fillRect(x - r + 1, y - r + 1, 1, 1);
+  }
+  function sneezeTickle(s, x, y, dir, i, al) { const u = s.t * 9 + i; spr('snzfeather', (dir > 0 ? 9 : 15) + Math.round(Math.sin(u) * 1.3) + 16, x + dir * (6 + Math.sin(u) * 2), y - 5 + Math.cos(u * 2) * 1.5, false, false, al); }
+  function sneezePose(k) { return k > 0 ? [1 - 0.1 * k, 1 + 0.2 * k, -2 * k] : [1 + 0.1 * -k, 1 - 0.22 * -k, 4 * -k]; }   // k 1 drawn up, −1 doubled over: how wide, how tall, how far it leans
+  function sneezeHero(s, sx, sy, fr) {
+    const k = s.sneeze, C = CONFIG.omen.sneeze, h = s.hero, dir = h.facing < 0 ? -1 : 1, sp = SP[heroSprite(s)][fr], q = Math.min(1, k.t / C.itch), g = k.st === 'itch' ? sneezeGasp(q) : -Math.max(0, 1 - k.t / C.back.t);
+    const [kw, kh, lean] = sneezePose(g), w = Math.round(sp.w * kw), hh = Math.round(sp.h * kh), foot = Math.round(sy + sp.h / 2);
+    l.drawImage(h.hurt > 0 ? (dir < 0 ? sp.wf : sp.wn) : dir < 0 ? sp.f : sp.n, 0, 0, sp.w, sp.h, Math.round(sx - w / 2 + dir * lean), foot - hh, w, hh);
+    const nx = Math.round(sx + dir * (4 + lean)), ny = Math.round(foot - hh * 0.62);
+    sneezeNose(nx, ny, Math.max(0, g), 1);
+    if (k.st === 'itch') { const d = 1 - Math.min(1, k.t / 0.35); sneezeTickle(s, nx + dir * d * 14, ny - d * 26, dir, 0, 1); }
+  }
+  function sneezeFoe(s, e, X, Y) {
+    const x = X(e.x), y = Y(e.y), wt = e.flash > 0;
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const [sp, k, under, name] = foeBody(e), [ox, hy] = soloHead(name), foot = Math.round(y + under), q = e.snzT > 0 ? 1 - e.snzT / e.snzD : 0, dir = Math.cos(e.snzA) < 0 ? -1 : 1, g = e.snzT > 0 ? sneezeGasp(q) : -Math.max(0, 1 - (s.t - e.snzP) / 0.24);
+    const [kw, kh, lean] = sneezePose(g), w = Math.round(sp.w * k * kw), h = Math.round(sp.h * k * kh), px = Math.round(x + dir * lean * k + (q > 0.75 ? Math.sin(s.t * 60 + e.phase) : 0));
+    shadow(x, foot - 1, Math.max(8, Math.round(sp.w * k * 0.7)));
+    l.drawImage(dir < 0 ? (wt ? sp.wf : sp.f) : wt ? sp.wn : sp.n, 0, 0, sp.w, sp.h, px - (w >> 1), foot - h, w, h);
+    const top = Math.round(foot - h + hy * k * kh), hx = Math.round(px + dir * ox * k * kw), fx = Math.round((hx + px) / 2 + dir * 3 * k), fy = Math.round(top + Math.min(7 * k, (foot - top) * 0.4));
+    if (e.elite) spr('frogcrown', 0, hx, top - 2);
+    sneezeNose(fx, fy, Math.max(0, g), k > 1 ? 1.5 : 1);
+    if (e.snzT > 0) sneezeTickle(s, fx, fy, dir, e.phase, Math.min(1, q * 6));
+  }
+  function sneezeSign(s, X, Y) {
+    for (const e of s.enemies) if (e.boss && e.snzT > 0 && !e.dead) { const S = SP[ENEMIES[e.type].sprite][0], dir = Math.cos(e.snzA) < 0 ? -1 : 1, x = Math.round(X(e.x)), y = Math.round(Y(e.y) - S.h / 2) - 9; sneezeNose(x, y, 1, 2); sneezeTickle(s, x + dir * 3, y, dir, 0, 1); }
+  }
+  function sneezeFx(f, X, Y) {
+    const k = f.t / f.life, e = 1 - Math.pow(1 - k, 2.4), x = X(f.x), y = Y(f.y);
+    if (f.type === 'snzgust') {
+      const r = f.r * PPU, big = f.k === 3, n = [5, 10, 22, 30][f.k];
+      if (f.k) { sneezeFan(x, y, r * e, f.a, f.w, '#e8fffa', 0.3 * (1 - k)); }
+      for (const [c, lw] of [['#1c4a58', 5], ['#e8fffa', 3]]) { l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = c; l.lineWidth = f.k ? lw : lw - 2; l.beginPath(); l.arc(x, y, Math.max(2, r * e), f.a - f.w * 0.85, f.a + f.w * 0.85); l.stroke(); }
+      for (let i = 0; i < n; i++) {   // puffs, those farthest out thinnest
+        const b = f.a + (hash(i, 71 + f.seed) * 2 - 1) * f.w * 0.9, d = r * (0.2 + 0.8 * hash(i, 73 + f.seed)) * e, u = Math.min(5, Math.floor(k * 4 + hash(i, 77 + f.seed) * 1.8 + (f.k ? 0 : 1.4)));
+        spr('snzpuff', u, x + Math.cos(b) * d, y + Math.sin(b) * d - 3 - 6 * k, false, false, Math.min(1, (1 - k) * 2.2));
+      }
+      for (let i = 0; i < (big ? 14 : f.k ? 8 : 4); i++) {   // streaks of wind
+        const b = f.a + ((i + 0.5) / (big ? 7 : f.k ? 4 : 2) - 1) * f.w * 0.92, d = r * (0.3 + 0.6 * e), m = (big ? 22 : 11) * (1 - k); l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = i % 2 ? '#a8f0e4' : '#ffffff'; l.lineWidth = i % 2 ? 1 : 2;
+        l.beginPath(); l.moveTo(x + Math.cos(b) * (d - m), y + Math.sin(b) * (d - m)); l.lineTo(x + Math.cos(b) * d, y + Math.sin(b) * d); l.stroke();
+      }
+      if (big) for (let i = 0; i < 4; i++) { const b = f.a + (i - 1.5) * f.w * 0.45, d = r * (0.4 + 0.5 * hash(i, 79 + f.seed)) * e; spr('snzfeather', Math.floor(f.t * 22 + i * 5) % 16, x + Math.cos(b) * d, y + Math.sin(b) * d - 10 * Math.sin(k * Math.PI), false, false, Math.min(1, (1 - k) * 3)); }
+    } else if (f.type === 'snzshot') {   // blown away
+      for (let i = 0; i < 5; i++) { const b = f.a + (i - 2) * 0.3, d = 4 + 26 * e; l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#a8f0e4' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(b) * d), Math.round(y + Math.sin(b) * d), 2, 2); }
+    } else {   // «Будь здоров!»: green crosses and hearts go up round him
+      const r = 14 + 18 * e;
+      for (const [c, lw] of [['#0e4a34', 4], ['#8affb0', 2]]) { l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = c; l.lineWidth = lw; l.beginPath(); l.ellipse(x, y + 10, r, r * 0.6, 0, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 6 + f.n * 2; i++) {
+        const b = i / (6 + f.n * 2) * Math.PI * 2 + 0.4, u = Math.round(x + Math.cos(b) * (13 + 5 * Math.sin(k * 6 + i))), v = Math.round(y + 6 + Math.sin(b) * 8 - e * (26 + 10 * hash(i, 83))); l.globalAlpha = Math.min(1, (1 - k) * 2.5);
+        if (i % 2) { l.fillStyle = '#0e4a34'; l.fillRect(u - 3, v - 2, 7, 5); l.fillRect(u - 2, v - 3, 5, 7); l.fillStyle = '#8affb0'; l.fillRect(u - 2, v - 1, 5, 3); l.fillRect(u - 1, v - 2, 3, 5); l.fillStyle = '#ffffff'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+        else { l.fillStyle = '#5a0c22'; l.fillRect(u - 3, v - 2, 7, 3); l.fillRect(u - 2, v - 3, 2, 6); l.fillRect(u + 1, v - 3, 2, 6); l.fillRect(u - 1, v + 1, 3, 3); l.fillStyle = '#ff6a7e'; l.fillRect(u - 2, v - 1, 5, 2); l.fillRect(u - 2, v - 2, 2, 1); l.fillRect(u + 1, v - 2, 2, 1); l.fillRect(u - 1, v + 1, 3, 1); l.fillRect(u, v + 2, 1, 1); l.fillStyle = '#ffd8dc'; l.fillRect(u - 1, v - 1, 1, 1); }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+
   // Журавлиный клин. `craneGround`: the birds' shadows, a golden ring round the leader's with the way it goes, the road they are about to clear and the wind
   // over it; `craneAir`: the birds themselves, over the crowd; `craneFx`: feathers
   const craneDir = a => ((Math.round(a / (Math.PI / 8)) % 16) + 16) % 16;
@@ -11709,6 +11782,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.omens.includes('umbra') && !s.over) umbraShade(s, X, Y);   // Тень-спутница: the shade on the ground under the crowd
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
+    if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
     if (s.crane && !s.over) craneGround(s, X, Y);   // Журавлиный клин
     if (s.depart && !s.over) departGround(s, X, Y);   // Присядем на дорожку
     if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
@@ -11998,7 +12072,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -12031,6 +12105,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (seat) departSeat(s, sx, sy, fr);
+        else if (s.sneeze && s.sneeze.st !== 'rest' && !(veil > 0) && !aloft && !sail && pose < 0) sneezeHero(s, sx, sy, fr);   // Чих к правде
         else if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
         else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 || (s.apart && s.apart.st === 'out' ? 'hollow' : false));
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
@@ -12511,6 +12586,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       if (a.chinaT > 0) { chinaFoe(s, a, X, Y); continue; }   // Посуда к счастью
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
+      if (s.sneeze && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); continue; }   // Чих к правде
       if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); continue; }   // Сон-трава: yawning, or asleep
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
@@ -13933,6 +14009,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
+        if (s.sneeze && s.sneeze.st === 'itch') { const h = s.hero, r = CONFIG.omen.sneeze.cone.len * PPU, a = Math.atan2(h.dirY, h.dirX); for (const d of [0.25, 0.62]) light(X(h.x) + Math.cos(a) * r * d, Y(h.y) + Math.sin(a) * r * d, r * (0.25 + d * 0.5), 0.5); }   // Чих к правде
         if (s.crane) { const k = s.crane; if (k.st === 'fly') light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); for (const b of k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
         if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
         if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
@@ -14069,6 +14146,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
           else if (f.type === 'byntale') light(X(f.x), Y(f.y), f.r * PPU * 1.1, 0.6 * (1 - f.t / f.life));
+          else if (f.type === 'snzgust') { const r = f.r * PPU; light(X(f.x) + Math.cos(f.a) * r * 0.5, Y(f.y) + Math.sin(f.a) * r * 0.5, r * 0.7, 0.8 * (1 - f.t / f.life)); }   // Чих к правде
+          else if (f.type === 'snzbless') light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'crncatch') light(X(f.x), Y(f.y), 80, 0.95 * (1 - f.t / f.life));
           else if (f.type === 'chinasmash') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life));
           else if (f.type === 'lgland') light(X(f.x), Y(f.y), f.r * PPU * 1.1, (f.k ? 0.95 : 0.6) * (1 - f.t / f.life));
@@ -14140,6 +14219,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.organ) orgAir(s, X, Y);   // Хрустальный орган: its notes
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
+    if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
     if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
     if (s.flax) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
@@ -14649,6 +14729,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         chinaFx(f, X, Y);
       } else if (f.type === 'grdswing' || f.type === 'grdclack' || f.type === 'grdstamp' || f.type === 'grdshot') {   // Городки
         grdFx(f, X, Y);
+      } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
+        sneezeFx(f, X, Y);
       } else if (f.type === 'crnhit' || f.type === 'crnshot' || f.type === 'crncatch') {   // Журавлиный клин
         craneFx(f, X, Y);
       } else if (f.type === 'depsit' || f.type === 'deppost' || f.type === 'depshot') {   // Присядем на дорожку

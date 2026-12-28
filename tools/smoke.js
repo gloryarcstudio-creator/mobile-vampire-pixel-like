@@ -8591,6 +8591,37 @@ const META = {
       && domT.none === 0 && domT.wait === 'wait/true' && domT.short === '3/true/1' && domT.ring === 'true/turn/true/8/false' && domT.boom === '0/true/true/true' && domT.crush === '1/true/0/true'
       && domT.boss === '3/true/true/true/false' && domT.load === '4/1/domup0' && domT.glass === '12/true/true/2/true/true' && domT.grow === '-/crystaldom'
       && domT.card === 'Урон 30 → 44|Плит в ряду 7 → 9|Плита достаёт на 26 → 31 · В ширину 9 → 12|Новый ряд через 1,2 → 0,6 с|Урон 44 → 68 · Плит в ряду 9 → 11' && domT.icons === 'true,true,58,66', JSON.stringify(domT));
+  // Чих к правде, the thirty-second omen: 3 s after it is taken, once three foes are near, a feather comes down on his nose; three gasps, and he sneezes the
+  // way he ran last. All in the cone are struck and thrown off, shots blown away, he is thrown back and nobody can hurt him; whoever stands behind him is let be.
+  // Those struck stand gasping, do not bite, and sneeze each in their turn, at their neighbours, who catch it too, each once; it costs the sneezer some
+  // health. A guardian takes half, stays, and sneezes louder than anybody. One felled with the itch in its nose sneezes all the same. With every tenth
+  // «Будь здоров!»: health (none in «Без зелий»). In the air he waits; a saved run keeps the itch and theirs
+  const snzT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.omen.sneeze, r = { err: '' }, N = v => Math.round(v), ev = [];
+    const mk = (o = {}, on = true) => { const g = createGame(7, { map: 'forest', ...o }), h = g.hero; for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.evade = 0; g.stats.regen = 0; g.xpNext = 1e9; g.omenN = 9; if (on) { g.omenOffer = ['sneeze']; takeOmen(g, 0); } h.hp = h.maxHp = 1000; h.dirX = 1; h.dirY = 0; return g; };
+    const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^snz/.test(v))); } };
+    const put = (g, x, y, type = 'skeleton') => { const e = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); e.speed = 0; e.hp = e.maxHp = 1000; e.riseT = 0; e.phase = 0; return e; };
+    const see = g => { try { S.renderer.draw(g, null, 0.5, 0); updateHud(g); } catch (x) { r.err += x.message; } }, till = (g, f, m = 900) => { let n = 0; while (!f() && n++ < m) step(g, 1); return n; }, took = (g, e) => N((1000 - e.hp) / enemyHpMul(g) * 10) / 10;
+    const g = mk(), h = g.hero, k = g.sneeze; step(g, 200); r.calm = [k.st, g.snzN].join();   // nobody near: nothing to sneeze at
+    const f = [[40, 0], [60, 12], [62, -14], [110, 4]].map(([x, y]) => put(g, x, y)), back = put(g, -50, 0), side = put(g, 0, 70), el = put(g, 86, 34), bo = put(g, 80, -40, 'golem'); el.elite = true; bo.boss = true; bo.dmg = 0;
+    r.itch = till(g, () => k.st === 'itch'); step(g, 60); see(g); r.bar = sneezeBar(g).slice(0, 2).join(); const l0 = loadRun(saveRun(g)); r.save = [l0.sneeze.st, l0.sneeze.t === k.t].join();
+    g.hazards.push({ x: h.x + 70, y: h.y, vx: -4, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' }); const x0 = h.x, d0 = f.map(e => e.x), bx = bo.x; r.blow = till(g, () => k.st === 'blow'); see(g);
+    r.hit = [...f, back, side, el, bo].map(e => took(g, e)).join(); r.got = [k.got, k.live, g.snzHits, g.snzShots, h.iframes > 0.6, bo.x === bx].join(); step(g, 18); see(g); r.fly = f.map((e, i) => e.x > d0[i] + 10).join(); r.back = N(x0 - h.x);
+    const s0 = f[0].snzT; r.wait = [f.every(e => e.snzT > 0 && e.dazeT > e.snzT), back.snzT > 0, sneezeBar(g)[1]].join(); const l1 = loadRun(saveRun(g)); r.save2 = [l1.enemies.filter(e => e.snzT > 0).length, l1.sneeze.live].join();
+    h.x = f[0].x; h.y = f[0].y; h.iframes = 0; step(g, 2); r.bite = h.hp === 1000; h.x = x0 - 40; h.y = f[0].y; const H = f[0].hp; till(g, () => !(f[0].snzT > 0)); step(g, 1); see(g); r.self = N((H - f[0].hp) / f[0].maxHp * 100);
+    till(g, () => !(k.live > 0) && !k.q.length); r.sum = [k.n === k.got, k.n >= 6, g.snzBest === k.n, bo.snzId, side.snzId === undefined].join(); see(g);
+    const c = mk(), ck = c.sneeze, L = []; for (let i = 0; i < 24; i++) L.push(put(c, 44 + (i % 6) * 15, -36 + Math.floor(i / 6) * 24)); ck.at = c.t; c.hero.hp = 500; till(c, () => ck.st === 'blow'); L[0].hp = 1; L[0].snzT = 9; const n0 = ck.n; S.damageEnemy(c, L[0], 50, 0, 0, 0); r.last = [ck.q.length, L[0].dead].join(); step(c, 1); r.last2 = ck.n - n0; till(c, () => !(ck.live > 0) && !ck.q.length); see(c);
+    r.all = [ck.n >= 20, ck.n <= C.most, c.snzBless === Math.floor(ck.n / C.bless), N(c.hero.hp - 500) === c.snzBless * C.heal].join(); till(c, () => ck.st === 'itch', 1200); r.again = [N(ck.at - c.t) < 1, c.snzN].join();
+    const air = mk(), ak = air.sneeze; for (let i = 0; i < 4; i++) put(air, 50, i * 20 - 30); ak.st = 'itch'; ak.t = C.itch - 0.01; air.hero.dashT = 0.2; step(air, 3); r.air = ak.st; air.hero.dashT = 0; step(air, 2); r.land = ak.st;
+    const dry = mk({ challenges: ['famine'] }), dk = dry.sneeze; dry.hero.hp = 500; for (let i = 0; i < 24; i++) put(dry, 44 + (i % 6) * 15, -36 + Math.floor(i / 6) * 24); dk.at = dry.t; till(dry, () => dk.st === 'blow'); till(dry, () => !(dk.live > 0)); r.dry = [dry.snzBless > 0, N(dry.hero.hp)].join();
+    const off = mk({}, false); for (let i = 0; i < 4; i++) put(off, 50, i * 20 - 30); step(off, 400); r.off = [off.sneeze, off.snzN].join();
+    const mt = { chals: {}, ach: [], found: {}, seen: {}, daily: null }, st = runStats(g, mt); r.stat = [st.snzBest === g.snzBest, S.ACHIEVEMENTS.truSneeze.stat in st].join(); r.ev = [...new Set(ev)].sort().join();
+    r.icon = /^data:image/.test(S.renderer.iconURL('iOmenSneeze', 2)); r.pic = ['snzfeather', 'snzpuff'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
+    return r;
+  });
+  check('Чих к правде: перо щекочет нос, три вдоха, и чих сдувает толпу впереди вместе с выстрелами, а героя отбрасывает; кого задело, тот не кусается, чихает сам и заражает соседей, страж громче всех, сражённый чихает напоследок; каждый десятый лечит, в «Без зелий» нет; в рывке ждёт; сохраняется; без знамения ничего',
+    JSON.stringify(snzT) === '{"err":"","calm":"rest,0","itch":2,"bar":"sneeze,Сейчас чихнёшь","save":"itch,true","blow":49,"hit":"15.7,15.7,17.6,14.7,0,0,16.6,7.8","got":"6,6,6,1,true,true","fly":"true,true,true,true","back":40,"wait":"true,false,Чихают · 0","save2":"6,6","bite":true,"self":6,"sum":"true,true,true,1,true","last":"1,true","last2":1,"all":"true,true,true,true","again":"true,1","air":"itch","land":"blow","dry":"true,500","off":",0","stat":"true,true","ev":"snzbless0,snzbless1,snzboo,snzboss,snzelite,snzfoe1,snzfoe2,snzgasp0,snzgasp1,snzgasp2,snzitch","icon":true,"pic":"19x19,21x21"}', JSON.stringify(snzT));
   // Журавлиный клин, the thirty-first omen: 3 s after it is taken seven cranes come over from behind him, their leader's shadow passes 46 to the side;
   // left alone they are gone and call again 7 s later. The second time he stands in the ring: they come round him, 56 off, low; a foe on their way is
   // struck, thrown out and dazed, and no more often than twice a second, a guardian takes half and stays, a foe he stands by inside the ring is left

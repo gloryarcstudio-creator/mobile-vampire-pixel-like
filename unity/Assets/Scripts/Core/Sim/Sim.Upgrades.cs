@@ -156,6 +156,7 @@ namespace Twilight.Core
           if (s.iris != null && !s.over) irisStep(s, dt);   // Радуга
           if (s.china != null && !s.over) chinaStep(s, dt);   // Посуда к счастью
           if (s.crane != null && !s.over) craneStep(s, dt);   // Журавлиный клин
+          if (s.sneeze != null && !s.over) sneezeStep(s, dt);   // Чих к правде
           if (s.depart != null && !s.over) departStep(s, dt);   // Присядем на дорожку
           if (s.salt != null && !s.over) saltStep(s, dt);   // Просыпанная соль
           if (hasOmen(s, "storm") && (s.stormT -= dt) <= 0) {   // Гроза: the toughest foe on the screen, a boss above all
@@ -225,6 +226,7 @@ namespace Twilight.Core
           if (s.debt != null) debtKill(s);   // Отсрочка
           if (s.zodiac != null && !e.prop) zodiacStar(s, e);   // Созвездие
           if (s.comet != null && !e.prop) cometKill(s, e);   // Хвостатая звезда
+          if (e.snzT > 0 && s.sneeze != null) s.sneeze.q.Add(new SneezeLate { x = e.x, y = e.y, r = e.r, a = e.snzA, g = e.snzG, k = e.boss ? 2 : e.elite ? 1 : 0 });   // Чих к правде: it sneezes all the same
           if (hasOmen(s, "wrath") && s.kills % O.wrath.per == 0 && s.kills / O.wrath.per * O.wrath.step <= O.wrath.cap + 1e-9) recalcStats(s);
           if (hasOmen(s, "reap") && ++s.omenKills % O.reap.every == 0) {   // Жатва: this one bursts
             var src = s.dmgSrc;
@@ -363,6 +365,7 @@ namespace Twilight.Core
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
           if (id == "crane") s.crane = new Crane { st = "rest", t = 0, at = s.t + CONFIG.omen.crane.first, id = 0, x = 0, y = 0, ux = 1, uy = 0, run = 0, a = 0, dir = 1, n = 0, birds = new List<CraneBird>() };   // Журавлиный клин
+          if (id == "sneeze") s.sneeze = new Sneeze { st = "rest", t = 0, at = s.t + CONFIG.omen.sneeze.first, id = 0, ux = 1, uy = 0, n = 0, got = 0, live = 0, q = new List<SneezeLate>() };   // Чих к правде
           if (id == "depart") s.depart = new Depart { st = "rest", t = 0, at = s.t + CONFIG.omen.depart.first, id = 0, x = 0, y = 0, sat = 0, best = 0, n = 0, wx = new List<double>(), wy = new List<double>(), posts = new List<DepPost>() };   // Присядем на дорожку
           if (id == "china") s.china = new China { at = s.t + CONFIG.omen.china.first, id = 0, n = 0, more = 0, row = 0, last = -9, ring = 0, slip = 0, q = new List<ChinaDue>() };   // Посуда к счастью
           if (id == "iris") s.iris = new Iris { st = "rest", t = 0, at = s.t + CONFIG.omen.iris.first, id = 0, ax = 0, ay = 0, bx = 0, by = 0, n = 0, @out = 0, gulp = 0, side = 0, passed = false };   // Радуга

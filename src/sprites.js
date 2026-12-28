@@ -9789,6 +9789,24 @@ function mkCraneShade(f) {
   for (const [x, y, r, q] of [[-4, 4, 3, 2.5], [4, 15, 1.6, 1.3], [-14, -5, 0.8, 1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Чих к правде. `snzfeather`: the feather that tickles, a white one with a minty shade, f = which way its tip points (sixteen, on round with the sun);
+// `snzpuff`: a puff of what is sneezed out, f 0 big … 5 all but gone
+const SNZ = ['#2f6a78', '#7fc4c8', '#c4f0e6', '#f2fffb', '#ffffff'];
+function mkSneezeFeather(f) {
+  const p = PF.create(19, 19), a = f / 16 * Math.PI * 2, at = (u, v) => [9 + u * Math.cos(a) - v * Math.sin(a), 9 + u * Math.sin(a) + v * Math.cos(a)], bow = u => 1.3 * Math.sin((u + 7) / 14 * Math.PI);
+  const top = [], low = [];
+  for (let i = 0; i <= 8; i++) { const u = -3 + i * 1.3, w = [0.5, 1.9, 2.7, 3, 2.9, 2.6, 2.1, 1.4, 0.3][i]; top.push(at(u, bow(u) - w)); low.unshift(at(u - 0.7, bow(u) + w * 0.85)); }
+  PF.poly(p, [...top, ...low], SNZ.slice(2), { bias: 0.6, rim: false });
+  for (let i = 0; i < 3; i++) { const u = [-1, 2, 5][i], q = at(u, bow(u) + 0.6), r = at(u - 1.4, bow(u) + 2.4); PF.line(p, Math.round(q[0]), Math.round(q[1]), Math.round(r[0]), Math.round(r[1]), SNZ[1]); }
+  for (let u = -7; u <= 6; u += 0.5) { const q = at(u, bow(u)); PF.px(p, Math.round(q[0]), Math.round(q[1]), u < -3 ? SNZ[3] : SNZ[1]); }
+  return PF.outline(p);
+}
+function mkSneezePuff(f) {
+  const p = PF.create(21, 21), r = [7.5, 7, 6, 4.6, 3, 1.6][f];
+  for (const [x, y, k] of [[-0.5, 0.35, 0.62], [0.5, 0.3, 0.6], [0, -0.35, 0.72], [-0.1, 0.2, 0.7]]) PF.ellipse(p, 10 + x * r, 10 + y * r, r * k, r * k, SNZ.slice(1, f > 3 ? 4 : 5), { bias: 0.62, rim: false });
+  if (f > 1) for (const [x, y] of [[-0.55, -0.3], [0.45, 0.5], [0.1, 0]].slice(0, f - 1)) PF.ellipse(p, 10 + x * r, 10 + y * r, r * 0.22, r * 0.22, ['#c4f0e6', '#c4f0e6', '#c4f0e6'], { rim: false });
+  return PF.outline(p);
+}
 // Горшочек каши. `kasha`: the little pot by a broken lantern (f 1: it glints). `kaspot`: the pot at work, glazed clay with a belt of white slip:
 // f 0–2 it boils, the lid riding on the foam; 3, 4 the lid hops, about to boil over; 5 told to stop: the lid off, the porridge runs down inside; 6 shut, full to
 // bursting; 7 empty; 8 boiled over, all but buried. `kaslid`: the lid in flight, a quarter of a turn a frame. `kasbowl`: his wooden bowl, 0 full, 1 half, 2 empty.
@@ -11737,6 +11755,8 @@ const SPRITES = {
   league:    { n: 2, make: mkLeague },
   lgboot:    { n: 11, make: mkLgBoot },
   lgfoot:    { n: 11, make: mkLgFoot },
+  snzfeather: { n: 16, make: mkSneezeFeather },
+  snzpuff:   { n: 6, make: mkSneezePuff },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
   kasha:     { n: 2, make: mkKasha },
@@ -12124,6 +12144,11 @@ Object.assign(ICON_MAKERS, {
     for (const [x0, y0, x1, y1, c, d] of [[7, 10, 3, 5, '#e84a3a', '#8a2020'], [8, 9, 8, 3, '#ffd24a', '#96681a'], [9, 10, 13, 5, '#5ad86a', '#1f6a34']]) { PF.line(p, x0 - 1, y0, x1 - 1, y1, d); PF.line(p, x0, y0, x1, y1, c); PF.px(p, x1, y1 - 1, '#ffffff'); }
     PF.poly(p, [[4.6, 14.4], [4.8, 10], [6.8, 7], [9.8, 7.2], [11.4, 10.4], [11.6, 14.4]], R.stone.slice(2, 5), { bias: 0.4, sideShade: 0.5 });
     for (const [x, y, c] of [[7, 9, 0], [9, 9, 0], [7, 11, 1], [8, 11, 1], [9, 11, 1], [7, 13, 2], [9, 13, 2]]) PF.px(p, x, y, ['#c02a20', '#a86a10', '#1f7a3a'][c]); },
+  iOmenSneeze: p => { omenSky(p);   // Чих к правде: a white feather over a red nose, puffs of a sneeze flying from it
+    const M = ['.......kkk.', '.....kkWWk.', '....kWWWgk.', '...kWWgWk..', '..kWWgWk...', '..kWgWk....', '..kgkk.....', '.kgk.......', '.kk........'], C = { W: '#ffffff', g: '#7fc4c8', k: '#140e28' };
+    M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
+    PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
+    for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
   iOmenCrane: p => { omenSky(p);   // Журавлиный клин: a white crane with raised wings flies past a gold moon
     PF.ellipse(p, 10.5, 5.5, 2.8, 2.8, R.gold.slice(2, 5), { bias: 0.6, rim: false });
     const C = { W: '#ffffff', g: '#b4c2e2', k: '#4a4e70', r: '#ff4a3e', y: '#ffd45a' }, M = ['...kk.......', '...kkk......', '...gWk......', '....WWg..r..', '....gWWWWWy.', '.kkgWWWg....', '....gWW.....', '....kk......'];

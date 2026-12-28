@@ -2784,6 +2784,28 @@ namespace Twilight.Core
                         gone = 0.7,
                         gold = new double[] { 3.0, 5.0 },
                     },
+                    sneeze = new CfgOmenSneeze
+                    {
+                        first = 3.0,
+                        every = 15.0,
+                        need = 3.0,
+                        sees = 130.0,
+                        itch = 1.8,
+                        bossHurt = 0.5,
+                        again = 0.25,
+                        cone = new CfgOmenSneezeCone { len = 120.0, half = 0.62, dmg = 16.0, kb = 280.0 },
+                        back = new CfgOmenSneezeBack { dist = 42.0, t = 0.3, safe = 0.7 },
+                        after = new double[] { 0.55, 1.15 },
+                        sway = 0.5,
+                        gen = 4.0,
+                        most = 80.0,
+                        daze = 0.35,
+                        foe = new CfgOmenSneezeFoe { len = 42.0, half = 0.8, dmg = 7.0, kb = 150.0, self = 0.06 },
+                        elite = new CfgOmenSneezeElite { len = 80.0, half = 0.8, dmg = 16.0, kb = 220.0, self = 0.04 },
+                        boss = new CfgOmenSneezeBoss { len = 130.0, half = 0.7, dmg = 40.0, kb = 280.0, self = 0.01, after = 1.6 },
+                        bless = 10.0,
+                        heal = 3.0,
+                    },
                     crane = new CfgOmenCrane
                     {
                         first = 3.0,
@@ -8751,6 +8773,12 @@ namespace Twilight.Core
                     icon = "iOmenDepart",
                     text = "Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя",
                 } },
+                { "sneeze", new OmenDef
+                {
+                    name = "Чих к правде",
+                    icon = "iOmenSneeze",
+                    text = "Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»",
+                } },
                 { "crane", new OmenDef
                 {
                     name = "Журавлиный клин",
@@ -8865,6 +8893,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт",
+                } },
+                { "sneeze", new TipDef
+                {
+                    run = true,
+                    text = "Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее",
                 } },
                 { "crane", new TipDef
                 {
@@ -10055,6 +10088,7 @@ namespace Twilight.Core
                     goal = 8.0,
                     gold = 120.0,
                 } },
+                { "truSneeze", new AchDef { name = "Будь здоров!", text = "Чихни так, чтобы следом чихнули 80 врагов", stat = "snzBest", goal = 80.0, gold = 120.0 } },
                 { "wheelRoad", new AchDef
                 {
                     name = "Колесом дорога",

@@ -209,6 +209,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.pipeFed)) s.pipeFed = 0;   // and before Дударь (C255)
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
+            if (double.IsNaN(s.snzN)) { s.sneeze = null; s.snzSafe = -9; s.snzSnd = -9; s.snzN = 0; s.snzHits = 0; s.snzKills = 0; s.snzF = 0; s.snzBest = 0; s.snzShots = 0; s.snzBless = 0; s.snzHeal = 0; }   // C363
             if (double.IsNaN(s.crnN)) { s.crane = null; s.crnN = 0; s.crnMiss = 0; s.crnCaught = 0; s.crnHits = 0; s.crnKills = 0; s.crnShots = 0; s.crnRoad = 0; s.crnGems = 0; s.crnBest = 0; }   // C354
             if (double.IsNaN(s.depN)) { s.depart = null; s.depN = 0; s.depBroke = 0; s.depSat = 0; s.depBest = 0; s.depShots = 0; s.depRoads = 0; s.depPosts = 0; s.depFull = 0; s.depBack = 0; s.depHits = 0; s.depKills = 0; s.depGlow = 0; s.depMight = 0; }   // C345
             if (double.IsNaN(s.chinaN)) { s.china = null; s.chinaN = 0; s.chinaMiss = 0; s.chinaPut = 0; s.chinaBroke = 0; s.chinaTouch = 0; s.chinaSlip = 0; s.chinaHits = 0; s.chinaKills = 0; s.chinaBest = 0; s.chinaWhole = 0; s.chinaGlow = 0; s.chinaLuck = 0; }   // C336

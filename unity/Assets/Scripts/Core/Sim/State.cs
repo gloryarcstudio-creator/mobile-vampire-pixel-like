@@ -130,6 +130,8 @@ namespace Twilight.Core
         public double chalkKills = double.NaN;
         public double chalkFlung = double.NaN;
         public Mirage mirage;
+        public Sneeze sneeze;   // Чих к правде: the itch in his nose (null without the omen)
+        public double snzN = double.NaN, snzHits = double.NaN, snzKills = double.NaN, snzF = double.NaN, snzBest = double.NaN, snzShots = double.NaN, snzBless = double.NaN, snzHeal = double.NaN, snzSafe = double.NaN, snzSnd = double.NaN;   // his sneezes, foes struck by a gust, felled, sneezes of theirs, most after one of his, shots blown away, «Будь здоров!», health from it; till when nobody can hurt him, when one of them was last heard
         public Crane crane;   // Журавлиный клин: the flock over him (null without the omen)
         public double crnN = double.NaN, crnMiss = double.NaN, crnCaught = double.NaN, crnHits = double.NaN, crnKills = double.NaN, crnShots = double.NaN, crnRoad = double.NaN, crnGems = double.NaN, crnBest = double.NaN;   // how many flocks came, passed by, wheeled with him, blows struck, foes felled, shots swept off, flung off the road, crystals sent to him, most blows by one flock
         public Depart depart;   // Присядем на дорожку: his bundle and his road (null without the omen)
@@ -1064,6 +1066,10 @@ namespace Twilight.Core
         public double most = double.NaN;
     }
 
+    // s.sneeze: Чих к правде: 'rest' | 'itch' (the feather is on his nose) | 'blow' (thrown back by it), how long in it, when the next feather comes, which sneeze, the way he sneezed, foes who have
+    // sneezed after it, who caught it, those of them who have yet to sneeze; q: those felled with the itch in their nose: where, how big, which way it was blown, how many times passed on, 1 an elite 2 a guardian
+    public sealed partial class Sneeze { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, ux = double.NaN, uy = double.NaN, n = double.NaN, got = double.NaN, live = double.NaN; public System.Collections.Generic.List<SneezeLate> q; }
+    public sealed partial class SneezeLate { public double x = double.NaN, y = double.NaN, r = double.NaN, a = double.NaN, g = double.NaN, k = double.NaN; }
     // s.crane: Журавлиный клин: 'rest' | 'fly' (over the field) | 'wheel' | 'form' (a wedge again) | 'road', how long in it, when the next one comes, its number, where the leader's
     // shadow is, its way, how far it has flown, where the ring stands, which way round, blows struck; the birds: where the shadow is, how high, which way it looks, where it was as this began
     public sealed partial class Crane { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, run = double.NaN, a = double.NaN, dir = double.NaN, n = double.NaN; public System.Collections.Generic.List<CraneBird> birds; }
@@ -1403,6 +1409,7 @@ namespace Twilight.Core
         public double snakeG = double.NaN;                 // Золотой полоз: the number of the snake that grazed it last
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
+        public double snzT = double.NaN, snzD = double.NaN, snzId = double.NaN, snzG = double.NaN, snzA = double.NaN, snzAt = double.NaN, snzP = double.NaN;   // Чих к правде: s till it sneezes, of how many, the sneeze it has caught, how many times passed on, which way it was blown; till when no gust strikes it again, when it sneezed
         public double crnAt = double.NaN, crnId = double.NaN;   // Журавлиный клин: till when no wing strikes it again, the flock that flung it off the road
         public double depT = double.NaN, depA = double.NaN, depN = double.NaN;   // Присядем на дорожку: s it sits yet, for how long it has, which time
         public double chinaT = double.NaN, chinaA = double.NaN, chinaN = double.NaN, chinaK = double.NaN, chinaV = double.NaN, chinaC = double.NaN;   // Посуда к счастью: s it carries its stack yet, since when, the set, which in turn, which stack; till when it does not bite, the stack gone
