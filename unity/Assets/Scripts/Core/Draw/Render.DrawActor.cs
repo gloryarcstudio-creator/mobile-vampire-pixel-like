@@ -41,6 +41,7 @@ namespace Twilight.Core
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+        if (s.sph != null) actors.Add(new Foe { sphS = s.sph, x = s.sph.x, y = s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
         if (s.anv != null) actors.Add(new Foe { anvS = s.anv, x = s.anv.x, y = s.anv.y - CONFIG.bog.foot });   // Небесная кузня
         if (s.saw != null) actors.Add(new Foe { sawS = s.saw, x = s.saw.x, y = s.saw.y - 13 });   // Подкидная доска (behind whoever sits on it)
         if (s.samovar != null) actors.Add(new Foe { samS = s.samovar, x = s.samovar.x, y = s.samovar.y - CONFIG.bog.foot });   // Самовар
@@ -145,7 +146,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.swn != null && s.swn.st == "turn") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -442,6 +443,7 @@ namespace Twilight.Core
           if (a.mitM != null) { drawMitten(s, a.mitM, X, Y); return; }   // Рукавичка
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
+          if (a.sphS != null) { drawSph(s, a.sphS, X, Y); return; }   // Каменный сфинкс
           if (a.swnS != null) { drawSwn(s, a.swnS, X, Y); return; }   // Царевна-лягушка
           if (a.swnA != null) { drawSwnArrow(s, a.swnA, X, Y); return; }
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
@@ -1051,14 +1053,14 @@ namespace Twilight.Core
           double waxT = double.IsNaN(a.waxAt) || ice ? 9 : s.t - a.waxAt;   // Восковая кукла: pricked, it goes waxen a moment
           bool ferns = a.fernT > 0 || s.t - a.fernW < 0.5;   // Цвет папоротника
           if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, false);
-          if (T(d.stove)) { spr("stove", pfr, sx + jit, py, false, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha); if (!hard) stoveOver(s, a, sx + jit, py, ice, 1); }   // Печь-погорелица
+          if (T(d.stove)) { spr("stove", pfr, sx + jit, py, false, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : a.sphT > s.t ? "sand" : slowed && a.slowBy == "ice" ? "frost" : null, alpha); if (!hard) stoveOver(s, a, sx + jit, py, ice, 1); }   // Печь-погорелица
           else if (T(d.mime) && a.state == "mime" && !ice) mimeTwin(s, a, sx, sy);   // Передразница: his reflection
           else if (a.depT > 0 && !d.@float && !d.ghost && !T(d.dive)) {   // Присядем на дорожку: its legs folded under it, its feet before it
             l.save(); l.beginPath(); l.rect(sx - 70, sy - 110, 140, 110 + Round(sz.h / 2.0)); l.clip();
             spr(pose, pfr, sx + jit, py, flip, hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
             l.restore();
             departFeet(a, sx, sy, sz.w, sz.h);
-          } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : a.sphT > s.t ? "sand" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
           if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
           if (a.turT == 2 && s.turnip != null) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка
           if (a.feastT > 1 && !a.net) feastSigns(s, a, sx, sy + bob - lift, sz);   // Скатерть-самобранка

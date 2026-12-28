@@ -103,6 +103,7 @@ namespace Twilight.Core
         public CfgHut hut;
         public CfgDrake drake;
         public CfgAnvil anvil;
+        public CfgSphinx sphinx;
         public CfgSwans swans;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
@@ -3032,6 +3033,52 @@ namespace Twilight.Core
         public double front = double.NaN;
         public double fade = double.NaN;
         public double coin = double.NaN;
+    }
+
+    public sealed partial class CfgSphinx
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double body = double.NaN;
+        public double back = double.NaN;
+        public double rise = double.NaN;
+        public double[][] slab;
+        public double r = double.NaN;
+        public string[] skip;
+        public double riddles = double.NaN;
+        public double clear = double.NaN;
+        public double count = double.NaN;
+        public double about = double.NaN;
+        public double think = double.NaN;
+        public double grace = double.NaN;
+        public double hold = double.NaN;
+        public double ring = double.NaN;
+        public double tick = double.NaN;
+        public double slow = double.NaN;
+        public double look = double.NaN;
+        public double see = double.NaN;
+        public double elite = double.NaN;
+        public double stone = double.NaN;
+        public double safe = double.NaN;
+        public double nod = double.NaN;
+        public double bow = double.NaN;
+        public double show = double.NaN;
+        public double coin = double.NaN;
+        public CfgSphinxPaw paw;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgSphinxPaw
+    {
+        public double warn = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double perMin = double.NaN;
+        public double foe = double.NaN;
+        public double kb = double.NaN;
+        public double stay = double.NaN;
     }
 
     public sealed partial class CfgSwans
@@ -6103,6 +6150,7 @@ namespace Twilight.Core
         public bool sail;
         public bool caravan;
         public bool barkhan;
+        public bool sphinx;
         public bool carrion;
         public bool plough;
         public bool longshade;

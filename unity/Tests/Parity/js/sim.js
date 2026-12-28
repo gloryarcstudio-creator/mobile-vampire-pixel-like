@@ -31,6 +31,7 @@ function loadSim() {
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
 // `toTurnip` (--to-turnip): keeps by the turnip and takes hold of the row's end: with six in it, with ten, having tugged too soon first; every fourth he keeps away from and leaves to them
 // `toKnife` (--to-knife): treads on Волкодлак's stump: one at once, the next with the wolf lying by, the next after it has got up twice; every fourth he leaves alone
+// `toSphinx` (--to-sphinx): answers all the sphinx's riddles; the next time one right, then a wrong one and stands under the paw; the third time he pays it no heed; the fourth is wrong at once and runs
 // `toSwans` (--to-swans): brings the frog tsarevna her arrow and conducts the first dance (left, right, left…), stands now and then in the second; the third time he keeps the arrow, every fourth he leaves it
 // `toFlax` (--to-flax): Полудница: tells her the tale of the flax to the end every other time; the second time he stops after three signs and stands under her sickle, the fourth he tells nothing and runs
 // `toAnvil` (--to-anvil): goes to the anvil and gets out from under the hammer (every third blow with a dash); the second time he stays under one blow, the third he leaves after two, every fourth he leaves alone
@@ -61,7 +62,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -321,6 +322,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (z !== 1 || jl.st === 'lie') return d > 4 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
     if (jl.ct > 0) return { x: 0, y: 0 };
     if (d > 70) return { x: dx / d, y: dy / d };
+  }
+  if (toSphinx && !h.fly && s.sph) {
+    const k = s.sph, m = k.n % 4, w = m === 1 || (m === 2 && k.got < 1) ? k.right : (k.right + 1) % 3, x = k.x + [-34, 0, 34][w], y = k.y + 38 + [-2, 7, -2][w], dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1;
+    if (k.st === 'ask' && m !== 3 && h.y + 5 < k.y + 8 && Math.abs(h.x - k.x) < 34) return { x: h.x < k.x ? -1 : 1, y: 0.3 };   // from behind it: round it
+    if (k.st === 'ask' && m !== 3 && k.stT > 0.4) return k.off === w ? { x: 0, y: 1 } : d < 5 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };
+    if (k.st === 'no' && k.stT > 0.3 && !k.struck) return m === 2 ? { x: 0, y: 0 } : { x: 1, y: 0.2 };
   }
   if (toSwans && !h.fly && s.swn) {
     const k = s.swn, m = k.n % 4, to = (x, y) => { const dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };

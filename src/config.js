@@ -1141,6 +1141,18 @@ const CONFIG = {
   anvil: { first: 100, every: 150, dist: [52, 70], squash: 0.72, body: 9, rise: 0.9, hot: 28, come: 1, beat: 2.3, warn: 0.75, follow: 3.8, lift: 0.4,
            r: 25, near: 24, hurt: 12, foe: 1, elite: 0.1, boss: 0.02, daze: 0.9, kb: 110, ring: 68, push: 210, stun: 1.5, safe: 1, temper: 6, soft: 0.5, need: 4,
            thanks: 5, quick: 0.6, scan: [76, 120], clear: 36, last: 1, show: 0.9, front: 17, fade: 1.4, coin: 12 },
+  // Поющие пески: Каменный сфинкс. Every `every` s (from `first`) a stone sphinx comes up out of the sand over `rise` s, three slabs before it (`slab`: where each lies, from the middle
+  // one's place, `r` round, `squash` as deep as wide), that place `dist` from the hero, always up the screen from him, the statue `back` behind it (solid, `body` round). It asks up to `riddles`
+  // riddles about the foes he has met in this run (but `skip`), a picture of one on each slab; the best answer beats the next `clear` times
+  // over at least (`count` times for how many he has felled), and the crowd holds `about` or more of that kind, if it can. He answers with his feet: `hold` s on a
+  // slab (once it has been out for `grace` s; the slab he answered on last he must step off first), `think` s for each, or it sinks back offended. While it is there the foes within `ring` go
+  // at a slow walk (`slow` s each `tick` s). Right: after `look` s its eyes light, and within `see` of it all of the kind named crumble to sand (an elite loses `elite` of its health), the rest
+  // turn to stone for `stone` s (an elite for half of that, a guardian not), he is safe for `safe` s; `nod` s later the next. All right: a chest on the middle slab (after `show` s of `bow`).
+  // Wrong: the right one lights up, a paw comes down where he stood `warn` s ago (`r` round: `dmg` and `perMin` more a minute, a foe loses `foe` of its health), and it sinks (`gone` s).
+  // Placed and asked by a hash of the run's seed. Not in the finale
+  sphinx: { first: 175, every: 150, dist: [30, 42], squash: 0.72, body: 21, back: 38, rise: 1.3, slab: [[-34, -2], [0, 7], [34, -2]], r: 13, skip: ['face', 'carpet', 'genie'], riddles: 3, clear: 1.25, count: 1.6, about: 3,
+            think: 11, grace: 0.5, hold: 0.8, ring: 88, tick: 0.2, slow: 0.35, look: 0.4, see: 150, elite: 0.25, stone: 2.2, safe: 0.8, nod: 1.7, bow: 1.8, show: 0.5, coin: 12,
+            paw: { warn: 1, r: 26, dmg: 16, perMin: 1, foe: 0.5, kb: 120, stay: 0.7 }, gone: 1.1 },
   // Туманная топь: Царевна-лягушка, after the folk tale. Every `every` s (from `first`) a frog in a crown comes up on a lily pad
   // `dist` from the hero (ahead of him if he walks), over `rise` s, and waits `life` s; `shot` s later an arrow whistles in (`fly` s) and
   // sticks in the ground `lie` from him, off to one side (`aside` radians round from the frog). He picks it up within `take` and brings
@@ -3073,7 +3085,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'sphinx', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. Волкодлак втыкает нож в пень и оборачивается волком: выдерни нож. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk', 'volkodlak'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -3121,10 +3133,10 @@ const MAPS = {
             patch: 'crystalBed', patchGlow: true, decor: [['oreRock', 0], ['oreRock', 1], ['crystal', 0], ['crystal', 0], ['crystal', 1], ['rails', 0], ['rails', 1],
               ['beam', 0], ['cart', 0], ['pick', 0], ['bones', 0], ['oreRock', 0], ['crystal', 0]], preview: ['shardling', 'miner', 'bat'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '200,150,255', night: '10,6,28' } },
-  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Медная лампа скачет по дюнам сама, в ней джинн: потри её, и он исполнит три желания. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. А если пробежать по гребню бархана, песок сползёт и засыплет врагов в его ложбине. Страж песков поднимает из дюн пыльников.',
+  dunes: { name: 'Поющие пески', dawn: 'над песками светает, и они замолкают', difficulty: 3, desc: 'Золотые дюны и головы забытых статуй. Пыльники петляют стаями, барханные скорпионы бьют жалом на упреждение, ветродуи сдувают героя песчаным порывом, солнцеловы ловят линзой солнце и жгут песок у тебя под ногами, а грифы пикируют с неба, если не нашли падали. Голова статуи с золотым знаком на лбу просыпается рядом с героем и поёт: песня обходит круг, как луч. Медная лампа скачет по дюнам сама, в ней джинн: потри её, и он исполнит три желания. Время от времени пески поют и открывают воронку: она тянет к себе и глотает врагов, а ветер пригоняет песчаную ладью: встань на неё, и она промчит тебя по дюнам, тараня всех на пути. Порой мимо бредёт призрачный караван: тебя призраки пропускают, а толпу нет, и с верблюдов можно сбить тюки с добычей. А если пробежать по гребню бархана, песок сползёт и засыплет врагов в его ложбине. Порой из песка встаёт каменный сфинкс и загадывает загадки о врагах: ответь верно, и они рассыплются песком. Страж песков поднимает из дюн пыльников.',
     cost: 600, unlockAt: 900,
     roster: ['sandling', 'bat', 'skeleton', 'scorpion', 'wraith', 'troll', 'shaman', 'boar', 'vulture', 'face', 'blower', 'lensman', 'carpet', 'genie'], from: { wraith: 160, troll: 250 },
-    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true, barkhan: true, carrion: true,
+    swarm: ['sandling', 'wraith'], boss: 'sandgolem', funnel: true, sail: true, caravan: true, barkhan: true, sphinx: true, carrion: true,
     // `grain: 'ripple'`: the ground's strokes lie flat, like ripples combed by the wind, instead of standing up like blades
     look: { ambient: 'sand', glowLife: 'scarabs', prints: ['#86622f', '#d9b67e'], ground: '#b48e58', grain: 'ripple', blades: [['#a8824e', 150], ['#bc9862', 130], ['#c9a56e', 80], ['#9c7646', 70], ['#d8b67e', 40]], specks: '#7a5634',
             patch: 'duneShade', decor: [['ripple', 0], ['ripple', 1], ['sandRock', 0], ['sandRock', 1], ['statue', 0], ['ripple', 0], ['pillar', 0], ['hornSkull', 0],
@@ -3593,6 +3605,7 @@ const TIPS = {
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
+  sphinx: { run: true, text: 'Каменный сфинкс загадывает загадки о врагах, которых ты уже встречал. Вопрос на полоске сверху, ответы на трёх плитах: встань на нужную и подожди. Угадал, и этот род рассыплется песком, а толпа окаменеет. Ошибся, берегись лапы' },
   swans: { run: true, text: 'Царевна-лягушка! Подбери стрелу и отнеси ей. В пляске она слушается твоих ног: бежишь влево, из рукава разольётся озеро, вправо, полетят лебеди. По воде лебеди бьют вдвое сильнее, а ещё сбивают выстрелы' },
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
   hut: { run: true, text: 'Избушка на курьих ножках! Она всё время отворачивает дверь, а поворачиваясь, пинает врагов. Обеги её вплотную и встань перед дверью: избушка сядет и угостит пирожками. Чем больше врагов она распинала, тем больше пирожков' },
@@ -3716,6 +3729,7 @@ const ACHIEVEMENTS = {
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
+  riddles:   { name: 'Хранитель ответов', text: 'Отгадай девять загадок каменного сфинкса за один забег', stat: 'sphRight', goal: 9, gold: 150, maps: ['dunes'] },
   swanBest:  { name: 'Лебединый танец', text: 'За один танец Царевны-лягушки собей лебедями 100 врагов', stat: 'swnBest', goal: 100, gold: 150, maps: ['marsh'] },
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
   snowmen:   { name: 'Снежных дел мастер', text: 'Слепи трёх снеговиков в полный рост за один забег', stat: 'smanBig', goal: 3, gold: 150, maps: ['pass'] },

@@ -225,12 +225,13 @@ namespace Twilight.Core
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
             if (a.thbS != null) { if (a.thbS.st != "drop" && a.thbS.st != "hop" && Abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+            if (a.sphS != null) { if (Abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
             if (a.oddF != 0 || a.apartS || a.griefS) continue;   // «Чёт и нечет»
             if (a.huskS != null) continue;   // Элита-матрёшка: her empty shells lie low
             if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
             if (a.dead || a.prop || T(a.mound) || a.under || a.rugS != null || a.rugFlat != null || a.forkS != null || T(a.charmS) || a.jinS != null || a.flxS != null || a.vlkS != null || a.vlkB != null || T(a.gyreS) || T(a.veinS) || T(a.rickS) || a.eggS != null || a.swnS != null || a.swnA != null || a.anvS != null || a.sawS != null || a.samS != null || a.dewS != null || a.dewH != null || T(a.dwS) || a.hatS || a.camelS != null || a.stakeK != null || a.stakeRope != null) continue;
             var ax = X(a.x); var ay = Y(a.y);
-            if (ay > sy + 30) { if (s.hut != null || s.gate != null) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
+            if (ay > sy + 30) { if (s.hut != null || s.gate != null || s.sph != null) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
           }
           heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Min(1, fdt * 9);
@@ -731,6 +732,7 @@ namespace Twilight.Core
             if (s.sundew != null) { var k = s.sundew; var H = dewHead(s, k, X, Y); var B = k.end == "bloom"; if (k.end != "wither") light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
             if (s.bkh != null) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
             if (s.sman != null && s.sman.st != "gone" && s.sman.st != "lost") { var k = s.sman; bool L = k.st == "man" && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
+            if (s.sph != null) sphLights(s, X, Y, light);   // Каменный сфинкс
             if (s.swnN > 0) swnLights(s, X, Y, light);   // Царевна-лягушка
             if (s.drake != null) { var k = s.drake; var C = CONFIG.drake; double q = Min(1, k.heat / C.need); if (k.st == "held") light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st == "fly") { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st != "gone") light(X(k.x), Y(k.y) - 10, k.st == "hatch" ? 50 : 26, (k.st == "hatch" ? 0.85 : 0.6) * (k.st == "lost" ? Max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
             if (s.organ != null) orgLights(s, X, Y, light);   // Хрустальный орган
@@ -1028,6 +1030,7 @@ namespace Twilight.Core
         if (s.bkh != null) bkhOver(s, X, Y);   // Бархан: its dust
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
+        if (s.sph != null) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
         if (s.swnN > 0) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
         if (s.anv != null) anvAir(s, X, Y);   // Небесная кузня: the hammer
         if (s.saw != null) sawAirDraw(s, X, Y);   // Подкидная доска: the arrow over its high end, its chest

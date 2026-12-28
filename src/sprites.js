@@ -7943,6 +7943,116 @@ function mkSnowman(size) {
   };
 }
 
+// Каменный сфинкс. `sphinx`: the statue from the front, a lion's body lying with its paws forward, folded wings, a stern face under a striped cloth with a moon on
+// the brow: 0 asleep, 1 it looks, 2 it speaks, 3 its eyes blaze (a right answer), 4 angry, a paw raised, 5 angry, that paw gone (it is on the ground), 6 it bows, smiling. `sphpaw`:
+// the paw alone. `sphslab`: a slab: 0 plain, 1 alight (the right one), 2 dark and cracked (a wrong one). `sphcard`: the tablet over a slab for a foe's picture: 0 plain, 1 he
+// stands under it, 2 the right one, 3 a wrong one. `sphask`: the bubble with what it asks: most felled, least felled, toughest, quickest, the hardest bite
+const SPH_S = ['#4a2a1e', '#7c4c30', '#b07c48', '#d6a866', '#f0d49a', '#fff2d0'], SPH_B = ['#123a48', '#1f6a78', '#38a0a0', '#8ae0d0'], SPH_G = ['#6a4210', '#b87a1e', '#f2b93a', '#ffe58a'];
+function sphPawArt(p, x, y, r) {   // a paw seen from the front, `r` half as wide as it is
+  PF.ellipse(p, x, y, r, r * 0.72, SPH_S, { bias: 0.46 });
+  for (const q of [-0.45, 0, 0.45]) PF.line(p, x + q * r, y + r * 0.12, x + q * r, y + r * 0.6, SPH_S[0]);
+  for (const q of [-0.7, -0.22, 0.22, 0.66]) PF.px(p, x + q * r, y + r * 0.62, SPH_S[5]);
+}
+function mkSphinx(f) {
+  const p = PF.create(88, 82), cx = 43.5, ink = '#1c0e10', bow = f === 6 ? 3 : 0, angry = f === 4 || f === 5, hy = 27 + bow;
+  for (const s of [-1, 1]) {   // its wings, folded behind
+    for (let i = 5; i >= 0; i--) {
+      const a = 0.3 + i * 0.2, L = [27, 29, 30, 29, 27, 24][i], x0 = cx + s * 12, y0 = 51;
+      PF.capsule(p, x0, y0, x0 + s * Math.cos(a) * L, y0 - Math.sin(a) * L, 2.4, 3.1, SPH_S, { bias: 0.3 });
+    }
+    PF.ellipse(p, cx + s * 20, 43, 7, 6, SPH_S, { bias: 0.38 });
+    PF.ellipse(p, cx + s * 23, 62, 13, 14, SPH_S, { bias: 0.3 });   // haunches
+    PF.ellipse(p, cx + s * 27, 73, 9, 5, SPH_S, { bias: 0.36 });
+  }
+  PF.ellipse(p, cx, 56, 17, 20, SPH_S, { bias: 0.36 });
+  PF.poly(p, [[cx - 8, 62], [cx + 8, 62], [cx + 9, 78], [cx - 9, 78]], [SPH_S[0], SPH_S[1], SPH_S[1], SPH_S[2]], { bias: 0.3, vShade: 0.5 });
+  PF.box(p, cx - 5.5, 59, 11, 18, SPH_S.slice(1), { r: 1.5, bias: 0.36 });   // the little stele between its paws: a mark on it for each riddle
+  for (const s of [-1, 1]) {
+    if (f >= 4 && f < 6 && s > 0) {   // the paw it strikes with
+      if (f === 4) { PF.capsule(p, cx + 13, 52, cx + 23, 44, 6.4, 6, SPH_S, { bias: 0.4 }); sphPawArt(p, cx + 25, 38, 8.6); } else PF.capsule(p, cx + 12, 52, cx + 17, 60, 6.4, 5, SPH_S, { bias: 0.34 });
+      continue;
+    }
+    PF.capsule(p, cx + s * 11, 52, cx + s * 13, 71, 6, 6.8, SPH_S, { bias: 0.4 }); sphPawArt(p, cx + s * 13, 74, 8.4);
+  }
+  // the cloth: over the crown, wide at the shoulders, two ends down its breast
+  const stripe = (x, y) => Math.floor((y + Math.abs(x - cx) * 0.35) / 3) % 2 === 0;
+  for (const s of [-1, 1]) PF.poly(p, [[cx + s * 7, hy + 6], [cx + s * 13, hy + 10], [cx + s * 11, hy + 27], [cx + s * 5, hy + 25]], SPH_S.slice(1), { bias: 0.4, vShade: 0.3 });
+  PF.poly(p, [[cx - 12, hy - 11], [cx + 12, hy - 11], [cx + 21, hy + 14], [cx + 12, hy + 13], [cx + 9, hy], [cx - 9, hy], [cx - 12, hy + 13], [cx - 21, hy + 14]], SPH_S.slice(1), { bias: 0.42, vShade: 0.4 });
+  PF.ellipse(p, cx, hy - 8, 13.4, 10, SPH_S.slice(1), { bias: 0.46 });
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {   // painted once: the blue has stayed in the stripes
+    const c = p.px[y * p.w + x], u = Math.abs(x + 0.5 - cx), v = y - hy; if (!c || v < -19 || v > 27) continue;
+    const cloth = v < -3 ? u < 14 : v < 14 ? u > 9 && u < 21.5 : u > 4.4 && u < 13.4;
+    if (cloth && stripe(x + 0.5, y) && c !== SPH_S[0] && !(v > 14 && u < 5)) p.px[y * p.w + x] = c === SPH_S[1] ? SPH_B[0] : c === SPH_S[2] ? SPH_B[1] : c === SPH_S[3] ? SPH_B[1] : c === SPH_S[4] ? SPH_B[2] : SPH_B[3];
+  }
+  PF.ellipse(p, cx, hy + 2.5, 9.4, 11.4, SPH_S.slice(1), { bias: 0.52, contrast: 0.6 });   // the face
+  PF.poly(p, [[cx - 10, hy - 7.6], [cx + 10, hy - 7.6], [cx + 9.4, hy - 4.4], [cx - 9.4, hy - 4.4]], SPH_G, { bias: 0.5 });   // a gold band, a moon on it
+  PF.ellipse(p, cx, hy - 9.6, 4, 4, SPH_G.slice(1), { bias: 0.6 }); PF.ellipse(p, cx + 0.4, hy - 11, 2.6, 2.6, [SPH_B[0], SPH_B[1]], { rim: false, flat: 0.8 });
+  const y = Math.round(hy);
+  for (const s of [-1, 1]) {
+    const X = q => cx + s * q - 0.5;   // cx is the middle of a pixel, so both halves mirror
+    if (angry) { PF.line(p, X(2), y + 0.5, X(7), y - 2, SPH_S[0]); PF.line(p, X(2), y - 0.5, X(7), y - 3, SPH_S[0]); } else PF.line(p, X(3), y - 2, X(7), y - 2, SPH_S[1]);
+    if (f === 0) { PF.line(p, X(3), y + 1, X(7), y + 1, SPH_S[0]); PF.line(p, X(4), y + 2, X(6), y + 2, SPH_S[2]); }
+    else if (f === 6) { PF.line(p, X(3), y + 1, X(4), y, SPH_S[0]); PF.line(p, X(4), y, X(6), y, SPH_S[0]); PF.line(p, X(6), y, X(7), y + 1, SPH_S[0]); }
+    else {
+      const a = f === 3 ? ['#bafff0', '#ffffff'] : angry ? ['#ff4a2a', '#ffd0a0'] : ['#ffcf5a', '#fff6d0'];
+      for (let q = 3; q <= 7; q++) for (let j = 0; j < (q === 3 || q === 7 ? 1 : 2) + (f === 3 ? 1 : 0); j++) PF.px(p, X(q), y + j + (angry ? 1 : 0), a[0]);
+      for (let j = 0; j < 2; j++) PF.px(p, X(f === 3 ? 5 : 4.6), y + j + (angry ? 1 : 0), f === 3 ? a[1] : ink);
+      PF.line(p, X(3), y + 3, X(6), y + 3, SPH_S[2]);
+    }
+    PF.px(p, X(8), y + 6, SPH_S[2]); PF.px(p, X(7), y + 8, SPH_S[2]);
+  }
+  PF.line(p, cx - 0.5, y, cx - 0.5, y + 5, SPH_S[5]); PF.line(p, cx + 0.8, y + 1, cx + 0.8, y + 6, SPH_S[2]); PF.line(p, cx - 1.6, y + 6, cx + 1.4, y + 6, SPH_S[1]); PF.px(p, cx + 1.4, y + 4, SPH_S[1]); PF.px(p, cx + 1.4, y + 5, SPH_S[1]);   // the nose, a chip out of it
+  if (f === 2) { PF.box(p, cx - 3.5, y + 8, 7, 4, [ink, '#3a1a1c'], { r: 1.5 }); PF.line(p, cx - 2.6, y + 8, cx + 1.6, y + 8, SPH_S[1]); }
+  else if (f === 6 || f === 3) { PF.line(p, cx - 3.5, y + 9, cx + 2.5, y + 9, SPH_S[0]); PF.px(p, cx - 4.5, y + 8, SPH_S[0]); PF.px(p, cx + 3.5, y + 8, SPH_S[0]); }
+  else if (angry) { PF.line(p, cx - 3.5, y + 9, cx + 2.5, y + 9, ink); PF.px(p, cx - 4.5, y + 10, ink); PF.px(p, cx + 3.5, y + 10, ink); }
+  else PF.line(p, cx - 3.5, y + 9, cx + 2.5, y + 9, SPH_S[0]);
+  for (let i = -4; i <= 4; i++) { const u = i * 2.1, v = hy + 17.6 - Math.abs(i) * 0.7; if (Math.abs(i) < 3) { PF.px(p, cx + u - 0.5, v, SPH_G[2]); PF.px(p, cx + u - 0.5, v + 1, SPH_G[1]); PF.px(p, cx + u - 0.5, v + 3, SPH_B[2]); } }   // beads
+  for (const [x, v, n] of [[-24, 58, 4], [20, 66, 3], [-9, 48, 3]]) for (let i = 0; i < n; i++) PF.px(p, cx + x + (i % 2), v + i, SPH_S[0]);   // cracks
+  return PF.outline(p);
+}
+function mkSphPaw() { const p = PF.create(38, 38); PF.capsule(p, 18.5, 10.5, 18.5, 18, 9.4, 11, SPH_S, { bias: 0.4 }); PF.line(p, 9, 10, 27, 10, SPH_G[2]); PF.line(p, 9, 11, 27, 11, SPH_G[1]); sphPawArt(p, 18.5, 24, 16); return PF.outline(p); }
+function mkSphSlab(f) {
+  const p = PF.create(50, 38), top = f === 1 ? ['#b87a1e', '#f2b93a', '#ffe58a', '#fffbd8'] : f === 2 ? ['#2a1820', '#4a2c2c', '#6a4038', '#8a5a48'] : ['#7c4c30', '#a8764a', '#cda06a', '#e8c890'];
+  PF.ellipse(p, 24.5, 20.5, 22.5, 16, SPH_S.slice(0, 3), { flat: 0.3 });
+  PF.ellipse(p, 24.5, 17.5, 22.5, 16, top, { flat: 0.72 });
+  for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; PF.px(p, 24.5 + Math.cos(a) * 18.6, 17.5 + Math.sin(a) * 13, top[0]); if (i % 8 === 0) PF.line(p, 24.5 + Math.cos(a) * 19, 17.5 + Math.sin(a) * 13.4, 24.5 + Math.cos(a) * 21.4, 17.5 + Math.sin(a) * 15.2, top[1]); }
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; PF.px(p, 24.5 + Math.cos(a) * 15.4, 17.5 + Math.sin(a) * 10.6, f ? top[3] : top[1]); }
+  if (f === 2) { PF.line(p, 10, 10, 20, 17, SPH_S[0]); PF.line(p, 20, 17, 18, 25, SPH_S[0]); PF.line(p, 20, 17, 32, 15, SPH_S[0]); PF.line(p, 32, 15, 40, 22, SPH_S[0]); PF.line(p, 32, 15, 35, 6, SPH_S[0]); }
+  return PF.outline(p);
+}
+function mkSphCard(f) {
+  const p = PF.create(44, 46), rim = [SPH_S.slice(1), SPH_G, ['#1a6a3a', '#38b45a', '#8af0a0', '#e0ffe4'], ['#3a1a20', '#6a2c30', '#8a4040', '#a86a5a']][f];
+  PF.box(p, 2, 2, 39, 40, rim, { r: 5, bias: 0.46 });
+  PF.poly(p, [[17, 41], [26, 41], [21.5, 45]], rim, { bias: 0.3 });
+  PF.box(p, 5, 5, 33, 34, f === 2 ? ['#3a5a30', '#4a7038'] : f === 3 ? ['#2a1c22', '#30222a'] : ['#4a3440', '#5a4048'], { r: 3, flat: 0.7 });
+  for (const [x, y] of [[4, 4], [38, 4], [4, 38], [38, 38]]) PF.px(p, x, y, rim[3]);
+  return PF.outline(p);
+}
+function mkSphAsk(f) {
+  const p = PF.create(32, 28), W = ['#c8b090', '#f4e6c8', '#fffaf0', '#ffffff'], ink = '#2a1620';
+  PF.box(p, 2, 1, 27, 19, W, { r: 4, flat: 0.75 }); PF.poly(p, [[5, 18], [13, 18], [3, 26]], W, { flat: 0.75, rim: false });
+  if (f < 2) {   // a skull; an arrow up, or down
+    PF.ellipse(p, 10, 9, 5, 4.6, ['#5a4a60', '#8a7a90', '#d8d0e0', '#ffffff'], { bias: 0.6 }); PF.box(p, 7.5, 12, 5, 4, ['#5a4a60', '#b8b0c4', '#ffffff'], { r: 1, bias: 0.6 });
+    for (const x of [7, 8, 11, 12]) { PF.px(p, x, 9, ink); PF.px(p, x, 10, ink); } PF.px(p, 9, 15, ink); PF.px(p, 11, 15, ink);
+    const c = f ? '#3a7ae0' : '#e0482a'; for (let i = 0; i < 5; i++) for (let x = -i; x <= i; x++) PF.px(p, 22 + x, f ? 16 - i : 5 + i, c); for (let i = 0; i < 6; i++) for (const x of [-1, 0, 1]) PF.px(p, 22 + x, f ? 6 + i : 10 + i, c);
+  } else if (f === 2) {   // a heart with a plus
+    for (const s of [-1, 1]) PF.ellipse(p, 12 + s * 3, 8.5, 3.8, 3.6, ['#8a1428', '#d8304a', '#ff6a7a', '#ffc0c8'], { rim: false }); PF.poly(p, [[5.6, 10], [18.4, 10], [12, 17]], ['#8a1428', '#d8304a', '#ff6a7a'], { rim: false, bias: 0.5 });
+    for (let i = -3; i <= 3; i++) { PF.px(p, 23 + i, 10, '#2a9a4a'); PF.px(p, 23 + i, 11, '#2a9a4a'); PF.px(p, 23, 10 + i, '#2a9a4a'); PF.px(p, 24, 10 + i, '#2a9a4a'); }
+  } else if (f === 3) {   // a boot at a run
+    PF.capsule(p, 16, 5, 16, 12, 3, 3, ['#5a2c14', '#9a5a2a', '#d08a4a', '#f0b878'], { bias: 0.5 }); PF.capsule(p, 17, 14, 23, 14.6, 2.6, 2.2, ['#5a2c14', '#9a5a2a', '#d08a4a', '#f0b878'], { bias: 0.5 }); PF.line(p, 13, 17, 25, 17, ink);
+    for (const [x, y, n] of [[5, 6, 5], [4, 10, 6], [6, 14, 4]]) PF.line(p, x, y, x + n, y, '#3a8ab0');
+  } else {   // teeth
+    PF.box(p, 6, 4, 19, 5, ['#8a1428', '#c83048', '#e86a7a'], { r: 2, bias: 0.4 });
+    for (const [x, n] of [[8, 5], [12, 9], [18, 9], [22, 5]]) for (let i = 0; i < n; i++) { const w = Math.round((1 - i / n) * 1.6); for (let q = -w; q <= w; q++) PF.px(p, x + q, 8 + i, q === w ? '#a8a0b8' : '#ffffff'); PF.px(p, x - w - 1, 8 + i, ink); PF.px(p, x + w + 1, 8 + i, ink); }
+    PF.px(p, 13, 17, '#c83048'); PF.px(p, 18, 17, '#c83048');
+  }
+  return PF.outline(p);
+}
+function mkSphIcon() {   // its head alone, for the page and the arrow at the edge
+  const a = mkSphinx(1), p = PF.create(46, 42);
+  for (let y = 0; y < 42; y++) for (let x = 0; x < 46; x++) { const u = Math.abs(x + 21 - 43.5), v = y + 7; if (v > 47 && u > 14) continue; if (u > 22 || u > 14 + Math.max(0, v - 18) * 0.36 || (v > 42 && u > 13)) continue; p.px[y * 46 + x] = a.px[(y + 7) * a.w + x + 21] || null; }
+  return PF.outline(p);
+}
 // Царевна-лягушка. `swnmaid`: the tsarevna, a gold kokoshnik with pearls, a long braid, a green sarafan edged with gold, white blouse with sleeves that
 // hang to the ground: 0–3 she sways, 4 lifts the left sleeve, 5 waves it (blue water runs along it), 6, 7 the right one (white feathers), 8, 9 bows, 10, 11 whirls round.
 // `swnfrog`: the big frog in a crown, 0 sits, 1 her throat blown out, 2 blinks, 3 leaps. `swnpad`: her lily pad with a lotus (0 shut, 1 open). `swnarrow`:
@@ -12129,6 +12239,7 @@ const SPRITES = {
   snowmanL:  { n: 4, make: mkSnowman(2) },
   cuckoo:    { n: 4, make: mkCuckoo },
   hat:       { n: 4, make: mkHat },
+  sphinx:    { n: 7, make: mkSphinx }, sphpaw: { n: 1, make: mkSphPaw }, sphslab: { n: 3, make: mkSphSlab }, sphcard: { n: 4, make: mkSphCard }, sphask: { n: 5, make: mkSphAsk }, sphicon: { n: 1, make: mkSphIcon },   // Каменный сфинкс
   swnmaid:   { n: 12, make: mkSwnMaid }, swnfrog: { n: 4, make: mkSwnFrog }, swnpad: { n: 2, make: mkSwnPad }, swnarrow: { n: 3, make: mkSwnArrow },   // Царевна-лягушка
   swnwant:   { n: 1, make: mkSwnWant }, swnsign: { n: 4, make: mkSwnSign }, swnicon: { n: 1, make: mkSwnIcon }, swan: { n: 64, make: mkSwan }, swanshade: { n: 32, make: mkSwanShade },
   sundew:    { n: 1, make: mkSundew },

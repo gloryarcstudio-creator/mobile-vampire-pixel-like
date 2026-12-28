@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { swans: 1, sundew: 1, seesaw: 1, anvil: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { sphinx: 1, swans: 1, sundew: 1, seesaw: 1, anvil: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 66' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 67' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 38,Дары элиты · 1 из 28' && evCodex.cards === 38 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 39,Дары элиты · 1 из 28' && evCodex.cards === 39 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6993,6 +6993,49 @@ const META = {
   });
   check('Драконье яйцо: греется у огня и берёт на себя половину ожога; вылупившийся дракончик дышит туда, где врагов больше, и пьёт огонь с земли',
     JSON.stringify(drkT) === '{"first":45,"up":"true:true:egg","lies":"egg","held":"held:true:1","alone":1,"lava":5,"far":1,"one":5,"three":9,"crack":"1:true","burn":"3:true:1","wake":"hatch:true","burst":"true:0:true:true:1:fly","burnt":true,"fire":"true:true:true:0:true:1","sip":"true:1:true","bye":"gone:true","gold":12,"gone":true,"cold":"lost:true:1","cold2":true,"finale":null,"forest":1000000000,"pic":"18x22,18x22,38x18,44x38"}', JSON.stringify(drkT));
+  // Каменный сфинкс (Поющие пески, C369): from 2:55 a stone sphinx comes up out of the sand up the screen from the hero, solid, three slabs before it;
+  // the walkers round it go slow. It asks about kinds he has met this run, the best answer plain (a quarter over the next, or 1.6 times for the felled). He
+  // answers by standing on a slab for 0.8 s; the one he stood on when it asked does not count till he steps off. Right: he is safe, 0.4 s later all of
+  // that kind within 150 crumble (an elite loses a quarter, a guardian nothing), the rest are stone for 2.2 s; the next riddle is another question;
+  // after three a chest. Wrong: a second later a paw on the place where he stood wounds him if he is still there, a foe loses half; it leaves.
+  // 11 s without an answer and it leaves too. None in the finale nor in the forest; saved and loaded it goes on
+  const sphinxT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.sphinx, foot = S.CONFIG.bog.foot, r = {};
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'sphT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; g.props.length = 0; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const till = (g, f, ev, most = 1500) => { let n = 0; while (n < most && !f()) { step(g, 1, ev); n++; } return n; };
+    const foe = (g, t, x, y, hp = 1e4) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = hp; e.wob = 0; return e; };
+    const at = (g, x, y) => { g.hero.x = x; g.hero.y = y - foot; }, sec = n => Math.round(n / 6) / 10, look = g => S.renderer.draw(g, null, 0.5, 0);
+    const met = { sandling: 90, skeleton: 40, bat: 20, scorpion: 9 }, set = ev => { const g = mk('dunes'); g.killsBy = { ...met }; g.sphT = g.t; step(g, 1, ev); return [g, g.sph]; };
+    const on = (g, k, i) => { const p = sphSlab(k, i); at(g, p.x, p.y); }, away = (g, k) => at(g, k.x, k.y + 110);
+    const worth = (q, t) => q === 'tough' ? S.ENEMIES[t].hp : q === 'quick' ? S.ENEMIES[t].speed : q === 'bite' ? S.ENEMIES[t].dmg : met[t];
+    const fair = k => { const v = k.opts.map(t => worth(k.q, t) * (k.q === 'least' ? -1 : 1)), b = [...v].sort((a, c) => c - a); return v[k.right] === b[0] && Math.max(Math.abs(b[0] / b[1]), Math.abs(b[1] / b[0])) >= (k.q === 'most' || k.q === 'least' ? C.count : C.clear) && new Set(k.opts).size === 3 && k.opts.every(t => met[t]); };
+    const ev = []; r.first = mk('dunes').sphT; const [g, k] = set(ev), h = g.hero, d = Math.hypot(k.x - h.x, k.y + C.back - h.y - foot);
+    r.up = [ev.includes('sphup'), d >= C.dist[0] - 0.1 && d <= C.dist[1] + 0.1, k.y < h.y].join(); look(g); r.hud = [sphHud(g)[1]];
+    const slow = foe(g, 'skeleton', k.x + 70, k.y + 20), free = foe(g, 'skeleton', k.x + 120, k.y + 20), lord = foe(g, 'troll', k.x - 70, k.y + 20); lord.boss = true;
+    const c = []; for (const t of Object.keys(met)) for (let i = 0; i < 4; i++) c.push(foe(g, t, k.x - 60 + i * 9, k.y + 60 + c.length)); const el = Object.keys(met).map((t, i) => { const e = foe(g, t, k.x + 60 + i * 8, k.y - 40); e.elite = true; return e; }), far = foe(g, 'sandling', k.x + 190, k.y);
+    h.maxHp = h.hp = 1000; r.rise = [sec(till(g, () => k.st === 'ask', ev)), ev.includes('sphask'), g.sphAsked].join(); r.calm = [slow.slowT > 0 && slow.slowBy === 'sand', free.slowT > 0, lord.slowT > 0].join();
+    at(g, k.x, k.y + 4); step(g, 1); r.solid = Math.hypot(h.x - k.x, (h.y + foot - k.y) / C.squash) > C.body; r.fair = [fair(k)]; r.hud.push(/^Кто|^Кого/.test(sphHud(g)[1])); r.qs = [k.q];
+    // the right slab
+    on(g, k, k.right); const n1 = till(g, () => k.st === 'yes', ev), kind = k.opts[k.right]; look(g); r.answer = [sec(n1), ev.includes('sphstep'), ev.includes('sphyes0'), h.iframes > 1, k.got].join(); r.hud.push(sphHud(g)[1]);
+    step(g, Math.round(C.look * 60) + 1, ev); look(g); const same = c.filter(e => e.type === kind), rest = c.filter(e => e.type !== kind), eK = el.find(e => e.type === kind);
+    r.gaze = [ev.includes('sphcrumble'), same.every(e => e.dead), rest.every(e => !e.dead && e.dazeT > 2 && e.sphT > g.t && e.hp === 1e4), Math.round(1e4 - eK.hp), el.filter(e => e !== eK).every(e => e.hp === 1e4 && e.dazeT > 0.9 && e.dazeT < 1.2), lord.hp === 1e4 && !(lord.dazeT > 0), far.dead || far.dazeT > 0, g.sphSand, g.sphBest].join();
+    // he stands on it as the next is asked: the slab under him does not count till he steps off
+    till(g, () => k.st === 'ask', ev); on(g, k, k.right); k.off = k.right; step(g, 70); r.off = [k.st, k.fill].join(); r.fair.push(fair(k)); r.qs.push(k.q); away(g, k); step(g, 2); const s2 = loadRun(saveRun(g)); r.load = JSON.stringify([s2.sph, s2.sphT, s2.sphRight]) === JSON.stringify([g.sph, g.sphT, g.sphRight]);
+    on(g, k, k.right); till(g, () => k.st === 'yes', ev); till(g, () => k.st === 'ask', ev); r.fair.push(fair(k)); r.qs.push(k.q); away(g, k); step(g, 40); on(g, k, k.right); till(g, () => k.st === 'bow', ev); look(g); r.hud.push(sphHud(g)[1]); g.pickups.length = 0; away(g, k); step(g, 40, ev);
+    r.all = [ev.includes('sphyes2'), ev.includes('sphbow'), ev.includes('sphgift'), g.pickups.map(p => p.kind).join('/'), g.sphRight, g.sphWhole, new Set(r.qs).size].join(); till(g, () => !g.sph, ev); r.gone = [g.sph, ev.includes('sphgone')].join(); delete r.qs; r.fair = r.fair.join();
+    // a wrong one: he stands, then in another visit he runs
+    const bad = run => { const [b, q] = set(), e = []; b.hero.maxHp = b.hero.hp = 1000; till(b, () => q.st === 'ask'); away(b, q); step(b, 40); const w = (q.right + 1) % 3; on(b, q, w); till(b, () => q.st === 'no', e); const o = foe(b, 'skeleton', q.px + 8, q.py + 4); look(b); if (run) away(b, q); const n = till(b, () => q.struck, e); look(b); step(b, 20, e); const hud = sphHud(b)[1]; till(b, () => q.st === 'gone', e); look(b); return [sec(n), e.includes('sphno'), e.includes('sphslam'), Math.round(1000 - b.hero.hp), Math.round(1e4 - o.hp), b.sphWrong, b.sphOuch, hud].join(); };
+    r.paw = bad(false); r.dodge = bad(true);
+    // nobody answers
+    const [g5, k5] = set(), e5 = []; till(g5, () => k5.st === 'ask'); away(g5, k5); r.bored = [sec(till(g5, () => k5.st === 'gone', e5)), e5.includes('sphbored'), g5.sphBored].join();
+    const g6 = mk('dunes'); g6.finale = true; g6.sphT = g6.t; step(g6, 2); r.finale = g6.sph; r.forest = mk('forest').sphT; r.hud = r.hud.join('|');
+    r.pic = ['sphinx', 'sphpaw', 'sphslab', 'sphcard', 'sphask', 'sphicon'].map(n => S.renderer.sprite(n, 0).width + 'x' + S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Каменный сфинкс: встаёт из песка перед героем, вокруг него враги бредут; загадка о тех, кого он встречал, ответ однозначен; встал на верную плиту на 0,8 с, весь этот род рассыпался, элита потеряла четверть, страж цел, прочие окаменели; плита под ногами в миг вопроса не считается; три ответа, три разных вопроса, сундук; ошибся, через секунду лапа бьёт туда, где он стоял, ушёл и цел; за 11 с без ответа уходит; нет в финале и в лесу',
+    JSON.stringify(sphinxT) === '{"first":175,"up":"true,true,true","hud":"Сфинкс встаёт|true|Верно! 1/3|Сфинкс доволен","rise":"1.3,true,1","calm":"true,false,false","solid":true,"fair":"true,true,true","answer":"1.3,true,true,true,1","gaze":"true,true,true,2500,true,true,false,6,6","off":"ask,0","load":true,"all":"true,true,true,chest,3,1,3","gone":",true","paw":"1,true,true,16,5000,1,1,Неверно! Берегись","dodge":"1,true,true,0,5000,1,0,Неверно! Берегись","bored":"11,true,1","finale":null,"forest":1000000000,"pic":"88x82,38x38,50x38,44x46,32x28,46x42"}', JSON.stringify(sphinxT));
   // Царевна-лягушка (Туманная топь, C360): from 1:52 a frog in a crown waits on a lily pad 46–60 from the hero, on firm ground; 0.6 s
   // on an arrow flies in and sticks 44–56 from him elsewhere. Picked up and brought to her it frees her: the crowd is thrown
   // back dazed, he is safe for 1 s, and she dances 11 beats of 1.3 s. 0.45 s before the beat a sleeve goes up: he runs left,

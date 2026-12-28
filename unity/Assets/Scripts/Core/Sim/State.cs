@@ -519,6 +519,9 @@ namespace Twilight.Core
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
         public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
+        public double sphT = double.NaN;   // Каменный сфинкс (C369): the next, the one now; how many came, riddles asked, answered right, wrong, those it gave up waiting for, visits with all of them right; foes turned to sand, to stone, most to sand at one answer, times its paw struck him
+        public Sphinx sph;
+        public double sphN = double.NaN, sphAsked = double.NaN, sphRight = double.NaN, sphWrong = double.NaN, sphBored = double.NaN, sphWhole = double.NaN, sphSand = double.NaN, sphStone = double.NaN, sphBest = double.NaN, sphOuch = double.NaN;
         public double swnT = double.NaN;   // Царевна-лягушка (C360): the next, the one now, her lakes and flocks of swans; how many came, arrows picked up, brought, frogs gone without; lakes, flocks, foes in the water, under the swans, of those in the water, felled, most in one dance, shots beaten down, chests
         public Swn swn;
         public List<SwnLake> swnLakes;
@@ -1388,6 +1391,7 @@ namespace Twilight.Core
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double pitT = double.NaN, pitAt = double.NaN, pitUp = double.NaN, pitRush = double.NaN, pitX = double.NaN, pitY = double.NaN;   // «Пропасть за спиной»: s down in the pit yet; no wound from it till, in the air till, angry till; where it sits
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
+        public double sphT = double.NaN;   // Каменный сфинкс: till when it is stone
         public string stlSt; public List<StlFoot> stlF;   // Элита на ходулях: up, lift, rest, sway, off, or nothing; where her two stilts stand
         public double stlCd = double.NaN, stlK = double.NaN, stlI = double.NaN, stlC = double.NaN, stlX = double.NaN, stlY = double.NaN, stlTx = double.NaN, stlTy = double.NaN, stlUx = double.NaN, stlUy = double.NaN;   // …s till she climbs on, s left in this, which one is in the air, steps made, from where, to where, which way she falls
         public double thbCd = double.NaN, thbId = double.NaN;   // Элита-напёрсточница: s till the next game, the game she is in
@@ -1860,6 +1864,16 @@ namespace Twilight.Core
     {
         public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
         public string st;
+    }
+    // s.sph (Каменный сфинкс): `x`, `y` the middle of its base; `st` up, ask, yes, no, bow, gone; `q` which riddle, `opts` the kinds on the slabs, `right` the answer, `pick` which slab
+    // (-1: none yet), `had` the riddles it has asked, `on` the slab he stands on (-1), `fill` s he has, `off` the slab he must step off first (-1), `got` right answers, `at` when it next
+    // slows them, `px`, `py` where the paw comes down
+    public sealed partial class Sphinx
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, stT = double.NaN, right = double.NaN, pick = double.NaN, on = double.NaN, fill = double.NaN, off = double.NaN, got = double.NaN, at = double.NaN, px = double.NaN, py = double.NaN, seed = double.NaN;
+        public string st, q;
+        public List<string> opts, had;
+        public bool struck, prize;
     }
     // s.swn (Царевна-лягушка): `st` sit, turn, dance, bow, gone; `x`, `y` the foot of her pad, `ax`, `ay` the arrow, `px`, `py` where it was shot from; `down` it has struck,
     // `has` he carries it; `bt` s into the beat, `step` the waves done, `side` -1 left, 1 right, 0 not yet settled, `last` the one before. Her lakes slow whoever walks in every `at`; a

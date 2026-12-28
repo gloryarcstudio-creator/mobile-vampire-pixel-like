@@ -155,6 +155,7 @@ namespace Twilight.Core
             if (s.mounds.Count > 0 && !under && !over && moundPush(s, h, CONFIG.bog.foot, h.r, h.dashT > 0) && !riding) s.damBumpT += dt;   // nothing, not even a dash, goes through fallen rock; a dash jumps a beaver's log
             if (s.organ != null && !under && !over) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
             if (s.vein != null && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
+            if (s.sph != null && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
             if (s.anv != null && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
             h.moving = (il > 0.05 && !down) || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
@@ -239,6 +240,7 @@ namespace Twilight.Core
             if (s.samovar != null || s.t >= s.samT) samovarSystem(s, dt);   // Самовар
             if (s.saw != null || s.t >= s.sawT) sawSystem(s, dt);   // Подкидная доска
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
+            if (s.sph != null || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
             if (s.anv != null || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
