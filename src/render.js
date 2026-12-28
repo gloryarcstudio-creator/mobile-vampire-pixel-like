@@ -3114,8 +3114,8 @@ function createRenderer(canvas) {
   }
   // what a slowed foe sheds, by what slowed it (`slowBy`): ice flakes drift down, the star trail's dust twinkles at
   // its feet, the rainbow beam leaves coloured motes, the rune's glyph sparks rise
-  const SLOW_SPECKS = { bayun: ['#d4ecff', '#8ab4ff'], goat: ['#ffe27a', '#ff9ab8'], dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
-  const SLOW_RING = { bayun: 'rgba(140,180,255,0.4)', goat: 'rgba(255,170,190,0.36)', dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
+  const SLOW_SPECKS = { lake: ['#eaf8ff', '#7cc4f0'], bayun: ['#d4ecff', '#8ab4ff'], goat: ['#ffe27a', '#ff9ab8'], dazzle: ['#fff2c0', '#ffc860'], shade: ['#6a3cb0', '#2a1450'], yoke: ['#dcd8ff', '#8a80e0'], ice: ['#eaf8ff', '#a6dcff'], star: ['#ffe9a0', '#fff6d8'], prism: ['#ff8a8a', '#ffd36a', '#8af06c', '#7fd2ff', '#c69cff'], rune: ['#9fb8ff', '#d2b0ff'], dusk: ['#b48cff', '#e2ccff'], mirage: ['#e0a8ff', '#fbe4ff'], coil: ['#ffe48a', '#d09a2c'], thread: ['#eef4ff', '#b8c8e6'], steam: ['#f4f8fc', '#bff2ee'], chalk: ['#fffbea', '#f2eedf'], kite: ['#ffffff', '#fff2cc', '#ffd27a'], wax: ['#ffe9b4', '#e0b060'] };
+  const SLOW_RING = { lake: 'rgba(200,236,255,0.6)', bayun: 'rgba(140,180,255,0.4)', goat: 'rgba(255,170,190,0.36)', dazzle: 'rgba(255,214,120,0.3)', shade: 'rgba(58,24,110,0.5)', yoke: 'rgba(110,98,210,0.42)', ice: 'rgba(200,238,255,0.4)', star: 'rgba(255,224,130,0.35)', prism: 'rgba(255,205,240,0.3)', rune: 'rgba(170,150,255,0.38)', dusk: 'rgba(120,70,220,0.42)', mirage: 'rgba(215,150,255,0.34)', thread: 'rgba(225,235,255,0.34)', steam: 'rgba(95,208,204,0.45)', chalk: 'rgba(250,244,220,0.4)', kite: 'rgba(255,236,200,0.4)', doll: 'rgba(220,200,255,0.4)', wax: 'rgba(240,200,120,0.5)' };
   function slowSpecks(a, sx, sy, w, hgt, t) {
     if (a.slowBy === 'doll') {   // Кукловод: the foe hangs on two pale strings running up out of sight
       const x0 = Math.round(sx), y0 = Math.round(sy - hgt / 2);
@@ -6704,6 +6704,147 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Царевна-лягушка: her lakes, the shadows of the swans, the pool her pad floats on, the rings round what he has to reach next
+  function swnDash(x, y, R, k, n) { for (let i = 0; i < n; i++) { const a = (i + k) / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y + Math.sin(a) * R * CONFIG.swans.squash), 3, 1); } }
+  function swnRing(x, y, r, a) { l.globalAlpha = a; l.strokeStyle = '#d8f2ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, r, r * CONFIG.swans.squash, 0, 0, Math.PI * 2); l.stroke(); }
+  function swnShow(k) { const C = CONFIG.swans; return k.st === 'gone' ? Math.max(0, 1 - k.stT / C.gone) : Math.min(1, k.t / C.rise); }   // how much of her pad is there
+  function swnLakeDraw(s, k, X, Y) {
+    const q = swnFull(k), C = CONFIG.swans, R = C.lake.r * PPU * q, x = Math.round(X(k.x)), y = Math.round(Y(k.y)), sq = C.squash, sd = k.seed * 6;
+    if (R < 3 || x < -R - 9 || x > W + R + 9 || y < -R - 9 || y > H + R + 9) return;
+    l.globalAlpha = 0.7; pxEllipse(l, x, y + 1, R * 1.1, R * 1.1 * sq, '#101c1c', sd);
+    l.globalAlpha = 0.94; pxEllipse(l, x, y, R, R * sq, '#1a4a8a', sd);
+    pxEllipse(l, x, y, R * 0.88, R * 0.88 * sq, '#2468b4', sd);
+    l.globalAlpha = 0.8; pxEllipse(l, x - R * 0.1, y - R * 0.08, R * 0.62, R * 0.62 * sq, '#3c8cd4', sd + 1);
+    pxEllipse(l, x - R * 0.2, y - R * 0.14, R * 0.3, R * 0.3 * sq, '#7cc4f0', sd + 2);
+    for (let i = 0; i < 3; i++) { const p = (s.t * 0.45 + i / 3 + k.seed) % 1; swnRing(x + Math.cos(i * 2.4 + sd) * R * 0.35, y + Math.sin(i * 2.4 + sd) * R * 0.35 * sq, 2 + p * R * 0.42, 0.55 * (1 - p)); }
+    l.fillStyle = '#eaf8ff';
+    for (let i = 0; i < 9; i++) {   // the moon in it, broken up
+      const a = i * 2.4 + sd, d = R * (0.2 + 0.7 * hash(i, 71)), on = Math.sin(s.t * 3 + i * 1.9);
+      if (on > -0.2) { l.globalAlpha = 0.35 + 0.5 * Math.max(0, on); l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * sq), i % 3 ? 3 : 5, 1); }
+    }
+    if (q > 0.7) for (let i = 0; i < 3; i++) { const a = sd + 0.8 + i * 2.2; spr('lily', i === 1 ? 1 : 0, x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8 * sq + Math.sin(s.t * 2 + i) * 0.6, false, false, (q - 0.7) / 0.3); }
+    l.globalAlpha = 1;
+  }
+  // a swan of the flock w: where it is over the ground, how high, how plain to see
+  function swanAt(w, i) {
+    const F = CONFIG.swans.flock, n = Math.ceil(i / 2), m = i % 2 ? -1 : 1, d = w.t * F.speed - n * 9, c = m * n * 7 * Math.min(1, Math.max(0, d) / 30), end = Math.max(0, d - F.len + 45) / 45;
+    return { x: w.x + w.ux * d - w.uy * c, y: w.y + w.uy * d + w.ux * c, z: 9 + 9 * Math.min(1, Math.max(0, d) / 26) + end * end * 26, a: d < 4 ? 0 : 1 - Math.min(1, end) };
+  }
+  const swanWay = w => ((Math.round(Math.atan2(w.uy, w.ux) / (Math.PI / 8)) % 16) + 16) % 16;
+  function swnGround(s, X, Y) {
+    const k = s.swn, C = CONFIG.swans;
+    for (const o of s.swnLakes) swnLakeDraw(s, o, X, Y);
+    for (const w of s.swnFlocks) for (let i = 0; i < C.flock.n; i++) {
+      const b = swanAt(w, i); if (b.a <= 0) continue;
+      const wet = swnWade(s, b.x, b.y);
+      spr('swanshade', swanWay(w) * 2 + (Math.floor(s.t * 11 + i * 1.7) & 1), X(b.x), Y(b.y), false, false, (wet ? 0.55 : 0.4) * b.a);
+      if (wet) { l.globalAlpha = 0.8 * b.a; l.fillStyle = '#ffffff'; for (let j = 0; j < 4; j++) l.fillRect(Math.round(X(b.x - w.ux * j * 3 + w.uy * (j % 2 ? 3 : -3))), Math.round(Y(b.y - w.uy * j * 3 - w.ux * (j % 2 ? 3 : -3))), 2, 1); l.globalAlpha = 1; }   // a wake on the water
+    }
+    if (!k) return;
+    const x = Math.round(X(k.x)), y = Math.round(Y(k.y)), q = swnShow(k), e = q * (2 - q);
+    l.globalAlpha = 0.85 * e; pxEllipse(l, x, y + 2, 34 * e, 17 * e, '#0e2230', k.seed * 6); l.globalAlpha = 0.8 * e; pxEllipse(l, x, y + 2, 31 * e, 15 * e, '#1c4a5c', k.seed * 6);   // the pool it floats on
+    for (let i = 0; i < 2; i++) { const p = (s.t * 0.5 + i / 2) % 1; swnRing(x, y + 2, (24 + p * 11) * e, 0.5 * (1 - p) * e); }
+    if (q > 0.35) spr('swnpad', k.st === 'dance' || k.st === 'bow' || k.st === 'turn' ? 1 : 0, x + 2, y + 1 + Math.round(Math.sin(s.t * 2) * 0.8 + (1 - e) * 4), false, false, Math.min(1, (q - 0.35) * 2.5));
+    l.globalAlpha = 1;
+    if (k.st !== 'sit' || s.over) return;
+    if (!k.down) {   // where the arrow will come down
+      const p = Math.max(0, Math.min(1, (k.t - C.shot) / C.fly));
+      if (p > 0) { l.globalAlpha = 0.35 * p; pxEllipse(l, Math.round(X(k.ax)), Math.round(Y(k.ay)), 3 + 4 * p, 2 + 2 * p, '#0a0608'); l.globalAlpha = 1; }
+    }
+    const late = k.t > C.rise + C.life - 6 && Math.floor(s.t * 6) % 2 === 0, gx = X(k.has ? k.x : k.ax), gy = Y(k.has ? k.y : k.ay), R = (k.has ? C.near : C.take) * PPU + Math.sin(s.t * 4) * 1.5;
+    if (k.has || k.down) {
+      l.globalAlpha = late ? 0.3 : 0.9; l.fillStyle = k.has ? '#8af0a0' : '#ffd86a'; swnDash(gx, gy, R, s.t * 1.2, k.has ? 26 : 18);
+      l.globalAlpha *= 0.14; l.beginPath(); l.ellipse(gx, gy, R, R * C.squash, 0, 0, Math.PI * 2); l.fill();
+    }
+    l.globalAlpha = 1;
+  }
+  // …she herself among the crowd: the frog, then the tsarevna
+  function drawSwn(s, k, X, Y) {
+    const C = CONFIG.swans, x = Math.round(X(k.x)), y = Math.round(Y(k.y)), maid = f => { const b = f > 9 ? 0 : Math.round(Math.abs(Math.sin(k.stT * Math.PI / C.beat * 2)) * -1.4); spr('swnmaid', f, x, y - 21 + b, false, k.st === 'turn' && k.stT < 0.5 && Math.floor(s.t * 16) % 2 ? 'gild' : false); };
+    if (k.st === 'sit') {
+      const q = Math.min(1, k.t / C.rise), up = q < 0.4 ? 0 : (q - 0.4) / 0.6, f = k.has ? (Math.floor(s.t * 5) % 2 ? 1 : 0) : (s.t + k.seed * 3) % 2.6 < 0.35 ? 1 : (s.t + k.seed * 3) % 3.4 > 3.25 ? 2 : 0;
+      if (up <= 0) return;
+      spr('swnfrog', up < 1 ? 3 : f, x, y - 13 - Math.sin(up * Math.PI) * 14 - (k.has ? Math.abs(Math.sin(s.t * 7)) * 3 : 0), false, up < 0.3);
+      return;
+    }
+    if (k.st === 'turn') { const q = k.stT / C.turn; if (q < 0.3) spr('swnfrog', 3, x, y - 13 - q * 60, false, q > 0.12); else maid(10 + Math.floor(k.stT * 11) % 2); return; }
+    if (k.st === 'dance') {
+      if (k.lock) maid(k.side < 0 ? 4 : 6); else if (k.step && k.bt < 0.4) maid(k.last < 0 ? 5 : 7); else maid(Math.floor(k.stT / C.beat * 4) % 4);
+      return;
+    }
+    if (k.st === 'bow') { maid(k.stT < 0.35 ? (k.last < 0 ? 5 : 7) : k.stT < 0.55 || k.stT > C.bow - 0.25 ? 8 : 9); return; }
+    const q = k.stT / C.gone;   // a frog again, she dives off her pad
+    if (k.step && q < 0.3) { maid(10 + Math.floor(k.stT * 14) % 2); return; }
+    const d = k.step ? (q - 0.3) / 0.7 : q;
+    if (d < 0.75) spr('swnfrog', 3, x + d * 26, y - 13 - Math.sin(Math.min(1, d * 1.35) * Math.PI) * 24 + d * 12, false, k.step && d < 0.15);
+  }
+  function drawSwnArrow(s, k, X, Y) {   // stuck in the ground, still shivering
+    const u = k.t - CONFIG.swans.shot - CONFIG.swans.fly, x = Math.round(X(k.ax)), y = Math.round(Y(k.ay)), late = k.t > CONFIG.swans.rise + CONFIG.swans.life - 6 && Math.floor(s.t * 6) % 2 === 0;
+    l.globalAlpha = 0.4; pxEllipse(l, x + 2, y, 7, 2, '#0a0608');
+    spr('swnarrow', 0, x - 3 + (u < 0.5 ? Math.round(Math.sin(u * 70) * (1 - u * 2) * 1.6) : 0), y - 12, false, u < 0.06, late ? 0.5 : 1);
+    if ((s.t * 0.8 + k.seed) % 1 < 0.16) { l.fillStyle = '#ffffff'; l.fillRect(x - 8, y - 24, 5, 1); l.fillRect(x - 6, y - 26, 1, 5); }
+  }
+  // …over the crowd: the arrow in flight and in his hands, what she is asking for, the swans
+  function swnAir(s, X, Y) {
+    const k = s.swn, C = CONFIG.swans, h = s.hero;
+    for (const w of s.swnFlocks) for (let i = C.flock.n - 1; i >= 0; i--) {
+      const b = swanAt(w, i); if (b.a <= 0) continue;
+      spr('swan', swanWay(w) * 4 + Math.floor(s.t * 11 + i * 1.7) % 4, X(b.x), Y(b.y) - b.z, false, false, b.a);
+    }
+    if (!k || s.over) return;
+    const x = Math.round(X(k.x)), y = Math.round(Y(k.y));
+    if (k.st === 'sit') {
+      const p = (k.t - C.shot) / C.fly;
+      if (!k.down && p > 0) {   // it whistles in
+        const ax = X(k.px + (k.ax - k.px) * p), ay = Y(k.py + (k.ay - k.py) * p), ux = k.ax - k.px, d = ux < 0 ? -1 : 1;
+        l.strokeStyle = 'rgba(255,255,255,0.35)'; l.lineWidth = 1; l.beginPath(); l.moveTo(ax - d * 8, ay - 20); l.lineTo(ax - d * 34, ay - 58); l.stroke();
+        spr('swnarrow', 1, ax, ay - 12, d < 0);
+      }
+      if (k.has) spr('swnarrow', 2, X(h.x), Y(h.y) - 27 + Math.round(Math.sin(s.t * 9)), h.facing < 0);
+      else if (k.t > C.rise) spr('swnwant', 0, x + 20, y - 40 + Math.round(Math.sin(s.t * 3) * 1.5), false, false, k.t < C.rise + 0.3 ? 0.6 : 1);
+    }
+    if (k.st === 'dance') {   // which sleeve it will be: the lake to the left, the swans to the right
+      const now = k.lock ? k.side : h.moving && Math.abs(h.dirX) > C.lean ? Math.sign(h.dirX) : 0, q = Math.min(1, k.stT / 0.3);
+      const x0 = Math.max(56, Math.min(W - 56, x)), y0 = Math.max(92, Math.min(H - 70, y - 56));   // she may be out of sight: the signs stay on the screen, on her side
+      for (const m of [-1, 1]) {
+        const on = now === m, gone = k.lock && !on, u = on ? (k.lock ? -3 : -1) : 0, cx = x0 + m * 33, cy = y0 + u;
+        spr('swnsign', (m < 0 ? 0 : 2) + (on ? 1 : 0), cx, cy, false, k.lock && on && k.bt > C.beat - 0.08, (gone ? 0.35 : on ? 1 : 0.8) * q);
+        l.fillStyle = on ? '#fff2c0' : 'rgba(200,214,255,0.55)';   // an arrow head beside it, pointing the way to run
+        const ax = cx + m * (16 + (on ? 0 : Math.round(Math.abs(Math.sin(s.t * 5)) * 2)));
+        if (!gone) for (let j = 0; j < 4; j++) l.fillRect(ax + m * j, cy - 3 + j, 1, 7 - j * 2);
+      }
+    }
+  }
+  function swnFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'swnhit') {   // feathers, or a splash
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + f.seed * 6, d = 3 + e * (f.v ? 13 : 9), up = Math.sin(q * Math.PI) * (f.v ? 12 : 7);
+        l.fillStyle = f.v ? (i % 2 ? '#8ad0ff' : '#ffffff') : (i % 2 ? '#ffffff' : '#c4cde8'); l.globalAlpha = 1 - q;
+        l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 5 + Math.sin(a) * d * 0.6 - up), f.v ? 2 : 3, f.v ? 2 : 1);
+      }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'swnpour') {   // water out of her sleeve, in an arc to where the lake will be
+      const x0 = x - 30, y0 = y - 24, x1 = X(f.x1), y1 = Y(f.y1), lead = Math.min(1, q * 1.7), tail = Math.max(0, q * 1.9 - 0.9), hi = 26 + Math.abs(x1 - x0) * 0.12;
+      for (let i = 0; i <= 26; i++) {
+        const p = tail + (lead - tail) * i / 26, w = i % 3 === 0 ? 4 : 3; if (p > 1) break;
+        l.fillStyle = i % 4 === 0 ? '#ffffff' : i % 2 ? '#3c8cd4' : '#8ad0ff';
+        l.fillRect(Math.round(x0 + (x1 - x0) * p + Math.sin(i * 2.1 + f.seed * 6) * 2), Math.round(y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * hi), w, w);
+      }
+      if (q > 0.55) { const u = (q - 0.55) / 0.45; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; l.fillStyle = `rgba(200,236,255,${(1 - u).toFixed(3)})`; l.fillRect(Math.round(x1 + Math.cos(a) * (4 + u * 26)), Math.round(y1 + Math.sin(a) * (3 + u * 18) - Math.sin(u * Math.PI) * 12), 2, 2); } }
+      return;
+    }
+    const R = f.r * PPU;   // the frog's skin bursts: a ring runs out, green scraps and gold sparks fly
+    if (q < 0.25) { const u = q / 0.25; pxEllipse(l, Math.round(x), Math.round(y - 14), 10 + u * 22, 14 + u * 20, `rgba(255,250,200,${(0.8 * (1 - u)).toFixed(3)})`); }
+    l.fillStyle = `rgba(150,255,170,${(0.9 * (1 - q)).toFixed(3)})`; swnDash(x, y, R * (0.15 + 0.85 * e), 0, 56);
+    l.fillStyle = `rgba(255,232,140,${(0.7 * (1 - q)).toFixed(3)})`; swnDash(x, y, R * (0.1 + 0.75 * e), 0.5, 40);
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * Math.PI * 2 + f.seed * 6, d = (12 + (i * 7 % 5) * 7) * e, up = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (16 + i * 5 % 17), z = i % 3 ? 2 : 3;
+      l.globalAlpha = Math.min(1, (1 - q) * 2.5); l.fillStyle = i % 3 === 0 ? '#38993a' : i % 3 === 1 ? '#ffe58a' : '#b6f08a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 12 + Math.sin(a) * d * 0.6 - up), z, z);
+    }
+    l.globalAlpha = 1;
+  }
   // Драконье яйцо: its nest on the ground (the back half of it, the rim comes before the egg), a sea-green ring that says pick
   // it up; the circle the hatching burst takes in; the little dragon's shadow, and the ground its breath will scorch
   function drakeGround(s, X, Y) {
@@ -10143,6 +10284,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       }
     }
 
+    if (s.swnN) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
+
     // pickups
     const melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
     const strew = s.omens.includes('strew') ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints
@@ -11470,6 +11613,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.sundew) { const k = s.sundew; actors.push({ dewS: k, x: k.x, y: k.y - CONFIG.bog.foot }, { dewH: k, x: k.x, y: 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
     if (s.rick && s.rick.end !== 'gone') actors.push({ rickS: s.rick, x: s.rick.x, y: s.rick.y - CONFIG.bog.foot });   // Скирда
     if (s.drake && (s.drake.st === 'egg' || s.drake.st === 'lost' || s.drake.st === 'hatch')) actors.push({ eggS: s.drake, x: s.drake.x, y: s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
+    if (s.swn) { const k = s.swn; actors.push({ swnS: k, x: k.x, y: k.y - CONFIG.bog.foot }); if (k.st === 'sit' && k.down && !k.has) actors.push({ swnA: k, x: k.ax, y: k.ay - CONFIG.bog.foot }); }   // Царевна-лягушка, and the arrow in the ground
     if (s.sman) actors.push({ smanS: s.sman, x: s.sman.x, y: s.sman.y - CONFIG.bog.foot });   // Снеговик
     if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over) actors.push({ grief: true, x: s.grief.x, y: s.grief.y });   // «Горе верёвочкой»
     if (s.apart && s.apart.st === 'out' && !s.over) actors.push({ apart: true, x: s.apart.soul.x, y: s.apart.soul.y + 0.01 });   // «Душа нараспашку»: the soul
@@ -11580,7 +11724,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -11918,6 +12062,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
       if (a.clewC) { drawClew(s, a.clewC, X, Y); continue; }   // Клубок-путеводник
       if (a.mitM) { drawMitten(s, a.mitM, X, Y); continue; }   // Рукавичка
       if (a.vankaS) { drawVanka(s, a.vankaS, X, Y); continue; }   // Ванька-встанька
+      if (a.swnS) { drawSwn(s, a.swnS, X, Y); continue; }   // Царевна-лягушка
+      if (a.swnA) { drawSwnArrow(s, a.swnA, X, Y); continue; }
       if (a.eggS) { drawDragonEgg(s, a.eggS, X, Y); continue; }   // Драконье яйцо
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
@@ -12941,7 +13087,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
-        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
+        if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.swnS || a.swnA || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
         if (ay > sy + 30) { if (s.hut || s.gate) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
@@ -13425,6 +13571,12 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.swnN) {   // Царевна-лягушка: her crown, her dress, the moonlit water, the white birds
+          const k = s.swn, C = CONFIG.swans;
+          if (k) { const m = k.st === 'turn' || k.st === 'dance' || k.st === 'bow'; light(X(k.x), Y(k.y) - 18, m ? 66 : 38, (m ? 0.85 : 0.6) * swnShow(k)); if (k.st === 'sit' && k.down && !k.has) light(X(k.ax), Y(k.ay) - 8, 24, 0.6); }
+          for (const o of s.swnLakes) light(X(o.x), Y(o.y), C.lake.r * PPU + 6, 0.45 * swnFull(o));
+          for (const w of s.swnFlocks) { const b = swanAt(w, 0); light(X(b.x), Y(b.y) - b.z, 40, 0.6 * b.a); }
+        }
         if (s.drake) { const k = s.drake, C = CONFIG.drake, q = Math.min(1, k.heat / C.need); if (k.st === 'held') light(X(s.hero.x), Y(s.hero.y) - 27, 22 + 20 * q, 0.4 + 0.4 * q); else if (k.st === 'fly') { light(X(k.x), Y(k.y) - 30, 30, 0.5); if (k.blow > 0) light(X(k.x) + Math.cos(k.a) * C.len * 0.6 * PPU, Y(k.y) + Math.sin(k.a) * C.len * 0.6 * PPU, 64, 0.85); } else if (k.st !== 'gone') light(X(k.x), Y(k.y) - 10, k.st === 'hatch' ? 50 : 26, (k.st === 'hatch' ? 0.85 : 0.6) * (k.st === 'lost' ? Math.max(0, 1 - k.stT / C.fade) : 1)); }   // Драконье яйцо: it glimmers, the breath lights the ground
         if (s.bkh) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
         if (s.sman && s.sman.st !== 'gone' && s.sman.st !== 'lost') { const k = s.sman, L = k.st === 'man' && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
@@ -13712,6 +13864,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
+    if (s.swnN) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
     if (s.anv) anvAir(s, X, Y);   // Небесная кузня: the hammer
     if (s.saw) sawAirDraw(s, X, Y);   // Подкидная доска: the arrow over its high end, its chest
     if (s.samovar || s.briskT > 0) samAir(s, X, Y);   // Самовар: cones in the air, smoke and steam
@@ -15225,7 +15378,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (let i = 0; i < 12; i++) { const p = Math.max(0, Math.min(1, k * 1.7 - i * 0.06)), x = x0 + (x1 - x0) * p + Math.sin(p * 8 + i) * 3 * (1 - p), y = y0 + (y1 - y0) * p - Math.sin(p * Math.PI) * 8; if (p >= 1) continue; l.globalAlpha = 0.95; l.fillStyle = i % 3 === 0 ? '#fff2b0' : i % 3 === 1 ? '#ffb040' : '#ff7a24'; l.fillRect(Math.round(x), Math.round(y), 2, 2); }
         l.globalAlpha = 0.5 * (1 - k); pxEllipse(l, Math.round(x0), Math.round(y0), 8, 4, '#1a1216');
         l.globalAlpha = 1;
-      } else if (f.type === 'anvhit') anvFx(f, X, Y);   // Небесная кузня
+      } else if (f.type === 'swnhit' || f.type === 'swnpour' || f.type === 'swnskin') swnFx(f, X, Y);   // Царевна-лягушка
+      else if (f.type === 'anvhit') anvFx(f, X, Y);   // Небесная кузня
       else if (f.type === 'sawslam' || f.type === 'sawland' || f.type === 'sawend') sawFx(f, X, Y);   // Подкидная доска
       else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it
         const k = f.t / f.life, cx = X(f.x), cy = Y(f.y) - 52;
@@ -16756,6 +16910,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.crane && s.crane.st === 'fly' && !s.over) edgeArrow(s.crane.x, s.crane.y, '#ffe08a', 30, 'iOmenCrane', 1.1);   // Журавлиный клин: where the leader's shadow is
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы
+    if (s.swn && s.swn.st === 'sit' && s.swn.down && !s.over) { const k = s.swn; if (k.has) edgeArrow(k.x, k.y - 8, '#8af0a0', 30, 'swnicon', 1.1); else edgeArrow(k.ax, k.ay - 6, '#ffd86a', 30, 'swnarrow', 1.1); }   // Царевна-лягушка: the arrow, then she
     if (s.fork && s.fork.got < 0 && !s.over) edgeArrow(s.fork.x, s.fork.y - 8, '#c8d0f0', 24);   // Распутье: where the stone stands
     if (s.watch && !s.watch.end && !s.over) edgeArrow(s.watch.x, s.watch.y - 6, '#ffa24a', 24);   // the watch fire off screen
     if (s.sail && !s.sail.ride && !s.sail.end && !s.over) edgeArrow(s.sail.x, s.sail.y - 10, '#ffe08a', 24);

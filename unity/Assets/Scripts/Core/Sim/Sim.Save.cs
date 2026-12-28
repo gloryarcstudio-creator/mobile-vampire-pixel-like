@@ -137,6 +137,9 @@ namespace Twilight.Core
             if (double.IsNaN(s.smanT)) s.smanT = MAPS[s.mapId].snowman ? s.t + 30 : 1e9;   // and before the snowman (C297)
             s.smanBalls = s.smanBalls ?? new List<SmanBall>();
             if (double.IsNaN(s.smanN)) { s.smanN = 0; s.smanRolled = 0; s.smanUp = 0; s.smanBig = 0; s.smanLost = 0; s.smanShots = 0; s.smanYeti = 0; s.smanNudge = 0; s.smanThrows = 0; s.smanHits = 0; s.smanKills = 0; s.smanSpoilt = 0; s.smanBest = 0; }
+            if (double.IsNaN(s.swnT)) s.swnT = MAPS[s.mapId].swans ? s.t + 30 : 1e9;   // and before the frog tsarevna (C360)
+            s.swnLakes ??= new List<SwnLake>(); s.swnFlocks ??= new List<SwnFlock>();
+            if (double.IsNaN(s.swnN)) { s.swnN = 0; s.swnTaken = 0; s.swnDone = 0; s.swnLost = 0; s.swnL = 0; s.swnR = 0; s.swnSoaked = 0; s.swnHits = 0; s.swnWet = 0; s.swnKills = 0; s.swnBest = 0; s.swnShots = 0; s.swnGifts = 0; }
             if (double.IsNaN(s.anvT)) s.anvT = MAPS[s.mapId].anvil ? s.t + 30 : 1e9;   // and before the sky forge (C351)
             if (double.IsNaN(s.anvN)) { s.anvN = 0; s.anvBlows = 0; s.anvForged = 0; s.anvDone = 0; s.anvLost = 0; s.anvHits = 0; s.anvKills = 0; s.anvBest = 0; s.anvHurt = 0; s.anvTmp = 0; s.anvEased = 0; }
             if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)

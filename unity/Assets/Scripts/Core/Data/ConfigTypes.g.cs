@@ -102,6 +102,7 @@ namespace Twilight.Core
         public CfgHut hut;
         public CfgDrake drake;
         public CfgAnvil anvil;
+        public CfgSwans swans;
         public CfgSundew sundew;
         public CfgDeadwood deadwood;
         public CfgMisfire misfire;
@@ -2870,6 +2871,66 @@ namespace Twilight.Core
         public double front = double.NaN;
         public double fade = double.NaN;
         public double coin = double.NaN;
+    }
+
+    public sealed partial class CfgSwans
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double shot = double.NaN;
+        public double fly = double.NaN;
+        public double[] lie;
+        public double[] aside;
+        public double take = double.NaN;
+        public double near = double.NaN;
+        public double turn = double.NaN;
+        public double ring = double.NaN;
+        public double push = double.NaN;
+        public double stun = double.NaN;
+        public double safe = double.NaN;
+        public double beat = double.NaN;
+        public double waves = double.NaN;
+        public double tell = double.NaN;
+        public double lean = double.NaN;
+        public double[] scan;
+        public CfgSwansLake lake;
+        public CfgSwansFlock flock;
+        public double bow = double.NaN;
+        public double show = double.NaN;
+        public double front = double.NaN;
+        public double need = double.NaN;
+        public double gone = double.NaN;
+        public double coin = double.NaN;
+    }
+
+    public sealed partial class CfgSwansLake
+    {
+        public double r = double.NaN;
+        public double pour = double.NaN;
+        public double grow = double.NaN;
+        public double life = double.NaN;
+        public double dry = double.NaN;
+        public double most = double.NaN;
+        public double tick = double.NaN;
+        public double slow = double.NaN;
+    }
+
+    public sealed partial class CfgSwansFlock
+    {
+        public double n = double.NaN;
+        public double speed = double.NaN;
+        public double len = double.NaN;
+        public double wide = double.NaN;
+        public double dmg = double.NaN;
+        public double min = double.NaN;
+        public double wet = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class CfgSundew
@@ -5730,6 +5791,7 @@ namespace Twilight.Core
         public bool wisps;
         public bool murk;
         public bool sundew;
+        public bool swans;
         public bool alarm;
         public bool watch;
         public bool mill;

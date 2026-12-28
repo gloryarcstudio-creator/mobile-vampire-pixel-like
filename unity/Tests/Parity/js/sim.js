@@ -31,6 +31,7 @@ function loadSim() {
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
 // `toTurnip` (--to-turnip): keeps by the turnip and takes hold of the row's end: with six in it, with ten, having tugged too soon first; every fourth he keeps away from and leaves to them
 // `toKnife` (--to-knife): treads on Волкодлак's stump: one at once, the next with the wolf lying by, the next after it has got up twice; every fourth he leaves alone
+// `toSwans` (--to-swans): brings the frog tsarevna her arrow and conducts the first dance (left, right, left…), stands now and then in the second; the third time he keeps the arrow, every fourth he leaves it
 // `toAnvil` (--to-anvil): goes to the anvil and gets out from under the hammer (every third blow with a dash); the second time he stays under one blow, the third he leaves after two, every fourth he leaves alone
 // `toSaw` (--to-saw): waits near the high end of the plank till 2, 5, 1 or 7 of them sit (in turns), then treads on it, every third time in a dash; every fourth plank he leaves alone
 // `toGrief` (--to-grief): runs its ring with Горе near (one way, then the other), lets it climb on his neck every third time and shakes it off 3 s later; one ring of five he breaks off half-way
@@ -52,7 +53,7 @@ function botDash(s) {
 // `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
 // `toSaucer` (--to-saucer): Яблочко на блюдечке: swings the apple at the crowd, runs the way it rolls; with every third saucer he stands, with every fourth he does as he likes
 // `toCrane` (--to-crane): Журавлиный клин: every third flock he lets go by, the rest he runs to meet
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -306,6 +307,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (z !== 1 || jl.st === 'lie') return d > 4 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
     if (jl.ct > 0) return { x: 0, y: 0 };
     if (d > 70) return { x: dx / d, y: dy / d };
+  }
+  if (toSwans && !h.fly && s.swn) {
+    const k = s.swn, m = k.n % 4, to = (x, y) => { const dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
+    if (k.st === 'sit' && k.t > 0.6 && m) { if (!k.has) return to(k.ax, k.ay); if (m !== 3) return to(k.x, k.y); }   // the third time he keeps the arrow, the fourth he leaves it
+    if (k.st === 'dance') { if (m === 1) return { x: k.step % 3 === 1 ? 1 : -1, y: Math.sin(k.stT) * 0.5 }; if (k.step % 4 === 2) return { x: 0, y: 0 }; }
   }
   if (toAnvil && !h.fly && s.anv && s.anv.st === 'up' && s.anv.n % 4 !== 3) {
     const k = s.anv, dx = k.x - h.x, dy = k.y - h.y - 5, d = Math.hypot(dx, dy) || 1, ex = h.x - k.hx, ey = h.y + 5 - k.hy, e = Math.hypot(ex, ey) || 1;

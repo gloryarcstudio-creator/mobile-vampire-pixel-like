@@ -1091,6 +1091,24 @@ const CONFIG = {
   anvil: { first: 100, every: 150, dist: [52, 70], squash: 0.72, body: 9, rise: 0.9, hot: 28, come: 1, beat: 2.3, warn: 0.75, follow: 3.8, lift: 0.4,
            r: 25, near: 24, hurt: 12, foe: 1, elite: 0.1, boss: 0.02, daze: 0.9, kb: 110, ring: 68, push: 210, stun: 1.5, safe: 1, temper: 6, soft: 0.5, need: 4,
            thanks: 5, quick: 0.6, scan: [76, 120], clear: 36, last: 1, show: 0.9, front: 17, fade: 1.4, coin: 12 },
+  // Туманная топь: Царевна-лягушка, after the folk tale. Every `every` s (from `first`) a frog in a crown comes up on a lily pad
+  // `dist` from the hero (ahead of him if he walks), over `rise` s, and waits `life` s; `shot` s later an arrow whistles in (`fly` s) and
+  // sticks in the ground `lie` from him, off to one side (`aside` radians round from the frog). He picks it up within `take` and brings
+  // it to her within `near` (both in the plane of the ground, `squash` as deep as wide): the frog's skin falls (`turn` s), whoever is within
+  // `ring` is thrown back (`push`) and stunned `stun` s, the hero is safe for `safe` s, and she dances. Every `beat` s she waves a sleeve,
+  // `waves` times in all; which one the hero settles `tell` s before: running left (more than `lean` of his way) the left one, right
+  // the right one, else by turns. Out of the left a lake pours where the crowd is thickest within `scan` of her: `r` round, there after
+  // `pour` s, full in `grow` s more, `life` s in all, dry over the last `dry` s, `most` at once; walkers wade in it (slowed `slow` s each `tick` s). Out of the right a
+  // flock of `n` swans flies through the most foes: `speed` a second, `len` far, `wide` to each side; a foe loses `dmg` of its greatest
+  // health (`min` at least, growing with the foes), one in a lake `wet` times as much, an elite `elite` of that, a guardian `boss`. The dance over she bows (`bow` s) and
+  // leaves (after `show` s, `front` before her) a potion, and a chest too if the swans struck `need` foes; then she is a frog again (`gone` s). Their wings
+  // beat down the shots in their way. Placed by a hash
+  // of the run's seed. Not in the finale
+  swans: { first: 112, every: 150, dist: [46, 60], squash: 0.72, rise: 0.9, life: 34, shot: 0.6, fly: 0.7, lie: [44, 56], aside: [1.5, 2.4], take: 12, near: 18,
+           turn: 1.1, ring: 66, push: 210, stun: 1.2, safe: 1, beat: 1.3, waves: 11, tell: 0.45, lean: 0.35, scan: [84, 120],
+           lake: { r: 30, pour: 0.35, grow: 0.5, life: 7, dry: 0.8, most: 3, tick: 0.15, slow: 0.4 },
+           flock: { n: 5, speed: 165, len: 190, wide: 15, dmg: 0.4, min: 14, wet: 2, elite: 0.25, boss: 0.03, kb: 60 },
+           bow: 2, show: 0.7, front: 24, need: 30, gone: 0.9, coin: 12 },
   // Туманная топь: Росянка. Every `every` s (from `first`) a giant sundew unfolds `dist` from the hero (ahead of him if he
   // walks) on firm ground, over `rise` s, and stays `life` s. Every `gap` s it snaps at whoever is nearest to it within
   // `reach` (an ellipse `squash` as deep as wide), foe or hero: for the last `wind` s it leans to him, and the hero is only
@@ -2954,7 +2972,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. Волкодлак втыкает нож в пень и оборачивается волком: выдерни нож. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk', 'volkodlak'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -2978,8 +2996,8 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду.',
-    cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true, sundew: true,
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду. Порой всплывает лягушка в короне: принеси ей стрелу, и она спляшет для тебя.',
+    cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true, sundew: true, swans: true,
     roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider', 'heron'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
@@ -3458,6 +3476,7 @@ const TIPS = {
   misfire: { run: true, text: 'Осечка! Удар сбил колдуну заклятье, и оно рвануло у него в руках. Бей шаманов, бесов и ворожей, пока у них в руке горит огонёк: взрыв заденет и соседей.' },
   longshade: { run: true, text: 'Солнце садится, твоя тень легла далеко по ржи. Кто из пеших врагов на неё ступит, прирастёт к земле, пока стоит на ней. Веди тенью по толпе' },
   deadwood: { run: true, text: 'Сухостой! Ударь по мёртвому дереву трижды, и оно рухнет туда, где врагов гуще, придавив всех под стволом. Поваленный ствол ещё долго преграждает врагам путь, а ты через него перешагнёшь.' },
+  swans: { run: true, text: 'Царевна-лягушка! Подбери стрелу и отнеси ей. В пляске она слушается твоих ног: бежишь влево, из рукава разольётся озеро, вправо, полетят лебеди. По воде лебеди бьют вдвое сильнее, а ещё сбивают выстрелы' },
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
   hut: { run: true, text: 'Избушка на курьих ножках! Она всё время отворачивает дверь, а поворачиваясь, пинает врагов. Обеги её вплотную и встань перед дверью: избушка сядет и угостит пирожками. Чем больше врагов она распинала, тем больше пирожков' },
   barkhan: { run: true, text: 'Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук' },
@@ -3577,6 +3596,7 @@ const ACHIEVEMENTS = {
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
+  swanBest:  { name: 'Лебединый танец', text: 'За один танец Царевны-лягушки собей лебедями 100 врагов', stat: 'swnBest', goal: 100, gold: 150, maps: ['marsh'] },
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },
   snowmen:   { name: 'Снежных дел мастер', text: 'Слепи трёх снеговиков в полный рост за один забег', stat: 'smanBig', goal: 3, gold: 150, maps: ['pass'] },
   drakes:    { name: 'Драконья нянька', text: 'Высиди трёх дракончиков за один забег', stat: 'drakeHatched', goal: 3, gold: 150, maps: ['ash'] },

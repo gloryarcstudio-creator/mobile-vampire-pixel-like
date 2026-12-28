@@ -1412,6 +1412,8 @@ namespace Twilight.Core
             smanFx(s, f, X, Y);
           } else if (f.type == "drakechip" || f.type == "drakehatch" || f.type == "drakesip") {   // Драконье яйцо
             drakeFx(s, f, X, Y);
+          } else if (f.type == "swnhit" || f.type == "swnpour" || f.type == "swnskin") {   // Царевна-лягушка
+            swnFx(f, X, Y);
           } else if (f.type == "anvhit") {   // Небесная кузня
             anvFx(f, X, Y);
           } else if (f.type == "sawslam" || f.type == "sawland" || f.type == "sawend") {   // Подкидная доска

@@ -338,6 +338,8 @@ namespace Twilight.Core
           }
         } }
 
+        if (s.swnN > 0) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
+
         // pickups
         melt = gemMelt(s);   // Тающие кристаллы: in its last MELT_WARN seconds a crystal on the ground fades in and out, faster at the end
         double strew = s.omens.Contains("strew") ? CONFIG.omen.strew.ripe : 0;   // Россыпь: a ripe crystal glints

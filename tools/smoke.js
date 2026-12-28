@@ -133,11 +133,11 @@ const META = {
   const achNew = await game(() => {
     const row = document.querySelector('.arow[data-id="witness"]'), far = row ? row.querySelector('.afar u').textContent : '', pic = row ? row.querySelector('img').naturalWidth : 0;
     const won = ch => { const g = createGame(1, { challenges: ch }); g.won = true; return checkAchievements(g, { ach: [], gold: 0 }); };
-    const evs = { sundew: 1, seesaw: 1, anvil: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
+    const evs = { swans: 1, sundew: 1, seesaw: 1, anvil: 1, samovar: 1, drake: 1, snowman: 1, barkhan: 1, hut: 1, gate: 1, organ: 1, herd: 1, thunder: 1, blizzard: 1, hotspring: 1, rain: 1, tide: 1, wisps: 1, murk: 1, alarm: 1, watch: 1, mill: 1, cavein: 1, gas: 1, funnel: 1, sail: 1, fairy: 1, avalanche: 1, rift: 1, geyser: 1, vein: 1, shaft: 1, caravan: 1, pendulum: 1, plough: 1, longshade: 1, rick: 1, deadwood: 1 }, gifts = Object.fromEntries(Object.keys(window.__sr.CONFIG.elite.traits).map(k => [k, 1]));
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 64' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 65' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 37,Дары элиты · 1 из 27' && evCodex.cards === 37 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 38,Дары элиты · 1 из 27' && evCodex.cards === 38 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -6896,6 +6896,51 @@ const META = {
   });
   check('Драконье яйцо: греется у огня и берёт на себя половину ожога; вылупившийся дракончик дышит туда, где врагов больше, и пьёт огонь с земли',
     JSON.stringify(drkT) === '{"first":45,"up":"true:true:egg","lies":"egg","held":"held:true:1","alone":1,"lava":5,"far":1,"one":5,"three":9,"crack":"1:true","burn":"3:true:1","wake":"hatch:true","burst":"true:0:true:true:1:fly","burnt":true,"fire":"true:true:true:0:true:1","sip":"true:1:true","bye":"gone:true","gold":12,"gone":true,"cold":"lost:true:1","cold2":true,"finale":null,"forest":1000000000,"pic":"18x22,18x22,38x18,44x38"}', JSON.stringify(drkT));
+  // Царевна-лягушка (Туманная топь, C360): from 1:52 a frog in a crown waits on a lily pad 46–60 from the hero, on firm ground; 0.6 s
+  // on an arrow flies in and sticks 44–56 from him elsewhere. Picked up and brought to her it frees her: the crowd is thrown
+  // back dazed, he is safe for 1 s, and she dances 11 beats of 1.3 s. 0.45 s before the beat a sleeve goes up: he runs left,
+  // the left one, and a lake pours over the thickest crowd, walkers wade in it, a bat does not; he runs right, the right one,
+  // and swans fly through the most foes: 40% of a foe's health, 80% in the water, a tenth of an elite's, 3% of a guardian's,
+  // once a flock, and their wings beat down the shots in their way; he stands, by turns. She leaves a potion (a coin in «Без
+  // зелий»), and with 30 struck a chest too. In 34 s without the arrow she dives, the arrow
+  // goes with her. None in the finale nor in the forest; saved and loaded it goes on
+  const swansT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.swans, foot = S.CONFIG.bog.foot, r = {}, L = { x: -1, y: 0 }, R = { x: 1, y: 0 };
+    const mk = map => { const g = createGame(6, { map }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t && k !== 'swnT') g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.regen = 0; g.xpNext = 1e9; g.props.length = 0; return g; };
+    const step = (g, n, ev, v) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, v || { x: 0, y: 0 }); if (ev) ev.push(...g.events); } };
+    const till = (g, f, ev, v, most = 1200) => { const { x, y } = g.hero; let n = 0; while (n < most && !f()) { step(g, 1, ev, v); if (v) { g.hero.x = x; g.hero.y = y; } n++; } return n; };   // running, he is held where he was
+    const foe = (g, t, x, y, hp = 1e4) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = hp; e.wob = 0; return e; };
+    const at = (g, x, y) => { g.hero.x = x; g.hero.y = y - foot; }, sec = n => Math.round(n / 6) / 10;
+    const set = ev => { const g = mk('marsh'); g.swnT = g.t; step(g, 1, ev); return [g, g.swn]; };
+    const dance = () => { const [g, k] = set(); till(g, () => k.down); at(g, k.ax, k.ay); step(g, 1); at(g, k.x, k.y); till(g, () => k.st === 'dance'); at(g, k.x - 40, k.y); return [g, k]; };
+    const ev = []; r.first = mk('marsh').swnT; const [g, k] = set(ev), h = g.hero, d = (x, y) => Math.hypot(x - h.x, y - h.y - foot);
+    r.up = [ev.includes('swnup'), d(k.x, k.y) >= C.dist[0] - 0.1 && d(k.x, k.y) <= C.dist[1] + 0.1, d(k.ax, k.ay) >= C.lie[0] - 0.1 && d(k.ax, k.ay) <= C.lie[1] + 0.1, !bogAt(g, k.x, k.y), !bogAt(g, k.ax, k.ay)].join();
+    r.hud = [swnHud(g)[1]]; const n0 = till(g, () => k.down, ev); r.down = [sec(n0), ev.includes('swnshot'), ev.includes('swnstick')].join(); r.hud.push(swnHud(g)[1]);
+    at(g, k.x, k.y); step(g, 5, ev); r.bare = k.st; at(g, k.ax, k.ay); step(g, 1, ev); r.take = [k.has, ev.includes('swntake'), g.swnTaken].join(); r.hud.push(swnHud(g)[1]);
+    const near = foe(g, 'skeleton', k.x + 34, k.y), x0 = near.x; at(g, k.x, k.y + 6); h.iframes = 0; step(g, 1, ev); r.free = [k.st, ev.includes('swnturn'), h.iframes > 0.9, near.dazeT > 1.1, g.swnDone].join(); step(g, 30); r.push = near.x > x0 + 10; near.dead = true;
+    r.turn = sec(30 + till(g, () => k.st === 'dance', ev)); r.hud.push(swnHud(g)[1]); at(g, k.x, k.y + 60);
+    // left: a lake over the crowd
+    const c = []; for (let i = 0; i < 5; i++) c.push(foe(g, 'skeleton', k.x + 60 + i * 5, k.y - 20 + i)); const bat = foe(g, 'bat', k.x + 70, k.y - 18), lone = foe(g, 'skeleton', k.x - 60, k.y - 40);
+    const n1 = till(g, () => k.lock, ev, L); r.lift = [sec(n1), k.side, ev.includes('swnliftl')].join(); till(g, () => k.step, ev, L); const o = g.swnLakes[0]; r.lake = [ev.includes('swnlake'), Math.abs(o.x - k.x - 65) < 18, Math.abs(o.y - k.y + 18) < 4].join(); till(g, () => 0, null, L, 48);
+    r.wade = [c.filter(e => e.slowT > 0 && e.slowBy === 'lake').length, bat.slowT > 0, lone.slowT > 0].join();
+    // right: the swans through them
+    const el = foe(g, 'troll', k.x + 100, k.y - 25), bo = foe(g, 'troll', k.x + 140, k.y - 36), dry = foe(g, 'skeleton', k.x + 120, k.y - 32); el.elite = true; bo.boss = true; bo.dmg = 0;
+    till(g, () => k.step > 1, ev, R); const n2 = till(g, () => !g.swnFlocks.length, ev, R); r.fly = [sec(n2), ev.includes('swnliftr'), ev.includes('swnfly'), ev.includes('swnhit1')].join();
+    r.harm = [c.map(e => Math.round(1e4 - e.hp)).join('/'), Math.round(1e4 - dry.hp), Math.round(1e4 - el.hp), Math.round(1e4 - bo.hp), Math.round(1e4 - lone.hp), g.swnHits, g.swnWet, k.hits, g.swnBest].join();
+    const s2 = loadRun(saveRun(g)); r.load = JSON.stringify([s2.swn, s2.swnLakes, s2.swnT, s2.swnHits]) === JSON.stringify([g.swn, g.swnLakes, g.swnT, g.swnHits]);
+    // by turns; the gifts
+    const [g3, k3] = dance(), e3 = []; till(g3, () => k3.st === 'bow', e3); r.turns = [g3.swnL, g3.swnR, k3.step, e3.filter(v => /^swnbar/.test(v)).length].join(); r.most = g3.swnLakes.length; step(g3, 45, e3); r.poor = [g3.pickups.map(p => p.kind).join('/'), e3.includes('swnbow'), e3.includes('swnsip')].join(); step(g3, 200, e3); r.gone = [g3.swn, e3.includes('swngone')].join();
+    const [g7, k7] = dance(); k7.last = -1; till(g7, () => k7.bt > C.beat - 0.03); for (const d of [30, 80, -40]) g7.hazards.push({ x: k7.x - d, y: k7.y - 6, vx: 0.01, vy: 0, r: 3, dmg: 0, t: 0, life: 99, dead: false, by: 'shaman' }); foe(g7, 'skeleton', k7.x - 60, k7.y); step(g7, 80); r.shots = [g7.swnShots, g7.hazards.filter(z => !z.dead).length].join();
+    const [g4, k4] = dance(), e4 = []; g4.challenges = ['famine']; k4.hits = C.need - 1; till(g4, () => k4.st === 'bow'); foe(g4, 'skeleton', k4.x + 40, k4.y); k4.hits = C.need; step(g4, 45, e4); r.rich = [g4.pickups.map(p => p.kind).join('/'), e4.includes('swngift'), g4.swnGifts].join();
+    // nobody came
+    const [g5, k5] = set(), e5 = []; till(g5, () => k5.down); at(g5, k5.ax, k5.ay); step(g5, 1); at(g5, k5.x + 300, k5.y); const n5 = till(g5, () => k5.st === 'gone', e5, null, 3000); r.lost = [sec(n5) > 32, e5.includes('swnlost'), k5.has, g5.swnLost].join();
+    const g6 = mk('marsh'); g6.finale = true; g6.swnT = g6.t; step(g6, 2); r.finale = g6.swn; r.forest = mk('forest').swnT; r.hud = r.hud.join('|');
+    r.pic = ['swnmaid', 'swnfrog', 'swnpad', 'swnarrow', 'swnwant', 'swnsign', 'swnicon', 'swan'].map(n => S.renderer.sprite(n, 0).width + 'x' + S.renderer.sprite(n, 0).height).join();
+    return r;
+  });
+  check('Царевна-лягушка: лягушка в венце ждёт на твёрдой земле, стрела втыкается поодаль; отнёс стрелу, толпа отлетела, герой цел секунду; бежит влево, озеро на толпу, пехота вязнет, мышь нет; вправо, лебеди отнимают 40% здоровья, в воде 80%, у элиты вчетверо меньше, у стража 3%; стоит, рукава чередуются; выстрелы сбивают крыльями; на прощание зелье, а сбили 30, ещё и сундук; не принёс за 34 с, нырнула; нет в финале и в лесу; сохранение помнит',
+    JSON.stringify(swansT) === '{"first":112,"up":"true,true,true,true,true","hud":"Летит стрела|Подбери стрелу|Отнеси стрелу лягушке|Лебеди сбили 0/30","down":"1.3,true,true","bare":"sit","take":"true,true,1","free":"turn,true,true,true,1","push":true,"turn":1.1,"lift":"0.9,-1,true","lake":"true,true,true","wade":"4,false,false","fly":"1.2,true,true,true","harm":"8000/8000/8000/8000/8000,4000,1000,300,0,9,6,9,9","load":true,"turns":"6,5,11,10","most":3,"poor":"potion,true,true","gone":",true","shots":"2,1","rich":"coin/chest,true,1","lost":"true,true,false,1","finale":null,"forest":1000000000,"pic":"70x50,36x32,60x34,20x30,30x24,23x23,26x24,47x47"}', JSON.stringify(swansT));
   // Небесная кузня (Пепельная пустошь, C351): from 1:40 an anvil comes up out of the ash 52–70 from the hero, clear of the egg.
   // The hammer's shadow runs after him and stops 0.75 s before each blow, one every 2.3 s: standing there he is hurt for 12, a
   // foe is flattened, an elite loses 10%, a guardian 2%; off it he is not. A blow within 24 of the anvil forges the iron, throws

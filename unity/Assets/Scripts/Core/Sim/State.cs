@@ -513,6 +513,11 @@ namespace Twilight.Core
         public double knifeN = double.NaN, vlkNext = double.NaN, vlkSeen = double.NaN, vlkTurns = double.NaN, vlkLeaps = double.NaN, vlkBites = double.NaN, vlkFalls = double.NaN, vlkPulls = double.NaN, vlkCuts = double.NaN, vlkKills = double.NaN, vlkBest = double.NaN, vlkLapsed = double.NaN, vlkSpent = double.NaN;
         public List<JinLamp> jins;   // Джинн (C352): the lamps on the ground or in his service, when the next may come; how many came, got out, clapped, caught him, foes between the palms; lamps rubbed, wishes of each kind, foes under his claps and the most, health given, foes felled, lamps sunk; no wounds till when
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
+        public double swnT = double.NaN;   // Царевна-лягушка (C360): the next, the one now, her lakes and flocks of swans; how many came, arrows picked up, brought, frogs gone without; lakes, flocks, foes in the water, under the swans, of those in the water, felled, most in one dance, shots beaten down, chests
+        public Swn swn;
+        public List<SwnLake> swnLakes;
+        public List<SwnFlock> swnFlocks;
+        public double swnN = double.NaN, swnTaken = double.NaN, swnDone = double.NaN, swnLost = double.NaN, swnL = double.NaN, swnR = double.NaN, swnSoaked = double.NaN, swnHits = double.NaN, swnWet = double.NaN, swnKills = double.NaN, swnBest = double.NaN, swnShots = double.NaN, swnGifts = double.NaN;
         public double anvT = double.NaN;   // Небесная кузня (C351): the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
         public Anvil anv;
         public double anvN = double.NaN, anvBlows = double.NaN, anvForged = double.NaN, anvDone = double.NaN, anvLost = double.NaN, anvHits = double.NaN, anvKills = double.NaN, anvBest = double.NaN, anvHurt = double.NaN, anvTmp = double.NaN, anvEased = double.NaN;
@@ -1824,6 +1829,17 @@ namespace Twilight.Core
         public string w;
         public double sd = double.NaN, gx = double.NaN, gy = double.NaN;
     }
+    // s.swn (Царевна-лягушка): `st` sit, turn, dance, bow, gone; `x`, `y` the foot of her pad, `ax`, `ay` the arrow, `px`, `py` where it was shot from; `down` it has struck,
+    // `has` he carries it; `bt` s into the beat, `step` the waves done, `side` -1 left, 1 right, 0 not yet settled, `last` the one before. Her lakes slow whoever walks in every `at`; a
+    // flock flies from `x`, `y` along `ux`, `uy`, `hit` the ids of those it has struck
+    public sealed partial class Swn
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, ax = double.NaN, ay = double.NaN, px = double.NaN, py = double.NaN, t = double.NaN, stT = double.NaN, bt = double.NaN, step = double.NaN, side = double.NaN, last = double.NaN, hits = double.NaN, seed = double.NaN;
+        public string st, prize;
+        public bool down, has, @lock;
+    }
+    public sealed partial class SwnLake { public double x = double.NaN, y = double.NaN, t = double.NaN, seed = double.NaN, at = double.NaN; }
+    public sealed partial class SwnFlock { public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, t = double.NaN, n = double.NaN; public List<double> hit; }
     // s.anv (Небесная кузня): `st` up, thanks, gone; `hx`, `hy` the hammer's shadow, `bt` how far into the beat, `lock` it stands still, `at` s since the last blow (at `lx`, `ly`, `good`
     // on the iron); `step` blows on the iron, `left` blows still to come in thanks, `tx`, `ty` where the next of them goes
     public sealed partial class Anvil

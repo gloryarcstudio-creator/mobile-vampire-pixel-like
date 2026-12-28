@@ -243,6 +243,7 @@ namespace Twilight.Core
             if (s.hut != null || s.t >= s.hutT) hutSystem(s, dt);   // Избушка на курьих ножках
             if (s.dw != null || s.t >= s.dwT) dwSystem(s, dt);   // Сухостой
             if (s.sundew != null || s.t >= s.sundewT) sundewSystem(s, dt);   // Росянка
+            if (s.swn != null || s.swnLakes.Count > 0 || s.swnFlocks.Count > 0 || s.t >= s.swnT) swnSystem(s, dt);   // Царевна-лягушка
             if (MAPS[s.mapId].thinice) iceSystem(s, dt);   // Тонкий лёд
             if (s.carrion.Count > 0) carrionSystem(s, dt);   // Падаль
             if (s.rugs.Count > 0 || (s.hero.fly != null && s.hero.fly.rug)) rugSystem(s, dt);   // Шальной ковёр: shot down, it serves the hero

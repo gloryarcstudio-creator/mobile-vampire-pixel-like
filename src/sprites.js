@@ -7801,6 +7801,162 @@ function mkSnowman(size) {
   };
 }
 
+// Царевна-лягушка. `swnmaid`: the tsarevna, a gold kokoshnik with pearls, a long braid, a green sarafan edged with gold, white blouse with sleeves that
+// hang to the ground: 0–3 she sways, 4 lifts the left sleeve, 5 waves it (blue water runs along it), 6, 7 the right one (white feathers), 8, 9 bows, 10, 11 whirls round.
+// `swnfrog`: the big frog in a crown, 0 sits, 1 her throat blown out, 2 blinks, 3 leaps. `swnpad`: her lily pad with a lotus (0 shut, 1 open). `swnarrow`:
+// 0 stuck in the ground, 1 on the wing (down to the right), 2 in his hands. `swnwant`: the bubble with an arrow in it. `swnsign`: 0 a drop, 1 a swan, each dim and
+// lit. `swan`: which way it flies (sixteen) × 4 beats of its wings; `swanshade` its shadow (sixteen × 2)
+const SWN_G = ['#0c2e22', '#14533a', '#1f8055', '#36b176', '#7fe0a4'], SWN_W = ['#8a96c0', '#c4cde8', '#eef2ff', '#ffffff'], SWN_Y = ['#6a4210', '#b87a1e', '#f2b93a', '#ffe58a', '#fffbd8'];
+const SWN_FROG = ['#123c1a', '#1f6a2a', '#38993a', '#66c850', '#b6f08a'];
+function swnSleeve(p, pts, w0, w1, ramp) {   // a long sleeve: narrow at the shoulder, wide and loose at the end
+  const n = pts.length - 1;
+  for (let i = 1; i <= n; i++) PF.capsule(p, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], w0 + (w1 - w0) * (i - 1) / n, w0 + (w1 - w0) * i / n, ramp, { bias: 0.5, rim: i === 1 });
+}
+function mkSwnMaid(f) {
+  const p = PF.create(70, 50), sway = f < 4 ? [0, 1.6, 0, -1.6][f] : f < 6 ? -1.6 : f < 8 ? 1.6 : 0, bow = f === 8 ? 3 : f === 9 ? 6 : 0, turn = f > 9, cx = 35, b = f < 4 ? [0, -1, 0, -1][f] : f === 5 || f === 7 ? -1 : 0;
+  const hx = cx + sway * 0.9 + bow * 0.6, hy = 16 + b + bow, sy = 23 + b + bow * 0.6, ink = '#0c0a12', up = f === 4 || f === 6, wave = f === 5 || f === 7;
+  // a sleeve, `s` −1 the left one: hanging, lifted over her head, thrown wide
+  const sleeve = (s, on) => on && up ? [[cx + s * 3.6, sy], [cx + s * 9, sy - 4], [cx + s * 13, sy - 10], [cx + s * 19, sy - 12], [cx + s * 24, sy - 8]]
+    : on && wave ? [[cx + s * 3.6, sy], [cx + s * 10, sy - 4], [cx + s * 17, sy - 3], [cx + s * 24, sy + 2], [cx + s * 31, sy + 4]]
+    : bow ? [[cx + s * 3.6 + bow * 0.4, sy], [cx + s * 9, sy + 5], [cx + s * 12, sy + 11], [cx + s * 13, sy + 17]]
+    : turn ? [[cx + s * 3, sy], [cx + s * 11, sy - 1], [cx + s * 19, sy + 1 + (s < 0 ? f - 10 : 11 - f) * 4], [cx + s * 27, sy + 6 - (s < 0 ? f - 10 : 11 - f) * 7]]
+    : [[cx + s * 3.6, sy], [cx + s * 7.4 - sway * 0.6, sy + 5], [cx + s * 8.4 - sway * 1.6, sy + 11], [cx + s * 8 - sway * 2.6, sy + 18]];
+  const L = sleeve(-1, f === 4 || f === 5), M = sleeve(1, f === 6 || f === 7);
+  if (!turn) swnSleeve(p, [[hx + 3, hy + 3], [cx + 5.6 - sway, sy + 6], [cx + 6 - sway * 2, sy + 13]], 1.4, 1, SWN_Y.slice(0, 4));   // her braid, over the shoulder
+  const fl = turn ? 3 : Math.abs(sway) * 0.7;   // the sarafan, flaring to the ground
+  PF.poly(p, [[cx - 3.4 + bow * 0.3, sy - 1], [cx + 3.4 + bow * 0.3, sy - 1], [cx + 4.2, sy + 5], [cx + 9 + fl - sway, 47], [cx - 9 - fl - sway, 47], [cx - 4.2, sy + 5]], SWN_G, { vShade: 0.45, bias: 0.45 });
+  for (const q of [-0.5, 0, 0.5]) PF.line(p, cx + q * 5, sy + 7, cx + q * 15 - sway, 44, q ? SWN_G[1] : SWN_Y[2]);
+  PF.line(p, cx - 8.4 - fl - sway, 44.6, cx + 8.2 + fl - sway, 44.6, SWN_Y[3]); PF.line(p, cx - 9 - fl - sway, 46.4, cx + 8.8 + fl - sway, 46.4, SWN_Y[1]);
+  PF.line(p, cx - 3.8, sy + 5, cx + 3.6, sy + 5, SWN_Y[3]);   // the girdle
+  if (!turn) for (const q of [1, 3]) PF.px(p, cx + bow * 0.2, sy + q, SWN_Y[4 - q]);
+  const wide = q => q ? 3.4 : 2.2;
+  swnSleeve(p, L, 1.6, wide(f === 4 || f === 5), SWN_W); swnSleeve(p, M, 1.6, wide(f === 6 || f === 7), SWN_W);
+  for (const [P, on, c] of [[L, f === 4 || f === 5, ['#2f86e8', '#7cc8ff', '#eaf8ff']], [M, f === 6 || f === 7, ['#f2b93a', '#ffe58a', '#fffbd8']]]) {   // its hem: gold, or awash with blue, or alight with feathers
+    const e = P[P.length - 1], d = P[P.length - 2], dx = e[0] - d[0], dy = e[1] - d[1], q = Math.hypot(dx, dy), nx = -dy / q, ny = dx / q, r = on ? 3.4 : 2.2;
+    PF.line(p, e[0] + nx * r, e[1] + ny * r, e[0] - nx * r, e[1] - ny * r, on ? c[0] : SWN_Y[2]);
+    if (on) for (const o of [-2, 0, 2]) PF.line(p, e[0] + nx * o + dx / q, e[1] + ny * o + dy / q, e[0] + nx * o * 1.7 + dx / q * (3 + (o ? 0 : 1)), e[1] + ny * o * 1.7 + dy / q * (3 + (o ? 0 : 1)), c[o ? 1 : 2]);
+  }
+  // the kokoshnik: a tall gold crescent with an emerald in it, pearls along its edge
+  if (turn) PF.ellipse(p, hx, hy + 0.6, 4, 4.4, SWN_Y.slice(0, 3));
+  PF.poly(p, [[hx - 8, hy + 0.6], [hx - 7.4, hy - 4.6], [hx - 4, hy - 8.4], [hx, hy - 12.6], [hx + 4, hy - 8.4], [hx + 7.4, hy - 4.6], [hx + 8, hy + 0.6], [hx + 4.4, hy - 2], [hx, hy - 3.4], [hx - 4.4, hy - 2]], SWN_Y.slice(0, 4), { bias: 0.42, vShade: 0.15 });
+  for (const [x, y] of [[-7.4, -3], [-6, -6], [-3.6, -8], [-1.4, -10.4], [0.6, -10.4], [2.8, -8], [5.2, -6], [6.6, -3]]) PF.px(p, hx + x, hy + y, '#ffffff');
+  if (!turn) for (const [x, y, c] of [[0, -7.4, '#7fe0a4'], [-1, -6.4, '#36b176'], [0, -6.4, '#1f8055'], [1, -6.4, '#1f8055'], [0, -5.4, '#14533a'], [-4, -4.6, '#e8364a'], [4, -4.6, '#c02038']]) PF.px(p, hx + x, hy + y, c);
+  if (turn) PF.capsule(p, hx, hy + 2, hx + (f - 10.5) * 3, sy + 12, 1.6, 1.2, SWN_Y.slice(0, 4));
+  else {
+    PF.ellipse(p, hx, hy + 1, 3.9, 4.1, R.skin.slice(1), { bias: 0.55 });
+    PF.line(p, hx - 3, hy - 2, hx + 2.6, hy - 2, '#9a5e1e'); for (const s of [-4, 3]) { PF.px(p, hx + s, hy - 1, '#9a5e1e'); PF.px(p, hx + s, hy, '#9a5e1e'); }
+    if (f === 9) for (const s of [-2, 1]) PF.line(p, hx + s, hy + 1, hx + s + 0.9, hy + 1, ink); else for (const s of [-2, 1]) { PF.px(p, hx + s, hy, ink); PF.px(p, hx + s, hy + 1, ink); }
+    PF.px(p, hx - 3, hy + 2, '#f0907a'); PF.px(p, hx + 2, hy + 2, '#f0907a'); PF.px(p, hx - 0.5, hy + 3, '#c8303a');
+  }
+  return PF.outline(p);
+}
+function swnCrown(p, x, y) { for (let i = -4; i <= 4; i++) { const h = [2, 4, 2, 3, 5, 3, 2, 4, 2][i + 4]; for (let j = 0; j < h; j++) PF.px(p, x + i, y - j, j === 0 ? SWN_Y[1] : i < 0 ? SWN_Y[3] : SWN_Y[2]); } PF.px(p, x, y - 1, '#e8364a'); PF.px(p, x - 3, y - 1, '#4a6cec'); PF.px(p, x + 3, y - 1, '#4a6cec'); }
+function mkSwnFrog(f) {
+  const p = PF.create(36, 32), leap = f === 3, y = leap ? 15 : 21, cx = 18;
+  if (leap) {
+    for (const s of [-1, 1]) { PF.capsule(p, cx + s * 6, y + 3, cx + s * 9, y + 9, 2.6, 1.6, SWN_FROG); PF.capsule(p, cx + s * 9, y + 9, cx + s * 6, y + 14, 1.5, 1, SWN_FROG); PF.capsule(p, cx + s * 5, y - 1, cx + s * 12, y - 6, 1.6, 1.2, SWN_FROG); }
+  } else for (const s of [-1, 1]) { PF.ellipse(p, cx + s * 9, y + 3, 5, 5, SWN_FROG, { bias: 0.25 }); PF.capsule(p, cx + s * 7, y + 8, cx + s * 14, y + 8, 1.2, 1.1, SWN_FROG); }
+  PF.ellipse(p, cx, y, 9.4, 8, SWN_FROG, { bias: 0.38 });
+  PF.ellipse(p, cx, y + (f === 1 ? 3 : 4), f === 1 ? 8 : 6.4, f === 1 ? 5.4 : 3.6, ['#a8a45a', '#d8d890', '#f4f4c0', '#fffff0'], { bias: 0.4, rim: false });
+  for (const [x, d] of [[-5, -3], [5, -2], [-7, 1], [7, 2], [2, -5]]) PF.px(p, cx + x, y + d, SWN_FROG[1]);
+  for (const s of [-1, 1]) {
+    if (!leap) { PF.capsule(p, cx + s * 4.4, y + 4, cx + s * 5.4, y + 8.4, 1.5, 1.2, SWN_FROG); PF.line(p, cx + s * 4, y + 9, cx + s * 7, y + 9, SWN_FROG[3]); }
+    PF.ellipse(p, cx + s * 5.4, y - 7.4, 3.2, 3.2, SWN_FROG, { bias: 0.45 });
+    if (f === 2) PF.line(p, cx + s * 5.4 - 2, y - 7, cx + s * 5.4 + 1, y - 7, SWN_FROG[0]);
+    else { PF.ellipse(p, cx + s * 5.4, y - 7.6, 2, 2, ['#e8b428', '#ffe27a', '#fff6c0'], { rim: false, bias: 0.6 }); for (const [i, j] of [[-1, -8], [0, -8], [-1, -7], [0, -7]]) PF.px(p, cx + s * 5.4 + i, y + j, '#0c0818'); PF.px(p, cx + s * 5.4 - 1, y - 9, '#ffffff'); }
+  }
+  PF.line(p, cx - 6, y - 1, cx - 3, y + 0.6, SWN_FROG[0]); PF.line(p, cx - 3, y + 0.6, cx + 3, y + 0.6, SWN_FROG[0]); PF.line(p, cx + 3, y + 0.6, cx + 6, y - 1, SWN_FROG[0]);
+  swnCrown(p, cx, y - 9);
+  return PF.outline(p);
+}
+function mkSwnPad(f) {
+  const p = PF.create(60, 34), g = R.weed;
+  PF.ellipse(p, 28, 18.5, 25, 12, ['#0e2418', '#16382a'], { flat: 0.4 });
+  PF.ellipse(p, 28, 16.5, 25, 12, SWN_FROG.slice(0, 4), { flat: 0.55, clip: (x, y) => !(x > 28 && Math.abs(y - 19) < (x - 28) * 0.16) });
+  for (let i = 0; i < 11; i++) { const a = 0.35 + i * 0.52; PF.line(p, 28 + Math.cos(a) * 4, 16.5 + Math.sin(a) * 2, 28 + Math.cos(a) * 21, 16.5 + Math.sin(a) * 9.8, SWN_FROG[1]); }
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; if (Math.abs(a - 0.2) > 0.16) PF.px(p, 28 + Math.cos(a) * 24, 16.5 + Math.sin(a) * 11, SWN_FROG[4]); }
+  const petal = (x, y, dx, dy, c) => PF.capsule(p, x, y, x + dx, y + dy, 1.9, 0.7, c), P = ['#a84a80', '#e88ab8', '#ffc4de', '#ffffff'];   // the lotus on her pad's edge
+  for (const [dx, dy] of f ? [[-7, -3], [7, -3], [-5, -6], [5, -6], [0, -8], [-3, -2], [3, -2]] : [[-2, -6], [2, -6], [0, -7]]) petal(50, 24, dx, dy, P);
+  if (f) PF.ellipse(p, 50, 21.6, 1.8, 1.4, SWN_Y.slice(1), { rim: false });
+  return PF.outline(p);
+}
+function mkSwnArrow(f) {
+  const wood = ['#5a3416', '#a8703a', '#e0b070'], fl = ['#a01c2c', '#e8404a', '#ff9a90'];
+  if (f === 1) {
+    const p = PF.create(28, 32);
+    PF.line(p, 5, 4, 22, 26, wood[1]); PF.line(p, 6, 4, 23, 26, wood[2]);
+    for (let i = 0; i < 5; i++) { PF.line(p, 5 + i * 1.6, 4 + i * 2, 9 + i * 1.6, 2 + i * 2, fl[i % 3]); PF.line(p, 5 + i * 1.6, 4 + i * 2, 2 + i * 1.6, 7 + i * 2, fl[(i + 1) % 3]); }
+    PF.poly(p, [[25, 30], [19.5, 25.5], [24.5, 22]], ['#8a96b4', '#dfe6f8', '#ffffff'], { bias: 0.5 });
+    return PF.outline(p);
+  }
+  if (f === 2) {
+    const p = PF.create(30, 11);
+    PF.line(p, 4, 5, 24, 5, wood[2]); PF.line(p, 4, 6, 24, 6, wood[0]);
+    for (let i = 0; i < 6; i++) { PF.line(p, 3 + i, 4, 1 + i, 1, fl[i % 3]); PF.line(p, 3 + i, 7, 1 + i, 9, fl[(i + 1) % 3]); }
+    PF.poly(p, [[29, 5.5], [23, 2], [23, 9]], ['#8a96b4', '#dfe6f8', '#ffffff'], { bias: 0.5 });
+    return PF.outline(p);
+  }
+  const p = PF.create(20, 30);
+  PF.line(p, 5, 3, 13, 27, wood[1]); PF.line(p, 6, 3, 14, 27, wood[2]);
+  for (let i = 0; i < 5; i++) { PF.line(p, 5 + i * 0.7, 3 + i * 2, 9 + i * 0.7, 1 + i * 2, fl[i % 3]); PF.line(p, 5 + i * 0.7, 3 + i * 2, 2 + i * 0.7, 5 + i * 2, fl[(i + 1) % 3]); }
+  PF.ellipse(p, 13.5, 27.4, 4.4, 1.6, R.mud, { flat: 0.6 });
+  return PF.outline(p);
+}
+function mkSwnWant() {
+  const p = PF.create(30, 24), W = ['#c4cde8', '#eef2ff', '#ffffff'];
+  PF.ellipse(p, 15, 10, 13, 8.4, W, { flat: 0.9 }); PF.ellipse(p, 9, 19, 2.2, 1.8, W, { flat: 0.9 }); PF.ellipse(p, 6, 22, 1.2, 1, W, { flat: 0.9 });
+  PF.line(p, 7, 14, 21, 7, '#a8703a'); PF.line(p, 7, 15, 21, 8, '#5a3416'); PF.poly(p, [[24, 5.6], [19, 5.8], [21.6, 10]], ['#5a6a8c', '#8a96b4'], { rim: false });
+  for (const i of [0, 2, 4]) { PF.line(p, 6 + i, 14 - i / 2, 5 + i, 11 - i / 2, '#e8404a'); PF.line(p, 7 + i, 15 - i / 2, 9 + i, 17 - i / 2, '#a01c2c'); }
+  return PF.outline(p, { color: '#2a3152' });
+}
+function mkSwnSign(f) {
+  const p = PF.create(23, 23), lit = f % 2, kind = f >> 1, D = lit ? ['#1448a0', '#2f86e8', '#7cc8ff', '#eaf8ff'] : ['#1c2c50', '#2c4a7a', '#44689c'], S = lit ? SWN_W.concat() : ['#3c4468', '#5c668c', '#7a86ac'];
+  PF.ellipse(p, 11.5, 11.5, 10, 10, lit ? (kind ? ['#5a3c0c', '#8a6220'] : ['#0a2a5c', '#12407e']) : ['#14182c', '#1c2240'], { flat: 0.5 });
+  if (!kind) { PF.poly(p, [[11.5, 3], [16.4, 11.6], [6.6, 11.6]], D, { bias: 0.5 }); PF.ellipse(p, 11.5, 13.4, 5, 5, D, { bias: 0.5, rim: false }); if (lit) { PF.px(p, 9, 12, '#ffffff'); PF.px(p, 9, 13, '#ffffff'); PF.px(p, 10, 11, '#ffffff'); } }
+  else {   // a swan on the water
+    PF.ellipse(p, 11, 15, 6, 3, S, { bias: 0.5 }); PF.poly(p, [[6, 15], [10, 10.4], [14, 13.6], [12, 16]], S, { bias: 0.6 });
+    PF.line(p, 15, 14, 16, 11, S[S.length - 1]); PF.line(p, 16, 11, 14, 8, S[S.length - 1]); PF.line(p, 16, 14, 17, 11, S[S.length - 2]); PF.line(p, 14, 8, 15, 6, S[S.length - 1]); PF.line(p, 15, 5, 17, 6, S[S.length - 1]); PF.px(p, 18, 6, lit ? '#ff9a3a' : '#7a5a3a'); PF.px(p, 18, 7, lit ? '#ff9a3a' : '#7a5a3a');
+  }
+  return PF.outline(p, { color: lit ? '#fff2c0' : '#0a0c18' });
+}
+function mkSwnIcon() {   // the frog on her pad, for the codex and the achievement
+  const p = PF.create(26, 24), y = 14, cx = 13;
+  PF.ellipse(p, cx, 19, 11.6, 4, SWN_FROG.slice(0, 3), { flat: 0.5 });
+  for (const s of [-1, 1]) PF.ellipse(p, cx + s * 5.6, y + 3, 3, 2.8, SWN_FROG, { bias: 0.3 });
+  PF.ellipse(p, cx, y + 1, 6, 4.8, SWN_FROG, { bias: 0.4 }); PF.ellipse(p, cx, y + 3.4, 4, 2.2, ['#d8d890', '#f4f4c0', '#fffff0'], { rim: false, bias: 0.5 });
+  for (const s of [-1, 1]) { PF.ellipse(p, cx + s * 3.6, y - 3.6, 2.2, 2.2, SWN_FROG, { bias: 0.5 }); PF.px(p, cx + s * 3.6, y - 4, '#0c0818'); PF.px(p, cx + s * 3.6 - 1, y - 5, '#ffffff'); }
+  PF.line(p, cx - 3, y, cx + 3, y, SWN_FROG[0]);
+  for (let i = -3; i <= 3; i++) for (let j = 0; j < [4, 2, 3, 5, 3, 2, 4][i + 3]; j++) PF.px(p, cx + i, y - 5 - j, j ? SWN_Y[3] : SWN_Y[1]);
+  return PF.outline(p);
+}
+function swanBones(a, w) {
+  const ux = Math.cos(a), uy = Math.sin(a), at = (l, m, z) => [23 + l * ux - m * uy, 23 + (l * uy + m * ux) * 0.8 - z * 0.75], q = w / 4 * Math.PI * 2, p1 = 0.1 + 0.62 * Math.cos(q), p2 = 0.05 + 0.8 * Math.cos(q - 1);
+  return { at, wing: m => { const y1 = 1.4 + 7 * Math.cos(p1), z1 = 7 * Math.sin(p1), y2 = y1 + 8 * Math.cos(p2), z2 = z1 + 8 * Math.sin(p2); return { sh: at(3.6, m * 1.4, 0), wr: at(4.6, m * y1, z1), tip: at(0, m * y2, z2), wb: at(-3, m * y1, z1 - 0.4), bb: at(-4.4, m * 1.4, 0), up: p1 }; } };
+}
+function mkSwan(f) {
+  const p = PF.create(47, 47), a = (f >> 2) / 16 * Math.PI * 2, { at, wing } = swanBones(a, f % 4), L = (q, r, c) => PF.line(p, q[0], q[1], r[0], r[1], c), far = Math.cos(a) >= 0 ? -1 : 1;
+  const side = m => {
+    const W = wing(m), under = (W.up > 0) === (m === far * -1);
+    PF.poly(p, [W.sh, W.wr, W.tip, W.wb, W.bb], under ? SWN_W.slice(0, 3) : SWN_W.slice(1), { bias: 0.42, sideShade: 0.2, vShade: 0.25 });
+    L(W.sh, W.wr, '#ffffff'); L(W.wr, W.tip, under ? SWN_W[1] : '#ffffff');
+    for (const q of [0.35, 0.7]) L([W.wr[0] + (W.tip[0] - W.wr[0]) * q, W.wr[1] + (W.tip[1] - W.wr[1]) * q], [W.wb[0] + (W.tip[0] - W.wb[0]) * q, W.wb[1] + (W.tip[1] - W.wb[1]) * q], SWN_W[0]);
+  };
+  const c = (q, r, r0, r1, o) => PF.capsule(p, q[0], q[1], r[0], r[1], r0, r1, SWN_W, o);
+  side(far);
+  c(at(-7, 0, 0.4), at(-4, 0, 0.4), 0.9, 2, { bias: 0.4 });
+  c(at(-3.4, 0, 0), at(3.6, 0, 0), 2.7, 2.4, { bias: 0.45 });
+  c(at(4, 0, 0.4), at(13, 0, 1.6), 1.4, 1, { bias: 0.6 });   // the long neck
+  c(at(13.4, 0, 2), at(15, 0, 2), 1.6, 1.3, { bias: 0.6 });
+  L(at(16.4, 0, 1.8), at(18.6, 0, 1.4), '#ff8a2a'); const k = at(16, 0, 2.6); PF.px(p, Math.round(k[0]), Math.round(k[1]), '#14121c');
+  side(-far);
+  return PF.outline(p, { color: '#3a4470' });
+}
+function mkSwanShade(f) {
+  const p = PF.create(47, 47), a = (f >> 1) / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), k = f % 2 ? 0.7 : 1, C = ['#0a0c1e', '#0a0c1e'], at = (l, m) => [23 + l * ux - m * uy, 23 + (l * uy + m * ux) * 0.72];
+  for (const m of [-1, 1]) PF.poly(p, [at(3.6, m), at(4.6, m * 8 * k), at(0, m * 15.5 * k), at(-3, m * 8 * k), at(-4.4, m)], C);
+  for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
+  return p;
+}
 // Росянка: a giant sundew. Its leaves lie in a rosette on the ground, spoon-shaped, red with sticky hairs, a drop of dew on
 // each; its head sits on a long neck (drawn by the renderer, so it can lean and dart), swelling and reddening as it is fed
 const SUNDEW_LEAF = ['#1c3a22', '#2e5c32', '#4a8440', '#74ac52'], SUNDEW_PAD = ['#4a1226', '#86223a', '#c03c4c', '#ea7466'], SUNDEW_DRY = ['#241812', '#443020', '#6a4c30', '#8e6e48'];
@@ -11624,6 +11780,8 @@ const SPRITES = {
   snowmanL:  { n: 4, make: mkSnowman(2) },
   cuckoo:    { n: 4, make: mkCuckoo },
   hat:       { n: 4, make: mkHat },
+  swnmaid:   { n: 12, make: mkSwnMaid }, swnfrog: { n: 4, make: mkSwnFrog }, swnpad: { n: 2, make: mkSwnPad }, swnarrow: { n: 3, make: mkSwnArrow },   // Царевна-лягушка
+  swnwant:   { n: 1, make: mkSwnWant }, swnsign: { n: 4, make: mkSwnSign }, swnicon: { n: 1, make: mkSwnIcon }, swan: { n: 64, make: mkSwan }, swanshade: { n: 32, make: mkSwanShade },
   sundew:    { n: 1, make: mkSundew },
   sundewBase: { n: 2, make: mkSundewBase },
   sundewHead: { n: 8, make: mkSundewHead },

@@ -24,6 +24,7 @@ namespace Twilight.Core
         if (T(s.vein)) actors.Add(new Foe { veinS = s.vein, x = s.vein.x, y = s.vein.y - 3 });   // Самоцветная жила
         if (s.sundew != null) { var k = s.sundew; actors.Add(new Foe { dewS = k, x = k.x, y = k.y - CONFIG.bog.foot }); actors.Add(new Foe { dewH = k, x = k.x, y = 1e9 }); }   // Росянка: its leaves among the crowd, its head over it
         if (T(s.rick) && s.rick.end != "gone") actors.Add(new Foe { rickS = s.rick, x = s.rick.x, y = s.rick.y - CONFIG.bog.foot });   // Скирда
+        if (s.swn != null) { var k = s.swn; actors.Add(new Foe { swnS = k, x = k.x, y = k.y - CONFIG.bog.foot }); if (k.st == "sit" && k.down && !k.has) actors.Add(new Foe { swnA = k, x = k.ax, y = k.ay - CONFIG.bog.foot }); }   // Царевна-лягушка, and the arrow in the ground
         if (s.sman != null) actors.Add(new Foe { smanS = s.sman, x = s.sman.x, y = s.sman.y - CONFIG.bog.foot });   // Снеговик
         if (s.drake != null && (s.drake.st == "egg" || s.drake.st == "lost" || s.drake.st == "hatch")) actors.Add(new Foe { eggS = s.drake, x = s.drake.x, y = s.drake.y - CONFIG.bog.foot });   // Драконье яйцо
         if (s.grief != null && s.grief.st != "neck" && s.grief.st != "spin" && !s.over) actors.Add(new Foe { griefS = true, x = s.grief.x, y = s.grief.y });   // «Горе верёвочкой»
@@ -141,7 +142,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.swn != null && s.swn.st == "turn") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -434,6 +435,8 @@ namespace Twilight.Core
           if (a.mitM != null) { drawMitten(s, a.mitM, X, Y); return; }   // Рукавичка
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
+          if (a.swnS != null) { drawSwn(s, a.swnS, X, Y); return; }   // Царевна-лягушка
+          if (a.swnA != null) { drawSwnArrow(s, a.swnA, X, Y); return; }
           if (a.eggS != null) { drawDragonEgg(s, a.eggS, X, Y); return; }   // Драконье яйцо
           if (a.orgS != null) { drawOrgPipe(s, a.orgS, a.orgK, X, Y); return; }   // Хрустальный орган
           if (a.gateS != null) { drawGate(s, a.gateS, X, Y, fdt); return; }   // Ворота заставы
