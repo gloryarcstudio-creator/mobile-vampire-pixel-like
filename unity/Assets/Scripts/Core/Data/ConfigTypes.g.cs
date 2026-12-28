@@ -4760,6 +4760,7 @@ namespace Twilight.Core
         public EnemyDefSap sap;
         public EnemyDefHear hear;
         public EnemyDefMime mime;
+        public EnemyDefLode lode;
         public bool whirl;
         public EnemyDefDive dive;
         public EnemyDefSong song;
@@ -5735,6 +5736,39 @@ namespace Twilight.Core
         public double speed = double.NaN;
         public double r = double.NaN;
         public double life = double.NaN;
+    }
+
+    public sealed partial class EnemyDefLode
+    {
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double hum = double.NaN;
+        public double n = double.NaN;
+        public double[] ring;
+        public double[] behind;
+        public double far = double.NaN;
+        public double fly = double.NaN;
+        public double w = double.NaN;
+        public double hurt = double.NaN;
+        public double foe = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double wear = double.NaN;
+        public double pace = double.NaN;
+        public double guard = double.NaN;
+        public double flip = double.NaN;
+        public double[] reach;
+        public double @out = double.NaN;
+        public double spent = double.NaN;
+        public double frail = double.NaN;
+        public double vain = double.NaN;
+        public double grab = double.NaN;
+        public double coin = double.NaN;
+        public double max = double.NaN;
+        public double rust = double.NaN;
     }
 
     public sealed partial class EnemyDefDive

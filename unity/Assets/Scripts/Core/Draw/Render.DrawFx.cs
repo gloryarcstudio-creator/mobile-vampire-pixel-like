@@ -1395,6 +1395,9 @@ namespace Twilight.Core
           } else if (f.type == "vlkpull") { vlkPullFx(f, X, Y);
           } else if (f.type == "vlkcut") { vlkCutFx(f, X, Y);
           } else if (f.type == "vlkdown") { vlkDownFx(f, X, Y);
+          } else if (f.type == "lodspark") { lodSparkFx(f, X, Y);   // Железняк
+          } else if (f.type == "lodpick") { lodPickFx(f, X, Y);
+          } else if (f.type == "lodvain") { lodVainFx(f, X, Y);
           } else if (f.type == "mimecut") { mimeCutFx(f, X, Y);   // Передразница
           } else if (f.type == "mimeburst") { mimeBurstFx(f, X, Y);
           } else if (f.type == "orgring" || f.type == "orgfull") {   // Хрустальный орган

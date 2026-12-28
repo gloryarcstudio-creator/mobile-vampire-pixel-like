@@ -569,6 +569,8 @@ namespace Twilight.Core
         public List<StoveBit> stoveAir;   // Печь-погорелица (C334): loaves and coals on their way, the hero spat out, no other opens her door before then, counters
         public GatePrize stoveSpit;
         public double stoveT = double.NaN, stoveSeen = double.NaN, stoveBreaths = double.NaN, stoveEaten = double.NaN, stoveBites = double.NaN, stoveBaked = double.NaN, stoveLoaves = double.NaN, stoveCoals = double.NaN, stoveBurns = double.NaN, stoveFull = double.NaN, stoveStruck = double.NaN, stoveKills = double.NaN, stoveHungry = double.NaN;
+        public List<LodIron> lods;   // Железняк (C370): the old iron on the move or on the floor, how many beetles came, hums, hums in vain, casts, wounds to the hero, foes struck, slain, the most by one flight, pieces picked up, coins shed
+        public double lodSeq = double.NaN, lodSeen = double.NaN, lodCalls = double.NaN, lodVain = double.NaN, lodCasts = double.NaN, lodHits = double.NaN, lodStruck = double.NaN, lodKills = double.NaN, lodBest = double.NaN, lodPicked = double.NaN, lodShed = double.NaN;
         public double mimeSeen = double.NaN, mimeDances = double.NaN, mimeCuts = double.NaN, mimeKills = double.NaN, mimeBroke = double.NaN, mimeDashed = double.NaN, mimeBumps = double.NaN, mimeBursts = double.NaN, mimeStruck = double.NaN, mimeShards = double.NaN, mimeOver = double.NaN;   // Передразница: how many came, dances, foes cut and felled, shattered on the crowd, in a dash, on him; bursts, foes they struck; splinters flung, dances danced out
         public double elkNext = double.NaN, elkRages = double.NaN, elkCharges = double.NaN, elkGored = double.NaN, elkKills = double.NaN, elkHits = double.NaN, elkLeft = double.NaN, elkCalmed = double.NaN;   // Сохатый
         public double toadSnaps = double.NaN, toadSndT = double.NaN;   // Жабий язык
@@ -1325,6 +1327,7 @@ namespace Twilight.Core
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
+        public double lodCd = double.NaN, lodN = double.NaN, lodAt = double.NaN; public bool lodHad;   // Железняк: how long till he may hum, pieces on him, when a piece last struck this one; his iron lies about already
         public double jin = double.NaN, jinK = double.NaN, jinCd = double.NaN; public bool jinHis;   // Джинн: a lamp (0) or out of it (1), the lamp's id, how long till he acts; the hero's now, or only a lamp: no death to be seen
         public double flxCd = double.NaN, flxI = double.NaN, flxHit = double.NaN;   // Полудница in a rage: how long till she may strike, strokes struck; …the last tale whose sickle struck this one
         public double sawI = double.NaN, sawW = double.NaN, sawAt = double.NaN, sawNo = double.NaN;   // Подкидная доска: its seat + 1, how long it has sat, when it last did, till when it won't come back
@@ -1846,6 +1849,14 @@ namespace Twilight.Core
         public double t = double.NaN, age = double.NaN, falls = double.NaN, lie = double.NaN, bx = double.NaN, by = double.NaN;
         public bool flip;
         public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
+    }
+    // s.lods (Железняк): a piece of old iron, the `k`-th kind, of the beetle `own`: `st` lie, call (it stirs), in (on its way from x0, y0 to him), worn, aim (on him, its lane laid out
+    // to x1, y1), out, gone (rusting away), got; `a` its turn, `dmg` what it does to the hero, `n` foes struck in this flight (-1: fresh out of the floor)
+    public sealed partial class LodIron
+    {
+        public double id = double.NaN, own = double.NaN, k = double.NaN;
+        public string st;
+        public double t = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, a = double.NaN, dmg = double.NaN, n = double.NaN;
     }
     // s.jins (Джинн): the lamp at x, y of the genie `of`: `st` out, lie, serve, gone; `rub` how long he has rubbed it; `ct` > 0: palms up over cx, cy, together in so many
     // seconds; serving him: `n` wishes granted, `wt` s till the next, `w` the wish on its way, `sd` the side he keeps to, gx, gy where he floats

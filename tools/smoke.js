@@ -9285,6 +9285,44 @@ const META = {
       && JSON.stringify(mimeT.follow) === '[true,33,1,5,1,true]' && JSON.stringify(mimeT.row) === '[8,1,true,true,1,true,48,0,0]' && JSON.stringify(mimeT.bump) === '[1,0,true,15]' && JSON.stringify(mimeT.dash) === '[0,1,true,0]'
       && JSON.stringify(mimeT.elite) === '[false,650,"mimetired"]' && JSON.stringify(mimeT.fear) === '["mime",null]' && mimeT.one === 1 && JSON.stringify(mimeT.shard) === '[true,true,"mime"]' && mimeT.hit && mimeT.cap === 2
       && mimeT.where === 'mines' && mimeT.spr === '23x27,23x27,23x27,23x27,23x27', JSON.stringify(mimeT));
+  // Железняк (mines, C370): within 112 he hums for a second; five pieces of iron rise out of the floor, 56–88 away, one 32–48 behind the hero, a lane
+  // from each to him. Then they fly to him in half a second and strike whoever is in a lane: a foe loses 14 + 35% of its health, an elite 7%, a guardian
+  // 1.2%, the hero 1.5 of his bite. For 2.8 s he wears them (blows do 35%), turns his poles about for 0.85 s, casts them off 66–94, the first at the hero,
+  // and lies spent for 2.2 s (blows do 1.6). The hero picks the iron up for a coin each; with none left the beetle hums in vain and lies for 3 s, and the next
+  // time new iron comes. Felled with it on he sheds a coin for each piece; iron with no master rusts in 9 s. Fear makes him drop it. Two at most, one humming at a time
+  const lodeT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.lode.lode, foot = S.CONFIG.bog.foot, r = {};
+    const mk = () => { const g = createGame(5, { map: 'mines' }), h = g.hero; for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.stats.crit = -1; g.stats.magnet = 0; g.stats.regen = 0; g.props.length = 0; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (ev) ev.push(...g.events.filter(v => /^lod/.test(v))); g.events.length = 0; } };
+    const till = (g, f, ev, most = 1500) => { let n = 0; while (n < most && !f()) { step(g, 1, ev); n++; } return Math.round(n / 6) / 10; };
+    const foe = (g, t, x, y, hp = 1e4) => { const e = S.spawnEnemy(g, t, x, y - S.ENEMIES[t].r * 0.6); e.riseT = 0; e.dmg = 0; e.speed = 0; e.hp = e.maxHp = hp; return e; };
+    const bug = (g, x, y) => { const e = S.spawnEnemy(g, 'lode', g.hero.x + x, g.hero.y + y); e.riseT = 0; e.speed = 0; e.hp = e.maxHp = 1e4; e.lodCd = 0; return e; }, look = g => S.renderer.draw(g, null, 0.5, 0);
+    const blow = (g, e) => { const hp = e.hp; let q = 0; g.dmgSrc = 'bolt'; for (let i = 0; i < 40; i++) S.damageEnemy(g, e, 100, 0, 0, 0); g.dmgSrc = null; q = Math.round((hp - e.hp) / 40 / 5) * 5; e.hp = hp; return q; };
+    const mul = g => enemyHpMul(g), lost = (e, g) => Math.round(1e4 - e.hp), far = (g, e) => g.lods.map(p => Math.hypot(p.x - e.x, p.y - e.y - foot));
+    const ev = [], g = mk(), h = g.hero, e = bug(g, 60, 0); step(g, 1, ev); look(g);
+    const p0 = g.lods[0], in1 = [e.x - p0.x, e.y + foot - p0.y], w = Math.abs((h.x - p0.x) * in1[1] - (h.y + foot - p0.y) * in1[0]) / Math.hypot(...in1), D = far(g, e);
+    r.call = [e.state, ev.join('/'), g.lods.length, new Set(g.lods.map(p => p.k)).size, w < 0.01, D[0] >= 60 + K.behind[0] - 1 && D[0] <= 60 + K.behind[1] + 1, D.slice(1).every(d => d >= K.ring[0] && d <= K.ring[1])].join();
+    const mid = p => [p.x + (e.x - p.x) * 0.5, p.y + (e.y + foot - p.y) * 0.5], [ax, ay] = mid(g.lods[1]), [bx, by] = mid(g.lods[2]), [cx, cy] = mid(g.lods[3]), on = foe(g, 'skeleton', ax, ay), el = foe(g, 'skeleton', bx, by), lord = foe(g, 'troll', cx, cy), off = foe(g, 'skeleton', e.x + 5, e.y - 160);
+    el.elite = true; lord.boss = true; h.y += 14; const before = [on, el, lord].map(o => o.hp); step(g, 30); look(g); const save = g2 => { const s2 = loadRun(saveRun(g2)); return JSON.stringify([s2.lods, s2.lodSeq, s2.enemies.find(o => o.type === 'lode').lodN]) === JSON.stringify([g2.lods, g2.lodSeq, g2.enemies.find(o => o.type === 'lode').lodN]); };
+    r.save = [save(g)]; r.hum = till(g, () => e.state === 'lodin', ev); step(g, 12, ev); look(g); r.save.push(save(g)); till(g, () => e.state === 'lodworn', ev); look(g); r.save.push(save(g));
+    const about = (v, m) => v > m * 0.89 && v < m * 1.11; r.fly = [about(lost(on, g), 14 * mul(g) + 3500), about(lost(el, g), 700), about(lost(lord, g), 120), lost(off, g), g.lodHits, h.hp, g.lodStruck, ev.filter(v => v === 'lodstick').length, e.lodN].join(); r.worn = blow(g, e);
+    // the cast: he stands and is struck by the one meant for him
+    for (const o of [on, el, lord, off]) o.dead = true; h.iframes = 0; e.dmg = 10; h.x = e.x - 40; h.y = e.y; ev.length = 0; r.wear = till(g, () => e.state === 'lodflip', ev); look(g); step(g, 20, ev); look(g); r.save.push(save(g)); const t0 = g.lods.filter(p => p.st === 'aim').length, l0 = g.lods.map(p => Math.hypot(p.x1 - e.x, p.y1 - e.y - foot));
+    r.flip = [t0, till(g, () => e.state === 'lodbare', ev), l0.every(d => d >= K.reach[0] - 0.01 && d <= K.reach[1] + 0.01)].join(); step(g, 8, ev); look(g); till(g, () => g.lods.every(p => p.st === 'lie'), ev); look(g);
+    r.cast = [g.lodHits, 1e4 - h.hp, Object.keys(g.hurtBy || {}).join(), g.lodCasts, e.lodN, ev.includes('lodcast'), ev.filter(v => v === 'lodclink').length].join(); r.bare = about(blow(g, e), 160);
+    // he picks it all up; the beetle hums in vain, then digs up new
+    ev.length = 0; g.pickups.length = 0; for (let i = 0; i < 5; i++) { const p = g.lods[0]; h.x = p.x; h.y = p.y - foot; step(g, 1, ev); } look(g); r.pick = [g.lodPicked, g.lods.length, ev.join('/')].join(); h.x = e.x - 60; h.y = e.y + 20; e.dmg = 0;
+    ev.length = 0; till(g, () => e.state === 'lodcall', ev); const n0 = g.lods.length; till(g, () => e.state === 'lodbare', ev); look(g); r.vain = [n0, ev.join('/'), g.lodVain, till(g, () => !e.state, ev)].join(); till(g, () => e.state === 'lodcall', ev); r.anew = g.lods.length;
+    // fear, then he is felled in it: coins, and the rest rusts
+    till(g, () => e.state === 'lodworn'); e.fearT = 0.3; step(g, 1); r.fear = [e.state, e.lodN, g.lods.filter(p => p.st === 'lie').length].join(); e.fearT = 0; e.lodCd = 0; h.x = e.x - 100; till(g, () => e.state === 'lodcall'); r.again = g.lods.length; till(g, () => e.state === 'lodworn'); g.pickups.length = 0; ev.length = 0; g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 1e9, 0, 0, 0); g.dmgSrc = null; ev.push(...g.events.filter(v => /^lod/.test(v)));
+    r.shed = [e.dead, g.pickups.filter(p => p.kind === 'coin').length >= 5, g.lodShed, ev.join('/')].join(); look(g); step(g, 45); r.left = g.lods.length;
+    { const q = mk(), a = bug(q, 60, 0), b = bug(q, -60, 0); step(q, 10); r.one = [a, b].filter(o => o.state).length; q.lods.forEach(p => { p.st = 'lie'; p.t = 0; }); a.dead = b.dead = true; q.hero.y += 300; r.rust = till(q, () => !q.lods.length); }
+    { const q = mk(), a = bug(q, 60, 0); a.elite = true; step(q, 2); look(q); r.elite = q.lods.length; till(q, () => a.state === 'lodworn'); look(q); till(q, () => a.state === 'lodflip'); step(q, 20); look(q); }
+    r.save = r.save.join(); r.where = Object.keys(S.MAPS).filter(m => S.MAPS[m].roster.includes('lode')).join(); r.spr = [0, 6].map(f => mkLode(f)).concat(mkLodScrap(0)).map(s => s.w + 'x' + s.h).join();
+    return r;
+  });
+  check('Железняк: гудит, старое железо летит к нему по полосам и бьёт всех на пути; носит его, раскидывает и лежит без сил; подберёшь железо, и он гудит впустую', JSON.stringify(lodeT) === '{"call":"lodcall,lodhum,5,5,true,true,true","save":"true,true,true,true","hum":0.5,"fly":"true,true,true,0,0,10000,3,5,5","worn":35,"wear":2.8,"flip":"5,0.5,true","cast":"1,12,lode,1,0,true,5","bare":true,"pick":"5,0,lodpick/lodpick/lodpick/lodpick/lodclean","vain":"0,lodhum/lodvain,1,3","anew":5,"fear":",0,5","again":5,"shed":"true,true,5,lodshed","left":0,"one":1,"rust":9.6,"elite":7,"where":"mines","spr":"48x56,48x56,20x20"}', JSON.stringify(lodeT));
   // Джинн (dunes, C352): from 3:50, one lamp at a time. It hops; within 116 of the hero it rattles 0.55 s and he pours out of it in 0.8. He
   // stays 50 from the hero towards the lamp, no farther from it than 98. His palms rise for a second, stand still for the last 0.45,
   // and squash whoever is within 27 × 12: the hero for 12.8, foes for half their health + 12; a step up or down is enough. Felled, or

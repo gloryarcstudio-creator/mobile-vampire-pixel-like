@@ -8209,6 +8209,56 @@ function mkSwanShade(f) {
   for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Железняк: a squat stag beetle of black magnetite, his jaws one big horseshoe magnet held up over his head, a red arm and a blue one with bright
+// steel tips. 0-3 he trots; 4, 5 the jaws up and trembling, iron filings bristle on them; 6 braced, the arms swapped over (he casts it off);
+// 7, 8 spent: the jaws hang, his legs out, stars for eyes. `lodscrap`: the old iron of the mine, a pick, a cart wheel, a helmet, a shovel, a cog, a bucket
+const LODE = ['#14121e', '#2a2a3e', '#454a64', '#6e7a98', '#a8b8d0'], LODR = ['#7a1420', '#c82a30', '#ff5a4a', '#ffa088'], LODB = ['#142a80', '#2a56d0', '#4c8cff', '#a0ccff'], LODS = ['#5c6478', '#a4b0c4', '#e4ecf8', '#ffffff'], LODI = ['#2a1c1c', '#5c3a2c', '#8c5a3c', '#c08858'];
+function mkLode(f) {
+  const w = 48, h = 56, p = PF.create(w, h), c = 24, walk = f < 4, hum = f === 4 || f === 5, cast = f === 6, out = f >= 7;
+  const bob = walk ? [0, 1, 0, 1][f] : out ? 3 : hum ? -1 : 1, by = 42 + bob, sh = f === 5 || f === 8 ? 1 : 0;
+  // six legs, jointed, a hook at the end of each; spent, they lie splayed
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const st = walk && (f + i + (s > 0 ? 2 : 0)) % 4 < 2 ? 1 : 0, x0 = c + s * (8 + i), y0 = by - 3 + i * 3.4, kx = c + s * (out ? 16 : 15.4 - Math.abs(i - 1)), ky = by - 7 + i * 4.6 - st * 1.4 + (out ? 2 : 0), ex = c + s * (out ? 21 : 18.6 - i * 1.6), ey = Math.min(54, by - 1 + i * 5 - st * 1.8 + (out ? i === 0 ? -3 : 0 : 0));
+    PF.capsule(p, x0, y0, kx, ky, 1.7, 1.5, LODE, { bias: 0.34 }); PF.capsule(p, kx, ky, ex, ey, 1.4, 0.7, LODE, { bias: 0.5 }); PF.px(p, ex - s, ey + 1, LODE[3]);
+  }
+  // the shell: two smooth wing cases with a seam between, a bright edge on each, rust along the rim
+  for (const s of [1, -1]) PF.ellipse(p, c + s * 4.6, by + 0.6, 8.6, 10, LODE, { bias: s < 0 ? 0.44 : 0.32, contrast: 0.9, clip: (x, y) => s < 0 ? x < c : x >= c });
+  for (let y = -9; y < 11; y++) { PF.px(p, c, by + y, LODE[0]); if (y > -7 && y < 7) PF.px(p, c - 1, by + y, LODE[2]); }
+  for (const s of [-1, 1]) for (const [q, o] of [[3.6, 0.5], [7.4, 0.62]]) for (let i = -5; i <= 6; i++) { const y = by + 1 + i, x = c + s * q * Math.sqrt(Math.max(0, 1 - i * i / 74)) + (s > 0 ? 0 : -1); if ((i + 40) % 3) PF.px(p, x, y, s < 0 && o < 0.6 ? LODE[3] : LODE[1]); }   // grooves
+  for (const [x, y] of [[-8, -4], [-7, -5], [-6, -6]]) PF.px(p, c + x, by + y, '#dfe8f8');
+  for (const [x, y] of [[-11, 5], [-10, 6], [-9, 7], [-8, 8], [9, 7], [10, 6], [11, 4], [8, 8], [5, -3], [6, -2], [-4, 5]]) PF.px(p, c + x, by + y, (x + y) % 2 ? '#a85a34' : '#d8874a');
+  // little eight-sided crystals of ore grown on his shoulders
+  for (const [x, y, r] of [[-11.5, -5, 3], [11.5, -5, 3], [-8.6, -8.4, 2.4], [8.8, -8.2, 2.4]]) { const X = c + x, Y = by + y; PF.poly(p, [[X, Y - r - 1], [X + r, Y], [X, Y + r + 0.6], [X - r, Y]], LODE, { bias: 0.5 }); PF.line(p, X, Y - r, X - r + 0.6, Y - 0.4, LODE[4]); PF.line(p, X, Y - r + 1, X, Y + r - 1, LODE[1]); }
+  // the breastplate and the head
+  const hy = by - 12 + (out ? 3 : 0);
+  PF.ellipse(p, c, by - 8.4 + (out ? 1.4 : 0), 8.4, 4, LODE, { bias: 0.42, contrast: 0.8 });
+  PF.ellipse(p, c, hy, 6.8, 4.8, LODE, { bias: 0.46, contrast: 0.8 });
+  for (const s of [-1, 1]) {
+    const ex = c + s * 3.4;
+    if (out) { for (const [a, b] of [[-1, -1], [0, 0], [1, 1], [1, -1], [-1, 1]]) PF.px(p, ex + a, hy + 0.5 + b, '#ffe08a'); }
+    else { const E = hum || cast ? ['#fffbe0', '#ffd040'] : ['#fff0a0', '#f8a428']; PF.ellipse(p, ex, hy + 0.6, 1.9, 1.9, ['#2a1408', E[1], E[1], E[0]], { bias: 0.62, rim: false }); PF.px(p, ex + (s < 0 ? 0 : -1), hy + 1, '#2a1408'); }
+  }
+  // the horseshoe: its bow on his brow, two arms up, the steel tips
+  const T = out ? 0.55 : 1, my = hy - 3.6, RR = 9, top = out ? 9 : hum ? 15.4 : 13.6, A = cast ? LODB : LODR, B = cast ? LODR : LODB;
+  for (let i = 0; i <= 30; i++) { const a = Math.PI * (i / 30); PF.ellipse(p, c + Math.cos(a) * RR * (out ? 1.06 : 1), my - 7.4 * T + Math.sin(a) * 7.6 * T, 2.9, 2.9, i < 15 ? B : A, { rim: false, bias: 0.42, contrast: 0.85 }); }
+  for (const s of [-1, 1]) {
+    const r = s < 0 ? A : B, q = out ? s * 3.4 : hum ? -s * (0.4 + sh * 0.6) : 0, tx = c + s * RR * (out ? 1.06 : 1) + q, ty = my - 7.4 * T - (top - 7.4) + (out ? 3 + (s < 0 ? sh : 1 - sh) : 0);
+    PF.capsule(p, c + s * RR * (out ? 1.06 : 1), my - 7.4 * T, tx, ty, 2.9, 2.8, r, { rim: false, bias: 0.44, contrast: 0.8 });
+    PF.capsule(p, tx, ty + 0.4, tx + (out ? s * 1.6 : 0), ty - 3, 3, 2.7, LODS, { bias: 0.36, contrast: 0.9 });
+    PF.line(p, tx - 2, ty + 1, tx + 2, ty + 1, r[0]);
+  }
+  return PF.outline(p);
+}
+function mkLodScrap(f) {
+  const p = PF.create(20, 20), c = 10, W = ['#4a2c18', '#7a4c28', '#a87440', '#d0a068'], S = LODS, I = LODI;
+  if (f === 0) { PF.capsule(p, 5, 17, 13, 5, 1.3, 1.2, W); for (let i = 0; i <= 18; i++) { const a = -2.5 + i / 18 * 2.0, r = 9.4, x = 8 + Math.cos(a - 0.0) * r * 0.95 + 3, y = 13 + Math.sin(a) * r, q = 1 - Math.abs(i - 9) / 9.6; PF.ellipse(p, x, y, 0.8 + q * 1.4, 0.8 + q * 1.4, S, { rim: false, bias: 0.36 }); } }
+  else if (f === 1) { for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; PF.ellipse(p, c + Math.cos(a) * 6.6, c + Math.sin(a) * 6.6, 1.7, 1.7, I, { rim: false, bias: 0.5 }); } for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI + 0.3; PF.line(p, c + Math.cos(a) * 5, c + Math.sin(a) * 5, c - Math.cos(a) * 5, c - Math.sin(a) * 5, S[1]); } PF.ellipse(p, c, c, 2, 2, S, { bias: 0.5 }); }
+  else if (f === 2) { PF.ellipse(p, c, 10, 6.6, 6, ['#7a4a10', '#c88418', '#f4bc34', '#fff0a0'], { clip: (x, y) => y < 12 }); PF.box(p, 2, 11, 16, 2.6, ['#7a4a10', '#b87414', '#e8a828'], { r: 1 }); PF.ellipse(p, c, 7.4, 2.3, 2.3, ['#8090a8', '#e8f4ff', '#ffffff'], { bias: 0.6 }); PF.line(p, c, 3, c, 5, '#fff0a0'); }
+  else if (f === 3) { PF.capsule(p, 4, 4, 11, 11, 1.2, 1.2, W); PF.line(p, 2, 6, 6, 2, W[2]); PF.line(p, 2, 5, 5, 2, W[1]); PF.poly(p, [[10, 9], [14, 8], [18, 13], [17.4, 18], [13, 17.6], [9, 13.6]], S, { bias: 0.4, vShade: 0.6 }); PF.line(p, 12, 12, 15, 15, S[0]); }
+  else if (f === 4) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; PF.capsule(p, c + Math.cos(a) * 5, c + Math.sin(a) * 5, c + Math.cos(a) * 7.6, c + Math.sin(a) * 7.6, 1.6, 1.3, I, { rim: false, bias: 0.5 }); } PF.ellipse(p, c, c, 5.6, 5.6, I, { bias: 0.5 }); PF.ellipse(p, c, c, 2.2, 2.2, ['#14121e'], {}); PF.line(p, 6, 7, 8, 5, I[3]); }
+  else { PF.poly(p, [[4, 7], [16, 7], [14, 17], [6, 17]], S, { bias: 0.36, sideShade: 0.8, vShade: 0.3 }); PF.ellipse(p, c, 7, 6, 2, ['#14121e', '#2a2a3e'], { flat: 0.4 }); for (let i = 0; i <= 14; i++) { const a = Math.PI + i / 14 * Math.PI; PF.px(p, c + Math.cos(a) * 6, 6 + Math.sin(a) * 4.6, S[1]); } PF.line(p, 5, 11, 15, 11, S[0]); }
+  return PF.outline(p);
+}
 // Полудница. `noon`: a tall maid afloat, in white linen with a red woven hem that frays into chaff, long loose hair, a wreath of rye ears and
 // cornflowers: 0–3 she sways, the sickle low; 4, 5 she listens, a hand at her ear; 6 the sickle lifted; 7, 8 she whirls round with it; 9 she holds the
 // shirt out; 10, 11 in a rage, her hair on end like flames; 12 the sickle up; 13 it comes down; 14 out of breath. `flxsign`: the seven signs of her tale (a
@@ -11877,6 +11927,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  lode:      { n: 9, make: mkLode }, lodscrap: { n: 6, make: mkLodScrap }, lodicon: { n: 1, make: () => mkLodScrap(4) },   // Железняк
   noon:      { n: 15, make: mkNoon }, flxsign: { n: 7, make: mkFlxSign }, flxbush: { n: 4, make: mkFlxBush }, flxicon: { n: 1, make: () => mkFlxSign(2) },   // Полудница
   genie:     { n: 7, make: mkGenie },   // Джинн
   genlamp:   { n: 3, make: mkGenLamp },

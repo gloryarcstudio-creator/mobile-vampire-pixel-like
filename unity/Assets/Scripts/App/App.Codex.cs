@@ -277,6 +277,11 @@ namespace Twilight.App
                 traits.Add(("Перекормишь", "на " + JsNum.ToString(d.stove.need) + "-м враге лопнет и ударит всех вокруг"));
                 traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
             }
+            if (d.lode != null) {
+                traits.Add(("Железо", "летит к нему по красным полосам: бьёт тебя на " + JsNum.ToString(JsMath.Round(d.dmg * d.lode.hurt)) + ", а врагов на пути на " + JsNum.ToString(d.lode.foe) + " и ещё на треть их здоровья"));
+                traits.Add(("Латы", "в железе держит " + JsNum.ToString(JsMath.Round((1 - d.lode.guard) * 100)) + "% удара, а раскидав его, лежит без сил и получает на " + JsNum.ToString(JsMath.Round((d.lode.frail - 1) * 100)) + "% больше"));
+                traits.Add(("Подобрать", "каждая железка стоит монету; не осталось ни одной, и он гудит впустую"));
+            }
             if (d.mime != null) { traits.Add(("Танец", JsNum.ToString(d.mime.dur) + " секунд повторяет твои шаги за чертой; кого заденет, режет, а после " + JsNum.ToString(d.mime.need) + " порезов разбивается")); traits.Add(("Черта", "наступишь — потеряешь " + JsNum.ToString(JsMath.Round(d.dmg * d.mime.bump)) + ", а рывок разобьёт её даром")); }
             if (d.flax != null) {
                 traits.Add(("Сказ про лён", JsNum.ToString(d.flax.n) + " примет за " + JsNum.ToString(d.flax.ask) + " секунд; каждая держит врагов в " + JsNum.ToString(d.flax.bind.r) + " шагах от себя " + JsNum.ToString(d.flax.bind.t).Replace('.', ',') + " с"));

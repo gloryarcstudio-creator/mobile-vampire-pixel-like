@@ -31,6 +31,7 @@ function loadSim() {
 // `toDoors` (--to-doors): two pairs of three of Элита-привратница he slams, once they have stood open 1.2 s: at the nearest of the two doors
 // `toTurnip` (--to-turnip): keeps by the turnip and takes hold of the row's end: with six in it, with ten, having tugged too soon first; every fourth he keeps away from and leaves to them
 // `toKnife` (--to-knife): treads on Волкодлак's stump: one at once, the next with the wolf lying by, the next after it has got up twice; every fourth he leaves alone
+// `toLode` (--to-lode): of four lodestone beetles he steps off the lanes of the first and picks up his iron, stands in the lanes of the second, only steps aside for the third, pays the fourth no heed
 // `toSphinx` (--to-sphinx): answers all the sphinx's riddles; the next time one right, then a wrong one and stands under the paw; the third time he pays it no heed; the fourth is wrong at once and runs
 // `toSwans` (--to-swans): brings the frog tsarevna her arrow and conducts the first dance (left, right, left…), stands now and then in the second; the third time he keeps the arrow, every fourth he leaves it
 // `toFlax` (--to-flax): Полудница: tells her the tale of the flax to the end every other time; the second time he stops after three signs and stands under her sickle, the fourth he tells nothing and runs
@@ -62,7 +63,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -322,6 +323,20 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (z !== 1 || jl.st === 'lie') return d > 4 ? { x: dx / d, y: dy / d } : { x: 0, y: 0 };
     if (jl.ct > 0) return { x: 0, y: 0 };
     if (d > 70) return { x: dx / d, y: dy / d };
+  }
+  if (toLode && !h.fly && s.lods.length) {
+    let on = null, lie = null;
+    for (const p of s.lods) {
+      const e = s.enemies.find(o => o.id === p.own); if (!e) continue;
+      const m = e.id % 4, c = p.st === 'call', far = Math.hypot(p.x - h.x, p.y - h.y - 5);
+      if (m === 3) continue;
+      if (p.st === 'lie' && m === 0 && far < 110 && (!lie || far < lie.d)) lie = { d: far, x: p.x - h.x, y: p.y - h.y - 5 };
+      if (!c && p.st !== 'aim') continue;
+      const ax = c ? p.x : e.x, ay = c ? p.y : e.y + 5, lx = (c ? e.x : p.x1) - ax, ly = (c ? e.y + 5 : p.y1) - ay, l = Math.hypot(lx, ly) || 1, u = Math.max(0, Math.min(1, ((h.x - ax) * lx + (h.y + 5 - ay) * ly) / l / l)), ox = h.x - ax - lx * u, oy = h.y + 5 - ay - ly * u, d = Math.hypot(ox, oy);
+      if (d < 14 && (!on || d < on.d)) on = { d, m, sd: oy * lx - ox * ly >= 0 ? 1 : -1, x: -ly / l, y: lx / l };
+    }
+    if (on) return on.m === 1 ? { x: 0, y: 0 } : { x: on.x * on.sd, y: on.y * on.sd };
+    if (lie) return { x: lie.x / (lie.d || 1), y: lie.y / (lie.d || 1) };
   }
   if (toSphinx && !h.fly && s.sph) {
     const k = s.sph, m = k.n % 4, w = m === 1 || (m === 2 && k.got < 1) ? k.right : (k.right + 1) % 3, x = k.x + [-34, 0, 34][w], y = k.y + 38 + [-2, 7, -2][w], dx = x - h.x, dy = y - h.y - 5, d = Math.hypot(dx, dy) || 1;
