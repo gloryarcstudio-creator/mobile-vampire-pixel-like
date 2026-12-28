@@ -635,6 +635,8 @@ namespace Twilight.Core
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (T(s.clewN)) clewFx(s, X, Y);   // Клубок-путеводник
         if (T(s.mitN)) mitFx(s, X, Y);   // Рукавичка
+        if (s.pyt != null) pytAir(s, X, Y);   // Неразменный пятак
+        if (T(s.pytN)) pytFx(s, X, Y);
         if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
         if (s.stats.goat > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) goatBells(s, X, Y);
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) drawLuch(s, X, Y);   // Лучина
@@ -892,6 +894,7 @@ namespace Twilight.Core
             foreach (var e in s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
             if (s.comb != null && s.comb.st != "fly") light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
             if (s.mitten != null) light(X(s.mitten.x), Y(s.mitten.y), s.mitten.st == "toss" ? 34 : 66, 0.9);   // Рукавичка
+            if (s.pyt != null) light(X(s.pyt.x), Y(s.pyt.y) - 8, s.pyt.st == "hold" ? 66 : 40, 0.9);   // Неразменный пятак
             if (s.clew != null) { light(X(s.clew.x), Y(s.clew.y), s.clew.st == "back" ? 52 : 40, 0.8); if (s.clew.st != "back") for (int i = (int)s.clew.i; i < s.clew.pts.Count; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
             if (s.vanka != null) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
             if (T(s.soloN)) foreach (var e in s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist

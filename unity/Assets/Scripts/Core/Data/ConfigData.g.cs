@@ -280,6 +280,36 @@ namespace Twilight.Core
                         loose = 0.6,
                         up = 0.12,
                     },
+                    pyatak = new CfgHeroPyatak
+                    {
+                        first = 3.0,
+                        every = 18.0,
+                        everyPer = -1.5,
+                        safe = 0.6,
+                        toss = 52.0,
+                        reach = 95.0,
+                        v = 250.0,
+                        hold = 4.5,
+                        call = 70.0,
+                        rush = 1.25,
+                        stop = 12.0,
+                        hops = 2.0,
+                        hopsPer = 1.0,
+                        leap = 62.0,
+                        dmg = 16.0,
+                        dmgPer = 3.0,
+                        up = 0.14,
+                        kb = 70.0,
+                        daze = 0.7,
+                        back = 0.5,
+                        backPer = 0.1,
+                        gold = 3.0,
+                        quick = 3.0,
+                        roll = 46.0,
+                        rolls = 0.6,
+                        lie = 6.0,
+                        pick = 13.0,
+                    },
                     clew = new CfgHeroClew
                     {
                         first = 4.0,
@@ -4893,6 +4923,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
                 } },
+                { "pyatak", new PassiveDef
+                {
+                    name = "Неразменный пятак",
+                    icon = "iPyatak",
+                    max = 5.0,
+                    stat = "pyatak",
+                    per = 1.0,
+                    text = "Откупится от раны: враг схватит монету, а другие сбегутся отнимать. Срази его, и пятак прискачет домой по головам, со сдачей: здоровьем и золотом",
+                } },
                 { "clew", new PassiveDef
                 {
                     name = "Клубок-путеводник",
@@ -4947,6 +4986,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                pyatak = 0.0,
                 pave = 0.0,
                 mitten = 0.0,
                 bayun = 0.0,
@@ -8940,6 +8980,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
+                } },
+                { "pyatak", new TipDef
+                {
+                    run = true,
+                    text = "Пятак откупил тебя от раны! Враги сбежались его отнимать. Срази того, кто держит монету над головой, и она вернётся со сдачей",
                 } },
                 { "mitten", new TipDef
                 {

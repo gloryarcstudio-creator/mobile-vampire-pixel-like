@@ -3998,6 +3998,11 @@ const ICON_MAKERS = {
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
+  iPyatak: p => {   // Неразменный пятак: the coin, and the way it hops home
+    pytPaint(p, 6, 6, 6, 0);
+    for (const [x, y, c] of [[15, 5, '#ffe07a'], [14, 7, '#ffc83a'], [14, 9, '#ffc83a'], [13, 12, '#fff6c8'], [12, 13, '#ffc83a'], [11, 14, '#ffc83a'], [9, 13, '#ffc83a'], [7, 14, '#ffc83a'], [5, 15, '#fff6c8'], [3, 14, '#ffc83a'], [1, 15, '#ffe07a']]) { PF.px(p, x, y, c); }
+    PF.px(p, 14, 12, '#ffffff'); PF.px(p, 12, 11, '#ffffff'); PF.px(p, 6, 15, '#ffffff'); PF.px(p, 4, 15, '#ffffff');
+  },
   iClew: p => {   // Клубок-путеводник: a ball of red wool, its thread off to a golden spark
     clewPaint(p, 6.5, 6.5, 6, 0);
     for (const [x0, y0, x1, y1] of [[7, 13, 9, 14], [9, 14, 12, 14], [12, 14, 14, 12], [14, 12, 13, 10]]) { PF.line(p, x0, y0 + 1, x1, y1 + 1, '#7c0e28'); PF.line(p, x0, y0, x1, y1, '#f0504a'); }
@@ -10448,6 +10453,27 @@ function mkMithand(f) {
   mitPaint(p, S + 3, S + 3, S, f < 16 ? 0 : 0.25, 0, f % 16 * Math.PI / 8);
   return PF.outline(p);
 }
+// Неразменный пятак: a big copper five-kopeck piece turning about its upright axis. Frames 0–7 half a turn of the big one, 8–15 of the small one for his palm; a raised rim with beads, a five in relief
+const PYTCU = ['#3a1408', '#7a3014', '#b8541e', '#e88a3a', '#ffc070', '#fff0c8'], PYTFIVE = ['11111', '10000', '11110', '00001', '00001', '10001', '01110'], PYTFIVES = ['111', '100', '110', '001', '110'];
+function pytPaint(p, cx, cy, r, a) {
+  const c = Math.cos(a), w = Math.max(0.12, Math.abs(c)), T = Math.sin(a) * r * 0.24, G = r > 6 ? PYTFIVE : PYTFIVES, gw = G[0].length, gh = G.length, gl = Math.max(0, Math.cos(2 * (a - 0.5)));
+  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r - 3); x <= cx + r + 3; x++) {
+    const v = (y - cy) / r, edge = (x - cx + T) / (r * w), face = (x - cx - T) / (r * w), side = v * v < 1 && Math.abs(x - cx) < Math.abs(T) + r * w * Math.sqrt(1 - v * v);
+    if (face * face + v * v < 1) {
+      const d = Math.hypot(face, v), lit = -face * 0.45 - v * 0.75, gx = Math.floor(face * r + gw / 2 + 0.01), gy = Math.floor(y - cy + gh / 2 + 0.01);
+      let i = d > (r > 6 ? 0.8 : 0.72) ? (lit > 0.15 ? 4 : lit > -0.45 ? 3 : 2) : lit < -0.3 ? 3 : 2;
+      if (r > 6 && d > 0.8 && Math.floor(Math.atan2(v, face) * 5.1 + 20) % 2) i--;
+      if (d < 0.8 && w > 0.5) { if (G[gy] && G[gy][gx] === '1') i = 5; else if (G[gy - 1] && G[gy - 1][gx - 1] === '1') i = 1; }
+      if (gl > 0.75 && Math.abs(face + v * 0.8) < 0.24) i = Math.min(5, i + 1);
+      PF.px(p, x, y, PYTCU[i]);
+    } else if (side || edge * edge + v * v < 1) PF.px(p, x, y, (y & 1) ? PYTCU[1] : PYTCU[3]);
+  }
+}
+function mkPyt(f) {
+  const r = f < 8 ? 7.5 : 4.5, p = PF.create(Math.ceil(r * 2) + 6, Math.ceil(r * 2) + 2);
+  pytPaint(p, p.w / 2 - 0.5, p.h / 2 - 0.5, r, f % 8 * Math.PI / 8);
+  return PF.outline(p, { ink: '#2a0c04' });
+}
 // Элита-напёрсточница: `thimble`, a tailor's thimble big enough for a troll, seen a little from above, in four turns: dimples in rows round it, a waffled crown, a red enamel
 // band with gold lozenges, a rolled rim; `thbfist`: a fist in a red boxing glove, sixteen ways round
 const THBSILVER = ['#1e2230', '#454c66', '#7a84a2', '#b4c0da', '#e6eefc', '#ffffff'], THBRED = ['#4a0a1e', '#8e1632', '#cc2a48', '#f2706a'], THBGOLD = ['#7a4a10', '#d8962a', '#ffe078'];
@@ -11979,6 +12005,7 @@ const SPRITES = {
   thbfist: { n: 16, make: mkThbfist },
   mitten: { n: 24, make: mkMitten },   // Рукавичка
   mithand: { n: 32, make: mkMithand },
+  pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава

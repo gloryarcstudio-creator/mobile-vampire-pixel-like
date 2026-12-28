@@ -129,6 +129,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+    pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
     pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
@@ -694,6 +695,7 @@ function stepGame(s, dt, input) {
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
+  if (s.stats.pyatak > 0 || s.pyt) pytSystem(s, dt);   // Неразменный пятак
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -10186,6 +10188,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   }
   if (s.dreamN > 0 && ENEMIES[by]) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
   if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
+  if (s.stats.pyatak > 0 && ENEMIES[by] && !s.pyt && !(s.pytT > 0) && !h.fly) { pytPay(s, d, by, fx, fy); return false; }   // Неразменный пятак: bought off
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -12387,6 +12390,8 @@ function runeLures(s) {
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const w = s.mitten;   // Рукавичка: warm in there, and room for everyone, the shooters too
   if (w && w.st === 'open') { const K = CONFIG.hero.mitten, o = w.lure; o.x = w.x + w.dir * mitCuff(s, K, w); o.y = w.y; o.lureR = K.call * st.area; o.lured = 0; (out || (out = [])).push(o); }
+  const y = s.pyt;   // Неразменный пятак: everyone wants it for himself, the shooters too
+  if (y && y.st === 'hold') { const K = CONFIG.hero.pyatak, o = y.lure; o.x = y.x; o.y = y.y; o.lureR = K.call * st.area; o.lured = 0; (out || (out = [])).push(o); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   const a = s.apart;   // «Душа нараспашку»: they go for the soul
@@ -14186,6 +14191,88 @@ function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
   return true;
 }
 
+// Неразменный пятак: s.pyt, the coin while it is away from him {st 'fly' to a foe | 'hold' in its hands | 'hop' to the next head | 'back' with the change | 'home' without | 'roll' off a guardian |
+// 'lie' on the ground, t s in that, x, y, x0, y0 whence and x1, y1 where to, air s this flight takes, e the id of the foe it flies to or is held by, w the wound it bought off, n heads struck, hit
+// their ids, lure for runeLures}. s.pytT: s till it can buy off another
+const pytFit = e => lassoable(e, 99) && goatFair(e);   // who takes it: a plain foe of any size
+const pytDmg = (s, K) => (K.dmg + K.dmgPer * (Math.max(1, s.stats.pyatak) - 1)) * (1 + K.up * s.t / 60);
+function pytFly(K, P, st, x, y, slow) {   // off it goes
+  P.st = st; P.t = 0; P.x0 = P.x; P.y0 = P.y; P.x1 = x; P.y1 = y; P.air = slow || Math.max(0.2, Math.hypot(x - P.x, y - P.y) / K.v);
+}
+function pytTaker(s, K, not) {   // a plain foe not too near: they will all crowd there
+  const h = s.hero; let o = null, bd = 1e9;
+  forEnemiesNear(s, h.x, h.y, K.reach + 20, e => { const d = Math.hypot(e.x - h.x, e.y - h.y); if (e.id !== not && d < K.reach && Math.abs(d - K.toss) < bd && pytFit(e)) { bd = Math.abs(d - K.toss); o = e; } });
+  return o;
+}
+function pytPay(s, d, by, fx, fy) {
+  const K = CONFIG.hero.pyatak, h = s.hero, x = fx === undefined ? h.x : fx, y = fx === undefined ? h.y : fy; let who = null, bd = 1e9;
+  for (const e of s.enemies) if (e.type === by && !e.dead) { const q = Math.hypot(e.x - x, e.y - y); if (q < bd) { bd = q; who = e; } }
+  const big = who && (who.boss || who.elite), o = big ? null : pytTaker(s, K, 0), P = { st: '', t: 0, x: h.x, y: h.y, x0: 0, y0: 0, x1: 0, y1: 0, air: 0, e: o ? o.id : 0, w: d, n: 0, hit: [], lure: { x: h.x, y: h.y, lureR: 0, pull: 1, stop: K.stop, rush: K.rush, brawl: true, lured: 0 } };
+  s.pyt = P; s.pytN++; s.pytSaved += d; s.pytT = K.every + K.everyPer * (s.stats.pyatak - 1); s.pytSafe = s.t + K.safe; h.iframes = Math.max(h.iframes, K.safe);
+  if (o) pytFly(K, P, 'fly', o.x, o.y);
+  else {   // nobody to take it: away it rolls, off whoever struck
+    const X = h.x - (who ? who.x : x), Y = h.y - (who ? who.y : y), q = Math.hypot(X, Y), a = q > 0.5 ? Math.atan2(Y, X) : Math.atan2(h.dirY, h.dirX);
+    pytFly(K, P, 'roll', h.x + Math.cos(a) * K.roll, h.y + Math.sin(a) * K.roll, K.rolls); s.pytRolls++;
+  }
+  addFx(s, { type: 'pytpay', x: h.x, y: h.y, t: 0, life: 0.5 });
+  s.events.push(o ? 'pytpay' : 'pytroll');
+}
+function pytSystem(s, dt) {
+  const K = CONFIG.hero.pyatak, h = s.hero, P = s.pyt;
+  if (s.pytT > 0 && (s.pytT -= dt) <= 0) s.pytT = 0;
+  if (!P) { if (s.pytT <= 0 && s.pytT > -1) { s.pytT = -1; s.events.push('pytready'); } return; }
+  P.t += dt;
+  const e = P.st === 'fly' || P.st === 'hold' || P.st === 'hop' ? s.enemies.find(o => o.id === P.e && !o.dead) : null;
+  if (P.st === 'hold') { pytHold(s, K, P, e); return; }
+  if (P.st === 'lie') {
+    if (Math.hypot(h.x - P.x, h.y - P.y) < K.pick && h.hp > 0 && !h.fly) { s.pyt = null; s.pytPicks++; s.pytT = Math.max(0.01, s.pytT - K.quick); addFx(s, { type: 'pytback', x: h.x, y: h.y, n: 0, t: 0, life: 0.5 }); s.events.push('pytpick'); }
+    else if (P.t >= K.lie) pytFly(K, P, 'home', h.x, h.y);
+    return;
+  }
+  if (e) { P.x1 = e.x; P.y1 = e.y; } else if (P.st === 'back' || P.st === 'home') { P.x1 = h.x; P.y1 = h.y; }
+  const k = Math.min(1, P.t / P.air);
+  P.x = P.x0 + (P.x1 - P.x0) * k; P.y = P.y0 + (P.y1 - P.y0) * k;
+  if (k < 1) return;
+  if (P.st === 'roll') { P.st = 'lie'; P.t = 0; s.events.push('pytlie'); }
+  else if (P.st === 'fly') {
+    if (e && pytFit(e)) { P.st = 'hold'; P.t = 0; e.kbx = e.kby = 0; s.events.push('pytgrab'); return; }
+    const o = pytTaker(s, K, P.e); if (o) { P.e = o.id; pytFly(K, P, 'fly', o.x, o.y); } else pytHome(s, K, P);
+  } else if (P.st === 'hop') { if (e) pytHead(s, K, P, e); pytNext(s, K, P); }
+  else {
+    if (P.st === 'back') pytChange(s, K, P); else { addFx(s, { type: 'pytback', x: h.x, y: h.y, n: 0, t: 0, life: 0.5 }); s.events.push('pythome'); }
+    s.pyt = null;
+  }
+}
+function pytHome(s, K, P) { s.pytSlips++; pytFly(K, P, 'home', s.hero.x, s.hero.y); s.events.push('pytslip'); }
+function pytHold(s, K, P, e) {
+  if (!e) { s.pytFells++; P.hit.push(P.e); addFx(s, { type: 'pytfree', x: P.x, y: P.y, t: 0, life: 0.5 }); s.events.push('pytfree'); pytNext(s, K, P); return; }   // felled: home, from head to head
+  if (P.t >= K.hold || Math.hypot(e.x - P.x, e.y - P.y) > 60 && P.t > 0.1) { pytHome(s, K, P); return; }
+  P.x = e.x; P.y = e.y; e.luchT = Math.max(e.luchT || 0, 0.1);
+}
+function pytNext(s, K, P) {   // the nearest head it has not been on
+  const h = s.hero; let o = null, bd = 1e9;
+  if (P.n < K.hops + K.hopsPer * (Math.max(1, s.stats.pyatak) - 1)) forEnemiesNear(s, P.x, P.y, K.leap + 20, e => {
+    if (!goatFair(e) || P.hit.includes(e.id) || Math.abs(e.x - h.x) > s.view.w / 2 || Math.abs(e.y - h.y) > s.view.h / 2) return;
+    const d = Math.hypot(e.x - P.x, e.y - P.y) - e.r; if (d < K.leap && d < bd) { bd = d; o = e; }
+  });
+  if (o) { P.e = o.id; pytFly(K, P, 'hop', o.x, o.y); } else { P.e = 0; pytFly(K, P, 'back', h.x, h.y); }
+}
+function pytHead(s, K, P, e) {   // bonk
+  const x = P.x1 - P.x0, y = P.y1 - P.y0, d = Math.hypot(x, y) || 1, src = s.dmgSrc, k0 = s.kills;
+  P.hit.push(e.id); P.n++; s.pytHits++; s.pytBest = Math.max(s.pytBest, P.n);
+  if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1));
+  addFx(s, { type: 'pythit', x: e.x, y: e.y - e.r, n: P.n, t: 0, life: 0.35 });
+  s.dmgSrc = null; damageEnemy(s, e, pytDmg(s, K), x / d, y / d, K.kb); s.dmgSrc = src; s.pytKills += s.kills - k0;
+  s.events.push('pythop' + Math.min(5, P.n - 1));
+}
+function pytChange(s, K, P) {   // and the change with it
+  const h = s.hero, v = h.hp > 0 ? Math.min(h.maxHp - h.hp, P.w * (K.back + K.backPer * (Math.max(1, s.stats.pyatak) - 1))) : 0;
+  if (v > 0) { h.hp += v; s.pytMend += v; if (v >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(v), heal: true, t: 0, life: 0.7 }); }
+  if (P.n >= K.gold) { s.pytGold++; s.pickups.push({ kind: 'coin', x: h.x, y: h.y + 6, v: 1 }); }
+  s.pytT = Math.max(0.01, s.pytT - K.quick);
+  addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
+  s.events.push('pytback');
+}
 // Китоврас: s.pave {x, y where he was a step ago, ux, uy his line (smoothed), run how far straight along it, idle s he has been standing, from s.t the last road began,
 // safe till when nobody can hurt him, road}. road {n which one, ph 'run' | 'blow' (the wave runs back) | 'fade', t s in it, x, y where it begins, ux, uy where to, laid how far
 // it has rolled out, at how far along it he is, step hoofbeats so far, hit foes struck}. A foe has e.pavN: the last road that moved it aside, e.pavW: whose wave struck it
@@ -19321,6 +19408,7 @@ function loadRun(json) {
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
   s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
+  s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
   s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)

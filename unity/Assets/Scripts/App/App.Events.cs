@@ -186,7 +186,7 @@ namespace Twilight.App
             ["thunderup"] = ("thunder", 0.4),
             ["wispup"] = ("wisps", 0.4),
             ["murkup"] = ("murk", 1.5),
-            ["seineland"] = ("seine", 0.4), ["combgrow"] = ("comb", 0.4), ["clewroll"] = ("clew", 0.2), ["mitland"] = ("mitten", 0.2), ["pavroad0"] = ("pave", 0.1), ["pavroad1"] = ("pave", 0.1), ["pavroad2"] = ("pave", 0.1), ["bynfull0"] = ("bayun", 0.2), ["bynfull1"] = ("bayun", 0.2), ["goatset"] = ("goat", 0.2), ["clackfull"] = ("clack", 0.2), ["domup2"] = ("domino", 0.2), ["bowdraw"] = ("bow", 0.1), ["grdset"] = ("gorodki", 0.1), ["kubarslow"] = ("kubar", 0.2), ["lgon"] = ("league", 0.6), ["depready"] = ("depart", 0.3), ["turgrown"] = ("turnip", 0.3), ["cloth"] = ("cloth", 0.6), ["fern"] = ("fern", 0.5), ["salute"] = ("salute", 0.6), ["sword"] = ("sword", 0.6),
+            ["seineland"] = ("seine", 0.4), ["combgrow"] = ("comb", 0.4), ["clewroll"] = ("clew", 0.2), ["mitland"] = ("mitten", 0.2), ["pytgrab"] = ("pyatak", 0.2), ["pavroad0"] = ("pave", 0.1), ["pavroad1"] = ("pave", 0.1), ["pavroad2"] = ("pave", 0.1), ["bynfull0"] = ("bayun", 0.2), ["bynfull1"] = ("bayun", 0.2), ["goatset"] = ("goat", 0.2), ["clackfull"] = ("clack", 0.2), ["domup2"] = ("domino", 0.2), ["bowdraw"] = ("bow", 0.1), ["grdset"] = ("gorodki", 0.1), ["kubarslow"] = ("kubar", 0.2), ["lgon"] = ("league", 0.6), ["depready"] = ("depart", 0.3), ["turgrown"] = ("turnip", 0.3), ["cloth"] = ("cloth", 0.6), ["fern"] = ("fern", 0.5), ["salute"] = ("salute", 0.6), ["sword"] = ("sword", 0.6),
             ["mortarup"] = ("mortar", 0.8),
             ["mirage"] = ("mirage", 1.2),
             ["chalk"] = ("chalk", 1.2),

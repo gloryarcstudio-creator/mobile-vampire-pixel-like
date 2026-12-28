@@ -2174,6 +2174,87 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Неразменный пятак (pytSystem in core.js). `pytHand`: the coin he tosses in his palm while it can buy off a wound; `pytGround`: the ring its glitter calls from, and round the one who holds it (or
+  // the coin on the ground) dots that go out one by one; `pytAir`: the coin in its flights with a copper trail, over the head of the one who admires it, the scuffle round him, greed in the eyes of
+  // those who have seen it; `pytFx`: the ransom, the heads it rings on, the change
+  const pytSpin = (t, big) => (big ? 0 : 8) + (Math.floor(t) & 7);
+  const pytDots = (x, y, r, q, hot) => { for (let i = Math.ceil(q * 24); i < 24; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.62); l.fillStyle = '#2a0c04'; l.fillRect(u - 2, v - 1, 5, 4); l.fillStyle = hot ? '#ff5a4a' : i % 3 ? '#e88a3a' : '#ffe08a'; l.fillRect(u - 1, v, 3, 2); } };
+  function pytGround(s, X, Y) {
+    const P = s.pyt, K = CONFIG.hero.pyatak, x = X(P.x), y = Y(P.y) + 9;
+    if (P.st === 'hold') {
+      const R = K.call * s.stats.area * PPU, q = P.t / K.hold;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 40, 'rgba(255,170,80,A)', 0.4 + 0.08 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over';
+      for (let j = 0; j < 2; j++) { const k = (s.t * 0.6 + j / 2) % 1, r = R * (1 - k * 0.8); l.globalAlpha = 0.65 * Math.sin(k * Math.PI); l.fillStyle = j ? '#ffc070' : '#ffe8b0'; for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2 + j * 0.07; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62), 2, 1); } }
+      l.globalAlpha = 1;
+      pytDots(x, y, 25, q, q > 0.7 && Math.floor(s.t * 10) % 2 === 0);
+    } else if (P.st === 'lie') {
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 3, 26, 'rgba(255,170,80,A)', 0.45 + 0.1 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over';
+      pytDots(x, y, 17, P.t / K.lie, false);
+    }
+  }
+  function pytTrail(P, X, Y, h, n) {   // n beads of copper light along the flight it is on
+    for (let j = n; j > 0; j--) {
+      const k = P.t / P.air - j * 0.055; if (k < 0) continue;
+      const x = X(P.x0 + (P.x1 - P.x0) * k), y = Y(P.y0 + (P.y1 - P.y0) * k) - h(k), z = j < n / 3 ? 5 : j < n * 0.7 ? 3 : 2; l.globalAlpha = 0.85 * (1 - j / (n + 1)); l.fillStyle = j % 3 ? '#e88a3a' : '#fff0c8'; l.fillRect(Math.round(x - z / 2), Math.round(y - z / 2), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  function pytAir(s, X, Y) {
+    const P = s.pyt, K = CONFIG.hero.pyatak, x = X(P.x), y = Y(P.y);
+    if (P.st === 'hold') {
+      const R = K.call * s.stats.area, e = s.enemies.find(o => o.id === P.e && !o.dead), top = e ? SP[ENEMIES[e.type].sprite][0].h / 2 : 12, late = K.hold - P.t < 1, up = y - top - 11 - Math.abs(Math.sin(P.t * 5)) * 4 - (P.t < 0.2 ? 0 : 1), sh = late ? Math.round(Math.sin(P.t * 50)) : 0;
+      for (const o of s.enemies) {   // greed: two gold sparks for eyes, and a wish over the head
+        if (o.dead || o.boss || o.elite || o.prop || o.state || o === e || Math.hypot(o.x - P.x, o.y - P.y) > R) continue;
+        const u = Math.round(X(o.x)), h = SP[ENEMIES[o.type].sprite][0].h / 2, v = Math.round(Y(o.y) - h - 5 - Math.abs(Math.sin(s.t * 7 + o.id)) * 3); if (u < -8 || u > W + 8) continue;
+        l.fillStyle = '#2a0c04'; l.fillRect(u - 2, v - 2, 5, 5); l.fillStyle = '#e88a3a'; l.fillRect(u - 1, v - 2, 3, 5); l.fillRect(u - 2, v - 1, 5, 3); l.fillStyle = '#ffe8b0'; l.fillRect(u - 1, v - 1, 1, 2);
+      }
+      const n = Math.min(6, P.lure.lured);
+      if (n > 1) for (let i = 0; i < 5 + n; i++) {   // the scuffle
+        const q = (s.t * 1.9 + i * 0.37) % 1, j = Math.floor(s.t * 1.9 + i * 0.37), a = hash(i, j) * Math.PI * 2, r = 9 + 11 * hash(i + 7, j), u = x + Math.cos(a) * r, v = y + 5 + Math.sin(a) * r * 0.6 - q * 9;
+        l.globalAlpha = 0.75 * (1 - q); pxEllipse(l, u, v, 3 + 4 * q, 2.4 + 3 * q, i % 3 ? '#e8d8c0' : '#c8b09a');
+        if (i < 3 && q < 0.45) { l.globalAlpha = 1; const m = Math.round(u), w = Math.round(v - 4); l.fillStyle = i ? '#ffe08a' : '#ffffff'; l.fillRect(m - 3, w, 7, 1); l.fillRect(m, w - 3, 1, 7); l.fillRect(m - 1, w - 1, 3, 3); }
+      }
+      l.globalAlpha = 1;
+      l.globalCompositeOperation = 'lighter'; glow(x, up, 24, 'rgba(255,180,90,A)', 0.6); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.t * 1.5, r0 = 12, r1 = 15 + 3 * Math.sin(s.t * 8 + i * 2.1); l.fillStyle = i % 2 ? '#ffc070' : '#fff0c8'; for (let r = r0; r < r1; r += 2) l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(up + Math.sin(a) * r), 2, 2); }
+      spr('pyt', P.t < 0.35 ? pytSpin(P.t * 40, true) : [0, 0, 0, 1, 0, 0, 7, 0][Math.floor(P.t * 6) & 7], x + sh, up, false, late && Math.floor(P.t * 12) % 3 === 0);
+      return;
+    }
+    if (P.st === 'lie') { const r = P.t < 0.4 ? Math.sin(P.t / 0.4 * Math.PI) * 4 : 0; pxEllipse(l, x, y + 10, 7, 2.5, 'rgba(24,4,12,0.45)'); spr('pyt', pytSpin(s.t * 6, true), x, y + 1 - r - Math.abs(Math.sin(s.t * 3)) * 3, false); return; }
+    const k = Math.min(1, P.t / P.air), d = Math.hypot(P.x1 - P.x0, P.y1 - P.y0), top = P.st === 'hop' ? 16 + d * 0.22 : P.st === 'roll' ? 0 : 10 + d * 0.12, h0 = P.st === 'fly' ? 4 : P.st === 'roll' ? -4 : 12, z = q => h0 + 4 * top * q * (1 - q) + (P.st === 'roll' ? Math.abs(Math.sin(q * 9)) * 7 * (1 - q) : 0);
+    pxEllipse(l, x, y + 10, 5, 2, 'rgba(24,4,12,0.4)');
+    pytTrail(P, X, Y, z, P.st === 'home' ? 5 : 13);
+    l.globalCompositeOperation = 'lighter'; glow(x, y - z(k), 18, 'rgba(255,170,80,A)', P.st === 'home' ? 0.3 : 0.65); l.globalCompositeOperation = 'source-over';
+    spr('pyt', pytSpin(P.t * 34, true), x, y - z(k), P.x1 < P.x0);
+  }
+  function pytHand(s, sx, sy) {
+    if (s.pyt || s.pytT > 0) return;
+    const h = s.hero, dir = h.facing < 0 ? -1 : 1, q = s.t * 1.15 % 1, up = q < 0.7 ? 4 * 17 * (q / 0.7) * (1 - q / 0.7) : 0, x = sx + dir * 11, y = sy + 1 - up;
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 11, 'rgba(255,170,80,A)', 0.5); l.globalCompositeOperation = 'source-over';
+    spr('pyt', q < 0.7 ? pytSpin(q * 34, false) : 8, x, y, dir < 0);
+    if (q > 0.3 && q < 0.42) { const u = Math.round(x + 3), v = Math.round(y - 3); l.fillStyle = '#ffffff'; l.fillRect(u - 3, v, 7, 1); l.fillRect(u, v - 3, 1, 7); }
+  }
+  function pytFx(s, X, Y) {
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'pytpay') {   // the blow stops at a ring of copper light
+        l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, 34 * (1 - q) + 10, 'rgba(255,180,90,A)', 0.8); l.globalCompositeOperation = 'source-over';
+        for (const [m, c, w] of [[-3, '#b8541e', 3], [0, '#fff0c8', 2]]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 1, Math.max(1, 14 + 22 * e + m), Math.max(1, 17 + 20 * e + m), 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.2, r = 16 + 30 * e; l.fillStyle = i % 2 ? '#e88a3a' : '#ffe08a'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 3, 3); }
+      } else if (f.type === 'pytfree') {
+        l.globalAlpha = 1 - q; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 8 + 26 * e; l.fillStyle = i % 2 ? '#ffc070' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 6 + Math.sin(a) * r * 0.8) - 1, 3, 3); }
+      } else if (f.type === 'pythit') {   // it rings on the skull: a star, arcs of sound
+        l.globalAlpha = 1 - q * q; const n = 4 + Math.round(5 * (1 - q)), u = Math.round(x), v = Math.round(y - 3);
+        if (q < 0.6) { l.fillStyle = '#fff0c8'; l.fillRect(u - n, v - 1, n * 2 + 1, 2); l.fillRect(u - 1, v - n, 2, n * 2 + 1); l.fillStyle = '#ffffff'; l.fillRect(u - 2, v - 2, 5, 5); }
+        l.strokeStyle = '#ffc070'; l.lineWidth = 2; for (const m of [0, 1]) for (const g of [-1, 1]) { l.beginPath(); l.arc(x, v, 9 + m * 5 + 6 * e, g < 0 ? Math.PI - 0.5 : -0.5, g < 0 ? Math.PI + 0.5 : 0.5); l.stroke(); }
+        for (let i = 0; i < 3 + Math.min(6, f.n); i++) { const a = -Math.PI / 2 + (i - (2 + Math.min(6, f.n)) / 2) * 0.42, r = 6 + 20 * e; l.fillStyle = i % 2 ? '#e88a3a' : '#ffe08a'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(v + Math.sin(a) * r + 12 * q * q) - 1, 3, 3); }
+      } else if (f.type === 'pytback') {   // into his palm; with the change, a shower of small gold
+        l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, (f.n ? 30 : 14) * (1 - q) + 8, 'rgba(255,190,90,A)', f.n ? 0.75 : 0.4); l.globalCompositeOperation = 'source-over';
+        if (f.n) for (let i = 0; i < 8 + f.n * 2; i++) { const a = -Math.PI / 2 + (hash(i, 11) - 0.5) * 2.6, r = (14 + 22 * hash(i, 12)) * e, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + 2 + Math.sin(a) * r + 26 * q * q); l.fillStyle = '#4a2408'; l.fillRect(u - 2, v - 2, 5, 5); l.fillStyle = i % 2 ? '#ffd65a' : '#ffb03a'; l.fillRect(u - 1, v - 2, 3, 5); l.fillRect(u - 2, v - 1, 5, 3); l.fillStyle = '#fff6c8'; l.fillRect(u - 1, v - 1, 1, 2); }
+      }
+      l.globalAlpha = 1;
+    }
+  }
   // Рукавичка (mittenSystem in core.js). `mitGround`: the warm ring on the ground while it calls them, the gold one, closing in, while it waits for him; `drawMitten`: the
   // mitten there, those crawling in, the eyes of those inside; `mitHand`: on his hand, small on a string at his side when it is ready, warm and big with a rhomb over it for each blow it can still
   // ward off; `mitFx`: arrows caught in the wool, putting it on, a slap, the seams giving way
@@ -11142,6 +11223,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
+    if (s.pyt) pytGround(s, X, Y);   // Неразменный пятак
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -12221,7 +12303,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -12271,6 +12353,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
+        if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -13993,6 +14076,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
+    if (s.pyt) pytAir(s, X, Y);   // Неразменный пятак
+    if (s.pytN) pytFx(s, X, Y);
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (s.stats.goat > 0 && !s.over && !(s.shaft && s.shaft.ride)) goatBells(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
@@ -14258,6 +14343,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.comb && s.comb.st !== 'fly') light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
         if (s.mitten) light(X(s.mitten.x), Y(s.mitten.y), s.mitten.st === 'toss' ? 34 : 66, 0.9);   // Рукавичка
+        if (s.pyt) light(X(s.pyt.x), Y(s.pyt.y) - 8, s.pyt.st === 'hold' ? 66 : 40, 0.9);   // Неразменный пятак
         if (s.clew) { light(X(s.clew.x), Y(s.clew.y), s.clew.st === 'back' ? 52 : 40, 0.8); if (s.clew.st !== 'back') for (let i = s.clew.i; i < s.clew.pts.length; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist

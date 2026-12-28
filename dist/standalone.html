@@ -935,6 +935,14 @@ const CONFIG = {
           // slaps whoever stands on that side within `slap` for `palm` of the damage. Not put on in time, it bursts: they fly `out` far all ways with `loose` of the damage. `up`: all of it stronger by the minute
           mitten: { first: 5, every: 23, everyPer: -1, need: 4, near: 62, dread: 0.3, heap: 28, toss: [24, 42], air: 0.35, life: 5.5, call: 63, rush: 1.5, gap: 0.16, into: 0.2, cuff: [9, 17], mouth: 7, room: 5, roomPer: 1, big: 6.6, shots: 50, wait: 4.5,
                     least: 3, on: 15, heal: 1, healPer: 0.25, volley: 0.08, fly: 105, v: 260, pad: 2, dmg: 18, dmgPer: 7, share: 0.6, kb: 150, daze: 1, warm: 3, warmPer: 0.25, pads: 1, per: 4, spare: 0.35, slap: 30, palm: 0.8, out: 52, loose: 0.6, up: 0.12 },
+          // Неразменный пятак (stat pyatak), which always comes back to its owner: every + everyPer × (level − 1) s apart, the blow of a foe about to wound the hero is bought off: no wound, and for
+          // `safe` s nobody can touch him. The coin flies at `v` to a plain foe about `toss` away from him, `reach` at most. It holds the coin up and admires it for `hold` s, neither walks nor bites,
+          // and the others within `call` leave the hero and crowd round it (`rush` × their speed, `stop` from it), biting nobody. Felled in that time, it drops the coin, and home that comes from head
+          // to head, `hops` + hopsPer × (level − 1) of them, no more than `leap` from one to the next: dmg + dmgPer × (level − 1) each, `up` more by the minute, `daze` s dizzy. With it comes the change:
+          // back + backPer × (level − 1) of the wound it bought off as health, a coin of gold for `gold` heads or more, and the next ransom `quick` s sooner. Not felled, the coin slips from its
+          // fingers and flies home with nothing. No one takes it near a guardian or an elite: then it rolls `roll` away and lies for `lie` s; picked up within `pick`, it is ready `quick` s sooner too
+          pyatak: { first: 3, every: 18, everyPer: -1.5, safe: 0.6, toss: 52, reach: 95, v: 250, hold: 4.5, call: 70, rush: 1.25, stop: 12, hops: 2, hopsPer: 1, leap: 62, dmg: 16, dmgPer: 3, up: 0.14, kb: 70, daze: 0.7,
+                    back: 0.5, backPer: 0.1, gold: 3, quick: 3, roll: 46, rolls: 0.6, lie: 6, pick: 13 },
           // Клубок-путеводник (stat clew): with `need` foes or more within `near` of the hero, or a shot that would strike him in `dread` s, a ball of red wool leaps down and rolls off, every +
           // everyPer × (level − 1) s apart: first the way where the fewest stand within `far` (those to the sides and behind count `away`, his own way `keep`), then every `ask` it looks `look`
           // ahead and turns aside from whoever is within `see` of there, by `turn` rad/s at most. It rolls at `v`, `len` + lenPer × (level − 1) far, and knocks aside
@@ -3165,6 +3173,8 @@ const PASSIVES = {
   comb:    { name: 'Гребень Яги', icon: 'iComb', max: 5, stat: 'comb', per: 1, text: 'Когда враги наседают, брошенный гребень встаёт лесом. Они вязнут, выстрелы застревают, а тебя лечит земляника. Потом деревья валятся на толпу' },
   // Рукавичка: the foes crawl into his mitten to get warm, till it bursts, or he puts it on and shakes them out (CONFIG.hero.mitten, mittenSystem in core.js)
   mitten:  { name: 'Рукавичка', icon: 'iMitten', max: 5, stat: 'mitten', per: 1, text: 'Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов' },
+  // Неразменный пятак: it buys off a wound, the foes scramble for it, and home it comes from head to head (CONFIG.hero.pyatak, pytSystem in core.js)
+  pyatak:  { name: 'Неразменный пятак', icon: 'iPyatak', max: 5, stat: 'pyatak', per: 1, text: 'Откупится от раны: враг схватит монету, а другие сбегутся отнимать. Срази его, и пятак прискачет домой по головам, со сдачей: здоровьем и золотом' },
   // Клубок-путеводник: a ball of wool finds the way out of the crowd, and on its thread nothing can touch him (CONFIG.hero.clew,
   // clewSystem in core.js)
   clew:    { name: 'Клубок-путеводник', icon: 'iClew', max: 5, stat: 'clew', per: 1, text: 'Клубок сам находит дорогу из толпы. Беги по красной нити: на ней тебя не задеть, а здоровье прибывает. Смотаешь всю, и клубок покатится назад по погоне' },
@@ -3180,7 +3190,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -4186,6 +4196,7 @@ const TIPS = {
   pave:   { run: true, text: 'Китоврас: беги прямо, и перед ним ляжет дорога, враги с неё уйдут. Добеги по ней до золотой подковы, не сворачивая: удар копыта побежит назад по всей дороге' },
   bayun:  { run: true, text: 'Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },
+  pyatak: { run: true, text: 'Пятак откупил тебя от раны! Враги сбежались его отнимать. Срази того, кто держит монету над головой, и она вернётся со сдачей' },
   mitten: { run: true, text: 'Враги лезут в рукавичку греться! Набьётся битком, подбеги и надень: вытряхнешь всех на толпу, а тёплая рукавица отведёт несколько ударов. Опоздаешь, и она лопнет по швам' },
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
@@ -8715,6 +8726,11 @@ const ICON_MAKERS = {
   iMitten: p => {   // Рукавичка: fingers up, a rhomb on its back, a fluffy cuff
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
+  },
+  iPyatak: p => {   // Неразменный пятак: the coin, and the way it hops home
+    pytPaint(p, 6, 6, 6, 0);
+    for (const [x, y, c] of [[15, 5, '#ffe07a'], [14, 7, '#ffc83a'], [14, 9, '#ffc83a'], [13, 12, '#fff6c8'], [12, 13, '#ffc83a'], [11, 14, '#ffc83a'], [9, 13, '#ffc83a'], [7, 14, '#ffc83a'], [5, 15, '#fff6c8'], [3, 14, '#ffc83a'], [1, 15, '#ffe07a']]) { PF.px(p, x, y, c); }
+    PF.px(p, 14, 12, '#ffffff'); PF.px(p, 12, 11, '#ffffff'); PF.px(p, 6, 15, '#ffffff'); PF.px(p, 4, 15, '#ffffff');
   },
   iClew: p => {   // Клубок-путеводник: a ball of red wool, its thread off to a golden spark
     clewPaint(p, 6.5, 6.5, 6, 0);
@@ -15166,6 +15182,27 @@ function mkMithand(f) {
   mitPaint(p, S + 3, S + 3, S, f < 16 ? 0 : 0.25, 0, f % 16 * Math.PI / 8);
   return PF.outline(p);
 }
+// Неразменный пятак: a big copper five-kopeck piece turning about its upright axis. Frames 0–7 half a turn of the big one, 8–15 of the small one for his palm; a raised rim with beads, a five in relief
+const PYTCU = ['#3a1408', '#7a3014', '#b8541e', '#e88a3a', '#ffc070', '#fff0c8'], PYTFIVE = ['11111', '10000', '11110', '00001', '00001', '10001', '01110'], PYTFIVES = ['111', '100', '110', '001', '110'];
+function pytPaint(p, cx, cy, r, a) {
+  const c = Math.cos(a), w = Math.max(0.12, Math.abs(c)), T = Math.sin(a) * r * 0.24, G = r > 6 ? PYTFIVE : PYTFIVES, gw = G[0].length, gh = G.length, gl = Math.max(0, Math.cos(2 * (a - 0.5)));
+  for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r - 3); x <= cx + r + 3; x++) {
+    const v = (y - cy) / r, edge = (x - cx + T) / (r * w), face = (x - cx - T) / (r * w), side = v * v < 1 && Math.abs(x - cx) < Math.abs(T) + r * w * Math.sqrt(1 - v * v);
+    if (face * face + v * v < 1) {
+      const d = Math.hypot(face, v), lit = -face * 0.45 - v * 0.75, gx = Math.floor(face * r + gw / 2 + 0.01), gy = Math.floor(y - cy + gh / 2 + 0.01);
+      let i = d > (r > 6 ? 0.8 : 0.72) ? (lit > 0.15 ? 4 : lit > -0.45 ? 3 : 2) : lit < -0.3 ? 3 : 2;
+      if (r > 6 && d > 0.8 && Math.floor(Math.atan2(v, face) * 5.1 + 20) % 2) i--;
+      if (d < 0.8 && w > 0.5) { if (G[gy] && G[gy][gx] === '1') i = 5; else if (G[gy - 1] && G[gy - 1][gx - 1] === '1') i = 1; }
+      if (gl > 0.75 && Math.abs(face + v * 0.8) < 0.24) i = Math.min(5, i + 1);
+      PF.px(p, x, y, PYTCU[i]);
+    } else if (side || edge * edge + v * v < 1) PF.px(p, x, y, (y & 1) ? PYTCU[1] : PYTCU[3]);
+  }
+}
+function mkPyt(f) {
+  const r = f < 8 ? 7.5 : 4.5, p = PF.create(Math.ceil(r * 2) + 6, Math.ceil(r * 2) + 2);
+  pytPaint(p, p.w / 2 - 0.5, p.h / 2 - 0.5, r, f % 8 * Math.PI / 8);
+  return PF.outline(p, { ink: '#2a0c04' });
+}
 // Элита-напёрсточница: `thimble`, a tailor's thimble big enough for a troll, seen a little from above, in four turns: dimples in rows round it, a waffled crown, a red enamel
 // band with gold lozenges, a rolled rim; `thbfist`: a fist in a red boxing glove, sixteen ways round
 const THBSILVER = ['#1e2230', '#454c66', '#7a84a2', '#b4c0da', '#e6eefc', '#ffffff'], THBRED = ['#4a0a1e', '#8e1632', '#cc2a48', '#f2706a'], THBGOLD = ['#7a4a10', '#d8962a', '#ffe078'];
@@ -16697,6 +16734,7 @@ const SPRITES = {
   thbfist: { n: 16, make: mkThbfist },
   mitten: { n: 24, make: mkMitten },   // Рукавичка
   mithand: { n: 32, make: mkMithand },
+  pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
@@ -17254,6 +17292,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+    pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
     pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
@@ -17819,6 +17858,7 @@ function stepGame(s, dt, input) {
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
+  if (s.stats.pyatak > 0 || s.pyt) pytSystem(s, dt);   // Неразменный пятак
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
   if (s.stats.trap > 0 || s.traps.length || snaresOn(s)) trapSystem(s, dt);   // Волчий капкан, «Забытые капканы»
@@ -27311,6 +27351,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   }
   if (s.dreamN > 0 && ENEMIES[by]) { dreamTrue(s, d, by, fx, fy); return false; }   // Сон-трава: that was only a dream
   if (s.stats.hat > 0 && ENEMIES[by] && !(s.hatT > 0) && !(s.hatCd > 0) && !h.fly) { hatOn(s); return false; }   // Шапка-невидимка: there is nobody there
+  if (s.stats.pyatak > 0 && ENEMIES[by] && !s.pyt && !(s.pytT > 0) && !h.fly) { pytPay(s, d, by, fx, fy); return false; }   // Неразменный пятак: bought off
   if (s.burrs.length) { const x = d * CONFIG.elite.traits.burr.frail * s.burrs.length; d += x; s.burrExtra += x; }   // Репейная элита: every burr on him makes it heavier
   if (fx !== undefined) s.hurtFrom = { x: fx, y: fy, t: s.t };
   h.iframes = CONFIG.hero.iframes + (s.stats.grace || 0); h.hurt = 0.2;   // Медный колокольчик holds it longer
@@ -29512,6 +29553,8 @@ function runeLures(s) {
   if (v && v.st === 'sway') { v.lureR = CONFIG.hero.vanka.call * st.area; v.pull = 1; v.stop = CONFIG.hero.vanka.stop; v.lured = 0; (out || (out = [])).push(v); }
   const w = s.mitten;   // Рукавичка: warm in there, and room for everyone, the shooters too
   if (w && w.st === 'open') { const K = CONFIG.hero.mitten, o = w.lure; o.x = w.x + w.dir * mitCuff(s, K, w); o.y = w.y; o.lureR = K.call * st.area; o.lured = 0; (out || (out = [])).push(o); }
+  const y = s.pyt;   // Неразменный пятак: everyone wants it for himself, the shooters too
+  if (y && y.st === 'hold') { const K = CONFIG.hero.pyatak, o = y.lure; o.x = y.x; o.y = y.y; o.lureR = K.call * st.area; o.lured = 0; (out || (out = [])).push(o); }
   const b = s.belt;   // «Дырявый пояс»: a weapon on the ground is worth a look
   if (b && b.st === 'lie' && b.t > CONFIG.belt.gape) { b.lureR = CONFIG.belt.lure; b.pull = 1; b.stop = CONFIG.belt.stop; b.lured = 0; (out || (out = [])).push(b); }
   const a = s.apart;   // «Душа нараспашку»: they go for the soul
@@ -31311,6 +31354,88 @@ function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
   return true;
 }
 
+// Неразменный пятак: s.pyt, the coin while it is away from him {st 'fly' to a foe | 'hold' in its hands | 'hop' to the next head | 'back' with the change | 'home' without | 'roll' off a guardian |
+// 'lie' on the ground, t s in that, x, y, x0, y0 whence and x1, y1 where to, air s this flight takes, e the id of the foe it flies to or is held by, w the wound it bought off, n heads struck, hit
+// their ids, lure for runeLures}. s.pytT: s till it can buy off another
+const pytFit = e => lassoable(e, 99) && goatFair(e);   // who takes it: a plain foe of any size
+const pytDmg = (s, K) => (K.dmg + K.dmgPer * (Math.max(1, s.stats.pyatak) - 1)) * (1 + K.up * s.t / 60);
+function pytFly(K, P, st, x, y, slow) {   // off it goes
+  P.st = st; P.t = 0; P.x0 = P.x; P.y0 = P.y; P.x1 = x; P.y1 = y; P.air = slow || Math.max(0.2, Math.hypot(x - P.x, y - P.y) / K.v);
+}
+function pytTaker(s, K, not) {   // a plain foe not too near: they will all crowd there
+  const h = s.hero; let o = null, bd = 1e9;
+  forEnemiesNear(s, h.x, h.y, K.reach + 20, e => { const d = Math.hypot(e.x - h.x, e.y - h.y); if (e.id !== not && d < K.reach && Math.abs(d - K.toss) < bd && pytFit(e)) { bd = Math.abs(d - K.toss); o = e; } });
+  return o;
+}
+function pytPay(s, d, by, fx, fy) {
+  const K = CONFIG.hero.pyatak, h = s.hero, x = fx === undefined ? h.x : fx, y = fx === undefined ? h.y : fy; let who = null, bd = 1e9;
+  for (const e of s.enemies) if (e.type === by && !e.dead) { const q = Math.hypot(e.x - x, e.y - y); if (q < bd) { bd = q; who = e; } }
+  const big = who && (who.boss || who.elite), o = big ? null : pytTaker(s, K, 0), P = { st: '', t: 0, x: h.x, y: h.y, x0: 0, y0: 0, x1: 0, y1: 0, air: 0, e: o ? o.id : 0, w: d, n: 0, hit: [], lure: { x: h.x, y: h.y, lureR: 0, pull: 1, stop: K.stop, rush: K.rush, brawl: true, lured: 0 } };
+  s.pyt = P; s.pytN++; s.pytSaved += d; s.pytT = K.every + K.everyPer * (s.stats.pyatak - 1); s.pytSafe = s.t + K.safe; h.iframes = Math.max(h.iframes, K.safe);
+  if (o) pytFly(K, P, 'fly', o.x, o.y);
+  else {   // nobody to take it: away it rolls, off whoever struck
+    const X = h.x - (who ? who.x : x), Y = h.y - (who ? who.y : y), q = Math.hypot(X, Y), a = q > 0.5 ? Math.atan2(Y, X) : Math.atan2(h.dirY, h.dirX);
+    pytFly(K, P, 'roll', h.x + Math.cos(a) * K.roll, h.y + Math.sin(a) * K.roll, K.rolls); s.pytRolls++;
+  }
+  addFx(s, { type: 'pytpay', x: h.x, y: h.y, t: 0, life: 0.5 });
+  s.events.push(o ? 'pytpay' : 'pytroll');
+}
+function pytSystem(s, dt) {
+  const K = CONFIG.hero.pyatak, h = s.hero, P = s.pyt;
+  if (s.pytT > 0 && (s.pytT -= dt) <= 0) s.pytT = 0;
+  if (!P) { if (s.pytT <= 0 && s.pytT > -1) { s.pytT = -1; s.events.push('pytready'); } return; }
+  P.t += dt;
+  const e = P.st === 'fly' || P.st === 'hold' || P.st === 'hop' ? s.enemies.find(o => o.id === P.e && !o.dead) : null;
+  if (P.st === 'hold') { pytHold(s, K, P, e); return; }
+  if (P.st === 'lie') {
+    if (Math.hypot(h.x - P.x, h.y - P.y) < K.pick && h.hp > 0 && !h.fly) { s.pyt = null; s.pytPicks++; s.pytT = Math.max(0.01, s.pytT - K.quick); addFx(s, { type: 'pytback', x: h.x, y: h.y, n: 0, t: 0, life: 0.5 }); s.events.push('pytpick'); }
+    else if (P.t >= K.lie) pytFly(K, P, 'home', h.x, h.y);
+    return;
+  }
+  if (e) { P.x1 = e.x; P.y1 = e.y; } else if (P.st === 'back' || P.st === 'home') { P.x1 = h.x; P.y1 = h.y; }
+  const k = Math.min(1, P.t / P.air);
+  P.x = P.x0 + (P.x1 - P.x0) * k; P.y = P.y0 + (P.y1 - P.y0) * k;
+  if (k < 1) return;
+  if (P.st === 'roll') { P.st = 'lie'; P.t = 0; s.events.push('pytlie'); }
+  else if (P.st === 'fly') {
+    if (e && pytFit(e)) { P.st = 'hold'; P.t = 0; e.kbx = e.kby = 0; s.events.push('pytgrab'); return; }
+    const o = pytTaker(s, K, P.e); if (o) { P.e = o.id; pytFly(K, P, 'fly', o.x, o.y); } else pytHome(s, K, P);
+  } else if (P.st === 'hop') { if (e) pytHead(s, K, P, e); pytNext(s, K, P); }
+  else {
+    if (P.st === 'back') pytChange(s, K, P); else { addFx(s, { type: 'pytback', x: h.x, y: h.y, n: 0, t: 0, life: 0.5 }); s.events.push('pythome'); }
+    s.pyt = null;
+  }
+}
+function pytHome(s, K, P) { s.pytSlips++; pytFly(K, P, 'home', s.hero.x, s.hero.y); s.events.push('pytslip'); }
+function pytHold(s, K, P, e) {
+  if (!e) { s.pytFells++; P.hit.push(P.e); addFx(s, { type: 'pytfree', x: P.x, y: P.y, t: 0, life: 0.5 }); s.events.push('pytfree'); pytNext(s, K, P); return; }   // felled: home, from head to head
+  if (P.t >= K.hold || Math.hypot(e.x - P.x, e.y - P.y) > 60 && P.t > 0.1) { pytHome(s, K, P); return; }
+  P.x = e.x; P.y = e.y; e.luchT = Math.max(e.luchT || 0, 0.1);
+}
+function pytNext(s, K, P) {   // the nearest head it has not been on
+  const h = s.hero; let o = null, bd = 1e9;
+  if (P.n < K.hops + K.hopsPer * (Math.max(1, s.stats.pyatak) - 1)) forEnemiesNear(s, P.x, P.y, K.leap + 20, e => {
+    if (!goatFair(e) || P.hit.includes(e.id) || Math.abs(e.x - h.x) > s.view.w / 2 || Math.abs(e.y - h.y) > s.view.h / 2) return;
+    const d = Math.hypot(e.x - P.x, e.y - P.y) - e.r; if (d < K.leap && d < bd) { bd = d; o = e; }
+  });
+  if (o) { P.e = o.id; pytFly(K, P, 'hop', o.x, o.y); } else { P.e = 0; pytFly(K, P, 'back', h.x, h.y); }
+}
+function pytHead(s, K, P, e) {   // bonk
+  const x = P.x1 - P.x0, y = P.y1 - P.y0, d = Math.hypot(x, y) || 1, src = s.dmgSrc, k0 = s.kills;
+  P.hit.push(e.id); P.n++; s.pytHits++; s.pytBest = Math.max(s.pytBest, P.n);
+  if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1));
+  addFx(s, { type: 'pythit', x: e.x, y: e.y - e.r, n: P.n, t: 0, life: 0.35 });
+  s.dmgSrc = null; damageEnemy(s, e, pytDmg(s, K), x / d, y / d, K.kb); s.dmgSrc = src; s.pytKills += s.kills - k0;
+  s.events.push('pythop' + Math.min(5, P.n - 1));
+}
+function pytChange(s, K, P) {   // and the change with it
+  const h = s.hero, v = h.hp > 0 ? Math.min(h.maxHp - h.hp, P.w * (K.back + K.backPer * (Math.max(1, s.stats.pyatak) - 1))) : 0;
+  if (v > 0) { h.hp += v; s.pytMend += v; if (v >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(v), heal: true, t: 0, life: 0.7 }); }
+  if (P.n >= K.gold) { s.pytGold++; s.pickups.push({ kind: 'coin', x: h.x, y: h.y + 6, v: 1 }); }
+  s.pytT = Math.max(0.01, s.pytT - K.quick);
+  addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
+  s.events.push('pytback');
+}
 // Китоврас: s.pave {x, y where he was a step ago, ux, uy his line (smoothed), run how far straight along it, idle s he has been standing, from s.t the last road began,
 // safe till when nobody can hurt him, road}. road {n which one, ph 'run' | 'blow' (the wave runs back) | 'fade', t s in it, x, y where it begins, ux, uy where to, laid how far
 // it has rolled out, at how far along it he is, step hoofbeats so far, hit foes struck}. A foe has e.pavN: the last road that moved it aside, e.pavW: whose wave struck it
@@ -36446,6 +36571,7 @@ function loadRun(json) {
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
   s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
+  s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
   s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
@@ -38978,6 +39104,87 @@ function createRenderer(canvas) {
       } else if (f.type === 'bynoff') {   // the chain comes apart, its links drop
         const r = f.r * PPU; for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2 + 0.7, d = r + 12 * e * hash(i, 5); l.globalAlpha = 1 - q; spr('bynlink', (i * 3 + Math.floor(q * 6)) % 16, x + Math.cos(b) * d, y + Math.sin(b) * d + q * q * 16 - Math.sin(q * Math.PI) * 6, false, false, 1 - q); } l.globalAlpha = 1;
       }
+    }
+  }
+  // Неразменный пятак (pytSystem in core.js). `pytHand`: the coin he tosses in his palm while it can buy off a wound; `pytGround`: the ring its glitter calls from, and round the one who holds it (or
+  // the coin on the ground) dots that go out one by one; `pytAir`: the coin in its flights with a copper trail, over the head of the one who admires it, the scuffle round him, greed in the eyes of
+  // those who have seen it; `pytFx`: the ransom, the heads it rings on, the change
+  const pytSpin = (t, big) => (big ? 0 : 8) + (Math.floor(t) & 7);
+  const pytDots = (x, y, r, q, hot) => { for (let i = Math.ceil(q * 24); i < 24; i++) { const a = -Math.PI / 2 + i / 24 * Math.PI * 2, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.62); l.fillStyle = '#2a0c04'; l.fillRect(u - 2, v - 1, 5, 4); l.fillStyle = hot ? '#ff5a4a' : i % 3 ? '#e88a3a' : '#ffe08a'; l.fillRect(u - 1, v, 3, 2); } };
+  function pytGround(s, X, Y) {
+    const P = s.pyt, K = CONFIG.hero.pyatak, x = X(P.x), y = Y(P.y) + 9;
+    if (P.st === 'hold') {
+      const R = K.call * s.stats.area * PPU, q = P.t / K.hold;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 40, 'rgba(255,170,80,A)', 0.4 + 0.08 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over';
+      for (let j = 0; j < 2; j++) { const k = (s.t * 0.6 + j / 2) % 1, r = R * (1 - k * 0.8); l.globalAlpha = 0.65 * Math.sin(k * Math.PI); l.fillStyle = j ? '#ffc070' : '#ffe8b0'; for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2 + j * 0.07; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.62), 2, 1); } }
+      l.globalAlpha = 1;
+      pytDots(x, y, 25, q, q > 0.7 && Math.floor(s.t * 10) % 2 === 0);
+    } else if (P.st === 'lie') {
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 3, 26, 'rgba(255,170,80,A)', 0.45 + 0.1 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over';
+      pytDots(x, y, 17, P.t / K.lie, false);
+    }
+  }
+  function pytTrail(P, X, Y, h, n) {   // n beads of copper light along the flight it is on
+    for (let j = n; j > 0; j--) {
+      const k = P.t / P.air - j * 0.055; if (k < 0) continue;
+      const x = X(P.x0 + (P.x1 - P.x0) * k), y = Y(P.y0 + (P.y1 - P.y0) * k) - h(k), z = j < n / 3 ? 5 : j < n * 0.7 ? 3 : 2; l.globalAlpha = 0.85 * (1 - j / (n + 1)); l.fillStyle = j % 3 ? '#e88a3a' : '#fff0c8'; l.fillRect(Math.round(x - z / 2), Math.round(y - z / 2), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  function pytAir(s, X, Y) {
+    const P = s.pyt, K = CONFIG.hero.pyatak, x = X(P.x), y = Y(P.y);
+    if (P.st === 'hold') {
+      const R = K.call * s.stats.area, e = s.enemies.find(o => o.id === P.e && !o.dead), top = e ? SP[ENEMIES[e.type].sprite][0].h / 2 : 12, late = K.hold - P.t < 1, up = y - top - 11 - Math.abs(Math.sin(P.t * 5)) * 4 - (P.t < 0.2 ? 0 : 1), sh = late ? Math.round(Math.sin(P.t * 50)) : 0;
+      for (const o of s.enemies) {   // greed: two gold sparks for eyes, and a wish over the head
+        if (o.dead || o.boss || o.elite || o.prop || o.state || o === e || Math.hypot(o.x - P.x, o.y - P.y) > R) continue;
+        const u = Math.round(X(o.x)), h = SP[ENEMIES[o.type].sprite][0].h / 2, v = Math.round(Y(o.y) - h - 5 - Math.abs(Math.sin(s.t * 7 + o.id)) * 3); if (u < -8 || u > W + 8) continue;
+        l.fillStyle = '#2a0c04'; l.fillRect(u - 2, v - 2, 5, 5); l.fillStyle = '#e88a3a'; l.fillRect(u - 1, v - 2, 3, 5); l.fillRect(u - 2, v - 1, 5, 3); l.fillStyle = '#ffe8b0'; l.fillRect(u - 1, v - 1, 1, 2);
+      }
+      const n = Math.min(6, P.lure.lured);
+      if (n > 1) for (let i = 0; i < 5 + n; i++) {   // the scuffle
+        const q = (s.t * 1.9 + i * 0.37) % 1, j = Math.floor(s.t * 1.9 + i * 0.37), a = hash(i, j) * Math.PI * 2, r = 9 + 11 * hash(i + 7, j), u = x + Math.cos(a) * r, v = y + 5 + Math.sin(a) * r * 0.6 - q * 9;
+        l.globalAlpha = 0.75 * (1 - q); pxEllipse(l, u, v, 3 + 4 * q, 2.4 + 3 * q, i % 3 ? '#e8d8c0' : '#c8b09a');
+        if (i < 3 && q < 0.45) { l.globalAlpha = 1; const m = Math.round(u), w = Math.round(v - 4); l.fillStyle = i ? '#ffe08a' : '#ffffff'; l.fillRect(m - 3, w, 7, 1); l.fillRect(m, w - 3, 1, 7); l.fillRect(m - 1, w - 1, 3, 3); }
+      }
+      l.globalAlpha = 1;
+      l.globalCompositeOperation = 'lighter'; glow(x, up, 24, 'rgba(255,180,90,A)', 0.6); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + s.t * 1.5, r0 = 12, r1 = 15 + 3 * Math.sin(s.t * 8 + i * 2.1); l.fillStyle = i % 2 ? '#ffc070' : '#fff0c8'; for (let r = r0; r < r1; r += 2) l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(up + Math.sin(a) * r), 2, 2); }
+      spr('pyt', P.t < 0.35 ? pytSpin(P.t * 40, true) : [0, 0, 0, 1, 0, 0, 7, 0][Math.floor(P.t * 6) & 7], x + sh, up, false, late && Math.floor(P.t * 12) % 3 === 0);
+      return;
+    }
+    if (P.st === 'lie') { const r = P.t < 0.4 ? Math.sin(P.t / 0.4 * Math.PI) * 4 : 0; pxEllipse(l, x, y + 10, 7, 2.5, 'rgba(24,4,12,0.45)'); spr('pyt', pytSpin(s.t * 6, true), x, y + 1 - r - Math.abs(Math.sin(s.t * 3)) * 3, false); return; }
+    const k = Math.min(1, P.t / P.air), d = Math.hypot(P.x1 - P.x0, P.y1 - P.y0), top = P.st === 'hop' ? 16 + d * 0.22 : P.st === 'roll' ? 0 : 10 + d * 0.12, h0 = P.st === 'fly' ? 4 : P.st === 'roll' ? -4 : 12, z = q => h0 + 4 * top * q * (1 - q) + (P.st === 'roll' ? Math.abs(Math.sin(q * 9)) * 7 * (1 - q) : 0);
+    pxEllipse(l, x, y + 10, 5, 2, 'rgba(24,4,12,0.4)');
+    pytTrail(P, X, Y, z, P.st === 'home' ? 5 : 13);
+    l.globalCompositeOperation = 'lighter'; glow(x, y - z(k), 18, 'rgba(255,170,80,A)', P.st === 'home' ? 0.3 : 0.65); l.globalCompositeOperation = 'source-over';
+    spr('pyt', pytSpin(P.t * 34, true), x, y - z(k), P.x1 < P.x0);
+  }
+  function pytHand(s, sx, sy) {
+    if (s.pyt || s.pytT > 0) return;
+    const h = s.hero, dir = h.facing < 0 ? -1 : 1, q = s.t * 1.15 % 1, up = q < 0.7 ? 4 * 17 * (q / 0.7) * (1 - q / 0.7) : 0, x = sx + dir * 11, y = sy + 1 - up;
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 11, 'rgba(255,170,80,A)', 0.5); l.globalCompositeOperation = 'source-over';
+    spr('pyt', q < 0.7 ? pytSpin(q * 34, false) : 8, x, y, dir < 0);
+    if (q > 0.3 && q < 0.42) { const u = Math.round(x + 3), v = Math.round(y - 3); l.fillStyle = '#ffffff'; l.fillRect(u - 3, v, 7, 1); l.fillRect(u, v - 3, 1, 7); }
+  }
+  function pytFx(s, X, Y) {
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'pytpay') {   // the blow stops at a ring of copper light
+        l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, 34 * (1 - q) + 10, 'rgba(255,180,90,A)', 0.8); l.globalCompositeOperation = 'source-over';
+        for (const [m, c, w] of [[-3, '#b8541e', 3], [0, '#fff0c8', 2]]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 1, Math.max(1, 14 + 22 * e + m), Math.max(1, 17 + 20 * e + m), 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + 0.2, r = 16 + 30 * e; l.fillStyle = i % 2 ? '#e88a3a' : '#ffe08a'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 3, 3); }
+      } else if (f.type === 'pytfree') {
+        l.globalAlpha = 1 - q; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 8 + 26 * e; l.fillStyle = i % 2 ? '#ffc070' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 6 + Math.sin(a) * r * 0.8) - 1, 3, 3); }
+      } else if (f.type === 'pythit') {   // it rings on the skull: a star, arcs of sound
+        l.globalAlpha = 1 - q * q; const n = 4 + Math.round(5 * (1 - q)), u = Math.round(x), v = Math.round(y - 3);
+        if (q < 0.6) { l.fillStyle = '#fff0c8'; l.fillRect(u - n, v - 1, n * 2 + 1, 2); l.fillRect(u - 1, v - n, 2, n * 2 + 1); l.fillStyle = '#ffffff'; l.fillRect(u - 2, v - 2, 5, 5); }
+        l.strokeStyle = '#ffc070'; l.lineWidth = 2; for (const m of [0, 1]) for (const g of [-1, 1]) { l.beginPath(); l.arc(x, v, 9 + m * 5 + 6 * e, g < 0 ? Math.PI - 0.5 : -0.5, g < 0 ? Math.PI + 0.5 : 0.5); l.stroke(); }
+        for (let i = 0; i < 3 + Math.min(6, f.n); i++) { const a = -Math.PI / 2 + (i - (2 + Math.min(6, f.n)) / 2) * 0.42, r = 6 + 20 * e; l.fillStyle = i % 2 ? '#e88a3a' : '#ffe08a'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(v + Math.sin(a) * r + 12 * q * q) - 1, 3, 3); }
+      } else if (f.type === 'pytback') {   // into his palm; with the change, a shower of small gold
+        l.globalAlpha = 1 - q; l.globalCompositeOperation = 'lighter'; glow(x, y, (f.n ? 30 : 14) * (1 - q) + 8, 'rgba(255,190,90,A)', f.n ? 0.75 : 0.4); l.globalCompositeOperation = 'source-over';
+        if (f.n) for (let i = 0; i < 8 + f.n * 2; i++) { const a = -Math.PI / 2 + (hash(i, 11) - 0.5) * 2.6, r = (14 + 22 * hash(i, 12)) * e, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + 2 + Math.sin(a) * r + 26 * q * q); l.fillStyle = '#4a2408'; l.fillRect(u - 2, v - 2, 5, 5); l.fillStyle = i % 2 ? '#ffd65a' : '#ffb03a'; l.fillRect(u - 1, v - 2, 3, 5); l.fillRect(u - 2, v - 1, 5, 3); l.fillStyle = '#fff6c8'; l.fillRect(u - 1, v - 1, 1, 2); }
+      }
+      l.globalAlpha = 1;
     }
   }
   // Рукавичка (mittenSystem in core.js). `mitGround`: the warm ring on the ground while it calls them, the gold one, closing in, while it waits for him; `drawMitten`: the
@@ -47948,6 +48155,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
+    if (s.pyt) pytGround(s, X, Y);   // Неразменный пятак
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
     if (s.gusN && !s.over) gusliGround(s, X, Y);   // Гусли-самогуды
@@ -49027,7 +49235,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.swn && s.swn.st === 'turn') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -49077,6 +49285,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
+        if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
         wardBerries(s, X, Y, false);
@@ -50799,6 +51008,8 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
+    if (s.pyt) pytAir(s, X, Y);   // Неразменный пятак
+    if (s.pytN) pytFx(s, X, Y);
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
     if (s.stats.goat > 0 && !s.over && !(s.shaft && s.shaft.ride)) goatBells(s, X, Y);
     if (!s.over && !(s.shaft && s.shaft.ride)) drawLuch(s, X, Y);   // Лучина
@@ -51064,6 +51275,7 @@ const ELITE_GLOW = { thimble: '200,214,255', mantle: '255,90,120', balloon: '255
         for (const e of s.enemies) if (!e.dead && (e.matN > 0 || e.huskHp > 0)) light(X(e.x), Y(e.y) - 6, e.matN > 0 ? 40 : 26, e.matN > 0 ? 0.6 : 0.45);
         if (s.comb && s.comb.st !== 'fly') light(X(s.comb.x), Y(s.comb.y), 58, 0.6);   // Гребень Яги
         if (s.mitten) light(X(s.mitten.x), Y(s.mitten.y), s.mitten.st === 'toss' ? 34 : 66, 0.9);   // Рукавичка
+        if (s.pyt) light(X(s.pyt.x), Y(s.pyt.y) - 8, s.pyt.st === 'hold' ? 66 : 40, 0.9);   // Неразменный пятак
         if (s.clew) { light(X(s.clew.x), Y(s.clew.y), s.clew.st === 'back' ? 52 : 40, 0.8); if (s.clew.st !== 'back') for (let i = s.clew.i; i < s.clew.pts.length; i += 3) light(X(s.clew.pts[i].x), Y(s.clew.pts[i].y) + 8, 22, 0.5); }   // Клубок-путеводник
         if (s.vanka) light(X(s.vanka.x), Y(s.vanka.y), 66, 0.9);   // Ванька-встанька
         if (s.soloN) for (const e of s.enemies) if (soloOn(e)) light(X(e.x), Y(e.y), 40, 0.6);   // Гусляр: his soloist
@@ -56035,6 +56247,22 @@ function createAudio() {
     soloend:    [300, () => { [0, 0.07, 0.14].forEach((d, i) => tone(180 - i * 20, 56, 0.08, 'sine', 0.026, d)); tone(420, 210, 0.3, 'triangle', 0.012, 0.16); tone(90, 40, 0.26, 'sine', 0.034, 0.2); puff(0.2, 0.024); }],   // …three stamps, and down it goes
     // Рукавичка: it dangles on its string, ready; is dropped; plumps down, warm; the guests creep in one after another as in the tale, each with a deeper voice: a mouse, a frog, a hare, a fox, a wolf, a boar, a bear, and
     // one more; an arrow is lost in the wool; it is stuffed and hops; nobody has come; he puts it on; out they fly; bowl somebody over; come down; it wards off a blow; the last one; cools; its seams burst
+    pytready:   [600, () => { tone(2093, 2100, 0.3, 'sine', 0.012); tone(3136, 3140, 0.22, 'sine', 0.006, 0.01); hiss(0, 0.03, 'highpass', 5000, 0.008); }],
+    pytpay:     [300, () => { hiss(0, 0.05, 'bandpass', 1500, 0.07, 0.9); tone(260, 90, 0.12, 'sine', 0.07); [1568, 2349].forEach((f, i) => tone(f, f * 1.004, 0.4, 'sine', 0.03 - i * 0.012, 0.02 + i * 0.015)); hiss(0.04, 0.24, 'bandpass', 2400, 0.024, 0.8, 0.05); }],
+    pytgrab:    [200, () => { tone(330, 560, 0.12, 'sawtooth', 0.014); tone(560, 400, 0.2, 'sawtooth', 0.012, 0.12); [1568, 1976, 2349].forEach((f, i) => tone(f, f, 0.2, 'sine', 0.014, 0.05 + i * 0.07)); }],
+    pytfree:    [200, () => { tone(1175, 2349, 0.12, 'triangle', 0.03); tone(2349, 2360, 0.35, 'sine', 0.022, 0.08); hiss(0, 0.12, 'bandpass', 2200, 0.022, 0.9); }],
+    pythop0:    [50, () => { hiss(0, 0.03, 'bandpass', 1100, 0.05, 1.1); tone(420, 210, 0.06, 'triangle', 0.045); tone(1319, 1323, 0.26, 'sine', 0.034, 0.01); tone(3640, 3646, 0.1, 'sine', 0.01, 0.01); }],
+    pythop1:    [50, () => { hiss(0, 0.03, 'bandpass', 1100, 0.05, 1.1); tone(420, 210, 0.06, 'triangle', 0.045); tone(1480, 1484, 0.26, 'sine', 0.034, 0.01); tone(4085, 4091, 0.1, 'sine', 0.01, 0.01); }],
+    pythop2:    [50, () => { hiss(0, 0.03, 'bandpass', 1100, 0.05, 1.1); tone(420, 210, 0.06, 'triangle', 0.045); tone(1661, 1665, 0.26, 'sine', 0.034, 0.01); tone(4584, 4590, 0.1, 'sine', 0.01, 0.01); }],
+    pythop3:    [50, () => { hiss(0, 0.03, 'bandpass', 1100, 0.05, 1.1); tone(420, 210, 0.06, 'triangle', 0.045); tone(1976, 1980, 0.26, 'sine', 0.034, 0.01); tone(5454, 5460, 0.1, 'sine', 0.01, 0.01); }],
+    pythop4:    [50, () => { hiss(0, 0.03, 'bandpass', 1100, 0.05, 1.1); tone(420, 210, 0.06, 'triangle', 0.045); tone(2217, 2221, 0.26, 'sine', 0.034, 0.01); tone(6119, 6125, 0.1, 'sine', 0.01, 0.01); }],
+    pythop5:    [50, () => { hiss(0, 0.03, 'bandpass', 1100, 0.05, 1.1); tone(420, 210, 0.06, 'triangle', 0.045); tone(2637, 2641, 0.26, 'sine', 0.034, 0.01); tone(7278, 7284, 0.1, 'sine', 0.01, 0.01); }],
+    pytback:    [300, () => { hiss(0, 0.04, 'lowpass', 1400, 0.05); tone(300, 170, 0.07, 'triangle', 0.04); [1319, 1661, 1976, 2637].forEach((f, i) => tone(f, f * 1.003, 0.3, 'sine', 0.026, 0.05 + i * 0.05)); [0.1, 0.17, 0.22, 0.29].forEach((d, i) => { tone(3300 + i * 260, 3200 + i * 260, 0.05, 'triangle', 0.011, d); }); }],
+    pytslip:    [300, () => { tone(880, 494, 0.16, 'triangle', 0.022); tone(660, 330, 0.2, 'triangle', 0.016, 0.12); hiss(0, 0.16, 'bandpass', 1600, 0.014, 0.8, 0.04); }],
+    pythome:    [300, () => { hiss(0, 0.03, 'lowpass', 1300, 0.032); tone(1319, 1312, 0.2, 'sine', 0.016, 0.01); }],
+    pytroll:    [300, () => { hiss(0, 0.05, 'bandpass', 1500, 0.06, 0.9); tone(220, 84, 0.12, 'sine', 0.06); [0, 0.08, 0.17, 0.27, 0.38, 0.5].forEach((d, i) => { tone(1480 - i * 40, 1440 - i * 40, 0.05, 'sine', 0.022 - i * 0.002, 0.03 + d); hiss(0.03 + d, 0.04, 'highpass', 3000, 0.012); }); }],
+    pytlie:     [300, () => { [0, 0.09, 0.16, 0.21, 0.25, 0.28, 0.3].forEach((d, i) => { tone(1560 + i * 30, 1500 + i * 30, 0.05, 'triangle', 0.017 - i * 0.002, d); }); }],
+    pytpick:    [300, () => { hiss(0, 0.03, 'lowpass', 1400, 0.036); [1568, 2093, 2349].forEach((f, i) => tone(f, f * 1.003, 0.24, 'sine', 0.022, 0.01 + i * 0.05)); }],
     mitready:   [600, () => { [587, 784].forEach((f, i) => tone(f, f * 1.1, 0.09, 'triangle', 0.007, i * 0.08)); }],
     mittoss:    [300, () => { hiss(0, 0.26, 'bandpass', 1500, 0.024, 0.9, 0.04); tone(420, 780, 0.2, 'triangle', 0.016); }],
     mitland:    [300, () => { tone(170, 70, 0.16, 'sine', 0.06); hiss(0, 0.16, 'lowpass', 900, 0.034); [392, 494, 587].forEach((f, i) => tone(f, f * 1.01, 0.22, 'triangle', 0.013, 0.06 + i * 0.06)); }],
@@ -56638,10 +56866,10 @@ function createAudio() {
   // share a level that falls as they crowd (their summed loudness stays about where a dozen a second would be),
   // and they each get a slightly different pitch so the stream doesn't drone on one note. A sound that matters
   // (CUE: a wound, a level, a chest, a guardian, the heart at low health) hushes them for a moment so it is heard.
-  const BUSY = new Set(['pavstep0', 'pavstep1', 'bowdraw', 'bowfull', 'bowloose0', 'bowloose1', 'bowhit0', 'bowhit1', 'bowhit2', 'bowstick', 'bowback', 'snzfoe0', 'snzfoe1', 'snzfoe2', 'snzfoe3', 'kasblub0', 'kasblub1', 'kasblub2', 'kaslid', 'swnhit0', 'swnhit1', 'spdjug0', 'spdjug1', 'spdjug2', 'spdtick', 'spdhop0', 'spdhop1', 'spdhop2', 'thbhop', 'thbhit0', 'thbhit1', 'thbhit2', 'mitshot', 'mitout0', 'mitout1', 'mitout2', 'mithit0', 'mithit1', 'mithit2', 'mitdrop', 'bynfull0', 'bynfull1', 'bynhit0', 'bynhit1', 'bynhit2', 'bynoff', 'grdset', 'grdthrow', 'grdline', 'grdshot', 'grdback', 'grdstamp', 'crnflap0', 'crnflap1', 'crnhit0', 'crnhit1', 'crnhit2', 'crnshot', 'sauroll0', 'sauroll1', 'sauroll2', 'sauhit0', 'sauhit1', 'sauhit2', 'saushot', 'anvhit0', 'anvlock0', 'chmopen0', 'chmopen1', 'chmopen2', 'chmdunk0', 'chmdunk1', 'chmdunk2', 'chmgems', 'mntsoft', 'mntslip0', 'mntslip1', 'mntslip2', 'clewwind0', 'clewwind1', 'clewwind2', 'clewwind3', 'clewbump', 'clewtrip0', 'clewtrip1', 'clewhit0', 'clewhit1', 'clewhit2', 'domup0', 'domup1', 'domup2', 'domup3', 'domfall0', 'domfall1', 'domfall2', 'domfall3', 'domfall4', 'domfall5', 'domfall6', 'domfall7', 'domglass0', 'domglass1', 'domglass2', 'domglass3', 'domglass4', 'domglass5', 'domglass6', 'domglass7', 'domchip', 'turjoin0', 'turjoin1', 'turjoin2', 'turjoin3', 'turjoin4', 'turbeat0', 'turbeat1', 'turfall0', 'turfall1', 'turfall2', 'turfall3', 'turfall4', 'vlkcut0', 'vlkcut1', 'vlkcut2', 'vlkcut3', 'vlkcut4', 'sawsit0', 'sawsit1', 'sawsit2', 'sawsit3', 'sawland0', 'sawland1', 'sawland2', 'grfhit0', 'grfhit1', 'grfhit2', 'blntap', 'blnbowl0', 'blnbowl1', 'combcatch0', 'combcatch1', 'combcatch2', 'combshot0', 'combshot1', 'kubarhit0', 'kubarhit1', 'kubarhit2', 'kubargrind', 'kubarslow', 'lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
+  const BUSY = new Set(['pythop0', 'pythop1', 'pythop2', 'pavstep0', 'pavstep1', 'bowdraw', 'bowfull', 'bowloose0', 'bowloose1', 'bowhit0', 'bowhit1', 'bowhit2', 'bowstick', 'bowback', 'snzfoe0', 'snzfoe1', 'snzfoe2', 'snzfoe3', 'kasblub0', 'kasblub1', 'kasblub2', 'kaslid', 'swnhit0', 'swnhit1', 'spdjug0', 'spdjug1', 'spdjug2', 'spdtick', 'spdhop0', 'spdhop1', 'spdhop2', 'thbhop', 'thbhit0', 'thbhit1', 'thbhit2', 'mitshot', 'mitout0', 'mitout1', 'mitout2', 'mithit0', 'mithit1', 'mithit2', 'mitdrop', 'bynfull0', 'bynfull1', 'bynhit0', 'bynhit1', 'bynhit2', 'bynoff', 'grdset', 'grdthrow', 'grdline', 'grdshot', 'grdback', 'grdstamp', 'crnflap0', 'crnflap1', 'crnhit0', 'crnhit1', 'crnhit2', 'crnshot', 'sauroll0', 'sauroll1', 'sauroll2', 'sauhit0', 'sauhit1', 'sauhit2', 'saushot', 'anvhit0', 'anvlock0', 'chmopen0', 'chmopen1', 'chmopen2', 'chmdunk0', 'chmdunk1', 'chmdunk2', 'chmgems', 'mntsoft', 'mntslip0', 'mntslip1', 'mntslip2', 'clewwind0', 'clewwind1', 'clewwind2', 'clewwind3', 'clewbump', 'clewtrip0', 'clewtrip1', 'clewhit0', 'clewhit1', 'clewhit2', 'domup0', 'domup1', 'domup2', 'domup3', 'domfall0', 'domfall1', 'domfall2', 'domfall3', 'domfall4', 'domfall5', 'domfall6', 'domfall7', 'domglass0', 'domglass1', 'domglass2', 'domglass3', 'domglass4', 'domglass5', 'domglass6', 'domglass7', 'domchip', 'turjoin0', 'turjoin1', 'turjoin2', 'turjoin3', 'turjoin4', 'turbeat0', 'turbeat1', 'turfall0', 'turfall1', 'turfall2', 'turfall3', 'turfall4', 'vlkcut0', 'vlkcut1', 'vlkcut2', 'vlkcut3', 'vlkcut4', 'sawsit0', 'sawsit1', 'sawsit2', 'sawsit3', 'sawland0', 'sawland1', 'sawland2', 'grfhit0', 'grfhit1', 'grfhit2', 'blntap', 'blnbowl0', 'blnbowl1', 'combcatch0', 'combcatch1', 'combcatch2', 'combshot0', 'combshot1', 'kubarhit0', 'kubarhit1', 'kubarhit2', 'kubargrind', 'kubarslow', 'lgsolo', 'lgjump', 'stovegulp0', 'stovegulp1', 'stovegulp2', 'stovegulp3', 'loafland', 'coalhit', 'laphit0', 'laphit1', 'laphit2', 'laphit3', 'yawn0', 'yawn1', 'yawn2', 'nap0', 'nap1', 'napwake', 'gildtouch0', 'gildtouch1', 'gildtouch2', 'gildoff', 'gildburst0', 'gildburst1', 'gildburst2', 'snakecrunch0', 'snakecrunch1', 'snakecrunch2', 'snakegraze', 'snakering', 'snakebite', 'irisgulp0', 'irisgulp1', 'irisgulp2', 'irisplop0', 'irisplop1', 'irisplop2', 'frogcroak0', 'frogcroak1', 'frogcroak2', 'frogback', 'clothdish0', 'clothdish1', 'clothdish2', 'clothsit', 'clothmunch0', 'clothmunch1', 'clothmunch2', 'clothgrab0', 'clothgrab1', 'clothgrab2', 'mimecut', 'mimeting', 'mimewaltz0', 'mimewaltz1', 'mimewaltz2', 'gatechip', 'doorin', 'doorout', 'beadslip0', 'beadslip1', 'beadslip2', 'beadget0', 'beadget1', 'beadget2', 'talebite', 'talesnap', 'taleflap', 'talehop', 'luchbite0', 'luchbite1', 'luchbite2', 'luchtick', 'luchsnap', 'pilehit0', 'pilehit1', 'pilehit2', 'pilemore', 'ferntwine', 'fernbloom0', 'fernbloom1', 'fernbloom2', 'castlehop', 'castlecrush', 'hutstep', 'hutkick', 'huthop', 'matknock', 'matburst', 'vankatock', 'vankahit', 'vankahit2', 'solokick', 'jig0', 'jig1', 'jig2', 'jig3', 'jig4', 'jig5', 'jig6', 'jig7', 'cometmote', 'comethit', 'salset', 'salup', 'salburst0', 'salburst1', 'salburst2', 'salhit', 'goosehit', 'bkhhit', 'toybump', 'yokehit', 'scrap', 'needlein', 'swordswing', 'swordhit', 'swordclang', 'smanroll', 'smanbump', 'smanthrow', 'smanhit', 'smanbury', 'glassjump', 'glasshit', 'harehit', 'seinegrab', 'seinehum', 'veil', 'harvcut', 'augerbite', 'crownshot', 'crownsplit', 'lassogo', 'lassospin', 'lassothrow', 'lassoland', 'weaselscoop', 'bubpop', 'bubble', 'stakehit', 'skate', 'jetfoe', 'caravanpack', 'sunfoe', 'jolt', 'veinchip', 'quarrelfoe', 'siegeaim', 'kitecut', 'chalkshot', 'saplit', 'sapplant', 'saptrip', 'restless', 'temper', 'gyrechip', 'gyrebreak', 'ravendive', 'ravenpeck', 'ravenexec', 'murkfound', 'umbrahit', 'coneup', 'conethrow', 'conebounce', 'conerest', 'blast', 'twang', 'soulin', 'flint', 'millcrush', 'pendcut', 'pendswing', 'twinpop', 'sagedouble', 'ram', 'beego', 'bsting', 'salamander', 'hit', 'crithit', 'kill', 'powder', 'gem', 'shoot', 'coin', 'rune', 'runeburst', 'flare', 'zap', 'cast', 'castup', 'draw', 'loose', 'throw', 'bite', 'leap', 'pounce',
     'cut', 'clank', 'crush', 'strew', 'cattrip', 'zodstar1', 'zodstar2', 'zodstar3', 'zodstar4', 'propbreak', 'idolshot', 'sling', 'ricochet', 'meteor', 'swallow', 'gulp', 'dewsnap', 'reap', 'sickle', 'bladeswing', 'prism', 'hammerup', 'hammer', 'thorns', 'gust', 'blowoff', 'wellopen', 'wellburst', 'block', 'flailhit', 'flailhitr', 'flailswish', 'allyshot', 'vinelatch', 'vinesip', 'vinesnap', 'disc', 'discglance', 'charmglance', 'charmchip', 'fright']);
-  const WOBBLE = { pavroad0: 0.03, pavroad1: 0.03, pavroad2: 0.03, pavstep0: 0.08, pavstep1: 0.08, pavhoof: 0.04, bowdraw: 0.07, bowloose0: 0.06, bowloose1: 0.05, bowgold: 0.02, bowhit0: 0.07, bowhit1: 0.07, bowhit2: 0.07, bowstick: 0.07, bowback: 0.05, snzfoe0: 0.14, snzfoe1: 0.14, snzfoe2: 0.14, snzfoe3: 0.12, snzelite: 0.06, kasblub0: 0.12, kasblub1: 0.12, kasblub2: 0.12, kaslid: 0.05, shirthit: 0.06, flxslash: 0.05, swnhit0: 0.08, swnhit1: 0.08, swnlake: 0.05, swnfly: 0.05, swnliftl: 0.03, swnliftr: 0.03, thbhop: 0.08, thbhit0: 0.06, thbhit1: 0.06, thbhit2: 0.06, mitin0: 0.06, mitin1: 0.06, mitin2: 0.06, mitin3: 0.06, mitin4: 0.05, mitin5: 0.05, mitin6: 0.04, mitin7: 0.04, mitshot: 0.08, mitout0: 0.05, mitout1: 0.05, mitout2: 0.05, mithit0: 0.06, mithit1: 0.06, mithit2: 0.06, mitdrop: 0.08, mitward: 0.05, bynhit0: 0.05, bynhit1: 0.05, bynhit2: 0.05, bynoff: 0.04, grdset: 0.05, grdthrow: 0.06, grdline: 0.03, grdshot: 0.08, grdstamp: 0.05, grdback: 0.05, grdclack0: 0.03, grdhard0: 0.03, grdclack1: 0.03, grdhard1: 0.03, grdclack2: 0.03, grdhard2: 0.03, grdclack3: 0.03, grdhard3: 0.03, grdclack4: 0.03, grdhard4: 0.03, crnup: 0.04, crnmiss: 0.05, crnflap0: 0.08, crnflap1: 0.08, crnhit0: 0.08, crnhit1: 0.08, crnhit2: 0.08, crnshot: 0.06, sauroll0: 0.08, sauroll1: 0.08, sauroll2: 0.08, sauclang: 0.03, saushot: 0.06, jinshake: 0.06, jinup: 0.05, jinclap: 0.06, jinrub: 0.05, jinfall: 0.05, anvhit0: 0.08, anvhit1: 0.08, anvlock0: 0.05, anvthx: 0.06, mntsoft: 0.1, mntslip0: 0.06, mntslip1: 0.06, mntslip2: 0.06, clewbump: 0.08, clewtrip0: 0.08, clewtrip1: 0.08, clewhit0: 0.06, clewhit1: 0.06, clewhit2: 0.06, goatbutt0: 0.05, goatbutt1: 0.04, goatbowl0: 0.03, goatbowl1: 0.03, goatbowl2: 0.03, goatbowl3: 0.03, goatbowl4: 0.03, goatland: 0.08, domup0: 0.05, domup1: 0.05, domup2: 0.05, domup3: 0.05, domfall0: 0.03, domfall1: 0.03, domfall2: 0.03, domfall3: 0.03, domfall4: 0.03, domfall5: 0.03, domfall6: 0.03, domfall7: 0.03, domchip: 0.08, depdot0: 0.03, depdot1: 0.03, turbeat0: 0.06, turbeat1: 0.06, turfall0: 0.05, turfall1: 0.05, turfall2: 0.05, turfall3: 0.05, turfall4: 0.05, turno: 0.04, vlkstump: 0.06, vlkcrouch: 0.06, vlkspring: 0.06, vlkfall: 0.06, sawsit0: 0.06, sawsit1: 0.06, sawsit2: 0.06, sawsit3: 0.05, sawland0: 0.1, sawland1: 0.1, sawland2: 0.1, sawtap: 0.05, blntap: 0.08, blnbowl0: 0.07, blnbowl1: 0.07, combcatch0: 0.1, combcatch1: 0.1, combcatch2: 0.1, combshot0: 0.08, combshot1: 0.08, clackman0: 0.06, clackman1: 0.06, clackman2: 0.05, clackbear0: 0.06, clackbear1: 0.06, clackbear2: 0.05, kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
-  const CUE = { snzboo: 600, snzboss: 500, snzbless0: 250, snzbless1: 250, snzbless2: 250, snzbless3: 350, kasripe: 600, kasstop: 500, kasboom1: 700, kasover: 700, flxask: 700, flxdone: 400, flxwrath: 700, swnup: 700, swnturn: 900, swnbow: 700, swngift: 500, thbask: 400, thbwin: 500, crnup: 900, crncatch: 600, crnform: 400, crnroad: 600, sauripe: 600, saueat: 400, jinout: 600, jinserve: 900, jinsmite: 400, jinheal: 300, jingold: 300, jinbye: 500, anvup: 600, anvclang0: 300, anvclang1: 300, anvclang2: 350, anvclang3: 500, anvkey: 800, anvcold: 600, domring: 500, domboom: 500, depsit: 600, depgo: 600, depfull: 700, depback: 500, turready: 500, turpop: 400, turland: 600, turprize: 700, vlkhowl: 700, vlkpull: 500, vlkdown: 500, sawup: 500, sawthrow1: 300, sawthrow2: 400, sawrich: 700, chinaset: 500, chinawhole: 800, lgon: 500, lgseven: 500, orgup: 600, orggold: 400, orgfull: 900, orgend: 600, irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, stoveopen: 500, stovefull: 700, stoveburst: 500, stovebite: 400, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
+  const WOBBLE = { pytgrab: 0.12, pytpay: 0.02, pytroll: 0.04, pytlie: 0.04, pavroad0: 0.03, pavroad1: 0.03, pavroad2: 0.03, pavstep0: 0.08, pavstep1: 0.08, pavhoof: 0.04, bowdraw: 0.07, bowloose0: 0.06, bowloose1: 0.05, bowgold: 0.02, bowhit0: 0.07, bowhit1: 0.07, bowhit2: 0.07, bowstick: 0.07, bowback: 0.05, snzfoe0: 0.14, snzfoe1: 0.14, snzfoe2: 0.14, snzfoe3: 0.12, snzelite: 0.06, kasblub0: 0.12, kasblub1: 0.12, kasblub2: 0.12, kaslid: 0.05, shirthit: 0.06, flxslash: 0.05, swnhit0: 0.08, swnhit1: 0.08, swnlake: 0.05, swnfly: 0.05, swnliftl: 0.03, swnliftr: 0.03, thbhop: 0.08, thbhit0: 0.06, thbhit1: 0.06, thbhit2: 0.06, mitin0: 0.06, mitin1: 0.06, mitin2: 0.06, mitin3: 0.06, mitin4: 0.05, mitin5: 0.05, mitin6: 0.04, mitin7: 0.04, mitshot: 0.08, mitout0: 0.05, mitout1: 0.05, mitout2: 0.05, mithit0: 0.06, mithit1: 0.06, mithit2: 0.06, mitdrop: 0.08, mitward: 0.05, bynhit0: 0.05, bynhit1: 0.05, bynhit2: 0.05, bynoff: 0.04, grdset: 0.05, grdthrow: 0.06, grdline: 0.03, grdshot: 0.08, grdstamp: 0.05, grdback: 0.05, grdclack0: 0.03, grdhard0: 0.03, grdclack1: 0.03, grdhard1: 0.03, grdclack2: 0.03, grdhard2: 0.03, grdclack3: 0.03, grdhard3: 0.03, grdclack4: 0.03, grdhard4: 0.03, crnup: 0.04, crnmiss: 0.05, crnflap0: 0.08, crnflap1: 0.08, crnhit0: 0.08, crnhit1: 0.08, crnhit2: 0.08, crnshot: 0.06, sauroll0: 0.08, sauroll1: 0.08, sauroll2: 0.08, sauclang: 0.03, saushot: 0.06, jinshake: 0.06, jinup: 0.05, jinclap: 0.06, jinrub: 0.05, jinfall: 0.05, anvhit0: 0.08, anvhit1: 0.08, anvlock0: 0.05, anvthx: 0.06, mntsoft: 0.1, mntslip0: 0.06, mntslip1: 0.06, mntslip2: 0.06, clewbump: 0.08, clewtrip0: 0.08, clewtrip1: 0.08, clewhit0: 0.06, clewhit1: 0.06, clewhit2: 0.06, goatbutt0: 0.05, goatbutt1: 0.04, goatbowl0: 0.03, goatbowl1: 0.03, goatbowl2: 0.03, goatbowl3: 0.03, goatbowl4: 0.03, goatland: 0.08, domup0: 0.05, domup1: 0.05, domup2: 0.05, domup3: 0.05, domfall0: 0.03, domfall1: 0.03, domfall2: 0.03, domfall3: 0.03, domfall4: 0.03, domfall5: 0.03, domfall6: 0.03, domfall7: 0.03, domchip: 0.08, depdot0: 0.03, depdot1: 0.03, turbeat0: 0.06, turbeat1: 0.06, turfall0: 0.05, turfall1: 0.05, turfall2: 0.05, turfall3: 0.05, turfall4: 0.05, turno: 0.04, vlkstump: 0.06, vlkcrouch: 0.06, vlkspring: 0.06, vlkfall: 0.06, sawsit0: 0.06, sawsit1: 0.06, sawsit2: 0.06, sawsit3: 0.05, sawland0: 0.1, sawland1: 0.1, sawland2: 0.1, sawtap: 0.05, blntap: 0.08, blnbowl0: 0.07, blnbowl1: 0.07, combcatch0: 0.1, combcatch1: 0.1, combcatch2: 0.1, combshot0: 0.08, combshot1: 0.08, clackman0: 0.06, clackman1: 0.06, clackman2: 0.05, clackbear0: 0.06, clackbear1: 0.06, clackbear2: 0.05, kubarthrow: 0.05, kubarhit0: 0.08, kubarhit1: 0.08, kubarhit2: 0.08, kubargrind: 0.12, kubarslow: 0.05, kubarfall: 0.05, chinaslip: 0.08, lgjump: 0.06, lgmiss: 0.08, lgsolo: 0.08, stovegulp0: 0.05, stovegulp1: 0.05, stovegulp2: 0.05, stovegulp3: 0.05, stoveloaf: 0.08, loafland: 0.1, loaf: 0.04, stovespit: 0.08, coalhit: 0.1, lapbat0: 0.06, lapbat1: 0.06, laphit0: 0.03, laphit1: 0.03, laphit2: 0.03, laphit3: 0.03, lapland: 0.08, yawn0: 0.14, yawn1: 0.14, yawn2: 0.12, nap0: 0.1, nap1: 0.1, napwake: 0.1, gildtouch0: 0.04, gildtouch1: 0.04, gildtouch2: 0.04, gildoff: 0.12, gildburst0: 0.06, gildburst1: 0.06, gildburst2: 0.06, gildslip: 0.06, snakecrunch0: 0.08, snakecrunch1: 0.08, snakecrunch2: 0.08, snakegraze: 0.12, snakeout: 0.08, snakering: 0.08, irisgulp0: 0.12, irisgulp1: 0.12, irisgulp2: 0.12, irisplop0: 0.12, irisplop1: 0.12, irisplop2: 0.12, frogcroak0: 0.14, frogcroak1: 0.14, frogcroak2: 0.14, frogback: 0.12, clothsit: 0.12, clothmunch0: 0.14, clothmunch1: 0.14, clothmunch2: 0.14, clothgrab0: 0.12, clothgrab1: 0.12, clothgrab2: 0.12, mimecut: 0.1, mimeting: 0.08, mimeshard: 0.05, mimeburst: 0.05, gatechip: 0.09, gateslam: 0.03, doorin: 0.1, doorout: 0.1, beadslip0: 0.1, beadslip1: 0.1, beadslip2: 0.1, talebite: 0.08, talesnap: 0.08, taleflap: 0.07, talehop: 0.09, pilehit0: 0.09, pilehit1: 0.09, pilehit2: 0.09, pilemore: 0.1, pilekick: 0.05, salttoss: 0.04, ferntwine: 0.12, fernbloom0: 0.07, fernbloom1: 0.07, fernbloom2: 0.07, fernback: 0.05, castlehop: 0.07, castlecrush: 0.09, castlejam: 0.04, hutstep: 0.07, hutkick: 0.08, huthop: 0.06, hutpie: 0.05, pie: 0.05, matknock: 0.08, matburst: 0.08, mattread: 0.04, matland: 0.06, matshut: 0.05, vankatock: 0.05, vankahit: 0.07, vankahit2: 0.06, vankashove: 0.05, solokick: 0.08, cometmote: 0.12, comethit: 0.1, salup: 0.14, salset: 0.06, salburst0: 0.08, salburst1: 0.08, salburst2: 0.05, salgasp: 0.06, salhit: 0.1, goosehit: 0.12, goosehiss: 0.05, goosebite: 0.08, goosescare: 0.05, bkhhit: 0.08, toybump: 0.1, yokehit: 0.1, scrap: 0.12, swordswing: 0.1, swordhit: 0.1, swordclang: 0.08, smanroll: 0.1, smanbump: 0.06, smanthrow: 0.08, smanhit: 0.08, seinehum: 0.09, seinegrab: 0.08, beego: 0.1, bsting: 0.08, discglance: 0.07, fairylit: 0.08, ricochet: 0.06, hit: 0.07, crithit: 0.05, kill: 0.06, shoot: 0.04, bite: 0.05, cut: 0.05, clank: 0.04, crush: 0.05, flare: 0.04, runeburst: 0.04, zap: 0.03, throw: 0.04, propbreak: 0.05 };
+  const CUE = { pytpay: 300, pytback: 400, snzboo: 600, snzboss: 500, snzbless0: 250, snzbless1: 250, snzbless2: 250, snzbless3: 350, kasripe: 600, kasstop: 500, kasboom1: 700, kasover: 700, flxask: 700, flxdone: 400, flxwrath: 700, swnup: 700, swnturn: 900, swnbow: 700, swngift: 500, thbask: 400, thbwin: 500, crnup: 900, crncatch: 600, crnform: 400, crnroad: 600, sauripe: 600, saueat: 400, jinout: 600, jinserve: 900, jinsmite: 400, jinheal: 300, jingold: 300, jinbye: 500, anvup: 600, anvclang0: 300, anvclang1: 300, anvclang2: 350, anvclang3: 500, anvkey: 800, anvcold: 600, domring: 500, domboom: 500, depsit: 600, depgo: 600, depfull: 700, depback: 500, turready: 500, turpop: 400, turland: 600, turprize: 700, vlkhowl: 700, vlkpull: 500, vlkdown: 500, sawup: 500, sawthrow1: 300, sawthrow2: 400, sawrich: 700, chinaset: 500, chinawhole: 800, lgon: 500, lgseven: 500, orgup: 600, orggold: 400, orgfull: 900, orgend: 600, irisrise: 700, irispass: 700, cloth: 700, clothroll: 700, clothshake: 500, clothprize: 900, stoveopen: 500, stovefull: 700, stoveburst: 500, stovebite: 400, mimebow: 500, mimestart: 500, mimebreak: 700, mimebump: 400, gateup: 700, gatearm: 500, gateslam: 500, gatechest: 500, gatefall: 500, gatebreach: 500, oddsun: 500, oddmoon: 500, oddpair: 700, oddburn0: 500, oddburn1: 500, oddhit: 300, fern: 600, fernback: 300, fernout: 500, fernpot: 600, fernbig: 900, castleset: 600, castlerun: 400, castlecrack: 500, castlehit: 400, giantup: 700, giantset: 400, giantlean: 700, giantbump: 400, giantthud: 700, matopen0: 350, matopen1: 350, matopen2: 350, beltland: 400, beltgrab: 500, toyburst: 500, yokeheal: 300, quilt: 300, stareopen: 500, starebeat: 300, starelook: 500, stareturn: 500, hurt: 250, heal: 200, levelup: 450, pick: 250, chest: 350, chestopen: 700, evoopen: 900, evolve: 700, elite: 450, elitedown: 600,
     boss: 700, bossin: 600, bossdown: 900, starshard: 500, magnet: 400, freeze: 450, drum: 450, flies: 400, ward: 400, salute: 500, salbird: 900, sword: 500, seinecast: 400, seineburstbig: 450, mortarup: 500, mortarland: 500, mirage: 400, chalk: 400, scroll: 450, revive: 600, omen: 600, vowkept: 600,
     vowbroken: 450, thiefdown: 450, wardbreak: 300, lorddown: 900, enrage: 600, guardrage: 600, dewbloom: 500, samboil: 450, drakehatch: 500, finale: 900, cavein: 500, gasboom: 350, avalhit: 450, siegelock: 250, shackle: 300, gameover: 900, victory: 1000 };
   const CROWD = 6, CROWD_TAU = 500, HUSH = 0.35, FLOOR = 0.3;
@@ -59094,6 +59322,7 @@ const CARD_STAT = {
   plantain: ['Заживает', st => leafText(st), 'swap'],
   beads: ['Бусин на нитке', st => beadText(st), 'swap'],   // Стеклянные бусы
   yawn: ['Заснёт', st => yawnText(st), 'swap'],   // Сон-трава: how many one yawn can put to sleep, how often
+  pyatak: ['Откуп', st => pytText(st), 'swap'],   // Неразменный пятак: how often it can buy off a wound, how many heads it rings on
   mitten: ['Вмещает', st => mitText(st), 'swap'],   // Рукавичка: how many it holds, how often
   clew: ['Нить', st => clewText(st), 'swap'],   // Клубок-путеводник: how long a thread, how often
   comb: ['Лес', st => combText(st), 'swap'],   // Гребень Яги: how wide a wood, how often
@@ -59117,6 +59346,7 @@ const CARD_STAT = {
 };
 function beadText(st) { const C = CONFIG.hero.beads, n = st.beads; return n ? String(C.n + C.nPer * (n - 1)) : '0'; }   // Стеклянные бусы
 function yawnText(st) { const K = CONFIG.hero.yawn, n = st.yawn; return n ? 'до ' + (K.most + K.mostPer * (n - 1)) + ' врагов раз в ' + (K.every + K.everyPer * (n - 1)) + ' с' : '0'; }   // Сон-трава
+function pytText(st) { const K = CONFIG.hero.pyatak, n = st.pyatak; return n ? 'раз в ' + String(Math.round((K.every + K.everyPer * (n - 1)) * 10) / 10).replace('.', ',') + ' с, до ' + (K.hops + K.hopsPer * (n - 1)) + ' голов' : 'нет'; }   // Неразменный пятак
 function mitText(st) { const K = CONFIG.hero.mitten, n = st.mitten; return n ? (K.room + K.roomPer * (n - 1)) + ' врагов раз в ' + (K.every + K.everyPer * (n - 1)) + ' с' : '0'; }   // Рукавичка
 function clewText(st) { const K = CONFIG.hero.clew, n = st.clew; return n ? (K.len + K.lenPer * (n - 1)) + ' шагов раз в ' + String(Math.round((K.every + K.everyPer * (n - 1)) * 10) / 10).replace('.', ',') + ' с' : '0'; }   // Клубок-путеводник
 function combText(st) { const K = CONFIG.hero.comb, n = st.comb; return n ? 'на ' + String(Math.round((K.stand + K.standPer * (n - 1)) * st.dur * 10) / 10).replace('.', ',') + ' с раз в ' + String(Math.round((K.every + K.everyPer * (n - 1)) * 10) / 10).replace('.', ',') + ' с' : '0'; }   // Гребень Яги
@@ -59224,6 +59454,7 @@ function heroStats() {
     ...(st.shell ? [['iShell', 'Отскок', shellText(st), st.shell]] : []),
     ...(st.plantain ? [['iPlantain', 'Заживает', leafText(st), st.plantain]] : []),
     ...(st.beads ? [['iBeads', 'Упали на бусинах', String(g.beadFell), st.beads]] : []),
+    ...(st.pyatak ? [['iPyatak', 'Пятак: откупил, вернул здоровья', `${g.pytN}, ${Math.round(g.pytMend)}`, st.pyatak]] : []),
     ...(st.mitten ? [['iMitten', 'Рукавичка: надета, лопнула', `${g.mitPuts}, ${g.mitBursts}`, st.mitten]] : []),
     ...(st.clew ? [['iClew', 'Клубок: смотан, сшиб', `${g.clewFull}, ${g.clewHit}`, st.clew]] : []),
     ...(st.comb ? [['iComb', 'Увязло в лесу', String(g.combHeld), st.comb], ...(g.combEat ? [['iComb', 'Съедено земляники', String(g.combEat), st.comb]] : [])] : []),
@@ -59754,7 +59985,7 @@ function panelTip(id) {
 
 // ---------- loop ----------
 
-const SHAKE = { pavhoof: 0.55, bowgold: 0.3, bowloose1: 0.15, snzboo: 0.5, snzelite: 0.25, snzboss: 0.7, kasboom0: 0.4, kasboom1: 0.7, flxreap: 0.5, flxwrath: 0.6, flxslash: 0.2, shirttear: 0.4, swnturn: 0.45, spdboom: 0.6, spdouch: 1.0, spdmiss: 0.15, thbdrop: 0.7, thbwin: 0.6, thbhit0: 0.3, thbhit1: 0.3, thbhit2: 0.3, thbmiss: 0.6, mitput: 0.25, mitward: 0.3, mitlast: 0.35, mithit0: 0.12, mithit1: 0.12, mithit2: 0.15, mitburst: 0.8, bynchain: 0.4, grdhard0: 0.45, grdhard1: 0.45, grdhard2: 0.45, grdhard3: 0.45, grdhard4: 0.45, grdstamp: 0.35, crnroad: 0.8, sauclang: 0.6, jinout: 0.3, jinclap: 0.7, jinsmite: 0.9, anvup: 0.5, anvhit0: 0.5, anvhit1: 0.7, anvclang0: 0.8, anvclang1: 0.9, anvclang2: 1, anvclang3: 1.3, anvthx: 0.6, chmfirst: 0.5, chmfall: 0.6, chmland: 0.2, mntpull: 0.6, mntfall2: 0.5, clewcatch: 0.3, clewhit0: 0.15, clewhit1: 0.15, clewhit2: 0.2, goatbutt0: 0.25, goatbutt1: 0.5, goatbig: 0.6, goatland: 0.12, goatstamp: 0.9, domring: 0.3, domboom: 0.9, domfall0: 0.12, domfall3: 0.12, domfall6: 0.14, domglass0: 0.12, domglass4: 0.14, depsit: 0.25, deppost0: 0.2, deppost1: 0.22, deppost2: 0.24, deppost3: 0.26, deppost4: 0.35, depback: 0.3, turpop: 0.35, turland: 0.9, turgrown: 0.2, vlkstab: 0.2, vlkspring: 0.2, vlkbite: 0.5, vlkpull: 0.3, vlkdown: 0.7, sawup: 0.4, sawtap: 0.2, sawthrow0: 0.45, sawthrow1: 0.7, sawthrow2: 1, sawrich: 0.5, grfspin1: 0.6, grfspin0: 0.3, grfup: 0.5, blnkick: 0.4, blnbang: 1, combgrow: 0.4, combfall: 1.1, clackman1: 0.2, clackman2: 0.5, clackbear1: 0.25, clackbear2: 0.6, kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
+const SHAKE = { pytpay: 0.3, pavhoof: 0.55, bowgold: 0.3, bowloose1: 0.15, snzboo: 0.5, snzelite: 0.25, snzboss: 0.7, kasboom0: 0.4, kasboom1: 0.7, flxreap: 0.5, flxwrath: 0.6, flxslash: 0.2, shirttear: 0.4, swnturn: 0.45, spdboom: 0.6, spdouch: 1.0, spdmiss: 0.15, thbdrop: 0.7, thbwin: 0.6, thbhit0: 0.3, thbhit1: 0.3, thbhit2: 0.3, thbmiss: 0.6, mitput: 0.25, mitward: 0.3, mitlast: 0.35, mithit0: 0.12, mithit1: 0.12, mithit2: 0.15, mitburst: 0.8, bynchain: 0.4, grdhard0: 0.45, grdhard1: 0.45, grdhard2: 0.45, grdhard3: 0.45, grdhard4: 0.45, grdstamp: 0.35, crnroad: 0.8, sauclang: 0.6, jinout: 0.3, jinclap: 0.7, jinsmite: 0.9, anvup: 0.5, anvhit0: 0.5, anvhit1: 0.7, anvclang0: 0.8, anvclang1: 0.9, anvclang2: 1, anvclang3: 1.3, anvthx: 0.6, chmfirst: 0.5, chmfall: 0.6, chmland: 0.2, mntpull: 0.6, mntfall2: 0.5, clewcatch: 0.3, clewhit0: 0.15, clewhit1: 0.15, clewhit2: 0.2, goatbutt0: 0.25, goatbutt1: 0.5, goatbig: 0.6, goatland: 0.12, goatstamp: 0.9, domring: 0.3, domboom: 0.9, domfall0: 0.12, domfall3: 0.12, domfall6: 0.14, domglass0: 0.12, domglass4: 0.14, depsit: 0.25, deppost0: 0.2, deppost1: 0.22, deppost2: 0.24, deppost3: 0.26, deppost4: 0.35, depback: 0.3, turpop: 0.35, turland: 0.9, turgrown: 0.2, vlkstab: 0.2, vlkspring: 0.2, vlkbite: 0.5, vlkpull: 0.3, vlkdown: 0.7, sawup: 0.4, sawtap: 0.2, sawthrow0: 0.45, sawthrow1: 0.7, sawthrow2: 1, sawrich: 0.5, grfspin1: 0.6, grfspin0: 0.3, grfup: 0.5, blnkick: 0.4, blnbang: 1, combgrow: 0.4, combfall: 1.1, clackman1: 0.2, clackman2: 0.5, clackbear1: 0.25, clackbear2: 0.6, kubarwake: 1.2, chinawhole: 1, chinabreak6: 0.3, chinabreak7: 0.4, lgseven: 1.8, lgstep3: 0.3, lgstep4: 0.4, lgstep5: 0.5, stoveburst: 1.7, stovebite: 1, stoveshut: 0.4, orgup: 0.6, orggold: 0.8, orgfull: 1.6, orgfall: 0.7, apthome: 0.8, aptout: 0.4, aptbite: 0.4, lapout: 1, lapback0: 0.3, lapback1: 0.5, clothshake: 1.3, clothtie: 0.3, mimebreak: 0.9, mimebump: 1.1, mimeburst: 0.7, gateslam: 1.5, gateshut: 0.8, gatestand: 0.6, gatefall: 1.6, gatebreach: 1.4, oddburn0: 0.7, oddburn1: 0.7, oddhit: 0.8, doorslam: 1.1, doorknock2: 0.2, beadsnap: 0.5, talebite: 0.4, talebonk: 0.5, pilestart: 0.5, pilekick: 0.8, pileend: 0.6, pileendbig: 1.6, fernpot: 0.8, fernbig: 1.4, castlehop: 0.25, castlerun: 0.6, castlecrush: 0.45, castlejam: 1.2, castlecrack: 2.4, castlehit: 1.4, hutstep: 0.45, hutkick: 0.5, hutsit: 2.6, giantup: 0.8, giantset: 0.6, giantlean: 1.6, giantbump: 1, giantthud: 2.6, matopen0: 0.5, matopen1: 0.4, matopen2: 0.35, mattread: 0.6, matburst: 0.35, vankahit2: 0.35, vankaspin: 0.6, vankathump: 1.1, soloend: 0.4, cometwhip: 0.8, salburst0: 0.5, salburst1: 0.5, salburst2: 0.5, salbird: 0.9, goosescare: 0.8, goosehit: 0.3, goosebite: 0.8, bkhslide0: 0.5, bkhslide1: 0.5, bkhslide2: 0.6, bkhslide3: 0.6, bkhslide4: 0.7, bkhsong: 2, bkhsing: 1.4, bkhup: 0.8, beltland: 0.8, beltgrab: 1.6, toyburst: 2, yokepour: 0.6, quiltland: 0.8, swordspin: 0.4, swordfull: 0.8, swordstick: 1.4, rugland: 0.8, rugthud: 0.6, rugend: 1.4, smanstick: 1.2, smanstand: 1.4, starehit: 2, stareturn: 1.6, swapland: 1.4, zodflare: 0.5, zodflarebig: 1.2, seineland: 0.6, seineburst: 1.2, seineburstbig: 2.8, taborfall: 1, mortarland: 3.5, dewbite: 1.5, dewbloom: 1, samboil: 1.2, drakehatch: 2, helmkick: 0.6, dwfall: 2.5, ploughringbig: 1, molebite: 1.2, rewindbreak: 0.8, pendthud: 1.5, pendhurt: 2, leopardhit: 1.5, lochit: 1.8, packbite: 1.5, packcrash: 1, shaftout: 1.2, shaftfall: 0.8, hurlland: 1, shackle: 1, shacksnap: 0.8, saphit: 1.5, saptrip: 0.5, gyrehit: 1.2, conehit: 1.2, charmbreak: 1.5, thunderbolt: 2.5, thunderhit: 1.2, cacheopen: 2, blasthit: 1.2, roped: 1, geyserblow: 0.8, geyserland: 1.2, moonrise: 1.5, millthud: 1.5, millkickbig: 0.8, millbreak: 1.2, dam: 1.2, thickfull: 1.5, numbed: 1, rambig: 1.5, ram: 0.6, sailend: 1.5, sailboard: 1, whirlhit: 2, watchheld: 2, gasboom: 2.5, gashit: 2, gasboomfar: 0.6, boulderland: 2.5, boulderhit: 2, blowhit: 1.5, wispdone: 2, ringhit: 2, ringwave: 0.6, riftcrack: 1, riftopen: 3, rifthit: 2, mucked: 2, heelhit: 1.5, avalanche: 1, avalgo: 2.5, avalhit: 4, wellburst: 1, shieldbreak: 1, songcut: 2, snared: 2, erupt: 3, snowhit: 3, hooked: 2, mimic: 2, hammer: 1.5, runeburst: 0.8, herdgo: 3, meteornear: 3, caveup: 1.5, cavein: 7, funnel: 2, caveinfar: 3, gemburst: 1.5, slam: 6, vow: 3, vowkept: 4, burst: 3, wardbreak: 2, scroll: 4, drum: 2, finale: 6, lordcome: 5, revenge: 1, enrage: 5, guardrage: 4, powder: 1, lordrise: 5, lordrush: 3, lordwave: 4, lordstep: 3, victory: 8, thiefdown: 3, lorddown: 8, lordback: 6, endless: 4, dusk: 3, revive: 6, hurt: 3, boss: 5, bossdown: 8, gameover: 6, swarm: 2, evolve: 6, elitedown: 4 };
 const BANNERS = {
   snzbless2: ['Будь здоров!', 'good'],   // Чих к правде: thirty of them after one of his
   crncatch: ['Колесом дорога!', 'good'],   // Журавлиный клин
@@ -60056,6 +60287,7 @@ function handleEvents() {
     else if (ev === 'mntlie') wantTip('mantle', 0.1);   // Элита в мантии
     else if (ev === 'combgrow') wantTip('comb', 0.4);   // Гребень Яги
     else if (ev === 'mitland') wantTip('mitten', 0.2);   // Рукавичка
+    else if (ev === 'pytgrab') wantTip('pyatak', 0.2);   // Неразменный пятак
     else if (ev === 'clewroll') wantTip('clew', 0.2);   // Клубок-путеводник
     else if (ev === 'bynfull0' || ev === 'bynfull1') wantTip('bayun', 0.2);   // Кот учёный
     else if (ev === 'pavroad0' || ev === 'pavroad1' || ev === 'pavroad2') wantTip('pave', 0.1);   // Китоврас
