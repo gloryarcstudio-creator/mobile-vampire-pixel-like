@@ -129,6 +129,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+    pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
     mitten: null, mitT: CONFIG.hero.mitten.first, mitWarm: 0, mitPads: 0, mitN: 0, mitIn: 0, mitPuts: 0, mitBursts: 0, mitEmpty: 0, mitMost: 0, mitShots: 0, mitMend: 0, mitCaught: 0, mitHit: 0, mitKills: 0, mitBest: 0,   // Рукавичка: the mitten on the ground, s till the next, s the one on his hand stays warm, blows it can still ward off; mittens dropped, foes crawled in, put on, burst, left empty, the most foes in one, shots caught, health from them, blows warded off, foes bowled over or slapped, felled by it all, the most one of them has bowled over
@@ -515,6 +516,7 @@ function stepGame(s, dt, input) {
     * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES.trapper.rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
+    * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
     * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
@@ -688,6 +690,7 @@ function stepGame(s, dt, input) {
   if (s.stats.clack > 0) clackSystem(s, dt);   // Игрушечник
   if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
+  if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
@@ -14183,6 +14186,77 @@ function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
   return true;
 }
 
+// Китоврас: s.pave {x, y where he was a step ago, ux, uy his line (smoothed), run how far straight along it, idle s he has been standing, from s.t the last road began,
+// safe till when nobody can hurt him, road}. road {n which one, ph 'run' | 'blow' (the wave runs back) | 'fade', t s in it, x, y where it begins, ux, uy where to, laid how far
+// it has rolled out, at how far along it he is, step hoofbeats so far, hit foes struck}. A foe has e.pavN: the last road that moved it aside, e.pavW: whose wave struck it
+function paveSystem(s, dt) {
+  const K = CONFIG.hero.pave, h = s.hero, P = s.pave || (s.pave = { x: h.x, y: h.y, ux: 0, uy: 0, run: 0, idle: 0, from: -99, safe: -99, road: null }), d = Math.hypot(h.x - P.x, h.y - P.y);
+  P.x = h.x; P.y = h.y;
+  if (s.pavN && s.t - P.from >= K.every && s.t - dt - P.from < K.every) s.events.push('pavset');
+  if (P.road) paveRoad(s, K, P, dt);
+  if (clackBusy(s)) { P.run = P.ux = P.uy = 0; return; }
+  if (!h.moving && !(h.dashT > 0)) { if ((P.idle += dt) > K.keep) P.run = P.ux = P.uy = 0; return; }
+  P.idle = 0;
+  const l = Math.hypot(P.ux, P.uy), hl = Math.hypot(h.dirX, h.dirY) || 1, hx = h.dirX / hl, hy = h.dirY / hl, u = Math.min(1, dt / K.ease);
+  if (l > 0.3 && (hx * P.ux + hy * P.uy) / l < K.turn) { P.run = 0; P.ux = hx; P.uy = hy; return; }   // no crooked ways
+  P.run = Math.min(K.least, P.run + Math.min(d, 12)); P.ux += (hx - P.ux) * u; P.uy += (hy - P.uy) * u;
+  if (P.road || P.run < K.least || s.t - P.from < K.every || h.dashT > 0) return;
+  let n = 0;
+  forEnemiesNear(s, h.x, h.y, K.near + 20, e => { if (goatFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < K.near + e.r) n += e.elite || e.boss ? K.need : 1; });
+  if (n < K.need) return;
+  P.from = s.t; s.pavN++;
+  P.road = { n: s.pavN, ph: 'run', t: 0, x: h.x, y: h.y, ux: hx, uy: hy, laid: 0, at: 0, step: 0, hit: 0 };
+  s.events.push('pavroad' + s.pavN % 3);
+}
+const paveShot = (s, z, tx, ty) => { z.dead = true; s.pavShots++; addFx(s, { type: 'pavshot', x: z.x, y: z.y, tx, ty, t: 0, life: 0.45 }); s.events.push('blowoff'); };
+function paveRoad(s, K, P, dt) {
+  const h = s.hero, R = P.road; R.t += dt;
+  if (R.ph === 'fade') { if (R.t > 0.6) P.road = null; return; }
+  if (R.ph === 'blow') { paveWave(s, K, R); if (R.t > (K.len + K.tail) / K.wave + 0.5) P.road = null; return; }
+  const x = h.x - R.x, y = h.y - R.y, at = x * R.ux + y * R.uy, off = Math.abs(y * R.ux - x * R.uy);
+  R.laid = Math.min(K.len, R.t * K.v);
+  if (clackBusy(s) || off > K.w + K.off || at < R.at - K.back || R.t > K.t) { R.ph = 'fade'; R.t = 0; s.events.push('pavlost'); return; }
+  R.at = Math.max(R.at, at);
+  if (R.at >= K.len - K.end) { paveBlow(s, K, P, R); return; }
+  const st = Math.floor(R.at / 17); if (st > R.step) { R.step = st; s.events.push('pavstep' + st % 2); }
+  const mx = R.x + R.ux * K.len / 2, my = R.y + R.uy * K.len / 2;
+  forEnemiesNear(s, mx, my, K.len / 2 + K.side + 24, e => {   // before him the way is clear, behind him they come out on the road
+    if (!goatFair(e)) return;
+    const ex = e.x - R.x, ey = e.y - R.y, f = ex * R.ux + ey * R.uy, v = ey * R.ux - ex * R.uy, need = K.w + e.r - Math.abs(v);
+    if (f < R.at - 12 && f > -K.tail && Math.abs(v) < K.side && !e.boss) { const g = Math.min(Math.abs(v), K.draw * (e.elite ? 0.5 : 1) * dt) * (v > 0 ? -1 : 1), q = Math.abs(v) < K.w && f < R.at - 22 ? K.haste * (e.elite ? 0.5 : 1) * dt : 0; e.x += R.ux * q - R.uy * g; e.y += R.uy * q + R.ux * g; return; }
+    if (need <= 0 || f < R.at - 4 || f > R.laid + e.r) return;
+    if (e.boss) { e.slowT = Math.max(e.slowT || 0, K.wade); e.slowBy = 'pave'; return; }
+    const g = Math.min(need, K.part * (e.elite ? 0.5 : 1) * dt) * (v > 0 || (v === 0 && e.id % 2) ? 1 : -1);
+    e.x -= R.uy * g; e.y += R.ux * g;
+    if (e.pavN !== R.n) { e.pavN = R.n; s.pavParted++; }
+  });
+  for (const z of s.hazards) if (flyingShot(z)) { const zx = z.x - R.x, zy = z.y - R.y, f = zx * R.ux + zy * R.uy; if (f > R.at - 4 && f < R.laid && Math.abs(zy * R.ux - zx * R.uy) < K.w + z.r) paveShot(s, z, R.ux, R.uy); }
+}
+function paveBlow(s, K, P, R) {   // the end of the road
+  const h = s.hero;
+  R.ph = 'blow'; R.t = 0; R.at = K.len; R.laid = K.len; s.pavEnds++;
+  P.safe = s.t + K.guard; h.iframes = Math.max(h.iframes, K.guard);
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < K.ring * s.stats.area + z.r) paveShot(s, z, z.x - h.x, z.y - h.y);
+  addFx(s, { type: 'pavhoof', x: h.x, y: h.y, r: K.ring * s.stats.area, nx: R.ux, ny: R.uy, t: 0, life: 0.6 });
+  s.events.push('pavhoof');
+}
+function paveWave(s, K, R) {   // …and it runs back along it
+  const b = Math.min(K.len + K.tail, R.t * K.wave), A = s.stats.area, ex = R.x + R.ux * K.len, ey = R.y + R.uy * K.len, L = [], src = s.dmgSrc, k0 = s.kills;
+  forEnemiesNear(s, ex - R.ux * b / 2, ey - R.uy * b / 2, b / 2 + Math.max(K.side, K.ring) * A + 24, e => {
+    if (e.pavW === R.n || !goatFair(e)) return;
+    const x = e.x - ex, y = e.y - ey, g = -(x * R.ux + y * R.uy), v = y * R.ux - x * R.uy;
+    if (g > 0 && g < b + e.r ? Math.abs(v) < K.side * A + e.r : Math.hypot(x, y) < K.ring * A + e.r && g < b + e.r) L.push([e, g, v]);
+  });
+  s.dmgSrc = null;
+  for (const [e, g, v] of L) {
+    const on = g > 0 && Math.abs(v) < K.w + e.r * 0.5, side = v < 0 ? -1 : 1, q = on ? 0.35 : 0.8, p = g < 0 ? 0.6 : -Math.sqrt(1 - q * q);
+    e.pavW = R.n; R.hit++; s.pavHits++; if (on) s.pavFollow++;
+    if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1));
+    damageEnemy(s, e, K.dmg * (on ? K.follow : 1) * (1 + K.grow * s.t / 60), R.ux * p - R.uy * side * q, R.uy * p + R.ux * side * q, K.kb);
+  }
+  s.dmgSrc = src; s.pavKills += s.kills - k0; s.pavBest = Math.max(s.pavBest, R.hit);
+}
+
 // Кот учёный: s.bayun {x where he was a step ago, sung, told how full the right and the left half of the chain at his feet are (0…1), songAt, taleAt s.t of the last song
 // and tale the chain has not used yet, act what he did last ('song' | 'tale' | 'chain'), at since when, rest s till the next one, due s till the chain runs, safe till when
 // nobody can hurt him, wave the song on its way {n which one, x, y from where, ux, uy where to, t, R its reach, dmg}, ring the chain round him {t, n foes struck}}.
@@ -19247,6 +19321,7 @@ function loadRun(json) {
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
   s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
+  s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)
   s.clack = s.clack || null; for (const k of ['clackN', 'clackFull', 'clackHits', 'clackKills', 'clackBest', 'clackTops', 'clackShots']) s[k] = s[k] || 0;   // before Игрушечник (C338)

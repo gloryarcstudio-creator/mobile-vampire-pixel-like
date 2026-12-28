@@ -213,6 +213,14 @@ const CONFIG = {
           // foe not for `again` s, throws it out, and shots break on it (`w`: how thick it is). `grow`: more damage by the minute; `guard`: s when nobody can hurt him as it opens
           bayun: { way: 180, rest: 0.7, grow: 0.14, guard: 0.45, song: { r: 88, v: 240, cone: 0.5, dmg: 12, kb: 95, daze: 0.4 }, tale: { r: 74, n: 6, nap: 1.8, elite: 0.5, slow: 1.6 },
                    chain: { keep: 9, wait: 0.45, r: 56, w: 7, open: 0.25, hold: 1.1, again: 0.7, dmg: 15, kb: 45, daze: 0.4 } },
+          // Китоврас (stat pave), who «не ходил путём кривым, но прямым»: `least` units of a straight run (a turn sharper than the cosine `turn` starts it anew; standing for `keep` s too) with
+          // `need` foes within `near` (an elite or a guardian is enough), and a road `len` long and `w` to each side rolls out before him at `v`, no sooner than `every` s after the last one.
+          // Before him it is empty: foes are moved aside to its edges at `part` units a second (an elite at half of it, a guardian only wades), enemy shots on it fall; he runs `speed` times as
+          // fast. Behind him those within `side` of its middle line close in on it at `draw` and run after him along it, `haste` units a second faster than they can. Within `t` s at its end (`end` units short of it will do) he strikes with his hooves: a wave runs back along the road at `wave`, `tail` units
+          // past its beginning, and strikes whoever is within `side` of its middle line: those on the road itself `follow` times as hard; and all within `ring` of him. Dizzy for `daze` s, thrown
+          // back; for `guard` s nobody can hurt him. Off the road by more than `off` or `back` units backwards: it fades, no blow. `grow`: more damage by the minute
+          pave: { least: 26, turn: 0.86, ease: 0.25, keep: 0.25, every: 6, near: 115, need: 3, len: 100, w: 14, v: 260, part: 150, draw: 45, haste: 30, wade: 0.4, speed: 1.3, t: 2.8, end: 3, off: 10, back: 10,
+                  wave: 300, tail: 26, side: 34, ring: 42, dmg: 15, follow: 2, grow: 0.14, kb: 120, daze: 0.8, guard: 0.5 },
           // Змеёвка (stat gild), the Great Snake's daughter: with `need` foes or more within `near` of her, or wounded (and `every` s gone since the
           // last time) she turns into a little snake for `t` s: `speed` times as fast, out of everyone's reach. Those who pressed her and whom she
           // slips by (within `r`) turn to gold for `hold` s (an elite `elite` of that, a guardian not at all): they stand, bite nobody,
@@ -2405,7 +2413,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3333,6 +3341,13 @@ const HEROES = {
                     ['+', 'Идёт налево — говорит сказку: враги рядом засыпают. После обеих кружит златая цепь'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { bayun: 1, maxHp: -15 } },
+  // Китоврас (C365), the wise centaur of the tale of King Solomon, who never walked but straight on: houses were pulled down before him. A road rolls out ahead of
+  // him, and at its end he strikes with his hooves (`pave`; CONFIG.hero.pave)
+  kitovras: { name: 'Китоврас', sprite: 'kitovras', weapon: 'bow', cost: 400, alt: 170,
+            perks: [['+', 'Бежит прямо, и перед ним стелется дорога: враги расступаются, снаряды падают'],
+                    ['+', 'Пройдёт её до конца, ударит копытом: по всей дороге врагов раскидает, а кто шёл следом, тем вдвое'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { pave: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -3401,6 +3416,7 @@ const TIPS = {
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
+  pave:   { run: true, text: 'Китоврас: беги прямо, и перед ним ляжет дорога, враги с неё уйдут. Добеги по ней до золотой подковы, не сворачивая: удар копыта побежит назад по всей дороге' },
   bayun:  { run: true, text: 'Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },
   mitten: { run: true, text: 'Враги лезут в рукавичку греться! Набьётся битком, подбеги и надень: вытряхнешь всех на толпу, а тёплая рукавица отведёт несколько ударов. Опоздаешь, и она лопнет по швам' },

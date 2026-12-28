@@ -411,6 +411,38 @@ namespace Twilight.Core
                             daze = 0.4,
                         },
                     },
+                    pave = new CfgHeroPave
+                    {
+                        least = 26.0,
+                        turn = 0.86,
+                        ease = 0.25,
+                        keep = 0.25,
+                        every = 6.0,
+                        near = 115.0,
+                        need = 3.0,
+                        len = 100.0,
+                        w = 14.0,
+                        v = 260.0,
+                        part = 150.0,
+                        draw = 45.0,
+                        haste = 30.0,
+                        wade = 0.4,
+                        speed = 1.3,
+                        t = 2.8,
+                        end = 3.0,
+                        off = 10.0,
+                        back = 10.0,
+                        wave = 300.0,
+                        tail = 26.0,
+                        side = 34.0,
+                        ring = 42.0,
+                        dmg = 15.0,
+                        follow = 2.0,
+                        grow = 0.14,
+                        kb = 120.0,
+                        daze = 0.8,
+                        guard = 0.5,
+                    },
                     gild = new CfgHeroGild
                     {
                         first = 5.0,
@@ -4915,6 +4947,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                pave = 0.0,
                 mitten = 0.0,
                 bayun = 0.0,
                 clew = 0.0,
@@ -8641,6 +8674,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { bayun = 1.0, maxHp = -15.0 },
                 } },
+                { "kitovras", new HeroDef
+                {
+                    name = "Китоврас",
+                    sprite = "kitovras",
+                    weapon = "bow",
+                    cost = 400.0,
+                    alt = 170.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Бежит прямо, и перед ним стелется дорога: враги расступаются, снаряды падают" },
+                        new string[] { "+", "Пройдёт её до конца, ударит копытом: по всей дороге врагов раскидает, а кто шёл следом, тем вдвое" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { pave = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -8877,6 +8925,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "pave", new TipDef
+                {
+                    run = true,
+                    text = "Китоврас: беги прямо, и перед ним ляжет дорога, враги с неё уйдут. Добеги по ней до золотой подковы, не сворачивая: удар копыта побежит назад по всей дороге",
                 } },
                 { "bayun", new TipDef
                 {
@@ -9838,7 +9891,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 45.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 46.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

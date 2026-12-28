@@ -2024,21 +2024,21 @@ const META = {
   check('Рунописец: руны манят вдвое дальше', !scribe.plain && scribe.gift, JSON.stringify(scribe));
   // Танцовщица клинков: one more rune blade, and the blades fling out twice as often
   const dancer = await game(() => {
-    const S = window.__sr, g = S.game, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
+    const S = window.__sr, g = S.game, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats }, omens = g.omens;
     for (const e of g.enemies) e.dead = true;
-    g.spawnAcc = -1e9; g.stats.amount = 0;
+    g.spawnAcc = -1e9; g.stats.amount = 0; g.stats.cd = 1; g.omens = []; g.drumT = g.numbT = 0;   // whatever the run has picked up so far must not move the weapons' clock
     const run = gift => {
       g.stats.bladeCount = gift; g.stats.bladeSwing = gift;
       g.weapons.length = 0; S.applyUpgrade(g, { kind: 'weapon', id: 'orbit', level: 1 });
-      const w = g.weapons[0]; let swings = 0, was = false;
-      for (let i = 0; i < 60 * 9.45; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const on = w.swing != null; if (on && !was) swings++; was = on; }
-      return { blades: w.st.count, swings };
+      const w = g.weapons[0], at = []; let was = false;
+      for (let i = 0; i < 1500 && at.length < 3; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); const on = w.swing != null; if (on && !was) at.push(i); was = on; }
+      return { blades: w.st.count, first: at[0], every: at[2] - at[1] };   // in steps
     };
     const out = { plain: run(0), gift: run(1) };
-    g.stats = st; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
+    g.stats = st; g.omens = omens; g.weapons.length = 0; g.weapons.push(...keep); g.spawnAcc = acc;
     return out;
   });
-  check('Танцовщица клинков: +1 клинок, взмах вдвое чаще', dancer.gift.blades === dancer.plain.blades + 1 && dancer.gift.swings === dancer.plain.swings * 2, JSON.stringify(dancer));
+  check('Танцовщица клинков: +1 клинок, взмах вдвое чаще', dancer.gift.blades === dancer.plain.blades + 1 && dancer.gift.every > 30 && Math.abs(dancer.gift.every * 2 - dancer.plain.every) <= 3 && Math.abs(dancer.gift.first * 2 - dancer.plain.first) <= 3, JSON.stringify(dancer));
   // Заклинатель бурь: his bolt jumps on to two more foes, and the jumps strike as hard as the bolt
   const storm = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero, keep = g.weapons.slice(), acc = g.spawnAcc, st = { ...g.stats };
@@ -4947,6 +4947,37 @@ const META = {
   });
   check('Рукавичка: троих врагов мало, при четверых (или от летящего в героя выстрела) она падает в гущу и ловит выстрелы; враги по одному лезут в неё греться, шаман тоже, тролль за двоих, элита и страж не помещаются; набитую герой надевает, лечится и вытряхивает всех на толпу, а тёплая рукавица отводит удары; брошенная лопается по швам; с уровнем чаще и просторнее; сохраняется вместе с гостями, старые сохранения целы',
     JSON.stringify(mittenT) === '{"err":"","call":"ready/0/toss.1.23/41/toss+land","dread":"0.0/1/1/true","empty":"1/ready+shot+toss+land+empty","guests":"5/4/true/true/true/false/false","evGuests":"ready+toss+land+in0+in1+in2+in3+full","put":"5.0/fling.5.2.4.3//true/true/true/0/true/true/1","evPut":"put+out1+out0+out2+hit1+hit2+out1+hit1+out0+drop+hit2+drop+hit1+hit1+drop+hit1+drop+drop","ward":"true.1.true.0/true.1/true.0/0.0/true/2/ward+last","early":"open/fling/1","cool":"0/true","burst":"full/1/0/true/true/2/3/ready+toss+land+in0+in1+in2+in3+in4+full+burst+drop+drop+drop+drop+drop","five":"19/9/18/3","other":"0//","load":"open.3.1/in3+in4+in5+full+put+out2+out1+out0+out2+out1+drop+out0//5/0/0","old":true,"text":"5 врагов раз в 23 с/9 врагов раз в 19 с","frames":"25,62,21,31,true"}', JSON.stringify(mittenT));
+
+  // Китоврас: starts with Тугой лук, 15 less health. A straight run with three foes near (an elite is enough) lays a road of planks before him: whoever is in the way is moved aside to
+  // its edges, an elite half as fast, a guardian wades, a shot over it falls; he is faster on it; those behind him come out on it. At its end he strikes, nobody can hurt him: the wave runs back,
+  // those on the road take twice as much as those beside it, all are dizzy, whoever stands farther off is not touched. Off the road, or back: it fades, no blow. Zigzags, too few foes, a second road too
+  // soon: none. The Странник has none of it; a saved run goes on along its road, a run saved before him loads
+  const pavT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.pave, mk = hero => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0; g.stats.crit = -1; h.iframes = 0; return { g, h };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; e.riseT = 0; return e; }, r = { err: '' };
+    const shot = (g, x, y) => { const h = g.hero, z = { x: h.x + x, y: h.y + y, vx: -4, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' }; g.hazards.push(z); return z; };
+    let ev = []; const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^pav/.test(v) && !/step/.test(v))); g.events.length = 0; } try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const heard = () => { const q = ev.map(v => v.slice(3)).join('+'); ev = []; return q; }, lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => +(Math.abs(lost(e) - d) <= d * 0.12 + 1), off = (g, e) => Math.abs(e.y - g.pave.road.y);
+    const go = Math.ceil(K.least / 58 * 60) + 2, trio = g => [[-20, 70], [-30, -70], [-50, 60]].map(p => foe(g, 'slime', ...p));   // near enough to count, out of everything's way
+    { const g = createGame(4, { map: 'forest', hero: 'kitovras' }); r.start = [g.weapons.map(w => w.id).join(), g.hero.maxHp, S.HEROES.kitovras.perks.length].join('/'); }
+    { const { g, h } = mk('kitovras'); trio(g); step(g, 20, 1); const none = !g.pave.road; step(g, go - 20, 1); const a = foe(g, 'slime', 60, 4), b = foe(g, 'skeleton', 50, -6), c = foe(g, 'slime', 80, 3), d = foe(g, 'golem', 70, 6), z = shot(g, 66, 5), y = shot(g, 66, 40); c.elite = true; d.boss = true; const x0 = h.x, dy = d.y; step(g, 21, 1);
+      const cy = off(g, c); step(g, 9, 1); r.road = [none, heard(), off(g, a) >= K.w + a.r - 1, off(g, b) >= K.w + b.r - 1, a.y > h.y, b.y < h.y, cy > 5 && cy < off(g, a) - 3, d.slowBy, Math.abs(d.y - dy) < 2, z.dead, y.dead, ((h.x - x0) / 30 * 60 / 58).toFixed(1), g.pavParted].join('/');
+      d.dead = c.dead = true; const p = foe(g, 'slime', -25, 20), q = foe(g, 'slime', -20, 70); step(g, 20, 1); const come = off(g, p) < 8; r.come = [come, off(g, q) > 60].join(); }
+    { const { g, h } = mk('kitovras'); trio(g); step(g, go, 1); step(g, 60, 1); const R = g.pave.road, at = R.at, on = foe(g, 'slime', -30, 0), side = foe(g, 'slime', -20, 30), far = foe(g, 'slime', -20, 60), big = foe(g, 'golem', -45, 2); big.boss = true; on.y = R.y; let n = 0; while (R.ph === 'run' && n++ < 60) step(g, 1, 1);
+      const s = [at > 60 && at < 95, heard(), h.iframes > 0.4].join(), ahead = foe(g, 'slime', 30, 0); step(g, 25, 1); r.end = [s, about(on, K.dmg * K.follow), about(side, K.dmg), lost(far), about(big, K.dmg * K.follow), about(ahead, K.dmg), on.luchT > 0, big.luchT > 0, g.pavHits, g.pavFollow, g.pavEnds].join('/'); step(g, 40); r.gone = g.pave.road; }
+    { const { g } = mk('kitovras'); trio(g); step(g, go, 1); const a = foe(g, 'slime', 20, 60); step(g, 30, 1); step(g, 40, 0, 1); r.off = [heard(), g.pave.road.ph, lost(a), g.pavEnds].join('/'); step(g, 60, 1); const soon = heard(); step(g, 200); a.x = g.hero.x + 40; for (const [i, e] of g.enemies.entries()) { e.x = g.hero.x - 60; e.y = g.hero.y + 60 + i * 4; } step(g, go + 4, -1); r.again = [soon, heard()].join('/'); }
+    { const { g } = mk('kitovras'); trio(g); for (let i = 0; i < 12; i++) step(g, 15, i % 2 ? 0.5 : -0.5, 0.8); const zig = heard(), { g: k } = mk('kitovras'); foe(k, 'slime', 40, 60); foe(k, 'slime', 40, -60); step(k, 60, 1); const few = heard(); foe(k, 'skeleton', 40, 70).elite = true; step(k, 2, 1); r.none = [zig, few, heard()].join('/'); }
+    { const { g } = mk('wanderer'); trio(g); const a = foe(g, 'slime', 60, 4), y = a.y; step(g, 50, 1); r.other = [heard(), a.y - y, g.pave].join('/'); }
+    { const { g } = mk('kitovras'); trio(g); step(g, go + 30, 1); const q = loadRun(saveRun(g)); heard(); step(q, 70, 1); const old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^(pav)/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)), a = heard(); step(z, 5, 1); r.save = [a, q.pavEnds, z.pavEnds, z.pave.run > 0].join('/'); }
+    r.frames = [S.renderer.sprite('kitovras', 11).width, S.renderer.sprite('kitovrasAlt', 6).width, S.renderer.sprite('pavplank', 71).width, S.renderer.sprite('pavshoe', 1).width, /^data:image/.test(S.renderer.iconURL('iKitovras', 3))].join();
+    return r;
+  });
+  check('Китоврас: бежит прямо, и ложится дорога — враги расступаются, снаряды падают, он быстрее, задние выходят следом; в конце удар копытом бежит назад, на дороге вдвое; свернул — дорога тает; зигзагом её нет; Странник ходит как ходил; сохранение помнит',
+    JSON.stringify(pavT) === '{"err":"","start":"bow/85/3","road":"true/road1/true/true/true/true/true/pave/true/true/false/1.3/3","come":"true,true","end":"true,road1+hoof,true/1/1/0/1/1/true/false/4/2/1","gone":null,"off":"road1+lost/fade/0/0","again":"/set+road2","none":"//road1","other":"/0/","save":"hoof/1/0/true","frames":"40,40,54,21,true"}', JSON.stringify(pavT));
 
   // Кот учёный: starts with Городки, 15 less health. His way to the right fills the right half of the chain at his feet, his way to the left the left one, up and down
   // neither. Heading right with it full he sings as soon as a foe is before him: the song runs ahead, strikes, shoves and dizzies those before him, breaks their shots,

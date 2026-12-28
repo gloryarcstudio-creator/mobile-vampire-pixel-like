@@ -3099,7 +3099,92 @@ function mkBayun(f) {
   if (song) catHead(p, 10, b + (loud ? 0 : 1), 0.24, loud ? 2 : 1); else catHead(p, 10, 1 + b + (tell ? 0.4 : 0), tell ? -0.08 : 0, 0);
   return PF.outline(p);
 }
-// a link of his golden chain, 8 ways: 0–7 seen flat, a ring drawn out, 8–15 edge on
+// Китоврас, the wise centaur of King Solomon's tale: a golden chestnut horse with white socks and folded swan's wings, on it a broad man in a red kaftan with golden
+// frogs, a curly dark beard, a sable-trimmed cap. 40 × 46. Frames 0–5 as every hero's; 6–9 the gallop on his own road, wings open; 10 he rears up, 11 his hooves come down
+const KVCOAT = ['#5a2a1c', '#a45a2c', '#da9642', '#f8cc80'];
+const KVSOCK = ['#8c8296', '#d8d0e0', '#ffffff'];
+const KVHAIR = ['#2c1620', '#5a3028', '#8c5236', '#bc8048'];
+const KVRED = ['#4c0c24', '#94182e', '#d43c3c', '#f88858'];
+const KVWING = ['#7c80a8', '#c0c8e4', '#eef2ff', '#ffffff'];
+const KVHOOF = ['#1c1420', '#443444', '#77606c'];
+const KVINK = { r: KVRED[0], R: KVRED[1], Q: KVRED[2], P: KVRED[3], g: '#a8691a', G: '#ffe48a', f: '#2a1a22', F: '#5e4038', L: '#8c6850', s: R.skin[1], S: R.skin[2], W: R.skin[3], k: '#0c0a12', b: KVHAIR[0], B: KVHAIR[1], H: KVHAIR[2], h: KVHAIR[3], w: '#ffffff', c: '#e08a7a' };
+const KVHEAD = ['.....gG.....', '....RQQP....', '...RRQGPQ...', '..rRRQQQPQ..', '.fFLFLFLLFf.', '.fFFfFFfFFf.', '.bBsSWWWWWs.', 'bBHSSbSWbbS.', 'bBBSSkSWkwS.', '.bBHScSSWcS.', '.bBBHbBBBbB.', '..bBBHhBHhB.', '..bbBBHBBHb.', '...bbBBBBb..', '....bbbb....'];
+function kvHead(p, x, y, lean) { KVHEAD.forEach((r, v) => { for (let u = 0; u < r.length; u++) if (r[u] !== '.') PF.px(p, Math.round(x + (6 - v) * lean) + u, Math.round(y) + v, KVINK[r[u]]); }); }
+function kvLeg(p, L, back) {   // hip, knee, hoof
+  const [a, b, c] = L, C = back ? KVCOAT.slice(0, 3) : KVCOAT;
+  PF.capsule(p, ...a, ...b, 2.4, 1.6, C); PF.capsule(p, ...b, ...c, 1.5, 1.1, C);
+  const mx = b[0] + (c[0] - b[0]) * 0.55, my = b[1] + (c[1] - b[1]) * 0.55; PF.capsule(p, mx, my, ...c, 1.3, 1.3, back ? KVSOCK.slice(0, 2) : KVSOCK);
+  PF.ellipse(p, c[0] + 0.5, c[1] + 1.2, 1.8, 1.2, KVHOOF);
+}
+const KVFOLD = ['.........aWWa.', '......aWWWWWWa', '...aWWLWWLWWLl', '.aWLLaWLLaLLl.', 'aLlaWLlaWLl...', '..lLl.lLl.....'], KVFINK = { W: KVWING[3], a: KVWING[2], L: KVWING[1], l: KVWING[0] };   // his wing folded along his side
+function kvWing(p, x, y, a) {   // …and spread: a fan of feathers
+  for (let i = 5; i >= 0; i--) {
+    const q = a + i * 0.27, l = 13 - i * 1.3;
+    PF.capsule(p, x, y, x - Math.cos(q) * l, y - Math.sin(q) * l, 1.5, 0.9, i % 2 ? KVWING : KVWING.slice(0, 3), { bias: 0.6 });
+  }
+  PF.ellipse(p, x, y, 2.2, 1.9, KVWING, { bias: 0.65 });
+}
+function mkKitovras(f) {
+  const p = PF.create(40, 46), run = f >= 6 && f < 10, up = f === 10, hit = f === 11, gait = heroGait(f < 6 ? f : 4), { walk, sw, flow } = gait, ph = (f - 6) / 4 * Math.PI * 2;
+  const b = gait.b + (run ? (f % 2 ? -1 : 0) : hit ? 1 : 0), tilt = up ? 4.4 : hit ? -1.5 : run ? 0.5 : 0;   // tilt: how much higher his chest is than his croup
+  const cy = 25.5 + b * 0.6, rx = 11, ry = cy + tilt * 0.35, fx = 24, fy = cy - tilt;   // croup and chest
+  // the tail
+  const tx = run || hit ? 7.5 : 3 + flow, ty = run ? -1 + Math.sin(ph) * 1.4 : hit ? -4 : up ? 8 : 8.5;
+  PF.capsule(p, rx - 3, ry - 2, rx - 5 - (run || hit ? 2 : 0.5), ry + (run ? -2 : 1), 1.8, 2, KVHAIR); PF.capsule(p, rx - 5 - (run || hit ? 2 : 0.5), ry + (run ? -2 : 1), rx - 3 - tx * 0.8, ry + ty, 2, 1, KVHAIR);
+  // the legs: hip, knee, hoof; the far pair first
+  const G = 35.6, L = (h, o, lift, bend = 0) => [[h[0], h[1]], [h[0] + o * 0.55 + bend, h[1] + (G - h[1]) * 0.5 - lift * 0.4], [h[0] + o, G - lift]];
+  const hh = [rx + 0.5, ry + 2], ff = [fx - 0.5, fy + 2], s = sw * 1.1;
+  if (up) {
+    kvLeg(p, [[hh[0] + 2, hh[1]], [hh[0] + 4, hh[1] + 5], [hh[0] + 2.4, G]], true); kvLeg(p, [[ff[0] + 1, ff[1] - 1], [ff[0] + 7, ff[1] - 3], [ff[0] + 8.6, ff[1] + 2.6]], true);
+  } else if (run) {
+    const w = Math.sin(ph), c = Math.cos(ph); kvLeg(p, L([hh[0] + 1.6, hh[1]], -w * 6, Math.max(0, c) * 3, 1), true); kvLeg(p, L([ff[0] + 1.4, ff[1]], w * 6, Math.max(0, -c) * 3, 1), true);
+  } else { kvLeg(p, L([hh[0] + 3, hh[1]], walk ? s : 0.4, walk && s > 1 ? 1 : 0, -0.6), true); kvLeg(p, L([ff[0] - 2.4, ff[1]], walk ? -s : 0, walk && s < -1 ? 1 : 0, 0.4), true); }
+  // the barrel: croup, belly, chest
+  PF.capsule(p, rx, ry, fx - 1, fy, 5, 4.7, KVCOAT, { bias: 0.52 }); PF.ellipse(p, rx, ry, 5.2, 5, KVCOAT, { bias: 0.55 });
+  if (up) {
+    kvLeg(p, [[hh[0] - 1, hh[1]], [hh[0] + 1.5, hh[1] + 5], [hh[0] - 1, G]]); kvLeg(p, [[ff[0], ff[1] + 0.5], [ff[0] + 6, ff[1] + 1], [ff[0] + 6, ff[1] + 7]]);
+  } else if (run) {
+    const w = Math.sin(ph + 0.7), c = Math.cos(ph + 0.7); kvLeg(p, L([hh[0] - 1, hh[1]], -w * 6.5, Math.max(0, c) * 3.4, 1)); kvLeg(p, L([ff[0], ff[1]], w * 6.5, Math.max(0, -c) * 3.4, 1));
+  } else if (hit) { kvLeg(p, L([hh[0] - 1, hh[1]], -2.4, 0, 1)); kvLeg(p, L([ff[0], ff[1]], 3, 0, 1.4)); }
+  else { kvLeg(p, L(hh, walk ? -s : -0.6, walk && s < -1 ? 1 : 0, -0.8)); kvLeg(p, L(ff, walk ? s : 0.6, walk && s > 1 ? 1 : 0, 0.6)); }
+  // the man: far arm, kaftan, skirt of it over the withers, golden frogs, sash
+  const mx = fx + 0.6 + (up ? -1.5 : run ? 1.4 : hit ? 2 : 0), my = fy - 8.6 + (hit ? 1.2 : up ? 1 : 0), lean = up ? -1.4 : run ? 1.6 : hit ? 2.4 : 0;
+  PF.capsule(p, mx + 2 + lean, my + 1, mx + 5.4 + lean, my + (up ? -3 : 4.6), 1.6, 1.2, KVRED.slice(0, 3)); PF.ellipse(p, mx + 6 + lean, my + (up ? -4 : 5.6), 1.2, 1.2, R.skin);
+  PF.poly(p, [[mx - 4 + lean, my - 1], [mx + 3.4 + lean, my - 1], [mx + 4 + lean * 0.5, my + 4], [mx + 5.2, my + 10.4], [mx - 6.4, my + 9.4], [mx - 4.4 + lean * 0.4, my + 4]], KVRED, { vShade: 0.45, bias: 0.55 });
+  PF.line(p, mx - 6, my + 9, mx + 4.6, my + 10, '#eaa92e'); PF.line(p, mx - 4 + lean * 0.4, my + 5, mx + 3.8 + lean * 0.4, my + 5, '#eaa92e'); PF.px(p, mx + 1 + lean * 0.4, my + 5, '#ffe48a');
+  for (const i of [0, 2]) { PF.line(p, mx + lean, my + 1 + i, mx + 2 + lean, my + 1 + i, '#eaa92e'); PF.px(p, mx + 1 + lean, my + 1 + i, '#ffe48a'); }
+  if (f > 5) kvWing(p, fx - 5, fy - 2, up ? 0.6 : hit ? 1 : 0.35 + Math.sin(ph) * 0.3);
+  else KVFOLD.forEach((r, v) => { for (let u = 0; u < 14; u++) if (r[u] !== '.') PF.px(p, Math.round(fx - 16.4) + u, Math.round(fy - 6) + v - (u < 5 && flow > 1 ? 1 : 0), KVFINK[r[u]]); });
+  // the near arm
+  const ax = mx - 2.6 + lean, ay = my + 1.2;
+  if (up) { PF.capsule(p, ax, ay, ax - 4, ay - 3.4, 1.9, 1.5, KVRED); PF.ellipse(p, ax - 5, ay - 4.6, 1.4, 1.3, R.skin); }
+  else { const e = run ? 1.6 : -sw * 0.3; PF.capsule(p, ax, ay, ax + e, ay + 5, 1.9, 1.5, KVRED); PF.line(p, ax + e - 1, ay + 5.6, ax + e + 1, ay + 5.6, '#eaa92e'); PF.ellipse(p, ax + e + 0.4, ay + 7, 1.4, 1.3, R.skin); }
+  kvHead(p, mx - 6 + lean, my - 14, up ? -0.06 : run || hit ? 0.1 : 0);
+  return PF.outline(p);
+}
+// a plank of his road, 24 ways to lie (half a turn) × 3 grains; 24 pixels to each side of the middle, 9 deep, the sawn ends pale, two nails in each
+function mkPavplank(f) {
+  const p = PF.create(54, 54), v = Math.floor(f / 24), a = f % 24 * Math.PI / 24, c = Math.cos(a), n = Math.sin(a), W = [['#7a4a22', '#b07a3c', '#d6a45c', '#f0cc88'], ['#6e4020', '#a06a34', '#c89250', '#e6bc78'], ['#845428', '#bc8644', '#e0b068', '#f8dc9c']][v];
+  for (let y = 0; y < 54; y++) for (let x = 0; x < 54; x++) {
+    const X = x - 26.5, Y = y - 26.5, u = X * c + Y * n, w = Y * c - X * n; if (Math.abs(u) > 24 - (v === 1 ? 0.8 : 0) || Math.abs(w) > 4.3) continue;
+    const lit = w * (0.5 * n - 0.7 * c), grain = Math.sin(u * 0.42 + v * 2 + w * 1.9) + Math.sin(u * 0.17 - w * 1.1 + v), i = (Math.abs(w) > 3.3 ? lit > 0 ? 3 : 0 : grain > 1.1 ? 1 : grain < -1.25 ? 1 : 2);
+    PF.px(p, x, y, Math.abs(u) > 22.4 ? (Math.abs(w) < 1.4 ? '#c08a4c' : '#f6e0ac') : W[i]);
+  }
+  for (const u of [-18, 18]) for (const w of [-1.6, 1.6]) PF.px(p, Math.round(26.5 + u * c - w * n), Math.round(26.5 + u * n + w * c), '#4a3a44');
+  return PF.outline(p, { ink: '#2a1410' });
+}
+// the golden horseshoe at the end of the road: where his hooves will fall. 0 as it lies, 1 bright
+function mkPavshoe(f) {
+  const p = PF.create(21, 21), C = f ? ['#ffcf4e', '#ffe48a', '#fff6c8', '#ffffff'] : ['#a8691a', '#eaa92e', '#ffcf4e', '#fff0a8'];
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    const X = x - 10, Y = (y - 9) * 0.95, d = Math.hypot(X * 1.08, Y), a = Math.atan2(Y, X); if (d > 8.4 || d < 4.6 || Math.abs(a - Math.PI / 2) < 0.62) continue;
+    PF.px(p, x, y, C[d > 7.4 ? Y < 0 ? 2 : 1 : d < 5.4 ? 0 : Y < -2 ? 3 : 2]);
+  }
+  for (const a of [-2.9, -2.2, -0.94, -0.24, 0.5, 2.64]) PF.px(p, Math.round(10 + Math.cos(a) * 6), Math.round(9 + Math.sin(a) * 6.4), '#5e3210');
+  for (const k of [-1, 1]) for (let i = 0; i < 3; i++) PF.px(p, 10 + k * (4 + i), 17, C[2 - (i === 2 ? 1 : 0)]);
+  return PF.outline(p, { ink: '#3a1c0c' });
+}
+// a link of Кот учёный's golden chain, 8 ways: 0–7 seen flat, a ring drawn out, 8–15 edge on
 function mkBynlink(f) {
   const p = PF.create(13, 13), a = f % 8 * Math.PI / 8, c = Math.cos(a), n = Math.sin(a);
   for (let y = 1; y < 12; y++) for (let x = 1; x < 12; x++) {
@@ -3895,6 +3980,10 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iKitovras: p => {   // Китоврас: a golden horseshoe over the planks of his road
+    for (let i = 0; i < 4; i++) { const y = 3 + i * 3; PF.line(p, 1, y, 14, y, '#d6a45c'); PF.line(p, 1, y + 1, 14, y + 1, i % 2 ? '#a06a34' : '#b07a3c'); PF.line(p, 1, y + 2, 14, y + 2, '#4a2614'); PF.px(p, 1, y, '#f6e0ac'); PF.px(p, 14, y, '#f6e0ac'); }
+    ['...dddddd...', '..dGGGWWGd..', '.dGGgddgGGd.', 'dGGd....dGGd', 'dGgd....dgGd', 'dGGd....dGGd', 'dgGd....dGgd', '.dGGd..dGGd.', '.dgGd..dGgd.', 'dGGGd..dGGGd', '.ddd....ddd.'].forEach((r, y) => { for (let x = 0; x < 12; x++) if (r[x] !== '.') PF.px(p, x + 2, y + 3, { d: '#3a1c0c', g: '#a8691a', G: '#ffcf4e', W: '#fff6c8' }[r[x]]); });
   },
   iBayun: p => {   // Кот учёный: his face in round spectacles, the golden chain under it
     ['.dd..........dd.', '.dpd........dpd.', '.dppd.dddd.dppd.', '.dphhhdHHdhhhpd.', 'dhhhhhdHHdhhhhhd', 'dhhGGGhHHhGGGhhd', 'dhGWBBGhhGWBBGhd', 'dhGBkBGGGGBkBGhd', 'dhGbkbGhhGbkbGhd', '.dhGGGcnncGGGhd.', 'cchhccwwwwcchhcc',
@@ -11901,6 +11990,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   bayun: { n: 14, make: mkBayun },   // Кот учёный
+  kitovras: { n: 12, make: mkKitovras }, pavplank: { n: 72, make: mkPavplank }, pavshoe: { n: 2, make: mkPavshoe },   // Китоврас
   bynlink: { n: 16, make: mkBynlink },
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
@@ -12289,7 +12379,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { bayun: [...Object.values(CATINK), ...CATCREAM, ...CATGLASS, ...R.gold, '#0c0a12', '#d8c49c', '#f2e6c8', '#fffaf0', '#a08868', '#9a7a8a'],
+const ALT_KEEP = { kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],
+  bayun: [...Object.values(CATINK), ...CATCREAM, ...CATGLASS, ...R.gold, '#0c0a12', '#d8c49c', '#f2e6c8', '#fffaf0', '#a08868', '#9a7a8a'],
   goat: [...GOATFUR, ...GOATHORN, ...GOATGOLD, ...GOATSHIRT, '#0c0a12', '#b88a94', '#e0b4bc', '#f8d8dc', '#d88a98', '#8a4a58', '#e0364a', '#14101c', '#2e2838', '#5a5268'],
   toyman: [...R.skin, ...TOYHAIR, ...TOYBAST, ...R.leather, ...R.gold, '#0c0a12', '#8a94b0', '#d8dff0', '#ffffff', '#a8b2cc', '#e8edf8', '#0e1020', '#22263e', '#3c4262', '#5e6688', '#0a0c18', '#e08a7a', '#a84a44', '#ffe8d8'],
   zmeyka: [...R.skin, ...ZMEYHAIR, ...ZMEYSLEEVE, ...R.gold, '#0c0a12', '#3a1608', '#18b070', '#083a28', '#d8606a', '#f4a894', '#8affd0', '#e8364a', '#c4242e'],

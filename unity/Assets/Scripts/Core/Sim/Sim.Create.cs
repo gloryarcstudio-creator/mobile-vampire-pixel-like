@@ -509,6 +509,7 @@ namespace Twilight.Core
                 mitten = null, mitT = CONFIG.hero.mitten.first, mitWarm = 0, mitPads = 0, mitN = 0, mitIn = 0, mitPuts = 0, mitBursts = 0, mitEmpty = 0, mitMost = 0, mitShots = 0, mitMend = 0, mitCaught = 0, mitHit = 0, mitKills = 0, mitBest = 0,
                 clew = null, clewT = CONFIG.hero.clew.first, clewOn = 0, clewN = 0, clewFull = 0, clewLost = 0, clewWound = 0, clewMend = 0, clewSpared = 0, clewTrips = 0, clewBump = 0, clewHit = 0, clewKills = 0, clewBest = 0, clewSnd = -9,
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
+                pave = null, pavN = 0, pavEnds = 0, pavParted = 0, pavHits = 0, pavFollow = 0, pavBest = 0, pavShots = 0, pavKills = 0,   // Китоврас
                 bayun = null, bynSongs = 0, bynHits = 0, bynTales = 0, bynSlept = 0, bynChains = 0, bynStruck = 0, bynBest = 0, bynShots = 0, bynKills = 0,
                 goat = null, goatN = 0, goatFull = 0, goatBig = 0, goatBowl = 0, goatBest = 0, goatKills = 0, goatShots = 0, goatParry = 0, goatTop = 0, goatTopHits = 0,
                 clack = null, clackN = 0, clackFull = 0, clackHits = 0, clackKills = 0, clackBest = 0, clackTops = 0, clackShots = 0,

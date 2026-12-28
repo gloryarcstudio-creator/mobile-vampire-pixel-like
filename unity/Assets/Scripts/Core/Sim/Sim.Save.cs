@@ -196,6 +196,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.clewN)) { s.clewT = CONFIG.hero.clew.first; s.clewSnd = -9; s.clewOn = 0; s.clewN = 0; s.clewFull = 0; s.clewLost = 0; s.clewWound = 0; s.clewMend = 0; s.clewSpared = 0; s.clewTrips = 0; s.clewBump = 0; s.clewHit = 0; s.clewKills = 0; s.clewBest = 0; }   // before Клубок-путеводник (C348)
             if (double.IsNaN(s.combN)) { s.combN = 0; s.combHeld = 0; s.combShots = 0; s.combHit = 0; s.combKills = 0; s.combBest = 0; s.combHid = 0; s.combEat = 0; s.combHeal = 0; }   // before Гребень Яги (C339)
             if (double.IsNaN(s.combT)) s.combT = CONFIG.hero.comb.first; if (double.IsNaN(s.combSnd)) s.combSnd = -9;
+            if (double.IsNaN(s.pavN)) { s.pavN = 0; s.pavEnds = 0; s.pavParted = 0; s.pavHits = 0; s.pavFollow = 0; s.pavBest = 0; s.pavShots = 0; s.pavKills = 0; }   // before Китоврас (C365)
             if (double.IsNaN(s.bynSongs)) { s.bynSongs = 0; s.bynHits = 0; s.bynTales = 0; s.bynSlept = 0; s.bynChains = 0; s.bynStruck = 0; s.bynBest = 0; s.bynShots = 0; s.bynKills = 0; }   // before Кот учёный (C356)
             if (double.IsNaN(s.goatN)) { s.goatN = 0; s.goatFull = 0; s.goatBig = 0; s.goatBowl = 0; s.goatBest = 0; s.goatKills = 0; s.goatShots = 0; s.goatParry = 0; s.goatTop = 0; s.goatTopHits = 0; }   // before Коза-дереза (C347)
             if (double.IsNaN(s.clackN)) { s.clackN = 0; s.clackFull = 0; s.clackHits = 0; s.clackKills = 0; s.clackBest = 0; s.clackTops = 0; s.clackShots = 0; }   // before Игрушечник (C338)
