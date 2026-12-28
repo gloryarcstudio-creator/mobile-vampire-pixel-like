@@ -998,6 +998,7 @@ namespace Twilight.Core
         drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
         if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
         if (T(s.chmN)) { if (!s.over) chmOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("chm", StringComparison.Ordinal)) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
+        if (T(s.vltN)) { if (s.vlt != null) vltAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("vlt", StringComparison.Ordinal)) vltFx(f, X, Y); }   // «Чехарда»
         if (T(s.spdN)) { if (s.spud != null && !s.over) spudOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("spd", StringComparison.Ordinal)) spudFx(f, X, Y); }   // «Горячая картошка»
         if (s.grief != null && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
         if (s.grief != null) foreach (var f in s.fx) if (f.type.StartsWith("grf", StringComparison.Ordinal)) griefFx(f, X, Y);

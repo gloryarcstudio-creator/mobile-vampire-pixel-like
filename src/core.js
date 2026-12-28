@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    vlt: null, vltT: CONFIG.vault.first, vltId: 0, vltN: 0, vltFoes: 0, vltLeaps: 0, vltOuch: 0, vltMiss: 0, vltTire: 0, vltFew: 0, vltDown: 0, vltBest: 0, vltKills: 0,   // «Чехарда»: the row, when the next one may form, its number; rows so far, foes in them, leaps, rows that struck him, that fell in a heap, that ran out of breath, that were cut down first; foes in the heaps, most in one, felled by the fall
     spud: null, spudT: CONFIG.spud.first, spudBits: [], spdN: 0, spdGiven: 0, spdLobs: 0, spdBack: 0, spdMiss: 0, spdHops: 0, spdOuch: 0, spdNear: 0, spdFoes: 0, spdKills: 0, spdBest: 0, spdEaten: 0, spdHeld: 0,   // «Горячая картошка»: the potato, when the next one comes, its pieces; how many came, given away, thrown at him, caught, missed, tossed among the foes, burst in his hands, burst beside him, foes struck, felled, most at once, pieces eaten, s in his hands
     chmP: [], chmIn: null, chmSafe: -1e9, chmSift: 0, chmSnd: -1e9, chmDunkAt: -1e9, chmN: 0, chmFalls: 0, chmFoes: 0, chmKills: 0, chmGems: 0, chmBack: 0, chmLeaps: 0, chmLeapt: -1, chmMk: 0,   // «Пропасть за спиной»: the marks of his feet (cracks, then pits), his own fall, untouchable by it till, when to look for crystals, the last patter and thud; pits opened, falls, foes in, dead of it, crystals down and up again, leaps over it, the dash of the last one, marks made
     grief: null, griefN: 0, griefUps: 0, griefOff: 0, griefTime: 0, griefK: 0, griefHits: 0, griefKills: 0, griefBest: 0,   // «Горе верёвочкой»: it and its rope; whirls, times it climbed on his neck, was whirled off it, s it sat there, sum of how near it was let (0 … 1), foes struck, felled, most in a whirl
@@ -339,7 +340,7 @@ function restlessOk(e) {
 function restlessQueue(s, e) {
   const R = CONFIG.restless, hp = e.maxHp * R.hp;
   s.risers.push({ t: R.wait, e: { ...e, dead: false, restless: true, risen: true, hp, maxHp: hp, xp: 0, speed: e.speed * R.speed, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0,
-    marked: false, boundBy: 0, gem: null, eatT: 0, burnT: 0, slowT: 0, fearT: 0, lost: null } });
+    marked: false, boundBy: 0, gem: null, eatT: 0, burnT: 0, slowT: 0, fearT: 0, lost: null, lasso: null, under: false } });   // whatever held it when it fell does not hold it now
   s.restlessDue++;
   addFx(s, { type: 'restlessmark', x: e.x, y: e.y, t: 0, life: R.wait + 0.05, seed: e.id });
 }
@@ -619,6 +620,7 @@ function stepGame(s, dt, input) {
   if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
   if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
   if (s.chmP.length || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+  if ((s.vlt || vltOn(s)) && !(s.freezeT > 0)) vltSystem(s, dt);   // «Чехарда»
   if ((s.spud || s.spudBits.length || spudOn(s)) && !(s.freezeT > 0)) spudSystem(s, dt);   // «Горячая картошка»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
   hungerSystem(s, dt);
@@ -3946,6 +3948,135 @@ function oddFire(s, w) {
   s.events.push(w.k ? 'oddburn1' : 'oddburn0');
 }
 
+// Испытание «Чехарда»: `s.vlt` {id, st, t s in that, L the ids of those in the row, the next to leap first, ux, uy the way it goes, hx, hy where its front is, or will be once the last
+// of them is down, n leaps so far, next s till the next one, lock: they can turn no more, miss: they have gone by him}. st: 'line' they run into a row and bend down, 'hop' the last leaps over the others to the
+// front, over and over, 'laugh' one has come down on him, 'fall' they tumble one on another, 'heap' they lie there. Each is held in `e.lasso` like one in a noose, so nothing else moves
+// it, but any blow finds it: ph 'vlt', m the row's id, k what it does (0 bent double, 1 runs to its place, 2 leaps, 3 tumbles, 4 lies in the heap), t s in that (below 0: not yet),
+// air how long it takes, x0, y0, x1, y1 from where to where, i its place in the heap
+const vltOn = s => chMod(s, 'vault', 0, Math.max) > 0;
+const vltFit = e => { const d = ENEMIES[e.type]; return lassoable(e, 99) && !d.float && !d.wobble && !(e.pitT > 0) && !(e.dazeT > 0) && !(e.fearT > 0) && !e.lost && !e.thrall && !e.calm; };   // whoever has a back to bend
+const VLT_HEAP = [[-8, 0], [8, 1], [0, 5], [-4, 2], [5, 3], [0, -3], [-9, 5], [9, 6], [0, 2]];   // where each comes down, from the middle of the heap
+function vltRow(s, R) {   // those of the row still alive, in its order
+  const by = new Map();
+  for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'vlt' && e.lasso.m === R.id) by.set(e.id, e);
+  R.L = R.L.filter(id => by.has(id));
+  return R.L.map(id => by.get(id));
+}
+function vltSystem(s, dt) {
+  const C = CONFIG.vault, h = s.hero, R = s.vlt;
+  if (!R) {
+    if (s.t < s.vltT || !vltOn(s) || h.hp <= 0 || s.over || h.fly || !mortarFree(s) || s.swap) return;
+    if (!vltCall(s)) s.vltT = s.t + C.again;
+    return;
+  }
+  const L = vltRow(s, R);
+  R.t += dt;
+  if (L.length < ((R.st === 'line' || R.st === 'hop') && !R.miss ? 2 : 1)) { if (!R.miss) s.vltFew++; vltEnd(s, L, 0); return; }
+  for (const e of L) {
+    const P = e.lasso; P.t += dt;
+    if (P.k === 0 || P.k === 4) continue;
+    const q = Math.max(0, Math.min(1, P.t / P.air));
+    e.x = P.x0 + (P.x1 - P.x0) * q; e.y = P.y0 + (P.y1 - P.y0) * q;
+    if (q < 1) continue;
+    if (P.k === 2) { P.k = 0; P.t = 0; vltLand(s, R, e); }
+    else if (P.k === 1) { P.k = 0; P.t = 0; }
+    else { P.k = 4; P.t = 0; s.events.push('vltland'); }
+  }
+  if (R.st === 'line') {
+    if (R.t < C.line + C.set) return;
+    const f = L[L.length - 1];
+    R.st = 'hop'; R.t = 0; R.hx = f.x; R.hy = f.y; vltAim(s, R, Math.PI);
+    s.events.push('vltset');
+  } else if (R.st === 'hop') {
+    R.next -= dt;
+    if (!R.miss && R.n < C.leaps && Math.hypot(h.x - R.hx, h.y - R.hy) < C.lose) { if (R.next <= 0 && L[0].lasso.k === 0) vltLeap(s, R, L[0]); return; }
+    if (L.some(e => e.lasso.k === 2)) return;
+    if (R.miss) vltFall(s, R, L); else { s.vltTire++; vltEnd(s, L, C.pant); }
+  } else if (R.st === 'laugh') {
+    if (R.t >= C.laugh && !L.some(e => e.lasso.k === 2)) vltEnd(s, L, 0);
+  } else if (R.st === 'fall') {
+    if (!L.some(e => e.lasso.k === 3)) vltHeap(s, R, L);
+  } else if (R.t >= C.lie) vltEnd(s, L, 0.25);
+}
+function vltCall(s) {   // a row forms
+  const C = CONFIG.vault, h = s.hero, all = [];
+  for (const e of s.enemies) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > C.near && d < C.far && vltFit(e) && inSight(s, e)) all.push(e); }
+  if (all.length < C.n) return false;
+  const a = all[Math.floor(s.rng() * all.length)], far = e => Math.hypot(e.x - a.x, e.y - a.y);
+  const L = all.filter(e => far(e) < C.gather).sort((p, q) => far(p) - far(q) || p.id - q.id).slice(0, Math.min(C.most, Math.floor(C.n + C.perMin * s.t / 60)));
+  if (L.length < C.n) return false;
+  const D = Math.hypot(h.x - a.x, h.y - a.y), ux = (h.x - a.x) / D, uy = (h.y - a.y) / D, half = C.gap * (L.length - 1) / 2, back = Math.max(0, C.room + half - D), cx = a.x - ux * back, cy = a.y - uy * back;
+  const at = e => e.x * ux + e.y * uy;
+  L.sort((p, q) => at(p) - at(q) || p.id - q.id);   // the last of them first
+  const R = s.vlt = { id: ++s.vltId, st: 'line', t: 0, L: L.map(e => e.id), ux, uy, hx: cx + ux * half, hy: cy + uy * half, n: 0, next: 0, lock: false, miss: false };
+  L.forEach((e, i) => { const k = i * C.gap - half; e.lasso = { ph: 'vlt', m: R.id, k: 1, t: 0, air: C.line, x0: e.x, y0: e.y, x1: cx + ux * k, y1: cy + uy * k, i, hit: [] }; e.kbx = e.kby = 0; e.slowT = 0; });
+  s.vltN++; s.vltFoes += L.length;
+  s.events.push('vltcall');
+  return true;
+}
+function vltAim(s, R, turn) {   // they turn toward where they would meet him; near him they put all they have into it, and can turn no more
+  const C = CONFIG.vault, h = s.hero, a = Math.atan2(R.uy, R.ux), px = h.x - R.hx, py = h.y - R.hy, d = Math.hypot(px, py);
+  let w = 0;   // how far he will be by then: |p + v·T| = k·(T − c), the row going at k, its first leaper coming down c late
+  if (h.moving) {
+    const k = C.gap / C.beat, c = C.air - C.beat, v = Math.min(k * 0.9, CONFIG.hero.speed * s.stats.speed), A = k * k - v * v, H = k * k * c + (px * h.dirX + py * h.dirY) * v;
+    w = v * Math.min(C.lead, (H + Math.sqrt(Math.max(0, H * H - A * (k * k * c * c - d * d)))) / A);
+  }
+  let b = Math.atan2(py + h.dirY * w, px + h.dirX * w) - a;
+  if (b > Math.PI) b -= Math.PI * 2; else if (b < -Math.PI) b += Math.PI * 2;
+  const v = a + Math.max(-turn, Math.min(turn, b));
+  R.ux = Math.cos(v); R.uy = Math.sin(v);
+  if (d > C.lock) return;
+  R.lock = true; s.events.push('vltlock');
+}
+function vltLeap(s, R, e) {   // the last of them, over all the others
+  const C = CONFIG.vault, P = e.lasso;
+  if (!R.lock) vltAim(s, R, C.turn);
+  R.hx += R.ux * C.gap; R.hy += R.uy * C.gap; R.n++; R.next = C.beat;
+  P.k = 2; P.t = 0; P.air = C.air; P.x0 = e.x; P.y0 = e.y; P.x1 = R.hx; P.y1 = R.hy;
+  R.L.push(R.L.shift());
+  s.vltLeaps++;
+  addFx(s, { type: 'vltdust', x: e.x, y: e.y + e.r * 0.6, n: R.n, t: 0, life: 0.35 });
+  s.events.push('vlthop' + R.n % 4);
+}
+function vltLand(s, R, e) {
+  const C = CONFIG.vault, h = s.hero;
+  addFx(s, { type: 'vltdust', x: e.x, y: e.y + e.r * 0.6, n: R.n + 3, t: 0, life: 0.35 });
+  s.events.push('vltland');
+  if (R.st === 'hop' && R.lock && (h.x - e.x) * R.ux + (h.y - e.y) * R.uy < 0) R.miss = true;   // he has let them by
+  if (R.st !== 'hop' || h.hp <= 0 || h.fly || !mortarFree(s) || s.swap || h.iframes > 0 || Math.hypot(h.x - e.x, h.y - e.y) >= C.reach) return;
+  if (!hurtHero(s, C.hurt + C.perMin2 * s.t / 60, 'vault', e.x, e.y)) return;
+  R.st = 'laugh'; R.t = 0; R.miss = false; s.vltOuch++;
+  addFx(s, { type: 'vltouch', x: h.x, y: h.y - 4, t: 0, life: 0.5 });
+  s.events.push('vltouch');
+}
+function vltFall(s, R, L) {   // they look round at him, and miss the next back
+  const C = CONFIG.vault;
+  R.st = 'fall'; R.t = 0; s.vltMiss++;
+  L.forEach((e, j) => {
+    const i = L.length - 1 - j, P = e.lasso, o = VLT_HEAP[i % VLT_HEAP.length];   // the front one goes down first
+    P.k = 3; P.t = -i * C.lag; P.air = C.fall; P.x0 = e.x; P.y0 = e.y; P.x1 = R.hx + o[0]; P.y1 = R.hy + o[1]; P.i = i;
+  });
+  s.events.push('vltmiss');
+}
+function vltHeap(s, R, L) {   // the last of them is down
+  const C = CONFIG.vault, src = s.dmgSrc, k0 = s.kills;
+  R.st = 'heap'; R.t = 0; s.vltDown += L.length; s.vltBest = Math.max(s.vltBest, L.length);
+  addFx(s, { type: 'vltheap', x: R.hx, y: R.hy, n: L.length, t: 0, life: 0.8 });
+  s.events.push('vltheap');
+  s.dmgSrc = null;
+  for (const e of L) if (!e.dead) damageEnemy(s, e, Math.max(C.dmg * enemyHpMul(s), e.maxHp * C.crush), 0, 0, 0);
+  s.dmgSrc = src; s.vltKills += s.kills - k0;
+}
+function vltEnd(s, L, daze) {   // the row breaks up
+  for (const e of L) {
+    if (e.dead) continue;
+    e.lasso = null; e.kbx = e.kby = 0;
+    if (daze > 0) e.dazeT = Math.max(e.dazeT || 0, daze);
+    addFx(s, { type: 'vltdust', x: e.x, y: e.y + e.r * 0.6, n: e.id % 7, t: 0, life: 0.35 });
+  }
+  s.vlt = null; s.vltT = s.t + CONFIG.vault.every;
+  s.events.push('vltoff');
+}
 // Испытание «Горячая картошка»: `s.spud` {st, t s in that, left s till it bursts, x, y where it is, x0, y0, x1, y1 the throw, who: the id of the foe that
 // has it (0: none), to: the id of the foe it flies to (0: the hero), given: s.t when he last gave it, n how many hands it has been through}. st: 'fly' out of
 // the dark to him, 'hands' he juggles it, 'toss' from hand to hand, 'foe' a foe has it, 'lob' a foe has thrown it at him (to x1, y1), 'lie' on the ground. `s.spudBits`: its pieces {x, y, x0, y0, t}
@@ -10586,6 +10717,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   const taut = (e.blnSt === 'ball' || e.blnSt === 'kick') && !!s.dmgSrc;   // Надутая элита: blows bounce off her
   if (taut) { if (dmg > 1) s.events.push('blntap'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.balloon.guard)); }
   const high = !!e.stlSt && e.stlSt !== 'sway' && !!s.dmgSrc;   // Элита на ходулях: most of it goes into the wood under her
+  const inRow = e.lasso && e.lasso.ph === 'vlt' && s.dmgSrc ? e.lasso.k : -1, backs = inRow >= 0 && inRow < 3;   // «Чехарда»: hard backs in the row, soft bellies in the heap
+  if (inRow >= 0) dmg = Math.max(1, Math.round(dmg * (backs ? CONFIG.vault.guard : CONFIG.vault.soft)));
   if (high) { if (dmg > 1) s.events.push('stlwood'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.stilt.guard)); }
   const velvet = e.trait === 'mantle' && !e.mntOff && !!s.dmgSrc;   // Элита в мантии: blows sink into the folds
   if (velvet) { if (dmg > 1) s.events.push('mntsoft'); dmg = Math.max(1, Math.round(dmg * CONFIG.elite.traits.mantle.guard)); }
@@ -10630,8 +10763,8 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
   }
   const tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
   const shown = bnd ? Math.max(1, Math.round(dmg)) : full, wd = !bnd && dmg < full;   // chained: the number is what it kept
-  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased || taut || high || velvet || !!stony || glassy || bricky, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
-  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased || taut || high || velvet || !!stony || glassy || bricky, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
+  if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased || taut || high || backs || velvet || !!stony || glassy || bricky, t: 0, life: 0.6, foe: e.id, tick: true, hot: crit ? s.t + 0.25 : 0 }); }
+  else addFx(s, { type: 'num', x: e.x, y: e.y - e.r - 3, v: shown, crit, ward: wd, charm: charmed, bound: bnd, plate: !!armor || cased || taut || high || backs || velvet || !!stony || glassy || bricky, jolt: pure, t: 0, life: crit ? 0.8 : 0.6 });
   s.events.push(crit && !tick ? 'crithit' : 'hit');   // a double blow has its own crack; a scorch that crits only warms its number
   const rg = ENEMIES[e.type].ranged;
   if (rg && !rg.arrow && e.state === 'cast' && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
@@ -10880,7 +11013,7 @@ function killEnemy(s, e) {
   if (rise && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
     e.dead = true;
     if (e.trait === 'bind') bindFree(s, e);
-    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false, boundBy: 0 } });
+    s.risers.push({ t: rise.delay, e: { ...e, dead: false, risen: true, hp: e.maxHp * rise.hp, kbx: 0, kby: 0, flash: 0, state: null, stateT: 0, marked: false, boundBy: 0, lasso: null, under: false } });
     addFx(s, { type: 'die', how: 'sink', x: e.x, y: e.y, sprite: ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.4 });
     addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * 1.4, t: 0, life: 0.4 });
     s.events.push('sink');
@@ -11949,6 +12082,7 @@ function lassoAct(s, w, ws, dt) {
 function lassoFly(s, o, dt) {
   const L = o.lasso;
   if (o.flash > 0) o.flash -= dt;
+  if (L.ph === 'vlt') { if (!s.vlt || s.vlt.id !== L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
   L.t += dt;
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
   if (L.ph === 'thb') { if (!s.thbs.some(g => g.id === L.m)) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
@@ -19400,6 +19534,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.vlt = s.vlt || null; s.vltT = s.vltT ?? CONFIG.vault.first; for (const k of ['vltId', 'vltN', 'vltFoes', 'vltLeaps', 'vltOuch', 'vltMiss', 'vltTire', 'vltFew', 'vltDown', 'vltBest', 'vltKills']) s[k] = s[k] || 0;   // saves before «Чехарда» (C368)
   s.spud = s.spud || null; s.spudT = s.spudT ?? CONFIG.spud.first; s.spudBits = s.spudBits || []; for (const k of ['spdN', 'spdGiven', 'spdLobs', 'spdBack', 'spdMiss', 'spdHops', 'spdOuch', 'spdNear', 'spdFoes', 'spdKills', 'spdBest', 'spdEaten', 'spdHeld']) s[k] = s[k] || 0;   // saves before «Горячая картошка» (C359)
   s.chmP = s.chmP || []; s.chmIn = s.chmIn || null; s.chmSift = s.chmSift || 0; for (const k of ['chmSafe', 'chmSnd', 'chmDunkAt']) s[k] = s[k] ?? -1e9; for (const k of ['chmN', 'chmFalls', 'chmFoes', 'chmKills', 'chmGems', 'chmBack', 'chmLeaps', 'chmMk']) s[k] = s[k] || 0; s.chmLeapt = s.chmLeapt ?? -1;   // saves before «Пропасть за спиной» (C350)
   s.grief = s.grief || null; for (const k of ['griefN', 'griefUps', 'griefOff', 'griefTime', 'griefK', 'griefHits', 'griefKills', 'griefBest']) s[k] = s[k] || 0;   // saves before «Горе верёвочкой» (C341)
@@ -19622,7 +19757,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

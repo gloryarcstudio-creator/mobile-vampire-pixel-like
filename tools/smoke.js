@@ -1842,9 +1842,9 @@ const META = {
   const vult = await game(() => {
     const S = window.__sr, g = S.game, h = g.hero;
     const nums = Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number')), hx = h.x, hy = h.y, hp = h.hp;
-    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, regen = g.stats.regen, crit = g.stats.crit, armor = g.stats.armor, hat = g.stats.hat, evade = g.stats.evade;
+    const gems = g.gems.splice(0), finds = g.pickups.splice(0), keep = g.weapons.splice(0), god = g.god, regen = g.stats.regen, crit = g.stats.crit, armor = g.stats.armor, hat = g.stats.hat, evade = g.stats.evade, pyatak = g.stats.pyatak;
     for (const e of g.enemies) e.dead = true;
-    g.spawnAcc = -1e9; g.god = false; g.stats.regen = 0; g.stats.crit = -1; g.stats.armor = 0; g.stats.hat = g.stats.evade = 0; g.hatT = 0; g.wardN = 0;   // (nothing the live run has picked up hides him or turns the bite aside)
+    g.spawnAcc = -1e9; g.god = false; g.stats.regen = 0; g.stats.crit = -1; g.stats.armor = 0; g.stats.hat = g.stats.evade = g.stats.pyatak = 0; g.hatT = 0; g.wardN = 0;   // (nothing the live run has picked up hides him, turns the bite aside or buys it off)
     h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; g.freezeT = 0; g.starT = 1e9;
     const ev = []; const step = (n, inp = { x: 0, y: 0 }) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, inp); ev.push(...g.events); g.events.length = 0; } };
     const v = S.spawnEnemy(g, 'vulture', h.x + 40, h.y - 10); v.hp = v.maxHp = 1e6; v.diveCd = 0.2;
@@ -1866,7 +1866,7 @@ const META = {
     for (let i = 0; i < 200 && v.state !== 'sky'; i++) step(1);
     out.missed = g.diveHits === bites && (g.hurtBy.vulture || 0) === by1; out.other = h.hp === hp1 ? '' : g.lastHurt + ' ' + (h.hp - hp1).toFixed(1);
     v.dead = true;
-    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; Object.assign(g.stats, { regen, crit, armor, hat, evade }); g.events.length = 0;
+    Object.assign(g, nums); h.x = hx; h.y = hy; h.hp = hp; h.iframes = 0; g.god = god; Object.assign(g.stats, { regen, crit, armor, hat, evade, pyatak }); g.events.length = 0;
     g.gems.length = 0; g.gems.push(...gems); g.pickups.length = 0; g.pickups.push(...finds); g.weapons.push(...keep);
     return out;
   });
@@ -9854,6 +9854,36 @@ const META = {
   // 1.65 as fast for 4 s,
   // those on the other tiles nothing. A double burns the suns, then the moons 1.15 s later. The next throw comes 7 s after, sooner
   // and with less warning later on; saves, the head-up row, the achievement
+  // «Чехарда»: at `first` s those on foot near him run into a row that points at him and bend down; no row out of too few, nor out of flyers, elites and guardians; the last leaps
+  // over the rest; if he stands there it comes down on him, wounds him, they laugh and break up; if he steps aside they go by, tumble into a heap, lose a part of their
+  // health and lie there; a blow finds them in the row, and too few left break it up; one of them that sinks and rises again is not of the row any more; it turns by `turn` a leap at most, to the spot
+  // where it would meet him, and within `lock` of him no more; if he is far off they run out of breath; the rows of the HUD; the save in mid-leap; no trial, no row
+  const vaultT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.vault, r = {}, f1 = v => +v.toFixed(1), f2 = v => +v.toFixed(2);
+    const mk = (ch = ['vault'], t = 20) => { const g = createGame(4, { challenges: ch, map: 'forest' }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.t = t; g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.enemies.length = 0; g.props.length = 0; g.xpNext = 1e9; g.stats.crit = -1; g.hero.maxHp = g.hero.hp = 200; return g; };
+    const step = (g, n, x = 0, y = 0) => { const ev = []; for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); for (const v of g.events) if (/^vlt|^hurt$/.test(v) && v !== 'vltland') ev.push(v.replace(/\d$/, '')); g.events.length = 0; g.enemies = g.enemies.filter(e => e.mine); } return ev.filter((v, i) => v !== ev[i - 1]).join('+'); };
+    const foe = (g, type, x, y) => { const e = S.spawnEnemy(g, type, g.hero.x + x, g.hero.y + y); e.mine = true; e.riseT = 0; e.hp = e.maxHp = 1000; e.dmg = 0; return e; };
+    const row = (n = 5, o = {}) => { const g = mk(), L = []; for (let i = 0; i < n; i++) L.push(foe(g, i % 2 ? 'slime' : 'skeleton', (i - 2) * 16, -100 - i % 2 * 12)); g.vltT = g.t; Object.assign(g, o); return [g, L]; };
+    const until = (g, ok) => { const ev = []; for (let i = 0; i < 400 && !ok(); i++) ev.push(step(g, 1)); return ev.filter(Boolean).join('+'); }, go = g => until(g, () => g.vlt && g.vlt.st === 'hop');
+    { const [g] = row(5, { vltT: C.first, t: C.first - 1 }); const a = step(g, 55), no = !g.vlt, b = step(g, 10), hud = vaultHud(g)[1], c = go(g); r.come = [a, no, b, hud, c, g.vlt.st, g.vlt.L.length, vaultHud(g).slice(0, 2).join('/')].join();
+      const L = g.vlt.L.map(id => g.enemies.find(e => e.id === id)), gaps = L.slice(1).map((e, i) => Math.hypot(e.x - L[i].x, e.y - L[i].y)); r.row = [gaps.every(d => Math.abs(d - C.gap) < 0.1), f1(Math.hypot(L[4].x - g.hero.x, L[4].y - g.hero.y)) >= C.room - 0.1, L.every(e => e.lasso.k === 0), f2(g.vlt.ux * (g.hero.x - L[4].x) + g.vlt.uy * (g.hero.y - L[4].y) - Math.hypot(g.hero.x - L[4].x, g.hero.y - L[4].y))].join(); }
+    { const [g] = row(4); step(g, 30); const [q, L] = row(5); S.makeElite(q, L[0], 'ward'); step(q, 30); const w = mk(); for (let i = 0; i < 6; i++) foe(w, 'bat', (i - 3) * 14, -90); w.vltT = w.t; step(w, 30); r.few = [g.vlt, q.vlt, w.vlt, g.vltN + q.vltN + w.vltN].map(String).join(); }
+    { const [g] = row(); go(g); const id = g.vlt.L[0], a = step(g, 3), st = g.vlt.L[4] === id, e = g.enemies.find(e => e.id === id), k = e.lasso.k; const b = step(g, 95); r.hit = [a, st, k, b, Math.round(200 - g.hero.hp), g.vlt.st, vaultHud(g)[1]].join(); const c = step(g, C.laugh * 60 + 2); r.laugh = [c, g.vlt, g.vltOuch, g.enemies.every(e => !e.lasso), f1(g.vltT - g.t)].map(String).join(); }
+    { const [g, L] = row(); go(g); const ev = until(g, () => { const R = g.vlt; if (R.lock) step(g, 1, 1, 0); return R.st !== 'hop'; }); r.miss = [ev.split('+').every(v => /^vlt(hop|lock|miss)$/.test(v)), g.vlt.st, Math.round(200 - g.hero.hp), vaultHud(g)[1]].join();
+      const c = until(g, () => g.vlt.st === 'heap'); r.heap = [c, vaultHud(g)[1], L.every(e => Math.abs(e.hp / e.maxHp - 1 + C.crush) < 0.11), L.every(e => e.lasso.k === 4 && Math.hypot(e.x - g.vlt.hx, e.y - g.vlt.hy) < 12), g.vltMiss, g.vltDown, g.vltBest].join(); g.dmgSrc = 'bolt'; const hp = L[0].hp; damageEnemy(g, L[0], 100, 0, 0, 0); r.soft = Math.abs((hp - L[0].hp) / 100 / g.stats.might - C.soft) < 0.16; const d = until(g, () => !g.vlt); r.up = [d, L.every(e => !e.lasso && e.dazeT > 0)].join(); }
+    { const [g, L] = row(3 + 2); go(g); step(g, 20); g.dmgSrc = 'bolt'; const e = L[2], hp = e.hp; damageEnemy(g, e, 50, 1, 0, 200); const x = e.x; step(g, 1); r.blow = [Math.abs((hp - e.hp) / 50 / g.stats.might - C.guard) < 0.06, Math.abs(e.x - x) < 8].join(); for (const o of L.slice(0, 4)) { o.dead = true; o.mine = false; } r.cut = [step(g, 3), String(g.vlt), g.vltFew].join(); }
+    { const [g, L] = row(6); go(g); const e = L[2]; e.type = Object.keys(S.ENEMIES).find(k => S.ENEMIES[k].rise); g.dmgSrc = 'bolt'; e.hp = 1; damageEnemy(g, e, 1e4, 0, 0, 0); const n = g.risers.length; g.risers.forEach(q => { q.t = 0; q.e.mine = true; }); step(g, 5); r.sunk = [n, g.vlt.L.length, g.enemies.filter(o => o.risen && !o.lasso).length].join(); }
+    { const at = g => Math.atan2(g.vlt.uy, g.vlt.ux), [g] = row(); go(g); const a0 = at(g), h0 = vaultHud(g)[1]; g.hero.x += 80; g.hero.y = g.vlt.hy; step(g, 1); r.turn = [f2(Math.abs(at(g) - a0)), g.vlt.lock, h0].join();
+      const [q] = row(); go(q); until(q, () => q.vlt.lock); const a1 = at(q), h1 = vaultHud(q).slice(0, 2).join('/'); q.hero.x += 80; until(q, () => q.vlt.st !== 'hop'); r.lock = [f1(Math.hypot(q.hero.x - 80 - q.vlt.hx, q.hero.y - q.vlt.hy)) < 60, at(q) === a1, h1, q.vlt.st].join();
+      const [w] = row(5, { hero: Object.assign(mk().hero, { x: 0, y: 0 }) }); until(w, () => { step(w, 1, 1, 0); return w.vlt && w.vlt.st === 'hop'; }); r.lead = w.vlt.ux > 0.05 && (w.hero.x - w.vlt.hx) / Math.hypot(w.hero.x - w.vlt.hx, w.hero.y - w.vlt.hy) < w.vlt.ux; }
+    { const [g] = row(); go(g); step(g, 60); g.hero.x += 400; const a = step(g, 40); r.far = [a, String(g.vlt), g.vltTire, g.enemies.every(e => e.dazeT > 0)].join(); }
+    { const [g] = row(); go(g); step(g, 40); const q = loadRun(JSON.parse(JSON.stringify(saveRun(g)))); r.save = [JSON.stringify(q.vlt) === JSON.stringify(g.vlt), q.enemies.filter(e => e.lasso && e.lasso.k === 2).length, q.vltLeaps, q.vltN].join(); for (let i = 0; i < 90; i++) S.stepGame(q, 1 / 60, { x: 0, y: 0 }); r.on = q.vltLeaps > g.vltLeaps || q.vltOuch > 0; }
+    { const g = mk([], 20); for (let i = 0; i < 6; i++) foe(g, 'skeleton', (i - 3) * 14, -90); g.vltT = 0; step(g, 60); r.plain = g.vltN; r.won = checkAchievements(Object.assign(createGame(1, { challenges: ['vault'] }), { won: true }), { ach: [], gold: 0 }).includes('wonVault'); }
+    return r;
+  });
+  check('«Чехарда»: ряд встаёт и скачет на героя; попали и смеются; шаг в сторону, и все в куче; порубили, ушёл далеко; сохранение',
+    JSON.stringify(vaultT) === '{"come":",true,vltcall,Чехарда! Встают в ряд,vltset,hop,5,vault/Подпусти поближе","row":"true,true,true,0","few":"null,null,null,0","hit":"vlthop,true,2,vlthop+vltlock+vlthop+hurt+vltouch,20,laugh,Попали! Смеются","laugh":"vltoff,null,1,true,11.6","miss":"true,fall,0,Проскочили мимо!","heap":"vltheap,Повалились: бей!,true,true,1,5,5","soft":true,"up":"vltoff,true","blow":"true,true","cut":"vltoff,null,1","sunk":"1,4,1","turn":"0.35,false,Подпусти поближе","lock":"true,true,vault hot/В сторону!,fall","lead":true,"far":"vltoff,null,1,true","save":"true,3,4,1","on":true,"plain":0,"won":true}', JSON.stringify(vaultT));
   // «Горячая картошка»: it flies into his hands at `first` s and takes a part of his might while he has it; the first plain foe he touches gets it, not
   // at once, and neither an elite nor a guardian; that one is scalded, then sends it on to one nearer to him, or throws it: he catches it if he stands
   // there and has `min` s at least, a step aside and it lies on the ground till a foe treads on it; its holder dead, it hops on; it bursts: in his hands
@@ -10321,7 +10351,7 @@ const META = {
     for (const e of g.enemies) e.dead = true;
     g.weapons.length = 0; g.spawnAcc = -1e9; g.xpNext = 1e9; g.hazards.length = 0; g.god = false;
     const run = (stepOff, walk) => {
-      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false; g.wardN = 0; g.stats.evade = 0; g.stats.hat = 0; g.hatT = 0; h.fly = null;   // no rowan berry or fox tail turns the sting aside, no cap hides him, and he is not up in a mortar he found
+      h.iframes = 0; h.dashT = 0; h.hp = h.maxHp; h.moving = false; g.wardN = 0; g.stats.evade = 0; g.stats.hat = 0; g.stats.pyatak = 0; g.hatT = 0; h.fly = null;   // no rowan berry or fox tail turns the sting aside, no coin buys it off, no cap hides him, and he is not up in a mortar he found
       const e = S.spawnEnemy(g, 'scorpion', h.x + 14, h.y); e.speed = 0; e.hp = e.maxHp = 1e4; e.stingCd = 0;
       const ex = e.x, ey = e.y, out = { up: false, mark: -1, ahead: 0, hit: false, lost: 0, sting: false };
       for (let i = 0; i < 90; i++) {

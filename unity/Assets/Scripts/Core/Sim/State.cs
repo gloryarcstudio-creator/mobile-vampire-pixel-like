@@ -738,6 +738,7 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Vault vlt; public double vltT = double.NaN, vltId = double.NaN, vltN = double.NaN, vltFoes = double.NaN, vltLeaps = double.NaN, vltOuch = double.NaN, vltMiss = double.NaN, vltTire = double.NaN, vltFew = double.NaN, vltDown = double.NaN, vltBest = double.NaN, vltKills = double.NaN;   // «Чехарда» (C368): the row, when the next one may form, its number; rows so far, foes in them, leaps, rows that struck him, that fell in a heap, that ran out of breath, that were cut down first; foes in the heaps, most in one, felled by the fall
         public Spud spud; public List<SpudBit> spudBits;   // «Горячая картошка» (C359): the potato, its pieces; when the next one comes; how many came, given away, thrown at him, caught, missed, tossed among the foes, burst in his hands, burst beside him, foes struck, felled, most at once, pieces eaten, s in his hands
         public double spudT = double.NaN, spdN = double.NaN, spdGiven = double.NaN, spdLobs = double.NaN, spdBack = double.NaN, spdMiss = double.NaN, spdHops = double.NaN, spdOuch = double.NaN, spdNear = double.NaN, spdFoes = double.NaN, spdKills = double.NaN, spdBest = double.NaN, spdEaten = double.NaN, spdHeld = double.NaN;
         public List<ChasmMark> chmP; public ChasmFall chmIn;   // «Пропасть за спиной» (C350): the marks of his feet (cracks, then pits), his own fall; untouchable by it till, when to look for crystals, the last patter and thud; pits opened, falls, foes in, dead of it, crystals down and up again, leaps over it, the dash of the last one, marks made
@@ -2085,6 +2086,8 @@ namespace Twilight.Core
     public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
     public sealed partial class Soul : LureSpot { }
 
+    // s.vlt: «Чехарда»: the row of leapers, its order, the way it goes, where its front is, leaps made, s till the next, whether they can turn no more, whether they have gone by him
+    public sealed partial class Vault { public double id = double.NaN; public string st; public double t = double.NaN; public List<double> L; public double ux = double.NaN, uy = double.NaN, hx = double.NaN, hy = double.NaN, n = double.NaN, next = double.NaN; public bool @lock, miss; }
     // s.spud, s.spudBits: «Горячая картошка»: where it is and in whose hands, the throw it is in; a piece of it on the ground
     public sealed partial class Spud { public string st; public double t = double.NaN, left = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN, who = double.NaN, to = double.NaN, given = double.NaN, n = double.NaN; }
     public sealed partial class SpudBit { public double x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, t = double.NaN; }
@@ -2844,6 +2847,7 @@ namespace Twilight.Core
         public List<double> hit;
         public double ux = double.NaN, uy = double.NaN;   // Коза-дереза: the way it was tossed
         public double m = double.NaN;   // Рукавичка: which mitten it is in
+        public double k = double.NaN, i = double.NaN;   // «Чехарда»: what it does in the row, its place in the heap
     }
 
     // s.fork (Распутье): the stone, the bearing of its middle road, the roads in order, the one taken (-1: none) and seconds since

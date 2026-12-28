@@ -88,7 +88,7 @@ namespace Twilight.Core
             var R = CONFIG.restless; double hp = e.maxHp * R.hp;
             var c = e.Clone();
             c.dead = false; c.restless = true; c.risen = true; c.hp = hp; c.maxHp = hp; c.xp = 0; c.speed = e.speed * R.speed; c.kbx = 0; c.kby = 0; c.flash = 0; c.state = null; c.stateT = 0;
-            c.marked = false; c.boundBy = 0; c.gem = null; c.eatT = 0; c.burnT = 0; c.slowT = 0; c.fearT = 0; c.lost = null;
+            c.marked = false; c.boundBy = 0; c.gem = null; c.eatT = 0; c.burnT = 0; c.slowT = 0; c.fearT = 0; c.lost = null; c.lasso = null; c.under = false;   // whatever held it when it fell does not hold it now
             s.risers.Add(new Riser { t = R.wait, e = c });
             s.restlessDue++;
             addFx(s, new Fx { type = "restlessmark", x = e.x, y = e.y, t = 0, life = R.wait + 0.05, seed = e.id });

@@ -648,6 +648,7 @@ namespace Twilight.Core
                 burrExtra = 0,
                 burrShed = 0,
                 pouchSlow = 0,
+                vlt = null, vltT = CONFIG.vault.first, vltId = 0, vltN = 0, vltFoes = 0, vltLeaps = 0, vltOuch = 0, vltMiss = 0, vltTire = 0, vltFew = 0, vltDown = 0, vltBest = 0, vltKills = 0,
                 spud = null, spudBits = new List<SpudBit>(), spudT = CONFIG.spud.first, spdN = 0, spdGiven = 0, spdLobs = 0, spdBack = 0, spdMiss = 0, spdHops = 0, spdOuch = 0, spdNear = 0, spdFoes = 0, spdKills = 0, spdBest = 0, spdEaten = 0, spdHeld = 0,
                 chmP = new List<ChasmMark>(), chmIn = null, chmSafe = -1e9, chmSift = 0, chmSnd = -1e9, chmDunkAt = -1e9, chmN = 0, chmFalls = 0, chmFoes = 0, chmKills = 0, chmGems = 0, chmBack = 0, chmLeaps = 0, chmLeapt = -1, chmMk = 0,
                 grief = null, griefN = 0, griefUps = 0, griefOff = 0, griefTime = 0, griefK = 0, griefHits = 0, griefKills = 0, griefBest = 0,

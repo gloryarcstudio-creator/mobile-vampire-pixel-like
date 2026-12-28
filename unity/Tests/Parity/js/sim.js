@@ -76,6 +76,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const C = s.comb, b = C.id % 3 === 1 ? C.bs[0] : null, x = (b ? b.x : C.x) - h.x, y = (b ? b.y : C.y) - h.y, d = Math.hypot(x, y);
     if ((b || C.id % 3 === 2) && d < 120) return d > 4 ? { x: x / d, y: y / d } : { x: 0, y: 0 };
   }
+  if (s.vlt && !h.fly && s.vlt.st === 'hop') {   // «Чехарда»: by its number: he steps out of its way, or stands till it comes down on him, or runs from it, or goes on as he was
+    const R = s.vlt, no = R.id % 5, rx = h.x - R.hx, ry = h.y - R.hy, al = rx * R.ux + ry * R.uy, sd = -rx * R.uy + ry * R.ux, k = sd < 0 ? -1 : 1;
+    if (no < 2 && R.lock && al > -30 && Math.abs(sd) < 30) return { x: -R.uy * k, y: R.ux * k };
+    if (no === 2) return { x: 0, y: 0 };
+    if (no === 3 && al > -30) return { x: R.ux, y: R.uy };
+  }
   if (s.spud && !h.fly && s.spud.st !== 'fly') {   // «Горячая картошка»: of four he hands over three and keeps the fourth till it bursts; every other one he catches when it is thrown back, eats what is left of it
     const P = s.spud, no = s.spdN % 4;
     if (P.st === 'hands' && no) {

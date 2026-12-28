@@ -312,6 +312,8 @@ namespace Twilight.Core
           bool taut = (e.blnSt == "ball" || e.blnSt == "kick") && T(s.dmgSrc);   // Надутая элита: blows bounce off her
           if (taut) { if (dmg > 1) s.events.Add("blntap"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["balloon"].guard)); }
           bool high = T(e.stlSt) && e.stlSt != "sway" && T(s.dmgSrc);   // Элита на ходулях: most of it goes into the wood under her
+          double inRow = e.lasso != null && e.lasso.ph == "vlt" && T(s.dmgSrc) ? e.lasso.k : -1; bool backs = inRow >= 0 && inRow < 3;   // «Чехарда»: hard backs in the row, soft bellies in the heap
+          if (inRow >= 0) dmg = Max(1, Round(dmg * (backs ? CONFIG.vault.guard : CONFIG.vault.soft)));
           if (high) { if (dmg > 1) s.events.Add("stlwood"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["stilt"].guard)); }
           bool velvet = e.trait == "mantle" && !e.mntOff && T(s.dmgSrc);   // Элита в мантии: blows sink into the folds
           if (velvet) { if (dmg > 1) s.events.Add("mntsoft"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["mantle"].guard)); }
@@ -356,8 +358,8 @@ namespace Twilight.Core
           }
           var tick = !!s.softHit;   // a scorch adds to the number already floating over the foe (a double one only warms it)
           var shown = bnd ? Max(1, Round(dmg)) : full; var wd = !bnd && dmg < full;   // chained: the number is what it kept
-          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || taut || high || velvet || stony || glassy || bricky, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
-          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || taut || high || velvet || stony || glassy || bricky, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
+          if (tick) { if (!tickNum(s, e, shown, crit)) addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || taut || high || backs || velvet || stony || glassy || bricky, t = 0, life = 0.6, foe = e.id, tick = true, hot = crit ? s.t + 0.25 : 0 }); }
+          else addFx(s, new Fx { type = "num", x = e.x, y = e.y - e.r - 3, v = shown, crit = crit, ward = wd, charm = charmed, bound = bnd, plate = T(armor) || cased || taut || high || backs || velvet || stony || glassy || bricky, jolt = pure, t = 0, life = crit ? 0.8 : 0.6 });
           s.events.Add(crit && !tick ? "crithit" : "hit");   // a double blow has its own crack; a scorch that crits only warms its number
           var rg = ENEMIES[e.type].ranged;
           if (T(rg) && !rg.arrow && e.state == "cast" && !tick) misfire(s, e, rg);   // Осечка: struck mid-spell, the caster loses it
@@ -539,7 +541,7 @@ namespace Twilight.Core
           if (T(rise) && !e.risen) {   // Утопленник: sinks into the mire, gets up once more, weaker
             e.dead = true;
             if (e.trait == "bind") bindFree(s, e);
-            var c = e.Clone(); c.dead = false; c.risen = true; c.hp = e.maxHp * rise.hp; c.kbx = 0; c.kby = 0; c.flash = 0; c.state = null; c.stateT = 0; c.marked = false; c.boundBy = 0;   // { ...e, … }
+            var c = e.Clone(); c.dead = false; c.risen = true; c.hp = e.maxHp * rise.hp; c.kbx = 0; c.kby = 0; c.flash = 0; c.state = null; c.stateT = 0; c.marked = false; c.boundBy = 0; c.lasso = null; c.under = false;   // { ...e, … }
             s.risers.Add(new Riser { t = rise.delay, e = c });
             addFx(s, new Fx { type = "die", how = "sink", x = e.x, y = e.y, sprite = ENEMIES[e.type].sprite, flip = s.hero.x < e.x, t = 0, life = 0.4 });
             addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.6, r = e.r * 1.4, t = 0, life = 0.4 });

@@ -810,6 +810,16 @@ const CONFIG = {
   // go down with it and come up when it closes (looked for every `sift` s)
   chasm: { first: 4, step: 8, leave: 15, crack: 0.9, gape: 0.2, life: 7, shut: 0.6, r: 10, flat: 0.72, dmg: 9, perMin: 0.5, down: 0.55, up: 0.42, far: 34, mend: 36, grace: 0.9,
     foe: 0.06, elite: 0.4, min: 4, hold: 1.1, again: 5, hop: 0.42, spring: 2.6, rush: 1.35, rushT: 3, sift: 0.25 },
+  // Испытание «Чехарда»: leapfrog. At `first` s, and then `every` s after the last row broke up, foes on foot who stand between `near` and `far` of the hero (`n` of them,
+  // `perMin` more a minute, `most` at most, all within `gather` of one of them) run into a row that points at him: `line` s, backs `gap` apart, its front no nearer
+  // than `room`; not enough of them: `again` s later. `set` s they stand bent double, then every `beat` s the last leaps over all the others (`air` s) and bends down
+  // `gap` ahead of the front. They set off, and with each leap turn by `turn` radians at most, toward the spot where they would meet him if he went on as he goes (`lead` s ahead at most); once the front
+  // is within `lock` of him they have too much way on them to turn: straight on from there. Whoever comes down within `reach` of him wounds him by `hurt` + `perMin2`
+  // a minute, and they stop to laugh for `laugh` s. If the front has gone by him then, they look round at him, miss the next back and come down
+  // one on another (`fall` s, each `lag` s after the one before): each loses `crush` of its health (`dmg` at least, grows with theirs), and the heap lies there `lie` s.
+  // After `leaps` leaps, or if he is farther than `lose`, they are out of breath (`pant` s). In the row their backs are hard: his weapons do `guard` of their damage, but `soft` of it to those in the heap
+  vault: { first: 25, every: 12, again: 1.5, n: 5, perMin: 0.35, most: 9, near: 45, far: 145, gather: 90, room: 58, gap: 15, line: 0.9, set: 0.35, beat: 0.17, air: 0.5, turn: 0.35, lead: 2.5, lock: 42, reach: 16,
+    hurt: 20, perMin2: 1, laugh: 0.9, lose: 230, leaps: 34, fall: 0.42, lag: 0.05, crush: 0.35, dmg: 14, lie: 2.4, pant: 1, guard: 0.35, soft: 1.4 },
   // Испытание «Горячая картошка»: a children's game played for real. At `first` s, and then `every` s after the last one is gone, a baked
   // potato comes flying out of the dark (from `from` away, `fall` s in the air) into the hero's hands. It bursts `fuse` s later, whoever has it.
   // While he juggles it his weapons are `weak` the weaker; after `young` s the first plain foe within `touch` of him gets it (`toss` s
@@ -3498,6 +3508,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  vault:  { run: true, text: 'Чехарда! Враги скачут друг через друга прямо на тебя, и спины у них крепкие. Подпусти их поближе, а как стрелки покраснеют, поверни вбок: проскочат мимо и повалятся в кучу, тут и бей' },
   spud:   { run: true, text: 'Горячая картошка! Она вот-вот лопнет: коснись врага и отдай. Он побежит её вернуть, а враги станут перебрасывать её друг другу всё ближе к тебе. Отбегай, и пусть лопнет у них' },
   chasm:  { run: true, text: 'Земля тонка: где ты пробежал, там она проваливается. Не возвращайся по своему следу, а понадобится, перемахни пропасть рывком. Враги падают туда за тобой, но вылезают злыми' },
   apart:  { run: true, text: 'Душа нараспашку: она вылетела из груди и ходит, как отражение в зеркале. Пойдёшь влево, она вправо. Собери ею три искры и подойди к черте, там вы сольётесь. Без искр удары слабее, а кто укусит душу, ранит и тебя' },
@@ -3674,6 +3685,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonVault:  { name: 'Прыг да мимо', text: 'Победи Владыку в испытании «Чехарда»', stat: 'wonVault', goal: 1, gold: 200, chal: 'vault' },
   wonSpud:   { name: 'Руки не обжёг', text: 'Победи Владыку в испытании «Горячая картошка»', stat: 'wonSpud', goal: 1, gold: 200, chal: 'spud' },
   wonChasm:  { name: 'Назад пути нет', text: 'Победи Владыку в испытании «Пропасть за спиной»', stat: 'wonChasm', goal: 1, gold: 200, chal: 'chasm' },
   wonApart:  { name: 'Душа на месте', text: 'Победи Владыку в испытании «Душа нараспашку»', stat: 'wonApart', goal: 1, gold: 200, chal: 'apart' },
@@ -3812,5 +3824,7 @@ const CHALLENGES = {
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
   // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
   spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
+  // `vault`: foes play leapfrog: a row of them leaps straight at the hero (CONFIG.vault)
+  vault:  { name: 'Чехарда',          text: 'Враги скачут чехардой: пропусти их мимо себя', gold: 0.35, mods: { vault: 1 } },
 };
 const CHALLENGE_UNLOCK = 600;

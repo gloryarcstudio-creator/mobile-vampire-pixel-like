@@ -1697,6 +1697,41 @@ namespace Twilight.Core
                     rushT = 3.0,
                     sift = 0.25,
                 },
+                vault = new CfgVault
+                {
+                    first = 25.0,
+                    every = 12.0,
+                    again = 1.5,
+                    n = 5.0,
+                    perMin = 0.35,
+                    most = 9.0,
+                    near = 45.0,
+                    far = 145.0,
+                    gather = 90.0,
+                    room = 58.0,
+                    gap = 15.0,
+                    line = 0.9,
+                    set = 0.35,
+                    beat = 0.17,
+                    air = 0.5,
+                    turn = 0.35,
+                    lead = 2.5,
+                    @lock = 42.0,
+                    reach = 16.0,
+                    hurt = 20.0,
+                    perMin2 = 1.0,
+                    laugh = 0.9,
+                    lose = 230.0,
+                    leaps = 34.0,
+                    fall = 0.42,
+                    lag = 0.05,
+                    crush = 0.35,
+                    dmg = 14.0,
+                    lie = 2.4,
+                    pant = 1.0,
+                    guard = 0.35,
+                    soft = 1.4,
+                },
                 spud = new CfgSpud
                 {
                     first = 30.0,
@@ -9280,6 +9315,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "vault", new TipDef
+                {
+                    run = true,
+                    text = "Чехарда! Враги скачут друг через друга прямо на тебя, и спины у них крепкие. Подпусти их поближе, а как стрелки покраснеют, поверни вбок: проскочат мимо и повалятся в кучу, тут и бей",
+                } },
                 { "spud", new TipDef
                 {
                     run = true,
@@ -10185,6 +10225,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonVault", new AchDef
+                {
+                    name = "Прыг да мимо",
+                    text = "Победи Владыку в испытании «Чехарда»",
+                    stat = "wonVault",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "vault",
+                } },
                 { "wonSpud", new AchDef
                 {
                     name = "Руки не обжёг",
@@ -10869,6 +10918,13 @@ namespace Twilight.Core
                     text = "Отдай картошку врагу, пока не лопнула",
                     gold = 0.35,
                     mods = new ChalDefMods { spud = 1.0 },
+                } },
+                { "vault", new ChalDef
+                {
+                    name = "Чехарда",
+                    text = "Враги скачут чехардой: пропусти их мимо себя",
+                    gold = 0.35,
+                    mods = new ChalDefMods { vault = 1.0 },
                 } },
             };
         }

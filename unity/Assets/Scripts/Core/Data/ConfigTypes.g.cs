@@ -69,6 +69,7 @@ namespace Twilight.Core
         public CfgApart apart;
         public CfgGrief grief;
         public CfgChasm chasm;
+        public CfgVault vault;
         public CfgSpud spud;
         public CfgGiant giant;
         public CfgRift rift;
@@ -2103,6 +2104,42 @@ namespace Twilight.Core
         public double rush = double.NaN;
         public double rushT = double.NaN;
         public double sift = double.NaN;
+    }
+
+    public sealed partial class CfgVault
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double n = double.NaN;
+        public double perMin = double.NaN;
+        public double most = double.NaN;
+        public double near = double.NaN;
+        public double far = double.NaN;
+        public double gather = double.NaN;
+        public double room = double.NaN;
+        public double gap = double.NaN;
+        public double line = double.NaN;
+        public double set = double.NaN;
+        public double beat = double.NaN;
+        public double air = double.NaN;
+        public double turn = double.NaN;
+        public double lead = double.NaN;
+        public double @lock = double.NaN;
+        public double reach = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin2 = double.NaN;
+        public double laugh = double.NaN;
+        public double lose = double.NaN;
+        public double leaps = double.NaN;
+        public double fall = double.NaN;
+        public double lag = double.NaN;
+        public double crush = double.NaN;
+        public double dmg = double.NaN;
+        public double lie = double.NaN;
+        public double pant = double.NaN;
+        public double guard = double.NaN;
+        public double soft = double.NaN;
     }
 
     public sealed partial class CfgSpud
@@ -6255,9 +6292,10 @@ namespace Twilight.Core
         public double grief = double.NaN;
         public double chasm = double.NaN;
         public double spud = double.NaN;
+        public double vault = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "vault" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -6297,6 +6335,7 @@ namespace Twilight.Core
                     case "grief": return grief;
                     case "chasm": return chasm;
                     case "spud": return spud;
+                    case "vault": return vault;
                     default: return double.NaN;
                 }
             }
@@ -6335,6 +6374,7 @@ namespace Twilight.Core
                     case "grief": grief = value; return;
                     case "chasm": chasm = value; return;
                     case "spud": spud = value; return;
+                    case "vault": vault = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }
             }

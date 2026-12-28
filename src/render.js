@@ -3679,6 +3679,7 @@ function createRenderer(canvas) {
   const GOAT_PEAK = 13, LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
+    if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
     if (L.ph === 'butt' || L.ph === 'mitfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
@@ -3712,7 +3713,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -10210,6 +10211,98 @@ function createRenderer(canvas) {
     const tear = Math.max(0, (q - 0.45) / 0.55), jig = q < 0.45 ? Math.round(Math.sin(s.t * 60) * 1.2) : 0;
     for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + jig + d * tear * 9, y - 36 + Math.round(tear * tear * 2), false, false, Math.min(1, q * 6));
   }
+  // «Чехарда» (vltSystem in core.js). `vltGround`: chalk under each of them and where the leapers will come down, red if he stands there; the shadows of those in the air. `vltMarks`: over the crowd
+  // and the night, the edge of that and a ring shrinking in it; arrowheads before the row the way it goes, red once it can turn no more. `vltBent`: a foe bent double, squeezed as another goes over its back. `vltAir`: over the crowd, those in the leap,
+  // tumbling, in the heap. `vltFx`: dust, the slap when one lands on him, the heap coming down
+  const VLT_UP = 26;
+  const vltIn = (s, k) => s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'vlt' && e.lasso.k >= k);
+  const vltPic = (a, ice, flip) => { const fs = SP[ENEMIES[a.type].sprite][0]; return [fs, a.flash > 0 ? (flip ? fs.wf : fs.wn) : ice ? icy(flip ? fs.f : fs.n) : flip ? fs.f : fs.n]; };
+  const vltHigh = L => { const q = Math.max(0, Math.min(1, L.t / L.air)); return 4 * q * (1 - q) * (L.k === 2 ? VLT_UP : 20) + (L.k === 3 ? q * vltTier(L.i) : L.k === 4 ? vltTier(L.i) : 0); };
+  const vltTier = i => i < 3 ? 0 : i < 5 ? 9 : i < 6 ? 17 : i < 8 ? 3 : 24;   // how high it lies in the heap
+  function vltGround(s, X, Y) {
+    const C = CONFIG.vault, R = s.vlt, h = s.hero, r = Math.round(C.reach * PPU * 0.62);
+    for (const e of vltIn(s, 0)) if (!e.lasso.k && R.st !== 'laugh') pxEllipse(l, Math.round(X(e.x)), Math.round(Y(e.y)) + 6, r, Math.round(r * 0.6), 'rgba(255,240,190,0.17)');   // the way they have come: chalk under each of them
+    for (const e of vltIn(s, 2)) {
+      const L = e.lasso, up = vltHigh(L), w = Math.max(3, Math.round(e.r * PPU * (0.9 - up * 0.012)));
+      if (L.k === 2) {
+        const x = Math.round(X(L.x1)), y = Math.round(Y(L.y1)) + 6, hot = Math.hypot(L.x1 - h.x, L.y1 - h.y) < C.reach + 6;
+        pxEllipse(l, x, y, r, Math.round(r * 0.6), hot ? 'rgba(255,80,40,0.34)' : 'rgba(255,240,190,0.22)');
+      }
+      pxEllipse(l, Math.round(X(e.x)), Math.round(Y(e.y)) + Math.round(e.r * PPU * 0.6), w, Math.max(2, Math.round(w * 0.4)), 'rgba(10,6,20,0.45)');
+    }
+  }
+  function vltMarks(s, X, Y) {
+    const C = CONFIG.vault, R = s.vlt, h = s.hero, r = Math.round(C.reach * PPU * 0.62);
+    if (R.st === 'hop' && !R.miss || R.st === 'line' && R.t > C.line * 0.5) {
+      const vx = R.st === 'line' ? h.x - R.hx : R.ux, vy = R.st === 'line' ? h.y - R.hy : R.uy, v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = vy / v;
+      for (let i = 0; i < 4; i++) {
+        const q = (i + s.t * 3 % 1) / 4, d = (14 + q * 52), x = X(R.hx + ux * d), y = Y(R.hy + uy * d) + 6, al = Math.min(1, q * 5, (1 - q) * 3);
+        for (let pass = 0; pass < 2; pass++) {
+          l.fillStyle = pass ? `rgba(${R.lock ? '255,122,60' : '255,232,150'},${(0.95 * al).toFixed(3)})` : `rgba(40,20,10,${(0.5 * al).toFixed(3)})`;
+          for (let j = 0; j < 6; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(x - ux * j * 1.3 - uy * sd * j * 1.5) - 1, Math.round(y - uy * j * 1.3 + ux * sd * j * 1.5) - (pass ? 1 : 0), 3, 2);
+        }
+      }
+    }
+    for (const e of vltIn(s, 2)) if (e.lasso.k === 2) {
+      const L = e.lasso, x = Math.round(X(L.x1)), y = Math.round(Y(L.y1)) + 6, q = Math.min(1, L.t / L.air), hot = Math.hypot(L.x1 - h.x, L.y1 - h.y) < C.reach + 6;
+      for (const [R0, n, c] of [[r, 22, hot ? '#ff6a3a' : '#fff0c0'], [r * (1 - q), 10, hot ? '#ffd25a' : '#ffe08a']]) {   // its edge, and a ring that shrinks to nothing as the leaper comes down
+        l.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * R0) - 1, Math.round(y + Math.sin(a) * R0 * 0.6), 3, 1); }
+      }
+    }
+  }
+  function vltBent(s, a, d, sx, sy, sz, ice, flip) {
+    const R = s.vlt, [fs, im] = vltPic(a, ice, flip), foot = Math.round(sy + sz.h / 2 - 1), glad = R && R.st === 'laugh';
+    let dip = 0;
+    if (!ice && !glad) for (const e of vltIn(s, 2)) if (e.lasso.k === 2) dip = Math.max(dip, 1 - Math.hypot(e.x - a.x, e.y - a.y) / 13);
+    const ky = glad ? 1 + 0.12 * Math.sin(s.t * 26 + a.phase) : 0.74 - 0.18 * dip, kx = glad ? 1 : 1.1 + 0.1 * dip, up = glad ? Math.abs(Math.sin(s.t * 11 + a.phase)) * 7 : 0;
+    pxEllipse(l, sx, foot, Math.round(fs.w * 0.42), 2, 'rgba(10,6,20,0.45)');
+    l.save(); l.translate(Math.round(sx), Math.round(foot - up)); if (!glad && fs.h > fs.w) l.rotate(flip ? -0.5 : 0.5); l.scale(kx, ky); l.drawImage(im, -Math.floor(fs.w / 2), -fs.h + 1); l.restore();   // one on two legs leans forward
+    if (dip > 0.35) { l.fillStyle = '#fff2c0'; for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) l.fillRect(Math.round(sx + sd * (fs.w * 0.62 + i * 3)), Math.round(foot - fs.h * ky * 0.8 + i * 2), 2, 1); }
+    if (glad) { l.fillStyle = '#fff2c0'; const q = s.t * 5 + a.phase, y = Math.round(foot - fs.h - up - 3); for (const sd of [-1, 1]) l.fillRect(Math.round(sx + sd * (6 + Math.sin(q) * 1.5)), y, 1, 3); }
+  }
+  function vltAir(s, X, Y) {
+    vltMarks(s, X, Y);
+    const ice = s.freezeT > 0, L = vltIn(s, 2).sort((p, q) => (p.lasso.k > 2 ? 1 : 0) - (q.lasso.k > 2 ? 1 : 0) || vltTier(p.lasso.i) - vltTier(q.lasso.i) || p.y - q.y || p.id - q.id);
+    for (const e of L) {
+      const P = e.lasso, q = Math.max(0, Math.min(1, P.t / P.air)), up = vltHigh(P), flip = P.k === 2 ? P.x1 < P.x0 : P.i % 2 === 0, [fs, im] = vltPic(e, ice, flip), x = X(e.x), foot = Y(e.y) + e.r * PPU * 0.6;
+      if (P.k === 2) {
+        l.fillStyle = '#fff2c0';
+        for (let j = 1; j < 7; j++) {   // the wind of it
+          const u = q - j * 0.05; if (u <= 0) break;
+          l.globalAlpha = 0.7 - j * 0.09; const px = X(P.x0 + (P.x1 - P.x0) * u), py = Y(P.y0 + (P.y1 - P.y0) * u) - 4 * u * (1 - u) * VLT_UP;
+          for (const sd of [-1, 1]) l.fillRect(Math.round(px + sd * fs.w * 0.3), Math.round(py), 2, 2);
+        }
+        l.globalAlpha = 1;
+        const lean = (P.x1 - P.x0) / (Math.hypot(P.x1 - P.x0, P.y1 - P.y0) || 1), st = 1 + 0.14 * Math.cos(q * Math.PI * 2);
+        l.save(); l.translate(Math.round(x), Math.round(foot - up - fs.h / 2)); l.rotate(Math.round((q - 0.35) * lean * 1.1 * 8) / 8); l.scale(2 - st, st); l.drawImage(im, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+        continue;
+      }
+      const sd = P.i % 2 ? 1 : -1, kick = P.k === 4 && !ice ? Math.sin(s.t * 21 + e.phase * 3) * 0.13 : 0, turn = Math.PI / 2 * sd, ang = P.k === 3 ? Math.round((turn + (1 - q) * Math.PI * 2 * sd) / Math.PI * 8) * Math.PI / 8 : turn + kick;
+      if (P.k === 3 && P.t < 0) { l.drawImage(im, Math.round(x - fs.w / 2), Math.round(foot - fs.h)); continue; }
+      l.save(); l.translate(Math.round(x), Math.round(foot - up - fs.w / 2)); l.rotate(ang); l.drawImage(im, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); l.restore();
+    }
+    const R = s.vlt;
+    if (R && R.st === 'heap' && !ice) dazeStars(Math.round(X(R.hx)), Math.round(Y(R.hy) - 14 - vltTier(Math.max(0, R.L.length - 1)) * (R.L.length > 6 ? 0.6 : 1)), s.t * 5, 2);
+  }
+  function vltFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'vltdust') {
+      for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2 + f.n, z = q < 0.4 ? 3 : 2; l.fillStyle = `rgba(228,214,186,${(0.65 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * (4 + e * 8)) - 1, Math.round(y + Math.sin(a) * (2 + e * 3) - q * 4) - 1, z, z); }
+      return;
+    }
+    if (f.type === 'vltouch') {   // a slap: rays and stars
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.2, d = 8 + e * 16; l.fillStyle = `rgba(255,${i % 2 ? 240 : 120},${i % 2 ? 170 : 70},${(1 - q).toFixed(3)})`; for (let j = 0; j < 4; j++) l.fillRect(Math.round(x + Math.cos(a) * (d + j * 2)) - 1, Math.round(y + Math.sin(a) * (d + j * 2)) - 1, 2, 2); }
+      return;
+    }
+    for (let i = 0; i < 22; i++) {   // the heap comes down: a ring of dust runs out, clods and stars fly up
+      const a = i / 22 * Math.PI * 2 + i % 3 * 0.1, d = 12 + e * (26 + i * 7 % 9), z = Math.round(5 * (1 - q)) + 2;
+      l.fillStyle = `rgba(${i % 2 ? '236,222,196' : '196,176,146'},${(0.8 * (1 - q)).toFixed(3)})`; l.fillRect(Math.round(x + Math.cos(a) * d - z / 2), Math.round(y + 6 + Math.sin(a) * d * 0.55 - q * 6 - z / 2), z, z);
+    }
+    for (let i = 0; i < 4 + f.n; i++) {
+      const a = -Math.PI / 2 + (i - (3 + f.n) / 2) * 0.3, d = e * (34 + i * 5 % 11), px = Math.round(x + Math.cos(a) * d), py = Math.round(y - 8 + Math.sin(a) * d + q * q * 26);
+      l.fillStyle = `rgba(255,${i % 2 ? 216 : 246},${i % 2 ? 90 : 190},${Math.min(1, (1 - q) * 2).toFixed(3)})`; l.fillRect(px - 2, py, 5, 1); l.fillRect(px, py - 2, 1, 5); l.fillRect(px - 1, py - 1, 3, 3);
+    }
+  }
   // «Горячая картошка» (spudSystem in core.js). `spudAt`: where on the screen it is: juggled from hand to hand, over the head of the foe that has it, in the
   // air; `spudGround`: its shadow, the spot it is thrown at, how far it will burst, its pieces steaming; `spudOver`: over the crowd, the potato itself, round it a
   // ring of beads that go out as its time runs; `spudFx`: steam where it lands in a hand, the burst, a piece eaten
@@ -11426,6 +11519,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
+    if (s.vlt) vltGround(s, X, Y);   // «Чехарда»
     if (s.spud || s.spudBits.length) spudGround(s, X, Y);   // «Горячая картошка»
     if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
     if (s.grief && s.grief.st !== 'neck' && s.grief.st !== 'spin' && !s.over && !s.gild) griefRope(s, X, Y);   // «Горе верёвочкой»
@@ -13253,6 +13347,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         continue;
       }
       if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+      if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
@@ -14553,6 +14648,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
+    if (s.vltN) { if (s.vlt) vltAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('vlt')) vltFx(f, X, Y); }   // «Чехарда»
     if (s.spdN) { if (s.spud && !s.over) spudOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('spd')) spudFx(f, X, Y); }   // «Горячая картошка»
     if (s.grief && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
     if (s.grief) for (const f of s.fx) if (f.type.startsWith('grf')) griefFx(f, X, Y);
