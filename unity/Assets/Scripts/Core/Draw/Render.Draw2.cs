@@ -638,6 +638,7 @@ namespace Twilight.Core
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (T(s.clewN)) clewFx(s, X, Y);   // Клубок-путеводник
         if (T(s.mitN)) mitFx(s, X, Y);   // Рукавичка
+        if (T(s.molN)) molAir(s, X, Y);   // Молодильное яблоко
         if (s.pyt != null) pytAir(s, X, Y);   // Неразменный пятак
         if (T(s.pytN)) pytFx(s, X, Y);
         if (s.stats.clack > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) clackToy(s, X, Y);
@@ -803,6 +804,8 @@ namespace Twilight.Core
             if (s.fork != null) { var k = s.fork; double r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (int i = 0; i < 3; i++) if (k.got < 0 || k.got == i) { var (x, y) = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
+            if (s.mol != null) { var P = s.mol; double k = P.st == "fly" ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st == "fly" ? 46 : 90, 0.9 * Min(1, 1.5 - P.t)); foreach (var e in s.enemies) if (e.lasso != null && e.lasso.ph == "mol" && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
+            if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
             foreach (var O in s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st == 1 ? 0.6 : 0.95);   // Садись на лопату
             foreach (var w in s.weapons) if (w.arrows != null) { foreach (var o in w.arrows) light(X(o.x), Y(o.y) - 5, o.st == "stuck" ? 14 : o.gold > 0 || T(w.st.home) ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Cos(w.bow.a) * 13, Y(s.hero.y) + Sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук

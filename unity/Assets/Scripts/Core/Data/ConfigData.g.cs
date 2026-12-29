@@ -280,6 +280,40 @@ namespace Twilight.Core
                         loose = 0.6,
                         up = 0.12,
                     },
+                    apple = new CfgHeroApple
+                    {
+                        first = 4.0,
+                        every = 20.0,
+                        everyPer = -1.2,
+                        need = 3.0,
+                        reach = 78.0,
+                        air = 0.55,
+                        r = 40.0,
+                        rPer = 3.0,
+                        most = 7.0,
+                        mostPer = 1.0,
+                        life = 5.0,
+                        lifePer = 0.4,
+                        v = 36.0,
+                        go = 0.7,
+                        look = 0.35,
+                        far = 72.0,
+                        chase = 1.15,
+                        arm = 6.0,
+                        heal = 1.0,
+                        healPer = 0.5,
+                        least = 4.0,
+                        mend = 6.0,
+                        young = 1.25,
+                        glad = 4.0,
+                        sooner = 4.0,
+                        daze = 0.6,
+                        dmg = 26.0,
+                        dmgPer = 8.0,
+                        up = 0.14,
+                        boss = 3.0,
+                        kb = 90.0,
+                    },
                     pyatak = new CfgHeroPyatak
                     {
                         first = 3.0,
@@ -5164,6 +5198,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
                 } },
+                { "apple", new PassiveDef
+                {
+                    name = "Молодильное яблоко",
+                    icon = "iApple",
+                    max = 5.0,
+                    stat = "apple",
+                    per = 1.0,
+                    text = "Яблоко летит в толпу, и враги молодеют: малыши не кусаются и бегут от тебя, а ты водишь. Осалил — убежал домой, оставив кристалл и здоровье. Осалишь всех — помолодеешь сам",
+                } },
                 { "pyatak", new PassiveDef
                 {
                     name = "Неразменный пятак",
@@ -5227,6 +5270,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                apple = 0.0,
                 kolob = 0.0,
                 pyatak = 0.0,
                 pave = 0.0,
@@ -9297,6 +9341,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
                 } },
+                { "apple", new TipDef
+                {
+                    run = true,
+                    text = "Враги впали в детство! Малыши не кусаются, и оружие их не трогает. Ты водишь: догони и осаль, и малыш уйдёт домой, а тебе прибавится здоровья. Осалишь всех, помолодеешь сам",
+                } },
                 { "pyatak", new TipDef
                 {
                     run = true,
@@ -10587,6 +10636,14 @@ namespace Twilight.Core
                     text = "Набери полный ухват 100 раз за один забег",
                     stat = "uhvFull",
                     goal = 100.0,
+                    gold = 120.0,
+                } },
+                { "allTagged", new AchDef
+                {
+                    name = "Чур, я вожу!",
+                    text = "Осаль всех малышей от одного молодильного яблока 5 раз за один забег",
+                    stat = "molAll",
+                    goal = 5.0,
                     gold = 120.0,
                 } },
                 { "thirdCock", new AchDef { name = "До третьих петухов", text = "Застань одной зарёй 150 врагов", stat = "dwnBest", goal = 150.0, gold = 120.0 } },

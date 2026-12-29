@@ -134,6 +134,7 @@ function createGame(seed, opts = {}) {
     beads: [], beadCd: 0, beadRow: 0, beadOff: false, beadN: 0, beadTrips: 0, beadFell: 0, beadKills: 0, beadBest: 0, beadGot: 0, beadMend: 0, beadEased: 0,   // Стеклянные бусы: the beads on the ground, s until the string is whole, it is not; down from this string; times it snapped, foes that trod on one, all who fell, felled for good, the most down from one string, beads gathered, health they mended
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
+    mol: null, molT: CONFIG.hero.apple.first, molYoung: -9, molSnd: -9, molN: 0, molKids: 0, molTags: 0, molAll: 0, molBest: 0, molGrew: 0, molShots: 0, molMend: 0,   // Молодильное яблоко: the apple about, s till the next, till when he is young himself; apples, foes made children, tagged, times he tagged them all, the most of one apple, grown up again, shots in the juice, health
     pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
     kol: null, kolSlips: 0, kolN: 0, kolHits: 0, kolBowl: 0, kolKills: 0, kolShots: 0, kolStrikes: 0, kolBest: 0,   // Колобок: his song and his roll; foes he got away from, rolls, foes struck, knocked over by those, felled, shots broken, rolls that struck a dozen, most by one
     pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
@@ -529,6 +530,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
     * (s.kol && s.kol.R ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+    * (s.mol && s.mol.st === 'play' && s.mol.left > 0 ? CONFIG.hero.apple.chase : 1) * (s.molYoung > s.t ? CONFIG.hero.apple.young : 1)   // Молодильное яблоко: he is «it»; young himself
     * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
     * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
@@ -711,6 +713,7 @@ function stepGame(s, dt, input) {
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
+  if (s.stats.apple > 0 || s.mol) molSystem(s, dt);   // Молодильное яблоко
   if (s.stats.pyatak > 0 || s.pyt) pytSystem(s, dt);   // Неразменный пятак
   if (s.tale) taleSystem(s, dt);   // Сказочница
   if (s.beadOff || s.beads.length) beadSystem(s, dt);   // Стеклянные бусы
@@ -11369,7 +11372,7 @@ function killEnemy(s, e) {
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; addFx(s, { type: 'spark', x: e.x, y: e.y - 3, vx: Math.cos(a) * 55, vy: Math.sin(a) * 40 - 30, c: ['#93d2ff', '#8af06c', '#ff6e5e', '#b4a6ee'][k % 4], t: 0, life: 0.5 }); }
     s.events.push('gemburst');
   }
-  const sp = ENEMIES[e.type].split, fr = ENEMIES[e.type].frost, bu = ENEMIES[e.type].burn;
+  const home = e.molHome, sp = !home && ENEMIES[e.type].split, fr = !home && ENEMIES[e.type].frost, bu = !home && ENEMIES[e.type].burn;   // (Молодильное яблоко: a child gone home leaves nothing but its crystal)
   if (fr) s.hazards.push({ kind: 'frost', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: fr.r, dmg: 0, t: 0, life: fr.life, slow: fr.slow });
   if (bu && !e.baked) s.hazards.push({ kind: 'ember', x: e.x, y: e.y + 2, vx: 0, vy: 0, r: bu.r, dmg: bu.dmg, t: 0, life: bu.life, seed: s.rng(), by: e.type });
   if (sp) for (let i = 0; i < sp.n; i++) {
@@ -11413,7 +11416,7 @@ function killEnemy(s, e) {
     s.pickups.push({ kind: 'magnet', x: e.x, y: e.y });
   }
   const apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
-  if (!tame && !e.baked && !e.jinHis) addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, apart: apart || undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite: e.elite || undefined });   // a funnel's catch goes under
+  if (!tame && !e.baked && !e.jinHis && !home) addFx(s, { type: 'die', how: e.swallowed ? 'sink' : undefined, apart: apart || undefined, x: e.x, y: e.y, sprite: mi ? mimicSprite(s) : e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite: e.elite || undefined });   // a funnel's catch goes under
   if (e.elite) addFx(s, { type: 'crown', x: e.x, y: e.y, sprite: e.spr || ENEMIES[e.type].sprite, trait: e.trait, t: 0, life: 0.9 });   // its crown pops off
   addFx(s, { type: 'puff', x: e.x, y: e.y + e.r * 0.6, r: e.r * (e.boss ? 2.5 : 1.4), t: 0, life: e.boss ? 0.7 : 0.4 });
   if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes
@@ -12368,6 +12371,7 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'vlt') { if (!s.vlt || s.vlt.id !== L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
   L.t += dt;
   if (L.ph === 'kol') { kolFly(s, o, L); return; }   // Колобок has knocked it over
+  if (L.ph === 'mol') { molKid(s, o, L, dt); return; }   // Молодильное яблоко: a child for a while
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
   if (L.ph === 'thb') { if (!s.thbs.some(g => g.id === L.m)) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
   if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
@@ -14904,6 +14908,80 @@ function clackBlow(s, K, C) {   // false: nobody about, the bars stay drawn
   s.events.push((C.side ? 'clackbear' : 'clackman') + (k >= 1 ? 2 : k > 0.45 ? 1 : 0));
   C.side = 1 - C.side; C.rest = K.rest; C.at = s.t; C.safe = s.t + K.guard[0] + (K.guard[1] - K.guard[0]) * k; h.iframes = Math.max(h.iframes, C.safe - s.t);
   return true;
+}
+
+// Молодильное яблоко: s.mol, the apple and those who were under it {id, st 'fly' | 'play', t s in that, x0, y0 whence and x1, y1 where to, n how many are children, left how many of them still are,
+// tag tagged so far}; s.molT: s till the next one, s.molYoung: till when he is young himself. A child is held in `e.lasso`, ph 'mol' {t, m the apple's id, i which in turn, life s it has as a child}
+const molFit = e => lassoable(e, 99) && goatFair(e);   // a plain foe of any size
+const molLv = s => Math.max(1, s.stats.apple) - 1;
+function molSpot(s, K) {   // the thickest knot, rather one near at hand
+  const h = s.hero, L = [], r = K.r + K.rPer * molLv(s);
+  forEnemiesNear(s, h.x, h.y, K.reach + 20, e => { if (Math.hypot(e.x - h.x, e.y - h.y) < K.reach && Math.abs(e.x - h.x) < s.view.w / 2 - 6 && Math.abs(e.y - h.y) < s.view.h / 2 - 6 && molFit(e)) L.push(e); });
+  let best = 0, to = null;
+  for (let i = 0; i < L.length; i += Math.max(1, Math.ceil(L.length / 20))) {
+    const o = L[i]; let n = 0; for (const e of L) if (Math.hypot(e.x - o.x, e.y - o.y) < r) n++;
+    if (n < K.need) continue;
+    const v = Math.min(n, K.most + K.mostPer * molLv(s)) - Math.hypot(o.x - h.x, o.y - h.y) * 0.03; if (!to || v > best) { best = v; to = o; }
+  }
+  return to;
+}
+function molSystem(s, dt) {
+  const K = CONFIG.hero.apple, h = s.hero, P = s.mol;
+  if (s.molT > 0 && (s.molT -= dt) <= 0) { s.molT = 0; s.events.push('molready'); }
+  if (!P) {
+    if (s.molT > 0 || h.hp <= 0 || s.over || h.fly || !(s.stats.apple > 0)) return;
+    const to = molSpot(s, K); if (!to) return;
+    s.mol = { id: ++s.molN, st: 'fly', t: 0, x0: h.x, y0: h.y, x1: to.x, y1: to.y, n: 0, left: 0, tag: 0 };
+    s.molT = K.every + K.everyPer * molLv(s); s.events.push('molthrow'); return;
+  }
+  P.t += dt;
+  if (P.st === 'fly') { if (P.t >= K.air) molBurst(s, K, P); return; }
+  if (!h.fly && h.hp > 0) { const L = s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'mol' && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r * 0.6 + K.arm); for (const e of L) molTag(s, K, P, e); }
+  if (P.left > 0 && P.t < K.life + K.lifePer * molLv(s) + 0.5) return;
+  if (P.tag >= P.n && P.n >= K.least) {   // everybody: his second youth
+    s.molAll++; s.molYoung = s.t + K.glad; s.molT = Math.max(0.01, s.molT - K.sooner); molHeal(s, K.mend);
+    addFx(s, { type: 'molall', x: h.x, y: h.y, n: P.n, t: 0, life: 0.9 }); s.events.push('molall');
+  }
+  s.mol = null;
+}
+function molHeal(s, n) { const h = s.hero, v = h.hp > 0 ? Math.min(h.maxHp - h.hp, n) : 0; if (v > 0) { h.hp += v; s.molMend += v; if (v >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(v), heal: true, t: 0, life: 0.7 }); } }
+function molBurst(s, K, P) {
+  const L = [], big = [], lv = molLv(s), r = K.r + K.rPer * lv, src = s.dmgSrc;
+  forEnemiesNear(s, P.x1, P.y1, r + 30, e => { const d = Math.hypot(e.x - P.x1, e.y - P.y1); if (d >= r + e.r * 0.5) return; if ((e.elite || e.boss) && goatFair(e)) big.push(e); else if (molFit(e)) L.push([d, e]); });
+  L.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
+  for (const [, e] of L.slice(0, K.most + K.mostPer * lv)) {
+    e.lasso = { ph: 'mol', t: 0, m: P.id, i: P.n++, life: K.life + K.lifePer * lv };
+    e.under = true; e.kbx = e.kby = 0; e.slowT = 0; e.state = null;
+  }
+  P.st = 'play'; P.t = 0; P.left = P.n; s.molKids += P.n;
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - P.x1, z.y - P.y1) < r + z.r) { z.dead = true; s.molShots++; }
+  addFx(s, { type: 'molburst', x: P.x1, y: P.y1, r, n: P.n, t: 0, life: 0.8 });
+  s.events.push('molburst'); if (P.n) s.events.push('molgiggle' + P.id % 3);
+  s.dmgSrc = null;
+  for (const e of big) { const x = e.x - P.x1, y = e.y - P.y1, d = Math.hypot(x, y) || 1; damageEnemy(s, e, (K.dmg + K.dmgPer * lv) * (1 + K.up * s.t / 60) * (e.boss ? K.boss : 1), x / d, y / d, K.kb); }
+  s.dmgSrc = src;
+}
+function molKid(s, e, L, dt) {   // a child: off it runs, looks back, off again
+  const K = CONFIG.hero.apple, h = s.hero, P = s.mol, x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+  if (L.t >= L.life || !P || P.id !== L.m) {   // grown up
+    e.lasso = null; e.under = false; e.dazeT = Math.max(e.dazeT || 0, K.daze); s.molGrew++;
+    if (P && P.id === L.m) P.left--;
+    addFx(s, { type: 'molgrow', x: e.x, y: e.y, k: L.i % 4, t: 0, life: 0.35 }); if (s.t - s.molSnd > 0.1) { s.molSnd = s.t; s.events.push('molgrow'); }
+    return;
+  }
+  if (!molRuns(L, d)) return;
+  const a = Math.atan2(y, x) + Math.sin(L.t * 3.4 + L.i * 2.4) * 0.7;
+  e.x += Math.cos(a) * K.v * dt; e.y += Math.sin(a) * K.v * dt;
+}
+const molRuns = (L, d) => { const K = CONFIG.hero.apple; return L.t > 0.35 && d < K.far && (L.t + L.i * 0.37) % (K.go + K.look) < K.go; };
+function molTag(s, K, P, e) {   // «Осалил!»
+  const src = s.dmgSrc;
+  P.left--; P.tag++; s.molTags++; s.molBest = Math.max(s.molBest, P.tag);
+  addFx(s, { type: 'moltag', x: e.x, y: e.y, k: e.lasso.i % 4, n: P.tag, sprite: e.spr || ENEMIES[e.type].sprite, flip: s.hero.x < e.x, t: 0, life: 0.6 });
+  e.lasso = null; e.under = false; e.molHome = e.burst = e.risen = true;
+  s.dmgSrc = null; killEnemy(s, e); s.dmgSrc = src;
+  molHeal(s, K.heal + K.healPer * molLv(s));
+  s.events.push('moltag' + Math.min(6, P.tag - 1));
 }
 
 // Неразменный пятак: s.pyt, the coin while it is away from him {st 'fly' to a foe | 'hold' in its hands | 'hop' to the next head | 'back' with the change | 'home' without | 'roll' off a guardian |
@@ -20448,6 +20526,7 @@ function loadRun(json) {
   s.comb = s.comb || null; s.combT = s.combT ?? CONFIG.hero.comb.first; s.combSnd = s.combSnd ?? -9; for (const k of ['combN', 'combHeld', 'combShots', 'combHit', 'combKills', 'combBest', 'combHid', 'combEat', 'combHeal']) s[k] = s[k] || 0;   // before Гребень Яги (C339)
   s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
+  s.mol = s.mol || null; s.molT = s.molT ?? CONFIG.hero.apple.first; s.molYoung = s.molYoung ?? -9; s.molSnd = s.molSnd ?? -9; for (const k of ['molN', 'molKids', 'molTags', 'molAll', 'molBest', 'molGrew', 'molShots', 'molMend']) s[k] = s[k] || 0;   // before Молодильное яблоко (C375)
   s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
   s.kol = s.kol || null; for (const k of ['kolSlips', 'kolN', 'kolHits', 'kolBowl', 'kolKills', 'kolShots', 'kolStrikes', 'kolBest']) s[k] = s[k] || 0;   // before Колобок (C374)
   s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)
@@ -20546,7 +20625,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    molAll: s.molAll || 0, uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

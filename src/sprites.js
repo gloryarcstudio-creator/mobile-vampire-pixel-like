@@ -4058,6 +4058,11 @@ const ICON_MAKERS = {
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
+  iApple: p => {   // Молодильное яблоко: golden, and shining
+    sauFruit(p, 7.6, 9, 5.6, -Math.PI / 2, 3, false);
+    for (const [x, y] of [[14, 3], [2, 2]]) { PF.px(p, x, y, '#ffffff'); PF.px(p, x - 1, y, '#ffe678'); PF.px(p, x + 1, y, '#ffe678'); PF.px(p, x, y - 1, '#ffe678'); PF.px(p, x, y + 1, '#ffe678'); }
+    PF.px(p, 14, 13, '#ffe678'); PF.px(p, 1, 14, '#ffca3a'); PF.px(p, 15, 9, '#ffca3a');
+  },
   iPyatak: p => {   // Неразменный пятак: the coin, and the way it hops home
     pytPaint(p, 6, 6, 6, 0);
     for (const [x, y, c] of [[15, 5, '#ffe07a'], [14, 7, '#ffc83a'], [14, 9, '#ffc83a'], [13, 12, '#fff6c8'], [12, 13, '#ffc83a'], [11, 14, '#ffc83a'], [9, 13, '#ffc83a'], [7, 14, '#ffc83a'], [5, 15, '#fff6c8'], [3, 14, '#ffc83a'], [1, 15, '#ffe07a']]) { PF.px(p, x, y, c); }
@@ -10408,7 +10413,7 @@ function mkKasSpoon() {
 const SAU_CHINA = ['#8796c2', '#aebbdc', '#ccd7ec', '#e4ebf7', '#f7faff'];
 const SAU_BLUE = ['#1a2a72', '#2c4cae', '#4f7cdc', '#94b6f0'];
 const SAU_SILVER = ['#5e6a8c', '#8e9cc0', '#c0cce4', '#f2f7ff'];
-const SAU_SKIN = [['#5a7a1c', '#86a82c', '#aecb42', '#cfe267', '#eef5a4'], ['#a8501a', '#d8842a', '#f0b23e', '#f8d468', '#fff0ac'], ['#6e0f26', '#a81a30', '#dc3436', '#f8644a', '#ffb184']];
+const SAU_SKIN = [['#5a7a1c', '#86a82c', '#aecb42', '#cfe267', '#eef5a4'], ['#a8501a', '#d8842a', '#f0b23e', '#f8d468', '#fff0ac'], ['#6e0f26', '#a81a30', '#dc3436', '#f8644a', '#ffb184'], ['#a85a10', '#e09a1c', '#ffca3a', '#ffe678', '#fffbd2']];   // green, golden, ruby; and Молодильное яблоко
 function sauPaint(u, v) {   // what is painted at u, v (−1 … 1 across the saucer): the shade of blue, −1 for bare china
   const r = Math.hypot(u, v), a = Math.atan2(v, u), T = Math.PI * 2;
   if (r > 0.86) return Math.abs(r - 0.905) < 0.024 ? ((a / T * 48 % 1) + 1) % 1 < 0.62 ? 1 : 2 : Math.abs(r - 0.872) < 0.007 ? 0 : -1;   // the border
@@ -10974,6 +10979,15 @@ function mkCombfly(f) {
   for (let x = -6; x <= 6; x += 2) line(x, 0, x * 0.94, 5, x === -6 || x === 6 ? '#c88a3c' : '#ffe2a0');
   PF.poly(p, [at(-7, -1), at(-6, -4), at(-2, -5.4), at(2, -5.4), at(6, -4), at(7, -1), at(7, 1), at(-7, 1)], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.55 });
   for (const [x, y, q] of [[-3, -2, '#e0342c'], [3, -2, '#e0342c'], [0, -3, '#e0342c'], [0, -1, '#3a9a5c']]) PF.px(p, Math.round(at(x, y)[0]), Math.round(at(x, y)[1]), q);
+  return PF.outline(p);
+}
+// Молодильное яблоко: `molapple`, the golden apple, an eighth of a turn each; `molcap`, a child's bonnet (four colours × the ribbon's two flutters), looking right
+const MOLCAPS = [['#8e2a5c', '#e86a9e', '#ffb6d2'], ['#24508e', '#5a9ae8', '#b4dcff'], ['#96600e', '#f0b83a', '#ffeaa0'], ['#1c6a50', '#4cc49a', '#b8f6dc']];
+function mkMolApple(f) { const p = PF.create(17, 17); sauFruit(p, 8, 9, 5.6, -Math.PI / 2 + f * Math.PI / 4, 3, false); return PF.outline(p); }
+function mkMolcap(f) {
+  const p = PF.create(13, 11), [D, B, L] = MOLCAPS[f >> 1], w = f & 1;
+  ['..BBBB....', '.BLLBBFf..', 'BLLBBBFFf.', 'BLBBBDFFf.', 'BBBBDDFFf.', '.DBDDFFf..'].forEach((r, y) => [...r].forEach((k, x) => { if (k !== '.') PF.px(p, x + 1, y + 1, { D, B, L, F: '#ffffff', f: '#d4cbe6' }[k]); }));
+  for (const [x, y, c] of w ? [[6, 7, L], [5, 8, B], [7, 8, B], [4, 9, D]] : [[6, 7, L], [6, 8, B], [5, 9, B], [7, 9, D]]) PF.px(p, x, y, c);   // the ribbon
   return PF.outline(p);
 }
 // Сон-трава: `nightcap` for a sleeping foe (three colours, two sways each), and `dreamherb`, the two pasque flowers at the
@@ -12385,6 +12399,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  molapple: { n: 8, make: mkMolApple }, molcap: { n: 8, make: mkMolcap },   // Молодильное яблоко
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
   zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into
   teller: { n: 6, make: mkTeller },   // Сказочница

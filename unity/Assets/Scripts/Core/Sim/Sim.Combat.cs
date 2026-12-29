@@ -619,7 +619,7 @@ namespace Twilight.Core
             for (int k = 0; k < 8; k++) { var a = (double)k / 8 * PI * 2; addFx(s, new Fx { type = "spark", x = e.x, y = e.y - 3, vx = Cos(a) * 55, vy = Sin(a) * 40 - 30, c = new[] { "#93d2ff", "#8af06c", "#ff6e5e", "#b4a6ee" }[k % 4], t = 0, life = 0.5 }); }
             s.events.Add("gemburst");
           }
-          var sp = ENEMIES[e.type].split; var fr = ENEMIES[e.type].frost; var bu = ENEMIES[e.type].burn;
+          bool home = e.molHome; var sp = home ? null : ENEMIES[e.type].split; var fr = home ? null : ENEMIES[e.type].frost; var bu = home ? null : ENEMIES[e.type].burn;   // (Молодильное яблоко: a child gone home leaves nothing but its crystal)
           if (T(fr)) s.hazards.Add(new Hazard { kind = "frost", x = e.x, y = e.y + 2, vx = 0, vy = 0, r = fr.r, dmg = 0, t = 0, life = fr.life, slow = fr.slow });
           if (T(bu) && !e.baked) s.hazards.Add(new Hazard { kind = "ember", x = e.x, y = e.y + 2, vx = 0, vy = 0, r = bu.r, dmg = bu.dmg, t = 0, life = bu.life, seed = s.rng(), by = e.type });
           if (T(sp)) for (int i = 0; i < sp.n; i++) {
@@ -663,7 +663,7 @@ namespace Twilight.Core
             s.pickups.Add(new Pickup { kind = "magnet", x = e.x, y = e.y });
           }
           bool apart = ENEMIES[e.type].plates && helmFall(s, e);   // Ржавый латник: falls apart, his helmet rolls aside
-          if (!tame && !e.baked && !e.jinHis) addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
+          if (!tame && !e.baked && !e.jinHis && !home) addFx(s, new Fx { type = "die", how = e.swallowed ? "sink" : null, apart = apart, x = e.x, y = e.y, sprite = T(mi) ? mimicSprite(s) : Or(e.spr, ENEMIES[e.type].sprite), flip = s.hero.x < e.x, t = 0, life = e.boss ? 0.8 : e.swallowed ? 0.4 : 0.3, elite = e.elite });   // a funnel's catch goes under
           if (e.elite) addFx(s, new Fx { type = "crown", x = e.x, y = e.y, sprite = Or(e.spr, ENEMIES[e.type].sprite), trait = e.trait, t = 0, life = 0.9 });   // its crown pops off
           addFx(s, new Fx { type = "puff", x = e.x, y = e.y + e.r * 0.6, r = e.r * (e.boss ? 2.5 : 1.4), t = 0, life = e.boss ? 0.7 : 0.4 });
           if (e.boss) {   // a guardian falls: light breaks out of it in its own colour, and the screen flashes

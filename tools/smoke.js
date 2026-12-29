@@ -4948,6 +4948,35 @@ const META = {
   check('Клубок-путеводник: троих врагов мало, при четверых (или от летящего в героя выстрела) клубок катится прочь от них и сам обходит тех, кто на пути; на красной нити герой бежит быстрее, ни укус, ни выстрел его не задевают, враги у ног падают, а здоровье прибывает; у конца нити клубок катится назад по погоне, тем сильнее, чем больше смотано; брошенная нить пропадает; с уровнем чаще и длиннее; сохраняется вместе с нитью, старые сохранения целы',
     JSON.stringify(clewT) === '{"err":"","call":"ready/0/roll.true.15/143/143/25/roll+lie","dread":"0/0/1/1/true","five":"10.6/172","round":"0/0/0/true","bump":"true/true/true/1/ready+roll+bump+trip0","safe":"1.25/1.true.true/2.true/true/1","off":"0/true","back":"back.true.6.4.12/true/true/0/true/false/2/2/1","evBack":"ready+roll+trip0+lie+catch+hit1+trip1+hit2+end","half":"back/true/true/true","gone":"true//1/0/ready+roll+lie+gone","other":"0//","load":"roll.true.1/lie+catch+end//4/0/0","text":"140 шагов раз в 15 с/172 шагов раз в 10,6 с","frames":"13,19,43,true"}', JSON.stringify(clewT));
 
+  // Молодильное яблоко: with three or more foes together near at hand it flies there and bursts: the plain ones are children for a while (small, no bites, no weapon touches them, they run from him),
+  // an elite and a guardian (×3) it only hits, shots in the juice are gone. He is «it» and faster; a tagged one goes home, felled, with its crystal and health for him. All of four or more: he is
+  // young himself, faster still, and the next apple comes sooner. Not tagged they grow up, dizzy. Two foes are too few for it; without the item none of it; saved runs go on, older ones load
+  const molT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.apple, mk = (lv, hero = 'wanderer') => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero; for (let i = 1; i <= lv; i++) S.applyUpgrade(g, { kind: 'passive', id: 'apple', level: i });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0; g.stats.crit = -1; h.iframes = 0; g.molT = 0.01; return { g, h };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; e.riseT = 0; return e; }, r = { err: '' };
+    let ev = []; const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^mol/.test(v))); g.events.length = 0; } try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const heard = () => { const q = ev.map(v => v.slice(3)).join('+'); ev = []; return q; }, lost = e => Math.round(e.maxHp - e.hp), kid = e => !!(e.lasso && e.lasso.ph === 'mol' && e.under);
+    const chase = (g, n) => { const h = g.hero; for (let i = 0; i < n; i++) { const e = g.enemies.find(o => !o.dead && kid(o)); if (!e) return; const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; step(g, 1, x / d, y / d); } };
+    { const { g, h } = mk(1), a = foe(g, 'slime', 40, 0), b = foe(g, 'slime', 48, 10), c = foe(g, 'wolf', 50, -12), d = foe(g, 'skeleton', 40, 24), o = foe(g, 'golem', 62, 0), far = foe(g, 'slime', -60, 60), z = { x: h.x + 44, y: h.y + 6, vx: -1, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' };
+      d.elite = true; o.boss = true; g.hazards.push(z); step(g, 1); const up = heard() + ',' + g.mol.st; step(g, Math.ceil(K.air * 60) + 1); const x0 = a.x, hp = a.hp; damageEnemy(g, a, 500, 1, 0, 50);
+      r.burst = [up, heard(), g.mol.n, [a, b, c, d, o, far].map(kid).map(Number).join(''), a.hp === hp, +(Math.abs(lost(d) - K.dmg) < 4), +(Math.abs(lost(o) - K.dmg * K.boss) < 9), z.dead].join('/');
+      const hx = h.x; step(g, 30, -1); r.run = [a.x > x0, ((hx - h.x) / 30 * 60 / 58).toFixed(2)].join('/'); step(g, 300); r.grow = [kid(a), a.dead, a.dazeT > 0 || g.molGrew, g.mol, heard()].join('/'); }
+    { const { g, h } = mk(2); h.hp = 50; for (const [x, y] of [[34, 0], [44, 12], [44, -12], [56, 0]]) foe(g, 'slime', x, y); step(g, Math.ceil(K.air * 60) + 2); heard(); const T0 = g.molT, k0 = g.kills; chase(g, 300); step(g, 1);
+      r.tag = [heard(), g.kills - k0, g.gems.length, Math.round((h.hp - 50) * 100) / 100, g.molAll, g.molBest, g.molYoung > g.t, T0 - g.molT > K.sooner].join('/'); const hx = h.x; step(g, 30, 1); r.young = ((h.x - hx) / 30 * 60 / 58).toFixed(2); }
+    { const { g } = mk(1); foe(g, 'slime', 40, 0); foe(g, 'slime', 48, 10); step(g, 120); r.few = [heard(), g.mol].join('/'); }
+    { const { g } = mk(0); for (const y of [-9, 0, 9]) foe(g, 'slime', 40, y); step(g, 90); r.none = [heard(), g.mol, g.molN].join('/'); }
+    { const { g } = mk(1); for (const y of [-9, 0, 9]) foe(g, 'slime', 40, y); step(g, 60); heard(); const q = loadRun(saveRun(g)), n = q.enemies.filter(kid).length; chase(q, 200); const a = heard(), old = JSON.parse(saveRun(mk(1).g)); for (const k of Object.keys(old.s)) if (/^mol/.test(k)) delete old.s[k]; const z = loadRun(JSON.stringify(old)); step(z, 5, 1); r.save = [n, a, q.molTags, z.mol, z.molTags, z.molT > 0].join('/'); }
+    r.text = appleText({ apple: 1 }) + '/' + appleText({ apple: 5 });
+    r.frames = [S.renderer.sprite('molapple', 7).width, S.renderer.sprite('molcap', 7).width, /^data:image/.test(S.renderer.iconURL('iApple', 3))].join();
+    return r;
+  });
+  check('Молодильное яблоко: враги в толпе молодеют, малышей не берёт оружие, они бегут от героя; осалил — ушёл домой, оставив кристалл и здоровье; всех — герой молод сам; элите и стражу удар; само по себе вырастают; сохранённый забег тоже',
+    JSON.stringify(molT) === '{"err":"","burst":"ready+throw,fly/burst+giggle1/3/111000/true/1/1/true","run":"true/1.15","grow":"false/false/true//grow","tag":"tag0+tag1+tag2+tag3+all/4/1/12/1/4/true/true","young":"1.25","few":"ready/","none":"//0","save":"3/tag0+tag1+tag2/3//0/true","text":"до 7 врагов раз в 20 с/до 11 врагов раз в 15,2 с","frames":"17,13,true"}', JSON.stringify(molT));
+
   // Неразменный пятак: the first 3 s it is not ready and a bite wounds. Then a bite (or a shaman's shot) is bought off wholly: the coin flies to the foe nearest to 52 units away, not to the biter nor
   // to one at the edge. It holds the coin up and stands; those within 70, a shaman too, crowd round it and bite nobody; one further off does not care. Felled, it drops the coin: home over two heads
   // (six at level five), the nearest first, each struck and dizzy, with half of the wound as health (nine tenths), a coin of gold for three heads or more, and 3 s off the wait. Not felled in 4.5 s:

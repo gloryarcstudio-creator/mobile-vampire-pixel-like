@@ -200,6 +200,8 @@ namespace Twilight.Core
             if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
             if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
             if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
+            if (T(s.molN) && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+            if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
             if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
             if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
@@ -614,6 +616,7 @@ namespace Twilight.Core
           {   // a foe (or a prop): its own scope, so the names above can be used again
           if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
           if (a.chinaT > 0) { chinaFoe(s, a, X, Y); return; }   // Посуда к счастью
+          if (a.lasso != null && a.lasso.ph == "mol") { molFoe(s, a, X, Y); return; }   // Молодильное яблоко: a child for a while
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog
           if (a.gildT > 0) { gildFoe(s, a, X, Y); return; }   // Змеёвка: a golden statue
           if (s.sneeze != null && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); return; }   // Чих к правде

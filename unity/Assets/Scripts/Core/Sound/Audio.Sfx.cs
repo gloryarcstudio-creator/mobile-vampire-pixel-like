@@ -19,6 +19,7 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
+            "moltag0", "moltag1", "moltag2", "moltag3", "moltag4", "moltag5", "moltag6", "molgrow",
             "kolpin0", "kolpin1", "kolpin2", "kolpin3", "kolpin4", "kolpin5", "kolbowl0", "kolbowl1",
             "kolbowl2", "uhvjab", "uhvhit0", "uhvhit1", "uhvhit2", "uhvtake0", "uhvtake1", "uhvtake2",
             "uhvtake3", "uhvtake4", "uhvland0", "uhvblock", "uhvin0", "uhvin1", "uhvin2", "uhvin3",
@@ -77,6 +78,7 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
+            ["molthrow"] = 0.05, ["molburst"] = 0.05, ["molgiggle0"] = 0.06, ["molgiggle1"] = 0.06, ["molgiggle2"] = 0.06, ["molgrow"] = 0.08,
             ["kolpin0"] = 0.05, ["kolpin1"] = 0.05, ["kolpin2"] = 0.05, ["kolpin3"] = 0.05, ["kolpin4"] = 0.05, ["kolpin5"] = 0.05,
             ["kolbowl0"] = 0.05, ["kolbowl1"] = 0.05, ["kolbowl2"] = 0.05, ["kolbig"] = 0.05, ["kolclang"] = 0.04, ["kolstop"] = 0.05,
             ["uhvjab"] = 0.06, ["uhvhit0"] = 0.1, ["uhvhit1"] = 0.1, ["uhvhit2"] = 0.1, ["uhvtake0"] = 0.03, ["uhvtake1"] = 0.03,
@@ -1282,6 +1284,22 @@ namespace Twilight.Core.Sound
                 ["solokick"] = (120, () => { tone(170, 60, 0.07, "sine", 0.026); tone(150, 55, 0.07, "sine", 0.022, 0.1); puff(0.04, 0.012); tone(880, 520, 0.03, "triangle", 0.006, 0.02); }),   // …heel and toe, and somebody flies
                 ["soloend"] = (300, () => { Each(new double[] { 0, 0.07, 0.14 }, (d, i) => tone(180 - i * 20, 56, 0.08, "sine", 0.026, d)); tone(420, 210, 0.3, "triangle", 0.012, 0.16); tone(90, 40, 0.26, "sine", 0.034, 0.2); puff(0.2, 0.024); }),   // …three stamps, and down it goes
                 // Рукавичка: it dangles on its string, ready; is dropped; plumps down, warm; the guests creep in one after another as in the tale, each with a deeper voice: a mouse, a frog, a hare, a fox, a wolf, a boar, a bear, and
+                // Молодильное яблоко: ripe again; thrown; it bursts, juice all over; they giggle; one tagged after another, a note higher each; one grown up again; all of them: he is young himself
+                ["molready"] = (600, () => { tone(1319, 1325, 0.24, "sine", 0.014); tone(1976, 1980, 0.26, "sine", 0.01, 0.07); hiss(0, 0.03, "highpass", 5000, 0.006); }),
+                ["molthrow"] = (200, () => { tone(300, 720, 0.26, "triangle", 0.03); hiss(0, 0.22, "bandpass", 1300, 0.026, 0.9); Each(new double[] { 1047, 1319 }, (f, i) => tone(f, f, 0.1, "sine", 0.014, 0.05 + i * 0.07)); }),
+                ["molburst"] = (200, () => { tone(420, 130, 0.12, "triangle", 0.08); hiss(0, 0.07, "bandpass", 1700, 0.11, 0.8); hiss(0.04, 0.34, "lowpass", 1500, 0.05, 0.7); Each(new double[] { 784, 988, 1175, 1568 }, (f, i) => tone(f, f, 0.28, "sine", 0.02, 0.04 + i * 0.045)); }),
+                ["molgiggle0"] = (200, () => { Each(new double[] { 988, 1175, 1047, 1319, 1175 }, (f, i) => { tone(f, f * 1.18, 0.05, "triangle", 0.024, 0.12 + i * 0.085); tone(f * 2, f * 2.3, 0.035, "sine", 0.008, 0.125 + i * 0.085); }); }),
+                ["molgiggle1"] = (200, () => { Each(new double[] { 1175, 988, 1319, 1109, 1397 }, (f, i) => { tone(f, f * 1.18, 0.05, "triangle", 0.024, 0.12 + i * 0.085); tone(f * 2, f * 2.3, 0.035, "sine", 0.008, 0.125 + i * 0.085); }); }),
+                ["molgiggle2"] = (200, () => { Each(new double[] { 1047, 1319, 1175, 1480, 1245, 1568 }, (f, i) => { tone(f, f * 1.18, 0.05, "triangle", 0.024, 0.12 + i * 0.085); tone(f * 2, f * 2.3, 0.035, "sine", 0.008, 0.125 + i * 0.085); }); }),
+                ["moltag0"] = (50, () => { tone(523, 784, 0.07, "triangle", 0.045); tone(784, 784, 0.16, "sine", 0.026, 0.06); tone(1046, 1046, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["moltag1"] = (50, () => { tone(587, 880, 0.07, "triangle", 0.045); tone(880, 880, 0.16, "sine", 0.026, 0.06); tone(1174, 1174, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["moltag2"] = (50, () => { tone(659, 988, 0.07, "triangle", 0.045); tone(988, 988, 0.16, "sine", 0.026, 0.06); tone(1318, 1318, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["moltag3"] = (50, () => { tone(784, 1176, 0.07, "triangle", 0.045); tone(1176, 1176, 0.16, "sine", 0.026, 0.06); tone(1568, 1568, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["moltag4"] = (50, () => { tone(880, 1320, 0.07, "triangle", 0.045); tone(1320, 1320, 0.16, "sine", 0.026, 0.06); tone(1760, 1760, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["moltag5"] = (50, () => { tone(1047, 1570, 0.07, "triangle", 0.045); tone(1570, 1570, 0.16, "sine", 0.026, 0.06); tone(2094, 2094, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["moltag6"] = (50, () => { tone(1319, 1978, 0.07, "triangle", 0.045); tone(1978, 1978, 0.16, "sine", 0.026, 0.06); tone(2638, 2638, 0.09, "sine", 0.01, 0.06); hiss(0, 0.03, "bandpass", 2600, 0.03, 1.2); }),
+                ["molgrow"] = (90, () => { tone(620, 210, 0.14, "triangle", 0.028); tone(180, 120, 0.12, "sine", 0.03, 0.08); hiss(0, 0.04, "bandpass", 900, 0.02, 1); }),
+                ["molall"] = (300, () => { Each(new double[] { 523, 659, 784, 1047, 1319, 1568 }, (f, i) => { tone(f, f, 0.2, "triangle", 0.036, i * 0.06); tone(f * 2, f * 2, 0.16, "sine", 0.01, i * 0.06); }); Each(new double[] { 1047, 1319, 1568 }, f => tone(f, f * 1.003, 0.7, "sine", 0.014, 0.4)); hiss(0.1, 0.5, "highpass", 5400, 0.014, 0.7); }),
                 // one more; an arrow is lost in the wool; it is stuffed and hops; nobody has come; he puts it on; out they fly; bowl somebody over; come down; it wards off a blow; the last one; cools; its seams burst
                 ["pytready"] = (600, () => { tone(2093, 2100, 0.3, "sine", 0.012); tone(3136, 3140, 0.22, "sine", 0.006, 0.01); hiss(0, 0.03, "highpass", 5000, 0.008); }),
                 ["pytpay"] = (300, () => { hiss(0, 0.05, "bandpass", 1500, 0.07, 0.9); tone(260, 90, 0.12, "sine", 0.07); Each(new double[] { 1568, 2349 }, (f, i) => tone(f, f * 1.004, 0.4, "sine", 0.03 - i * 0.012, 0.02 + i * 0.015)); hiss(0.04, 0.24, "bandpass", 2400, 0.024, 0.8, 0.05); }),

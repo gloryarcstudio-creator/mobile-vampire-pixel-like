@@ -2393,6 +2393,98 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Молодильное яблоко (molSystem in core.js). `molFoe`: a child, the same foe in small, in a bonnet, hopping off, looking back, and before it grows up again swelling and shaking; `molGround`: where the
+  // apple will come down, then its juice in the grass, and the reach of the one who is «it»; `molAir`: the apple in the air, the splash, one tagged on its way home, one grown up, a second youth;
+  // `molPips`: over the hero how many he has tagged of all of them, and how long they stay small; `molHand`: the apple at his side when he can throw it; `molGlow`: young himself, in apple blossom
+  const MOLZ = 0.6;
+  function molKidPic(name, fr, x, foot, z, flip, cap, white, hat, tilt) {   // feet at `foot`; the bonnet `hat` above its head
+    const list = SP[name], sp = list[fr % Math.min(2, list.length)], [ox, hy] = soloHead(name), w = Math.round(sp.w * z), hh = Math.round(sp.h * z), dir = flip ? -1 : 1, top = foot - hh + Math.round(hy * z);
+    l.drawImage(flip ? (white ? sp.wf : sp.f) : white ? sp.wn : sp.n, 0, 0, sp.w, sp.h, Math.round(x - w / 2), foot - hh, w, hh);
+    if (cap >= 0) spr('molcap', cap, Math.round(x + dir * ox * z) - dir + (tilt || 0), top - hat, flip);
+    return top;
+  }
+  function molFoe(s, e, X, Y) {
+    const K = CONFIG.hero.apple, L = e.lasso, h = s.hero, x = X(e.x), y = Y(e.y);
+    if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const name = e.spr || ENEMIES[e.type].sprite, d = Math.hypot(e.x - h.x, e.y - h.y), left = L.life - L.t, run = molRuns(L, d), late = left < 1.1, q = Math.min(1, L.t / 0.3), v = Math.sin(left * 21);
+    const z = (1 - (1 - MOLZ) * (1 - (1 - q) * (1 - q))) * (late ? 1 + 0.14 * Math.max(0, v) : 1), up = L.t < 0.35 ? Math.round(Math.sin(q * Math.PI) * 7) : run ? Math.round(Math.abs(Math.sin(L.t * 12 + L.i)) * 5) : Math.round(Math.abs(Math.sin(L.t * 8 + L.i)) * 3);
+    const foot = Math.round(y + SP[name][0].h / 2), flip = run ? h.x > e.x : h.x < e.x, dir = flip ? -1 : 1;
+    shadow(x, foot - 1, Math.max(7, Math.round(SP[name][0].w * z * 0.75) - up * 0.4));
+    if (run && up < 2) { l.fillStyle = '#e8dcb4'; l.fillRect(Math.round(x - dir * 6), foot - 2, 2, 1); l.fillRect(Math.round(x - dir * 9), foot - 3, 1, 1); }
+    const top = molKidPic(name, Math.floor(L.t * 9 + L.i), x, foot - up, z, flip, (L.i % 4) * 2 + (Math.floor(L.t * 8) & 1), q < 0.4 || late && v > 0.75, late ? 1 + Math.round(Math.max(0, v) * 2) : 0, late && v < -0.6 ? 1 : 0);
+    if (!run && !late && L.t > 0.35) for (const i of [-1, 1]) {   // it giggles
+      const u = (L.t * 2.6 + (i > 0 ? 0.5 : 0) + L.i * 0.3) % 1, hx = Math.round(x + i * (8 + u * 3)), hy = Math.round(top - 1 - u * 5); l.globalAlpha = Math.min(1, (1 - u) * 2); l.fillStyle = '#3a1a10'; l.fillRect(hx - 1, hy - 1, 4, 4); l.fillStyle = '#ffe678'; l.fillRect(hx, hy, 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function molGround(s, X, Y) {
+    const P = s.mol, K = CONFIG.hero.apple, lv = Math.max(1, s.stats.apple) - 1, x = X(P.x1), y = Y(P.y1), R = (K.r + K.rPer * lv) * PPU, h = s.hero;
+    if (P.st === 'fly') {
+      const k = P.t / K.air; l.globalAlpha = 0.16 + 0.14 * k; l.fillStyle = '#ffd860'; l.beginPath(); l.ellipse(x, y + 5, R, R * 0.82, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = 0.95; for (const [c, w] of [['#6a3408', 4], ['#ffe678', 2]]) { l.strokeStyle = c; l.lineWidth = w; l.setLineDash([7, 5]); l.lineDashOffset = -s.t * 30; l.beginPath(); l.ellipse(x, y + 5, R, R * 0.82, 0, 0, Math.PI * 2); l.stroke(); } l.setLineDash([]);
+    } else {
+      const a = Math.max(0, Math.min(1, (3 - P.t) / 1.4)), g = 1 - Math.pow(1 - Math.min(1, P.t / 0.25), 2);
+      if (a > 0) for (const [m, c] of [[2, '#a8640e'], [0, '#f4ba38']]) for (let i = 0; i < 20; i++) { const b = i * 2.39996 + P.id, u = R * (i < 9 ? 0.4 * (0.4 + 0.6 * a) : 0.62 + 0.26 * hash(i, 4)) * Math.sqrt((i < 9 ? i + 0.5 : 10) / 10) * g, r = (i < 9 ? 11 + 6 * hash(i, P.id % 9) : 3 + 6 * hash(i, P.id % 7)) * a; if (r > 1) pxEllipse(l, x + Math.cos(b) * u, y + 5 + Math.sin(b) * u * 0.8, r + m, r * 0.7 + m, c); }
+      if (a > 0.6) for (let i = 0; i < 9; i++) { const b = i * 2.39996 + P.id, u = R * 0.42 * Math.sqrt((i + 0.4) / 9) * g; l.fillStyle = i % 3 ? '#fff6c0' : '#ffe678'; l.fillRect(Math.round(x + Math.cos(b) * u) - 3, Math.round(y + 1 + Math.sin(b) * u * 0.8), 5 - i % 3, 1); }
+      if (P.left > 0 && !h.fly) {   // he is «it»
+        const r = (h.r + K.arm + 3) * PPU, hx = X(h.x), hy = Y(h.y) + 8; l.globalAlpha = 0.85;
+        for (let i = 0; i < 16; i++) { const b = i / 16 * Math.PI * 2 + s.t * 2.2, u = Math.round(hx + Math.cos(b) * r), v = Math.round(hy + Math.sin(b) * r * 0.62); l.fillStyle = '#6a3408'; l.fillRect(u - 1, v - 1, 4, 4); l.fillStyle = i % 2 ? '#ffca3a' : '#fff6c0'; l.fillRect(u, v, 2, 2); }
+      }
+    }
+    l.globalAlpha = 1;
+  }
+  const molDrop = (x, y, r, c) => { l.fillStyle = '#7a4208'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, r + 2, r + 2); l.fillStyle = c; l.fillRect(Math.round(x), Math.round(y), r, r); };
+  function molAir(s, X, Y) {
+    const P = s.mol, K = CONFIG.hero.apple;
+    if (P && P.st === 'fly') {
+      const at = k => [X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k) - Math.sin(k * Math.PI) * 34 - 6 * (1 - k)], k = Math.min(1, P.t / K.air), [x, y] = at(k);
+      shadow(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k) + 6, 10);
+      for (let i = 1; i < 8; i++) { const u = k - i * 0.05; if (u < 0) break; const [a, b] = at(u); l.globalAlpha = 1 - i / 8; l.fillStyle = i % 2 ? '#fff6c0' : '#ffca3a'; l.fillRect(Math.round(a + Math.sin(i * 3) * 2), Math.round(b + Math.cos(i * 5) * 2), i < 4 ? 3 : 2, i < 4 ? 3 : 2); } l.globalAlpha = 1;
+      l.globalCompositeOperation = 'lighter'; glow(x, y, 22, 'rgba(255,214,90,A)', 0.8); l.globalCompositeOperation = 'source-over';
+      spr('molapple', Math.floor(P.t * 22) & 7, x, y);
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'molburst') {
+        const R = f.r * PPU;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, R * 1.2, 'rgba(255,216,100,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        for (const [o, w, c] of [[0, 5, '#a85a10'], [0, 3, '#ffca3a'], [-7, 2, '#fffbd2']]) { const r = R * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.82, 0, 0, Math.PI * 2); l.stroke(); } }
+        for (let i = 0; i < 22; i++) { const a = i * 2.39996, d = R * (0.35 + 0.75 * hash(i, 3)) * e, z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (14 + 26 * hash(i, 7)); l.globalAlpha = Math.min(1, (1 - q) * 2.4); molDrop(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 - z, i % 3 ? 2 : 4, i % 3 === 0 ? '#fff3cf' : i % 3 === 1 ? '#ffca3a' : '#ffe678'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'moltag') {   // «Осалил!» — and off home it skips
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 22, 'rgba(255,226,130,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        if (q < 0.5) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.39, u = 7 + 18 * q * 2, n = Math.round(7 * (1 - q * 2)) + 1; for (let j = 0; j < n; j++) { l.fillStyle = j < 2 ? '#ffffff' : '#ffca3a'; l.fillRect(Math.round(x + Math.cos(a) * (u + j)) - 1, Math.round(y + Math.sin(a) * (u + j)) - 1, 2, 2); } }
+        const dir = f.flip ? 1 : -1, z = MOLZ * (1 - 0.35 * q), up = Math.abs(Math.sin(q * Math.PI * 2)) * 11 + 24 * q; l.globalAlpha = Math.min(1, (1 - q) * 2.2);
+        molKidPic(f.sprite, Math.floor(q * 9), x + dir * 16 * q, Math.round(y + SP[f.sprite][0].h / 2 - up), z, !f.flip, f.k * 2 + (Math.floor(q * 8) & 1), q < 0.15, 0, 0); l.globalAlpha = 1;
+      } else if (f.type === 'molgrow') {
+        l.globalAlpha = 1 - q; l.strokeStyle = '#fff6c0'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 3, 5 + 12 * e, 4 + 9 * e, 0, 0, Math.PI * 2); l.stroke();
+        spr('molcap', f.k * 2 + (Math.floor(q * 9) & 1), Math.round(x + 9 * q), Math.round(y - 12 - 22 * e + 12 * q * q), false, false, Math.min(1, (1 - q) * 2));
+      } else if (f.type === 'molall') {   // every one of them: he is young again
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 56, 'rgba(255,214,150,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        for (const [o, w, c] of [[0, 5, '#b0406a'], [0, 3, '#ffb6d2'], [-8, 2, '#ffffff']]) { const r = 50 * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.76, 0, 0, Math.PI * 2); l.stroke(); } }
+        for (let i = 0; i < 16; i++) { const a = i * 2.39996, d = 52 * e * (0.4 + 0.6 * hash(i, 5)), z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (12 + 18 * hash(i, 8)); molPetal(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.76 - z, i, Math.min(1, (1 - q) * 2)); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  function molPetal(x, y, i, a) { l.globalAlpha = a; x = Math.round(x); y = Math.round(y); l.fillStyle = '#8e3a5c'; l.fillRect(x - 2, y - 1, 5, 3); l.fillRect(x - 1, y - 2, 3, 5); l.fillStyle = i % 3 ? '#ffd2e2' : '#ffffff'; l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = '#ffca3a'; l.fillRect(x, y, 1, 1); }
+  function molPips(s, sx, sy) {
+    const P = s.mol, K = CONFIG.hero.apple; if (!P || P.st !== 'play' || !P.n) return;
+    const w = P.n * 6, x0 = Math.round(sx - w / 2), y = Math.round(sy - 42), life = K.life + K.lifePer * (Math.max(1, s.stats.apple) - 1), k = Math.max(0, 1 - P.t / life);
+    l.fillStyle = '#2a1408'; l.fillRect(x0 - 2, y - 2, w + 3, 11);
+    for (let i = 0; i < P.n; i++) { const x = x0 + i * 6, on = i < P.tag; l.fillStyle = on ? '#ffca3a' : '#6a4a2a'; l.fillRect(x, y + 1, 5, 3); l.fillRect(x + 1, y, 3, 5); if (on) { l.fillStyle = '#fffbd2'; l.fillRect(x + 1, y + 1, 2, 1); l.fillStyle = '#7cd05a'; l.fillRect(x + 2, y - 1, 2, 1); } }
+    l.fillStyle = k < 0.25 && Math.floor(s.t * 10) % 2 ? '#ff6a4a' : '#ffe678'; l.fillRect(x0, y + 6, Math.max(1, Math.round((w - 1) * k)), 2);
+  }
+  function molHand(s, sx, sy) {
+    if (s.mol || s.molT > 0) return;
+    const dir = s.hero.facing < 0 ? -1 : 1, x = sx + dir * 12, y = sy - 1 + Math.round(Math.sin(s.t * 3.2) * 2);
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 13, 'rgba(255,214,90,A)', 0.5 + 0.15 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over'; spr('molapple', 0, x, y, dir < 0);
+  }
+  function molGlow(s, sx, sy) {
+    const k = Math.min(1, (s.molYoung - s.t) / 0.6); if (k <= 0) return;
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy + 2, 24, 'rgba(255,190,210,A)', (0.4 + 0.1 * Math.sin(s.t * 6)) * k); l.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 6; i++) { const a = s.t * 3.4 + i / 6 * Math.PI * 2; molPetal(sx + Math.cos(a) * 17, sy + 4 + Math.sin(a) * 8 - (i % 3) * 5, i, k); } l.globalAlpha = 1;
+  }
   // Неразменный пятак (pytSystem in core.js). `pytHand`: the coin he tosses in his palm while it can buy off a wound; `pytGround`: the ring its glitter calls from, and round the one who holds it (or
   // the coin on the ground) dots that go out one by one; `pytAir`: the coin in its flights with a copper trail, over the head of the one who admires it, the scuffle round him, greed in the eyes of
   // those who have seen it; `pytFx`: the ransom, the heads it rings on, the change
@@ -4025,7 +4117,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -12032,6 +12124,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
+    if (s.mol) molGround(s, X, Y);   // Молодильное яблоко
     if (s.pyt) pytGround(s, X, Y);   // Неразменный пятак
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
     if (s.beads.length) beadGround(s, X, Y);   // Стеклянные бусы
@@ -13171,6 +13264,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
+        if (s.molN && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+        if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
         if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
         if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
@@ -13641,6 +13736,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.chinaT > 0) { chinaFoe(s, a, X, Y); continue; }   // Посуда к счастью
+      if (a.lasso && a.lasso.ph === 'mol') { molFoe(s, a, X, Y); continue; }   // Молодильное яблоко: a child for a while
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
       if (s.sneeze && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); continue; }   // Чих к правде
@@ -14917,6 +15013,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
+    if (s.molN) molAir(s, X, Y);   // Молодильное яблоко
     if (s.pyt) pytAir(s, X, Y);   // Неразменный пятак
     if (s.pytN) pytFx(s, X, Y);
     if (s.stats.clack > 0 && !s.over && !(s.shaft && s.shaft.ride)) clackToy(s, X, Y);
@@ -15094,6 +15191,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
+        if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
+        if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
         for (const O of s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st === 1 ? 0.6 : 0.95);   // Садись на лопату
         for (const w of s.weapons) if (w.arrows) { for (const o of w.arrows) light(X(o.x), Y(o.y) - 5, o.st === 'stuck' ? 14 : o.gold || w.st.home ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Math.cos(w.bow.a) * 13, Y(s.hero.y) + Math.sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук

@@ -513,6 +513,7 @@ namespace Twilight.Core
                 mitten = null, mitT = CONFIG.hero.mitten.first, mitWarm = 0, mitPads = 0, mitN = 0, mitIn = 0, mitPuts = 0, mitBursts = 0, mitEmpty = 0, mitMost = 0, mitShots = 0, mitMend = 0, mitCaught = 0, mitHit = 0, mitKills = 0, mitBest = 0,
                 clew = null, clewT = CONFIG.hero.clew.first, clewOn = 0, clewN = 0, clewFull = 0, clewLost = 0, clewWound = 0, clewMend = 0, clewSpared = 0, clewTrips = 0, clewBump = 0, clewHit = 0, clewKills = 0, clewBest = 0, clewSnd = -9,
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
+                mol = null, molT = CONFIG.hero.apple.first, molYoung = -9, molSnd = -9, molN = 0, molKids = 0, molTags = 0, molAll = 0, molBest = 0, molGrew = 0, molShots = 0, molMend = 0,   // Молодильное яблоко
                 pyt = null, pytT = CONFIG.hero.pyatak.first, pytSafe = -9, pytN = 0, pytSaved = 0, pytFells = 0, pytSlips = 0, pytRolls = 0, pytPicks = 0, pytHits = 0, pytKills = 0, pytBest = 0, pytMend = 0, pytGold = 0,   // Неразменный пятак
                 kol = null, kolSlips = 0, kolN = 0, kolHits = 0, kolBowl = 0, kolKills = 0, kolShots = 0, kolStrikes = 0, kolBest = 0,   // Колобок
                 pave = null, pavN = 0, pavEnds = 0, pavParted = 0, pavHits = 0, pavFollow = 0, pavBest = 0, pavShots = 0, pavKills = 0,   // Китоврас
