@@ -119,6 +119,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    skpN: 0, skpTurns: 0, skpBeats: 0, skpHurt: 0, skpJumps: 0, skpKnots: 0, skpHits: 0, skpWhip: 0, skpBest: 0, skpBossed: 0, skpKills: 0,   // Элита со скакалкой: how many came, ropes turned, beats, of them on the hero, times he ran under, tangles, foes the ends struck, foes the beats struck, most in one tangle, guardians among them, felled
     stlN: 0, stlUps: 0, stlSteps: 0, stlStomps: 0, stlKicks: 0, stlFalls: 0, stlHits: 0, stlBest: 0, stlBossed: 0, stlKills: 0,   // Элита на ходулях: how many came, times she climbed on, steps, of them on the hero, stilts knocked out, falls (also felled up there), foes under her, most at once, guardians among them, felled
     thbs: [], thbN: 0, thbGames: 0, thbWins: 0, thbMiss: 0, thbLate: 0, thbHops: 0, thbHits: 0, thbBest: 0, thbKills: 0,   // Элита-напёрсточница: her games on the table; how many came, games played, picked right, wrong, not at all; her thimbles' landings, foes struck, most in a game, felled
     mntN: 0, mntLays: 0, mntHits: 0, mntPulls: 0, mntFell: 0, mntBest: 0, mntTrips: 0, mntKills: 0, mntSaved: 0, mntT: 0, mntL: 0, mntP: [],   // Элита в мантии: how many came, times thrown out, wounds from it, pulled from under them, foes felled so (the most at once), slipped on his train, killed by it, harm softened; s it is his yet, how far apart its points are, the points ({x, y}, from his shoulders on)
@@ -1019,14 +1020,14 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 // flier or ghost), not one already held, caught in a trap or busy with a state of its own
 const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax || d.lode);   // Надутая элита: a walker with a skin to stretch
 const mantable = d => toyable(d);   // Элита в мантии: one that simply walks at the hero, her train after her
-const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax || d.lode);   // Элита-напёрсточница: a walker that fits under a thimble; Элита на ходулях: with legs to stand on them
+const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax || d.lode);   // Элита-напёрсточница: a walker that fits under a thimble; Элита на ходулях: with legs to stand on them; Элита со скакалкой: with somebody to run up to
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
 const edible = o => !o.dead && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)) && (k !== 'stilt' || thbable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)) && (k !== 'stilt' || thbable(d)) && (k !== 'rope' || thbable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -1051,6 +1052,7 @@ function makeElite(s, e, force) {
   if (id === 'lapta') { e.lapCd = T.first; e.lapK = 0; e.lapId = 0; e.lapAt = -9; s.lapN++; }
   if (id === 'mantle') { e.mntSt = ''; e.mntCd = T.first; e.mntK = 0; e.mntL = T.seg; e.mntUx = 1; e.mntUy = 0; e.mntIn = false; e.mntHit = false; e.mntOff = false; e.mntFell = -9; e.mntP = mntPile(T, e.x, e.y); s.mntN++; }
   if (id === 'thimble') { e.thbCd = T.first; e.thbId = 0; s.thbN++; }
+  if (id === 'rope') { e.skpCd = T.first; e.skpSt = ''; e.skpK = 0; e.skpId = 0; e.skpX = e.x; e.skpY = e.y; e.skpUx = 1; e.skpUy = 0; e.skpQ = 0; e.skpT = T.beat; e.skpB = 0; e.skpC = 0; e.skpSd = 0; e.skpAt = -1; e.skpHit = false; s.skpN++; }
   if (id === 'stilt') { e.stlCd = T.first; e.stlSt = ''; e.stlK = 0; e.stlI = 0; e.stlC = 0; e.stlX = e.stlY = e.stlTx = e.stlTy = 0; e.stlUx = 1; e.stlUy = 0; e.stlF = [{ x: e.x, y: e.y }, { x: e.x, y: e.y }]; s.stlN++; }
   if (id === 'balloon') { e.blnK = 0; e.blnR = e.r; e.blnSt = ''; e.blnT = 0; e.blnAt = -9; e.blnFlat = -9; e.blnUx = 1; e.blnUy = 0; e.blnLeg = 0; e.blnBit = false; s.blnN++; }
   if (id === 'leech') { e.sipXp = 0; e.sipIn = false; e.sipBeat = 0; }
@@ -1327,6 +1329,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'mantle') mntStep(s, e, T, dt);
   else if (e.trait === 'thimble') thbStep(s, e, T, dt);
   else if (e.trait === 'stilt') stlStep(s, e, T, dt);
+  else if (e.trait === 'rope') skpStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1952,6 +1955,105 @@ function blnBang(s, e) {   // she bursts
     damageEnemy(s, o, Math.max(T.dmg, o.maxHp * T.bang), dx / d, dy / d, T.kb);
   }
   s.dmgSrc = src;
+}
+
+// Элита со скакалкой. e.skpSt: '' no rope; 'call' her mate hops to the other end; 'turn' it goes round; 'knot' she and it are being wound up. e.skpK: s left in the first and the last;
+// e.skpId: her mate, held in `e.lasso`, ph 'skp' {t, m her id, x0, y0 whence}; e.skpX, e.skpY: the middle of the rope, she at −half along e.skpUx, e.skpUy, her mate at +half; e.skpQ: how far round it is,
+// 0 and 1 at the ground; e.skpT: s a round; e.skpB: beats; e.skpC: how often he has run under, e.skpAt: at which beat last (once a round counts); e.skpSd: on which side of it he was last (0: neither yet); e.skpHit: struck since; e.skpCd: s till she calls again
+function skpStep(s, e, T, dt) {
+  const h = s.hero;
+  if (e.skpSt) { if (e.fearT > 0 || e.lost || e.under || e.blink || (e.skpSt !== 'knot' && Math.hypot(e.x - (e.skpX - e.skpUx * T.half), e.y - (e.skpY - e.skpUy * T.half)) > 14)) skpOff(s, e, T); return; }   // scared, stolen or carried off
+  if ((e.skpCd -= dt) > 0) return;
+  const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  if (lapBusy(e) || e.state || h.hp <= 0 || h.fly || s.over || d > T.far || !inSight(s, e)) { e.skpCd = T.retry; return; }
+  const x = e.x + ux * T.half * 2, y = e.y + uy * T.half * 2; let b = null, bd = 1e9;
+  forEnemiesNear(s, e.x, e.y, T.pick, o => { if (o === e || !lassoable(o, 9) || !goatFair(o) || Math.hypot(o.x - e.x, o.y - e.y) > T.pick) return; const q = Math.hypot(o.x - x, o.y - y); if (q < bd) { bd = q; b = o; } });
+  if (!b) { e.skpCd = T.retry; return; }
+  b.lasso = { ph: 'skp', t: 0, m: e.id, x0: b.x, y0: b.y }; b.under = true; b.kbx = b.kby = 0;
+  e.skpSt = 'call'; e.skpK = T.call; e.skpId = b.id; e.skpX = e.x + ux * T.half; e.skpY = e.y + uy * T.half; e.skpUx = ux; e.skpUy = uy; e.skpQ = 0; e.skpT = T.beat; e.skpB = 0; e.skpC = 0; e.skpSd = 0; e.skpAt = -1; e.skpHit = false;
+  e.kbx = e.kby = 0; s.skpTurns++;
+  s.events.push('skpcall');
+}
+const skpMate = (s, e) => s.enemies.find(o => o.id === e.skpId && !o.dead && o.lasso && o.lasso.ph === 'skp');
+function skpFree(o, daze) { o.lasso = null; o.under = false; if (daze) o.dazeT = Math.max(o.dazeT || 0, daze); }
+function skpOff(s, e, T) {   // she lets go of it, or winds it up
+  const o = skpMate(s, e);
+  addFx(s, { type: 'skpdrop', x: e.skpX, y: e.skpY, ux: e.skpUx, uy: e.skpUy, r: T.half, q: e.skpQ, t: 0, life: 0.5 });
+  if (o) skpFree(o, 0.6);
+  e.skpSt = ''; e.skpCd = T.every;
+}
+function skpAct(s, e, dt) {
+  const T = CONFIG.elite.traits.rope, h = s.hero, o = skpMate(s, e);
+  if (e.flash > 0) e.flash -= dt;
+  if (e.orbitCd > 0) e.orbitCd -= dt;
+  e.kbx = e.kby = 0;
+  if (!o) { skpOff(s, e, T); return; }
+  if (e.skpSt === 'knot') {   // together they fly, the rope round and round them
+    const q = Math.min(1, 1 - (e.skpK -= dt) / T.knot), l = T.half * (1 - q * q) + 5;
+    e.x = e.skpX - e.skpUx * l; e.y = e.skpY - e.skpUy * l; o.x = e.skpX + e.skpUx * l; o.y = e.skpY + e.skpUy * l;
+    if (e.skpK <= 0) skpLash(s, e, T, o);
+    return;
+  }
+  if (e.dazeT > 0 || e.trapT > 0) return;   // stunned: the rope hangs where it is
+  const dx = h.x - e.skpX, dy = h.y - e.skpY, d = Math.hypot(dx, dy) || 1, go = Math.min(T.trail * dt, d);
+  e.skpX += dx / d * go; e.skpY += dy / d * go;
+  e.x = e.skpX - e.skpUx * T.half; e.y = e.skpY - e.skpUy * T.half;
+  const x = e.skpX + e.skpUx * T.half, y = e.skpY + e.skpUy * T.half;
+  if (e.skpSt === 'call') {
+    const q = Math.min(1, 1 - (e.skpK -= dt) / T.call), u = q * q * (3 - 2 * q);
+    o.x = o.lasso.x0 + (x - o.lasso.x0) * u; o.y = o.lasso.y0 + (y - o.lasso.y0) * u;
+    if (e.skpK <= 0) { e.skpSt = 'turn'; e.skpQ = 0; s.events.push('skpgo'); }
+    return;
+  }
+  o.x = x; o.y = y;
+  skpUnder(s, e, T);
+  if (e.skpC >= T.need) { e.skpSt = 'knot'; e.skpK = T.knot; s.skpKnots++; s.events.push('skpknot'); return; }
+  if ((e.skpQ += dt / e.skpT) < 1) return;
+  e.skpQ -= 1; e.skpB++; skpWhip(s, e, T, o);
+  e.skpT = Math.max(T.least, e.skpT * T.quick);
+  if (e.skpB >= T.beats || h.hp <= 0 || d > T.leave) skpOff(s, e, T);
+}
+const skpAt = (e, o) => { const x = o.x - e.skpX, y = o.y - e.skpY; return { a: x * e.skpUx + y * e.skpUy, d: y * e.skpUx - x * e.skpUy }; };   // along the rope from its middle, and off it to one side
+function skpUnder(s, e, T) {   // has he run under it?
+  const h = s.hero, { a, d } = skpAt(e, h), m = d >= 0 ? 1 : -1;
+  if (h.fly || Math.abs(a) > T.half - 3) { if (m !== e.skpSd) e.skpSd = 0; return; }   // round the end does not count
+  if (Math.abs(d) < T.arm) return;
+  if (e.skpSd && m !== e.skpSd && !e.skpHit && e.skpAt !== e.skpB) {   // once a round
+    e.skpAt = e.skpB; e.skpC++; s.skpJumps++;
+    addFx(s, { type: 'skpjump', x: h.x, y: h.y, n: e.skpC, t: 0, life: 0.7 });
+    s.events.push('skpjump' + Math.min(2, e.skpC - 1));
+  }
+  e.skpSd = m; e.skpHit = false;
+}
+function skpWhip(s, e, T, mate) {   // down it comes
+  const h = s.hero, src = s.dmgSrc, k0 = s.kills, L = [], at = skpAt(e, h), nx = -e.skpUy, ny = e.skpUx;
+  s.skpBeats++;
+  addFx(s, { type: 'skpwhip', x: e.skpX, y: e.skpY, ux: e.skpUx, uy: e.skpUy, r: T.half, seed: s.skpBeats * 13 % 97, t: 0, life: 0.4 });
+  if (inSight(s, e)) s.events.push('skpbeat' + s.skpBeats % 2);
+  if (h.iframes <= 0 && !h.fly && h.hp > 0 && Math.abs(at.d) < T.w + h.r * 0.5 && Math.abs(at.a) < T.half - 5 && hurtHero(s, e.dmg * T.hurt, e.type, h.x - nx * 6, h.y - ny * 6) !== false) { s.skpHurt++; e.skpHit = true; }
+  forEnemiesNear(s, e.skpX, e.skpY, T.half + 14, o => { if (o === e || o === mate || !toyHits(o) || o.huskHp > 0) return; const p = skpAt(e, o); if (Math.abs(p.d) < T.w + o.r * 0.7 && Math.abs(p.a) < T.half - 5) L.push(o); });
+  s.dmgSrc = null;
+  for (const o of L) { if (o.dead) continue; o.dazeT = Math.max(o.dazeT || 0, T.reel); damageEnemy(s, o, Math.max(T.dmg, o.maxHp * T.foe), nx, ny, T.kb); }
+  s.dmgSrc = src; s.skpWhip += L.length; s.skpKills += s.kills - k0;
+}
+function skpLash(s, e, T, mate) {   // wound up to the ears, and the loose ends lash out
+  const x = e.skpX, y = e.skpY, src = s.dmgSrc, k0 = s.kills, L = [];
+  skpFree(mate, 1); e.skpSt = '';
+  forEnemiesNear(s, x, y, T.r + 14, o => { if (o !== e && o !== mate && (toyHits(o) || (o.boss && !o.dead && !o.under)) && !(o.huskHp > 0) && Math.hypot(o.x - x, o.y - y) < T.r + o.r) L.push(o); });
+  s.skpHits += L.length; s.skpBest = Math.max(s.skpBest, L.length);
+  addFx(s, { type: 'skplash', x, y, r: T.r, n: L.length, seed: e.id % 97, t: 0, life: 0.7 });
+  s.events.push('skplash');
+  s.dmgSrc = null;
+  for (const o of L) {
+    if (o.dead) continue;
+    if (o.boss) { s.skpBossed++; damageEnemy(s, o, e.maxHp * T.boss, 0, 0, 0); continue; }
+    const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
+    o.dazeT = Math.max(o.dazeT || 0, T.reel); damageEnemy(s, o, Math.max(T.hard, o.maxHp * T.lash), dx / d, dy / d, T.kb);
+  }
+  if (!mate.dead) damageEnemy(s, mate, mate.maxHp * T.mate, e.skpUx, e.skpUy, T.kb);
+  e.dazeT = Math.max(e.dazeT || 0, T.daze); e.skpCd = T.daze + T.every;
+  if (!e.dead) { s.pureHit = true; damageEnemy(s, e, e.maxHp * T.own, 0, 0, 0); }
+  s.dmgSrc = src; s.skpKills += s.kills - k0;
 }
 
 // Элита на ходулях. e.stlSt: '' on foot; 'up' climbing on; 'lift' the stilt e.stlI is in the air, from e.stlX, e.stlY to e.stlTx, e.stlTy; 'rest' both stand; 'sway' one is out from
@@ -2925,6 +3027,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.blnSt) { blnAct(s, e, dt); continue; }   // Надутая элита: a taut ball, flying off, or with the air rushing out
+    if (e.skpSt) { skpAct(s, e, dt); continue; }   // Элита со скакалкой, turning it
     if (e.stlSt) { stlAct(s, e, dt); continue; }   // Элита на ходулях, up on them: strides, or falls
     if (e.toySt === 'spin') { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
     if (e.blink) { if (e.flash > 0) e.flash -= dt; continue; }   // Теневая элита in its shadow, or coming up out of it: no steps, no bites
@@ -4255,7 +4358,7 @@ function chmFit(s, e) {   // who walks, and is not in the middle of something th
   const d = ENEMIES[e.type];
   if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.blink || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.pile || e.ride || e.pitT > 0 || e.pitUp > s.t || e.swimT > 0 || e.huskHp > 0 || e.quiltN > 0) return false;
   if (d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.egg || d.thief || d.latch || d.burrow) return false;
-  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.thbId && !e.stlSt && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
+  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.thbId && !e.stlSt && !e.skpSt && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
 }
 function chasmSystem(s, dt) {
   const C = CONFIG.chasm, h = s.hero, foot = CONFIG.bog.foot, P = s.chmP, F = s.chmIn;
@@ -11289,6 +11392,7 @@ function killEnemy(s, e) {
   if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
   if (e.fernT > 0) { e.fernT = 0; s.fernQ.push({ x: e.x, y: e.y, t: CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
   if (e.blnSt) { const k0 = s.kills; blnBang(s, e); s.blnKills += s.kills - k0; }   // Надутая элита: felled taut, she bursts
+  if (e.skpSt) skpOff(s, e, CONFIG.elite.traits.rope);   // Элита со скакалкой: felled, the rope falls
   if (e.stlSt) stlFelled(s, e);   // Элита на ходулях: felled up there, she comes down on the crowd all the same
   if (e.trait === 'mantle' && !e.mntOff) addFx(s, { type: 'mntdrop', x: e.x, y: e.y, seed: e.id % 97, t: 0, life: 0.8 });   // Элита в мантии: it goes with her
   if (e.trait === 'matry' && e.matN > 0) { matryOpen(s, e); return; }   // Элита-матрёшка: only a shell of hers
@@ -12370,6 +12474,7 @@ function lassoFly(s, o, dt) {
   if (o.flash > 0) o.flash -= dt;
   if (L.ph === 'vlt') { if (!s.vlt || s.vlt.id !== L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
   L.t += dt;
+  if (L.ph === 'skp') { if (!s.enemies.some(e => e.id === L.m && e.skpId === o.id && e.skpSt && !e.dead)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
   if (L.ph === 'kol') { kolFly(s, o, L); return; }   // Колобок has knocked it over
   if (L.ph === 'mol') { molKid(s, o, L, dt); return; }   // Молодильное яблоко: a child for a while
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
@@ -12445,7 +12550,7 @@ function lassoLand(s, o) {
 // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
 // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
 const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
-const thrallFree = o => !o.dead && !o.blnSt && !o.stlSt && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
+const thrallFree = o => !o.dead && !o.blnSt && !o.stlSt && !o.skpSt && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
 const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 function pipeAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
@@ -20456,6 +20561,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  for (const k of ['skpN', 'skpTurns', 'skpBeats', 'skpHurt', 'skpJumps', 'skpKnots', 'skpHits', 'skpWhip', 'skpBest', 'skpBossed', 'skpKills']) s[k] = s[k] || 0;   // saves before Элита со скакалкой (C376)
   for (const k of ['stlN', 'stlUps', 'stlSteps', 'stlStomps', 'stlKicks', 'stlFalls', 'stlHits', 'stlBest', 'stlBossed', 'stlKills']) s[k] = s[k] || 0;   // saves before Элита на ходулях (C367)
   s.thbs = s.thbs || []; for (const k of ['thbN', 'thbGames', 'thbWins', 'thbMiss', 'thbLate', 'thbHops', 'thbHits', 'thbBest', 'thbKills']) s[k] = s[k] || 0;   // saves before Элита-напёрсточница (C358)
   s.mntP = s.mntP || []; for (const k of ['mntN', 'mntLays', 'mntHits', 'mntPulls', 'mntFell', 'mntBest', 'mntTrips', 'mntKills', 'mntSaved', 'mntT', 'mntL']) s[k] = s[k] || 0;   // saves before Элита в мантии (C349)

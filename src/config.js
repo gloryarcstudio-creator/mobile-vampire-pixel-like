@@ -373,6 +373,7 @@ const CONFIG = {
   //   balloon  — every blow blows her up: taut as a ball she can be kicked through her own crowd by running into her; if nobody does, the air rushes out and she darts at the hero
   //   mantle   — a royal mantle with a long train: she throws it out at the hero like a red carpet and her court runs along it; step on it, and everybody falls, and the mantle is his for a while
   //   thimble  — plays the shell game: three great thimbles come down, one over her, two over foes beside her, and trade places; touch the right one, or get a punch on the nose
+  //   rope     — she and one of the crowd turn a long skipping rope over the hero; he runs under it three times between the beats, and it winds them both up and lashes out at the crowd
   //   stilt    — climbs onto tall stilts and stamps after the hero: while one stilt is in the air he runs into the other and knocks it out, and she comes down like a tree on whoever is there
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
            traits: {
@@ -538,6 +539,14 @@ const CONFIG = {
              // run, ahead of him or back, whichever way there are more of them, `len` long and `half` to each side: the foes there lose `crush` of their health (`dmg` at least) and reel for `reel` s, a guardian loses `boss` of hers; she loses `own` and lies for `daze` s
              stilt:    { name: 'Элита на ходулях', first: 1.6, every: 6, retry: 0.4, far: 120, leave: 190, up: 0.7, lift: 0.72, lock: 0.32, rest: 0.28, off: 0.35, reach: 60, gap: 15, r: 13, hurt: 1.5,
                          foe: 0.25, guard: 0.6, steps: 12, touch: 5, sway: 0.42, len: 88, half: 15, crush: 0.45, dmg: 16, boss: 0.5, own: 0.28, kb: 90, reel: 0.8, daze: 2.4 },
+             // Seeing him within `far` she throws the end of a skipping rope to a plain foe within `pick` of her, and it hops into its place in `call` s: she and it stand `half` to either side of a
+             // middle that glides after the hero, `trail` a second. Round goes the rope: it whips the ground every `beat` s, each time `quick` of that, never under `least`; whoever is within
+             // `w` of the line then is struck: the hero for `hurt` of her blow, a foe for `foe` of its health (`dmg` at least), it is tossed the way the rope goes and reels for `reel` s.
+             // The hero runs under it: from `arm` on one side of the line to `arm` on the other between the ends, unstruck, is one, and one a round is all; at `need` she and her mate are wound up in the
+             // rope, `knot` s, and it lashes out for `r` round them: the foes there lose `lash` of their health (`hard` at least), a guardian `boss` of hers; she loses `own` and
+             // lies for `daze` s, her mate loses `mate`. After `beats` beats, or if he is beyond `leave`, she winds the rope up, and turns it again `every` s later
+             rope:     { name: 'Элита со скакалкой', first: 1.6, every: 6, retry: 0.4, far: 100, leave: 130, pick: 120, call: 0.7, half: 42, trail: 24, beat: 1.25, quick: 0.95, least: 0.85, w: 5, hurt: 1.2,
+                         foe: 0.25, dmg: 12, kb: 90, reel: 0.5, arm: 10, need: 3, beats: 10, knot: 0.4, r: 60, lash: 0.6, hard: 18, boss: 0.4, mate: 0.6, own: 0.45, daze: 3.5 },
            } },
   gold: { coinChance: 0.025, coinMin: 1, coinMax: 3, elite: 15, boss: 50, chest: [10, 25] },
   // Сундук стража: a guardian (not the Lord) leaves a bigger, iron-bound chest: `picks` rewards one after another (the
@@ -3669,6 +3678,7 @@ const TIPS = {
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
   door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
+  rope: { run: true, text: 'Элита со скакалкой! Пробегай поперёк верёвки, пока она вверху: трижды проскочишь, и верёвка спеленает элиту и хлестнет по толпе' },
   stilt: { run: true, text: 'Элита на ходулях! Пока одна ходуля в воздухе, беги на ту, что стоит: выбьешь её, и элита рухнет прямо на толпу' },
   thimble: { run: true, text: 'Элита спряталась под напёрсток! Следи, где он, пока они меняются местами, а потом подбеги и коснись его. Под чужим сидит кулак на пружине' },
   mantle:  { run: true, text: 'Элита раскатала мантию, как ковровую дорожку, и по ней к тебе бежит вся свита! Наступи на неё: все попадают, а мантия достанется тебе' },

@@ -661,6 +661,7 @@ namespace Twilight.Core
         public double hurlKills = double.NaN;
         public double hurlDrops = double.NaN;
         public Swap swap;   // Элита-подменыш: the flight on, when he last landed, places traded, threads broken, foes round him as he landed, wounds in the second and a half after
+        public double skpN = double.NaN, skpTurns = double.NaN, skpBeats = double.NaN, skpHurt = double.NaN, skpJumps = double.NaN, skpKnots = double.NaN, skpHits = double.NaN, skpWhip = double.NaN, skpBest = double.NaN, skpBossed = double.NaN, skpKills = double.NaN;   // Элита со скакалкой: how many came, ropes turned, beats, of them on the hero, times he ran under, tangles, foes the ends struck, foes the beats struck, most in one tangle, guardians among them, felled
         public double stlN = double.NaN, stlUps = double.NaN, stlSteps = double.NaN, stlStomps = double.NaN, stlKicks = double.NaN, stlFalls = double.NaN, stlHits = double.NaN, stlBest = double.NaN, stlBossed = double.NaN, stlKills = double.NaN;   // Элита на ходулях: how many came, times she climbed on, steps, of them on the hero, stilts knocked out, falls, foes under her, most at once, guardians among them, felled
         public System.Collections.Generic.List<ThbGame> thbs; public double thbN = double.NaN, thbGames = double.NaN, thbWins = double.NaN, thbMiss = double.NaN, thbLate = double.NaN, thbHops = double.NaN, thbHits = double.NaN, thbBest = double.NaN, thbKills = double.NaN;   // Элита-напёрсточница: her games on the table; how many came, games played, picked right, wrong, not at all; her thimbles' landings, foes struck, most in a game, felled
         public double mntN = double.NaN, mntLays = double.NaN, mntHits = double.NaN, mntPulls = double.NaN, mntFell = double.NaN, mntBest = double.NaN, mntTrips = double.NaN, mntKills = double.NaN, mntSaved = double.NaN, mntT = double.NaN, mntL = double.NaN;   // Элита в мантии: how many came, times thrown out, wounds from it, pulled from under them, foes felled so (the most at once), slipped on his train, killed by it, harm softened; s it is his yet, how far apart its points are
@@ -1408,6 +1409,8 @@ namespace Twilight.Core
         public double pitT = double.NaN, pitAt = double.NaN, pitUp = double.NaN, pitRush = double.NaN, pitX = double.NaN, pitY = double.NaN;   // «Пропасть за спиной»: s down in the pit yet; no wound from it till, in the air till, angry till; where it sits
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
         public double sphT = double.NaN;   // Каменный сфинкс: till when it is stone
+        public string skpSt; public bool skpHit;   // Элита со скакалкой: call, turn, knot, or nothing; the hero struck since he was last clear of the rope
+        public double skpCd = double.NaN, skpK = double.NaN, skpId = double.NaN, skpX = double.NaN, skpY = double.NaN, skpUx = double.NaN, skpUy = double.NaN, skpQ = double.NaN, skpT = double.NaN, skpB = double.NaN, skpC = double.NaN, skpSd = double.NaN, skpAt = double.NaN;   // …see Sim.Rope.cs
         public string stlSt; public List<StlFoot> stlF;   // Элита на ходулях: up, lift, rest, sway, off, or nothing; where her two stilts stand
         public double stlCd = double.NaN, stlK = double.NaN, stlI = double.NaN, stlC = double.NaN, stlX = double.NaN, stlY = double.NaN, stlTx = double.NaN, stlTy = double.NaN, stlUx = double.NaN, stlUy = double.NaN;   // …s till she climbs on, s left in this, which one is in the air, steps made, from where, to where, which way she falls
         public double thbCd = double.NaN, thbId = double.NaN;   // Элита-напёрсточница: s till the next game, the game she is in
@@ -2348,6 +2351,7 @@ namespace Twilight.Core
         public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
         public double d = double.NaN, w = double.NaN;   // domslam: how long the fallen slab is, half its width
+        public double q = double.NaN;   // skpdrop: how far round the rope was
         public double lv = double.NaN;
         public double dir = double.NaN;   // toyburst: which way round she was wound
         public bool starve;

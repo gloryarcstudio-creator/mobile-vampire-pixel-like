@@ -56,6 +56,7 @@ namespace Twilight.Core
             if (o.flash > 0) o.flash -= dt;
             if (L.ph == "vlt") { if (s.vlt == null || s.vlt.id != L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
             L.t += dt;
+            if (L.ph == "skp") { if (!skpHeld(s, o, L)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
             if (L.ph == "kol") { kolFly(s, o, L); return; }   // Колобок has knocked it over
             if (L.ph == "mol") { molKid(s, o, L, dt); return; }   // Молодильное яблоко: a child for a while
             if (L.ph == "butt") { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
@@ -139,7 +140,7 @@ namespace Twilight.Core
         // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
         // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
         static bool thrallable(Foe o, double big) => lassoable(o, big) && o.thrall == null;
-        static bool thrallFree(Foe o) => !o.dead && !T(o.blnSt) && !T(o.stlSt) && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && o.thrall == null && !(o.riseT > 0) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && !(o.pile > 0) && !T(o.blink);
+        static bool thrallFree(Foe o) => !o.dead && !T(o.blnSt) && !T(o.stlSt) && !T(o.skpSt) && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !T(o.under) && !T(o.illusion) && o.thrall == null && !(o.riseT > 0) && o.hurl == null && o.lasso == null && o.bub == null && !o.net && !(o.pile > 0) && !T(o.blink);
         static class PIPE { public const double min = 26, scan = 0.25, daze = 0.5, kb = 25, reach = 1; }   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 
         internal static void pipeAct(Game s, Weapon w, WNums ws, double dt)

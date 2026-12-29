@@ -108,6 +108,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (double.IsNaN(s.skpN)) { s.skpN = 0; s.skpTurns = 0; s.skpBeats = 0; s.skpHurt = 0; s.skpJumps = 0; s.skpKnots = 0; s.skpHits = 0; s.skpWhip = 0; s.skpBest = 0; s.skpBossed = 0; s.skpKills = 0; }   // saves before Элита со скакалкой (C376)
             if (double.IsNaN(s.stlN)) { s.stlN = 0; s.stlUps = 0; s.stlSteps = 0; s.stlStomps = 0; s.stlKicks = 0; s.stlFalls = 0; s.stlHits = 0; s.stlBest = 0; s.stlBossed = 0; s.stlKills = 0; }   // saves before Элита на ходулях (C367)
             if (s.thbs == null) { s.thbs = new System.Collections.Generic.List<ThbGame>(); s.thbN = 0; s.thbGames = 0; s.thbWins = 0; s.thbMiss = 0; s.thbLate = 0; s.thbHops = 0; s.thbHits = 0; s.thbBest = 0; s.thbKills = 0; }   // saves before Элита-напёрсточница (C358)
             if (s.mntP == null) { s.mntP = new List<MantlePoint>(); s.mntN = 0; s.mntLays = 0; s.mntHits = 0; s.mntPulls = 0; s.mntFell = 0; s.mntBest = 0; s.mntTrips = 0; s.mntKills = 0; s.mntSaved = 0; s.mntT = 0; s.mntL = 0; }   // saves before Элита в мантии (C349)

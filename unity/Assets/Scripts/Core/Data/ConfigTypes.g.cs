@@ -1351,6 +1351,16 @@ namespace Twilight.Core
         public double steps = double.NaN;
         public double sway = double.NaN;
         public double crush = double.NaN;
+        public double pick = double.NaN;
+        public double quick = double.NaN;
+        public double least = double.NaN;
+        public double w = double.NaN;
+        public double arm = double.NaN;
+        public double beats = double.NaN;
+        public double knot = double.NaN;
+        public double lash = double.NaN;
+        public double hard = double.NaN;
+        public double mate = double.NaN;
     }
 
     public sealed partial class CfgGold

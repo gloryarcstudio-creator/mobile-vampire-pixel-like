@@ -4081,6 +4081,7 @@ function createRenderer(canvas) {
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
+    if (L.ph === 'skp') { const k = L.t / CONFIG.elite.traits.rope.call; return Math.round(k < 1 ? Math.abs(Math.sin(k * Math.PI * 3)) * 9 : Math.abs(Math.sin(L.t * 5)) * 2); }   // Элита со скакалкой: hopping to its place, then turning the rope
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
     if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
@@ -4117,7 +4118,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -10369,6 +10370,104 @@ function createRenderer(canvas) {
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // Элита со скакалкой (skpStep, skpAct in core.js). `skpRope`: the rope from hand to hand as points {x, y on the screen, z height, up: drawn over the crowd}; `skpDraw`: the plait along them;
+  // `skpGround`: the line it whips, warmer as it comes, its shadow gliding to that line, the part of it behind or on the ground; `skpAir`: the part overhead, the handles; `skpSigns`: over the
+  // crowd, chevrons across the line while it is up, and how often he has run under; `skpCoil`: wound round somebody; `skpFx`: a beat, one run under, the rope dropped, the ends lashing out
+  const SKP_INK = '#3a1408', SKP_COL = [['#f2c04e', '#fff0b0'], ['#f2c04e', '#c8862a'], ['#e0402e', '#ff8a6a'], ['#e0402e', '#9a1e22']], SKP_R = 46;
+  const skpWound = a => a.trait === 'rope' && !a.skpSt && a.dazeT > 0 && a.skpCd > CONFIG.elite.traits.rope.every;
+  function skpRope(x0, y0, x1, y1, q, R, fall = 0) {
+    const L = [], n = 52, dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, a = q * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, b = Math.sin(Math.PI * t) ** 0.7, side = R * sn * b * (1 - fall), z = Math.max(0, (17 - R * c * b) * (1 - fall));
+      L.push({ x: x0 + dx * t + nx * side, y: y0 + dy * t + ny * side * 0.75, z, up: z > 12 && ny * side > -8 });
+    }
+    return L;
+  }
+  function skpDraw(L, want) {   // want: true overhead, false on the ground or behind, null all of it
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < L.length - 1; i++) {
+      const p = L[i], r = L[i + 1]; if (want !== null && p.up !== want) continue;
+      const vx = r.x - p.x, vy = r.y - r.z - p.y + p.z, m = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vy)) / 2));
+      for (let k = 0; k < m; k++) {
+        const x = Math.round(p.x + vx * k / m), y = Math.round(p.y - p.z + vy * k / m);
+        if (!pass) { l.fillStyle = SKP_INK; l.fillRect(x - 2, y - 2, 5, 5); } else { const c = SKP_COL[i % 4]; l.fillStyle = c[0]; l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = c[1]; l.fillRect(x - 1, y - (i % 2), 2, 1); }
+      }
+    }
+  }
+  const skpEnds = (e, X, Y) => { const T = CONFIG.elite.traits.rope, k = T.half - 5, f = CONFIG.bog.foot * PPU; return [X(e.skpX - e.skpUx * k), Y(e.skpY - e.skpUy * k) + f, X(e.skpX + e.skpUx * k), Y(e.skpY + e.skpUy * k) + f]; };
+  function skpCurve(s, e, X, Y) {
+    const T = CONFIG.elite.traits.rope, E = skpEnds(e, X, Y);
+    if (e.skpSt === 'call') { const o = s.enemies.find(b => b.id === e.skpId), q = 1 - e.skpK / T.call; if (o) { E[2] = X(o.x); E[3] = Y(o.y) + CONFIG.bog.foot * PPU; } return skpRope(...E, 0.5 * q * q, 10 + (SKP_R - 10) * q); }
+    return skpRope(...E, e.skpQ, SKP_R);
+  }
+  function skpGround(s, e, X, Y) {
+    const T = CONFIG.elite.traits.rope; if (e.skpSt === 'knot') return;
+    const [x0, y0, x1, y1] = skpEnds(e, X, Y), dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, w = (T.w + s.hero.r * 0.5) * PPU, L = skpCurve(s, e, X, Y);
+    const near = e.skpSt === 'turn' ? Math.max(0, (e.skpQ - 0.45) / 0.55) : 0, hot = near > 0.72 && Math.floor(s.t * 18) % 2;
+    l.fillStyle = `rgba(255,${hot ? 120 : 84},50,${(0.08 + 0.3 * near).toFixed(3)})`; l.beginPath(); l.moveTo(x0 - uy * w, y0 + ux * w * 0.8); l.lineTo(x1 - uy * w, y1 + ux * w * 0.8); l.lineTo(x1 + uy * w, y1 - ux * w * 0.8); l.lineTo(x0 + uy * w, y0 - ux * w * 0.8); l.closePath(); l.fill();
+    const n = Math.floor(d / 7); for (let i = 0; i <= n; i++) for (const m of [-1, 1]) { const u = i * 7 + 2; l.fillStyle = hot ? '#fff0c8' : near > 0.4 ? '#ff8a4a' : '#d8b878'; l.fillRect(Math.round(x0 + ux * u - uy * w * m) - 1, Math.round(y0 + uy * u + ux * w * m * 0.8) - 1, 3, 2); }
+    l.globalAlpha = 0.34; l.fillStyle = '#0a0614'; for (const p of L) l.fillRect(Math.round(p.x) - 2, Math.round(p.y), 5, 3); l.globalAlpha = 1;
+    skpDraw(L, false);
+  }
+  function skpAir(s, e, X, Y) {
+    if (e.skpSt === 'knot') return;
+    const L = skpCurve(s, e, X, Y); skpDraw(L, true);
+    for (const [p, r] of [[L[0], L[3]], [L[L.length - 1], L[L.length - 4]]]) {   // turned handles
+      const vx = p.x - r.x, vy = p.y - p.z - r.y + r.z, d = Math.hypot(vx, vy) || 1;
+      for (let k = 0; k < 9; k++) { const x = Math.round(p.x + vx / d * k), y = Math.round(p.y - p.z + vy / d * k); l.fillStyle = SKP_INK; l.fillRect(x - 3, y - 3, 6, 6); }
+      for (let k = 0; k < 9; k++) { const x = Math.round(p.x + vx / d * k), y = Math.round(p.y - p.z + vy / d * k); l.fillStyle = k % 4 === 3 ? '#ffe07a' : '#c83a2a'; l.fillRect(x - 2, y - 2, 4, 4); }
+    }
+  }
+  function skpSigns(s, e, X, Y) {
+    const T = CONFIG.elite.traits.rope, h = s.hero, x = h.x - e.skpX, y = h.y - e.skpY, a = x * e.skpUx + y * e.skpUy, d = y * e.skpUx - x * e.skpUy, f = CONFIG.bog.foot * PPU;
+    if (e.skpSt === 'knot' || h.hp <= 0) return;
+    if (e.skpSt === 'turn' && !h.fly && Math.abs(a) < T.half - 4 && e.skpAt !== e.skpB && (1 - e.skpQ) * e.skpT > 0.3) {   // now!
+      const m = (e.skpSd || (d >= 0 ? 1 : -1)) * -1, nx = -e.skpUy * m, ny = e.skpUx * m, bx = X(e.skpX + e.skpUx * a), by = Y(e.skpY + e.skpUy * a) + f;
+      for (let i = 0; i < 3; i++) {
+        const u = (i + s.t * 3 % 1) / 3, c = -24 + u * 52, cx = bx + nx * c, cy = by + ny * c * 0.9; l.globalAlpha = Math.min(1, u * 4, (1 - u) * 4);
+        for (const [col, w] of [['#4a2a08', 7], [i % 2 ? '#ffe060' : '#fff0a0', 3]]) { l.strokeStyle = col; l.lineWidth = w; l.beginPath(); l.moveTo(cx - nx * 6 - ny * 7, cy - ny * 6 + nx * 7); l.lineTo(cx, cy); l.lineTo(cx - nx * 6 + ny * 7, cy - ny * 6 - nx * 7); l.stroke(); }
+      }
+      l.lineWidth = 1; l.globalAlpha = 1;
+    }
+    const w = T.need * 11, x0 = Math.round(X(h.x) - w / 2), y0 = Math.round(Y(h.y) - 42);
+    l.fillStyle = '#2a1408'; l.fillRect(x0 - 2, y0 - 2, w + 3, 12);
+    for (let i = 0; i < T.need; i++) { const on = i < e.skpC, px = x0 + i * 11; l.fillStyle = on ? '#ffd24a' : '#6a4a3a'; l.fillRect(px + 2, y0, 6, 2); l.fillRect(px + 1, y0 + 1, 2, 7); l.fillRect(px + 7, y0 + 1, 2, 7); if (on) { l.fillStyle = '#ffffff'; l.fillRect(px + 4, y0 + 4, 2, 4); l.fillStyle = '#ff6a4a'; l.fillRect(px, y0 + 7, 3, 2); l.fillRect(px + 7, y0 + 7, 3, 2); } }
+  }
+  function skpCoil(x, top, h, w, q) {   // q: how many of the turns are on already
+    for (let i = 0; i < 4; i++) {
+      if (q * 4 < i + 0.2) break;
+      const y = Math.round(top + h * (0.36 + i * 0.16)), r = Math.max(7, Math.round(w * (i === 1 || i === 2 ? 1 : 0.85)));
+      for (let pass = 0; pass < 2; pass++) for (let k = -r; k <= r; k += 2) {
+        const yy = y + Math.round(3 * Math.sqrt(Math.max(0, 1 - (k / r) ** 2)) + k * 0.1);
+        if (!pass) { l.fillStyle = SKP_INK; l.fillRect(Math.round(x + k) - 1, yy - 2, 4, 6); } else { const c = SKP_COL[Math.abs(Math.round(k / 2) + i * 2) % 8 < 4 ? 0 : 2]; l.fillStyle = c[0]; l.fillRect(Math.round(x + k), yy - 1, 2, 3); l.fillStyle = c[1]; l.fillRect(Math.round(x + k), yy - 1, 2, 1); }
+      }
+    }
+  }
+  function skpFx(s, f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y) + CONFIG.bog.foot * PPU, e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'skpwhip') {
+      const L = (f.r - 6) * PPU;
+      if (q < 0.25) { l.globalAlpha = 0.85; for (let i = -L; i <= L; i += 4) { l.fillStyle = '#fff4d0'; l.fillRect(Math.round(x + f.ux * i) - 2, Math.round(y + f.uy * i) - 1, 5, 3); } }
+      for (let i = 0; i < 24; i++) { const u = (i + 0.5) / 12 - 1, m = i % 2 ? 1 : 0.35, d = (6 + 22 * hash(i + f.seed, 3)) * e * m, z = Math.sin(q * Math.PI) * (4 + 12 * hash(i, 7)), g = Math.round((6 - 4 * q) * (0.6 + 0.6 * hash(i, 5))); l.globalAlpha = 0.8 * (1 - q); pxEllipse(l, Math.round(x + f.ux * L * u - f.uy * d), Math.round(y + f.uy * L * u + f.ux * d * 0.8 - z), g + 1, g, i % 3 ? '#d8c8a8' : '#a89478'); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'skpjump') {
+      const hx = X(s.hero.x), hy = Y(s.hero.y) + 6;
+      for (const [o, w, c] of [[0, 5, '#7a4208'], [0, 3, '#ffd24a'], [-6, 2, '#fff8d8']]) { const r = (16 + f.n * 6) * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(hx, hy, r, r * 0.72, 0, 0, Math.PI * 2); l.stroke(); } }
+      for (let i = 0; i < 6 + f.n * 4; i++) { const a = i * 2.39996, d = (14 + 12 * hash(i, 4)) * (0.4 + e), z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (12 + 14 * hash(i, 8)); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = '#4a2a08'; l.fillRect(Math.round(hx + Math.cos(a) * d) - 2, Math.round(hy + Math.sin(a) * d * 0.7 - z) - 2, 5, 5); l.fillStyle = i % 3 ? '#ffd24a' : i % 2 ? '#ff6a4a' : '#ffffff'; l.fillRect(Math.round(hx + Math.cos(a) * d) - 1, Math.round(hy + Math.sin(a) * d * 0.7 - z) - 1, 3, 3); }
+      l.lineWidth = 1; l.globalAlpha = 1; return;
+    }
+    if (f.type === 'skpdrop') {
+      const L = f.r * PPU; l.globalAlpha = Math.min(1, (1 - q) * 2); skpDraw(skpRope(x - f.ux * L, y - f.uy * L, x + f.ux * L, y + f.uy * L, f.q + q * 0.2, SKP_R, Math.min(1, q * 2.2) ** 2), null); l.globalAlpha = 1; return;
+    }
+    const R = f.r * PPU, a0 = q * 7 + f.seed;   // skplash: both ends whirl out, dust and a flash
+    l.globalCompositeOperation = 'lighter'; glow(x, y - 8, R, 'rgba(255,214,120,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+    for (const [o, w, c] of [[0, 6, '#7a2a10'], [0, 3, '#ffd24a'], [-8, 2, '#ffffff']]) { const r = R * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke(); } }
+    l.lineWidth = 1; l.globalAlpha = Math.min(1, (1 - q) * 2.4);
+    for (const m of [0, Math.PI]) { const L = []; for (let i = 0; i <= 26; i++) { const u = i / 26, r = 8 + (R * Math.min(1, e * 1.3) - 8) * u, a = a0 + m - u * 1.9; L.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.8, z: 10 * (1 - u), up: true }); } skpDraw(L, null); }
+    for (let i = 0; i < 20; i++) { const a = i * 2.39996, d = R * (0.4 + 0.7 * hash(i + f.seed, 5)) * e, g = Math.round((7 - 5 * q) * (0.6 + 0.6 * hash(i, 4))); l.globalAlpha = 0.8 * (1 - q); pxEllipse(l, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8 - Math.sin(q * Math.PI) * 9), g + 1, g, i % 2 ? '#d8c8a8' : '#a89478'); }
+    l.globalAlpha = 1;
+  }
+
   // Элита на ходулях (stlStep, stlAct in core.js). `stlTall`: how high they carry her; `stlPoles`: the two striped poles from where they stand to her feet; `stlTopple`: she and
   // they on the way down; `stlGround`: the ring where the raised one comes down, the beads round the one that stands (they go out as his time does), the way she will fall;
   // `stlSigns`: over the crowd's heads, chevrons from the hero at that one; `stlFx`: a step, a kick, the stilts dropped, the fall
@@ -11319,7 +11418,7 @@ function createRenderer(canvas) {
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const BOUND_S = 0.5;   // one bound of a foe sent on by the tabor (its `surge`) or let out from under a wrong thimble, s
-const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -11341,6 +11440,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    rope:     ['#ffd24a', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // somebody under a rope
     stilt:    ['#ffb060', ['..1..', '.111.', '.1.1.', '1...1', '1...1']],   // somebody up on two long legs
     thimble:  ['#dfe8ff', ['.111.', '.1.1.', '.111.', '11111', '11.11']],   // a thimble, somebody under it
     mantle:   ['#ff5a78', ['11...', '111..', '.111.', '.1111', '..111']],   // a train sweeping away, wider to the hem
@@ -12134,6 +12234,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.mntN) for (const e of s.enemies) if (e.trait === 'mantle' && !e.mntOff && !e.dead && !e.under) mntGround(s, e, X, Y);   // Элита в мантии
     if (s.mntT > 0 && !h.fly && !s.over) mntCloth(s.mntP, X, Y, Math.round(CONFIG.bog.foot * PPU), 7, CONFIG.elite.traits.mantle.half * PPU, s.mntT < 1.5 && Math.floor(s.t * 8) % 2 ? 0 : s.mntT / CONFIG.elite.traits.mantle.wear);
     for (const G of s.thbs) thbGround(s, G, X, Y);   // Элита-напёрсточница
+    if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpGround(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) stlGround(s, e, X, Y);   // Элита на ходулях
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
     for (const k of s.husks) huskGround(s, k, X, Y);   // Элита-матрёшка
@@ -14063,6 +14164,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
             l.fillStyle = Math.sin(an) > 0 ? '#dcfff2' : '#7ff0c8'; l.fillRect(x, y - 2, 1, 4); l.fillRect(x - 1, y - 1 + (i % 2) * 2, 1, 1); l.fillRect(x + 1, y - 1 + ((i + 1) % 2) * 2, 1, 1);
           }
         }
+        if (s.skpN) { const T = CONFIG.elite.traits.rope; if (skpWound(a)) skpCoil(sx, top, dh, a.r * PPU, 1); else if (a.skpSt === 'knot') skpCoil(sx, top, dh, a.r * PPU, 1 - a.skpK / T.knot); else if (a.lasso && a.lasso.ph === 'skp') { const o = s.enemies.find(b => b.id === a.lasso.m); if (o && o.skpSt === 'knot') skpCoil(sx, top, dh, a.r * PPU, 1 - o.skpK / T.knot); } }   // Элита со скакалкой: wound up in it
         if (a.stlSt === 'sway') continue;   // Элита на ходулях: her crown comes down with her
         // crown marker, and the gift's sign beside it
         l.fillStyle = '#ffd54a'; const cy0 = top - 5;
@@ -15024,6 +15126,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.blnN) for (const e of s.enemies) if (!e.dead && (e.blnSt === 'ball' || e.blnSt === 'aim')) blnArrows(s, e, X, Y);
     if (s.blnN) for (const f of s.fx) if (f.type === 'blnkick' || f.type === 'blnbang') blnFx(f, X, Y);   // Надутая элита
     if (s.thbN) for (const f of s.fx) if (f.type.startsWith('thb')) thbFx(s, f, X, Y);   // Элита-напёрсточница
+    if (s.skpN) { for (const e of s.enemies) if (e.skpSt && !e.dead) skpAir(s, e, X, Y); for (const f of s.fx) if (f.type.startsWith('skp')) skpFx(s, f, X, Y); }   // Элита со скакалкой
     if (s.stlN) for (const f of s.fx) if (f.type.startsWith('stl')) stlFx(s, f, X, Y);   // Элита на ходулях
     if (s.mntN) { for (const e of s.enemies) if (!e.dead && e.mntSt) mntOver(s, e, X, Y); for (const f of s.fx) if (f.type === 'mntslip' || f.type === 'mntpull' || f.type === 'mntdrop') mntFx(f, X, Y); }   // Элита в мантии
     if (s.lapN) for (const f of s.fx) if (f.type.startsWith('lap')) lapFx(f, X, Y);
@@ -15265,6 +15368,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) { const T = CONFIG.elite.traits.rope; for (const m of [-1, -0.5, 0, 0.5, 1]) light(X(e.skpX + e.skpUx * T.half * m), Y(e.skpY + e.skpUy * T.half * m) - (Math.abs(m) === 1 ? 4 : 14), 34, 0.55); }   // Элита со скакалкой: the whole of the rope
         if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) { light(X(e.x), Y(e.y) - (e.stlSt === 'sway' ? 10 : 34), 44, 0.6); for (const p of e.stlF) light(X(p.x), Y(p.y) + 8, 26, 0.7); }   // Элита на ходулях: herself up there, and the feet of the stilts
         for (const G of s.thbs) for (const c of G.cups) if (G.st !== 'hop' || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st === 'ask' ? 46 : 36, 0.65);   // Элита-напёрсточница
         if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
@@ -15451,6 +15555,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
     for (const G of s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
+    if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpSigns(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt === 'lift' && !e.dead) stlSigns(s, e, X, Y);   // Элита на ходулях
     if (s.doors.length) doorSigns(s, X, Y);   // Элита-привратница
     if (s.soloN) for (const e of s.enemies) if (soloOn(e)) soloSign(s, e, X, Y);   // Гусляр

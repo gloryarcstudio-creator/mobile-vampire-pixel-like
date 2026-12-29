@@ -943,6 +943,7 @@ namespace Twilight.Core
                 l.fillStyle = Sin(an) > 0 ? "#dcfff2" : "#7ff0c8"; l.fillRect(x, y - 2, 1, 4); l.fillRect(x - 1, y - 1 + (i % 2) * 2, 1, 1); l.fillRect(x + 1, y - 1 + ((i + 1) % 2) * 2, 1, 1);
               }
             }
+            if (T(s.skpN)) skpBound(s, a, sx, top, dh);   // Элита со скакалкой: wound up in it
             if (a.stlSt == "sway") return;   // Элита на ходулях: her crown comes down with her
             // crown marker, and the gift's sign beside it
             l.fillStyle = "#ffd54a"; var cy0 = top - 5;
