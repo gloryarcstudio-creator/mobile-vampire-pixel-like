@@ -252,6 +252,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
     return { x: x / l, y: y / l };
   }
+  if (s.krs && s.krs.st === 'stand' && !h.fly && s.krs.n % 4) {   // Карусель на льду: the first and every fourth he pushes to the end, the second he lets go of after two turns, the third he turns the other way round and changes his mind once (squash 0.72, foot 5); the fourth he leaves be
+    const k = s.krs, m = k.n % 4, x = h.x - k.x, y = (h.y + 5 - k.y) / 0.72, r = Math.hypot(x, y) || 1, dir = m === 3 && k.stT > 4 ? -1 : 1;
+    if (!(m === 2 && k.laps >= 2) && r < 170) {
+      let tx = -x, ty = -y; if (r <= 34) { const a = Math.atan2(y, x) + dir * 0.7, R = m === 3 ? 26 : 18; tx = Math.cos(a) * R - x; ty = Math.sin(a) * R - y; }
+      ty *= 0.72; const l = Math.hypot(tx, ty) || 1; return { x: tx / l, y: ty / l };
+    }
+  }
   if (s.odd && s.odd.st !== 'roll' && !h.fly && s.oddN % 3) {   // «Чёт и нечет»: he steps off a lit tile (CONFIG.odd.cell) two times of three, and stands still on the third
     const w = 50, q = 40, y = h.y + 5, u = h.x - Math.floor(h.x / w) * w;
     if (((Math.floor(h.x / w) + Math.floor(y / q)) & 1) === s.odd.k) return { x: u < w / 2 ? -1 : 1, y: 0 };

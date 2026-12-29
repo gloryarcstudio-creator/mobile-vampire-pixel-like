@@ -4081,6 +4081,7 @@ function createRenderer(canvas) {
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
+    if (L.ph === 'krs') return 7 + Math.round(Math.abs(Math.sin(L.t * 11 + L.i * 2)) * 3);   // Карусель на льду: up on the boards, hopping with glee or fright
     if (L.ph === 'skp') { const k = L.t / CONFIG.elite.traits.rope.call; return Math.round(k < 1 ? Math.abs(Math.sin(k * Math.PI * 3)) * 9 : Math.abs(Math.sin(L.t * 5)) * 2); }   // Элита со скакалкой: hopping to its place, then turning the rope
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
     if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
@@ -4118,7 +4119,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -7689,6 +7690,91 @@ function createRenderer(canvas) {
       const hx = X(s.hero.x), hy = Y(s.hero.y) - heroUp(s), g = Math.min(1, s.briskT / 1.5);
       for (let i = 0; i < 5; i++) { const q = (s.t * 0.9 + i / 5) % 1, x = Math.round(hx + (hash(i, 7) - 0.5) * 14 + Math.sin(q * 7 + i) * 2), y = Math.round(hy - 12 - q * 16); l.globalAlpha = 0.7 * (1 - q) * g; l.fillStyle = i % 2 ? '#ffe2b0' : '#ffffff'; l.fillRect(x, y, 1, 2); l.fillRect(x + (i % 2 ? 1 : -1), y - 2, 1, 2); }
     }
+    l.globalAlpha = 1;
+  }
+  // Карусель на льду (krsSystem in core.js). `krsUp`: how much of it is out of the ice; `krsGround`: the ice it stands in, scored round and round, the ring to run in, the sledge's track, where it will fly; `krsActors`: the post, the pole in
+  // seven lengths, the sledge, each at its own depth in the crowd; `krsDraw`: one of them; `krsAir`: over the crowd: arrows round the ring, a light for each turn, bread rings on their way; `krsFx`: snow and stars from a blow, the drift
+  const KRS_H = 17, KRS_RIB = ['#e8343c', '#ffc83a', '#3a78e0', '#ffffff', '#e8343c', '#46b45a'];
+  const krsUp = k => { const C = CONFIG.carousel, q = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.gone) : Math.min(1, k.t / C.rise); return q * (2 - q); };
+  const krsGone = k => k.st === 'fly' || k.st === 'gone' && k.laps >= CONFIG.carousel.laps;   // the sledge has flown
+  function krsRing(x, y, R, n, spin, w) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + spin; l.fillRect(Math.round(x + Math.cos(a) * R), Math.round(y + Math.sin(a) * R * CONFIG.carousel.squash), w, 1); } }
+  function krsGround(s, X, Y) {
+    const k = s.krs, C = CONFIG.carousel, q = krsUp(k), x = Math.round(X(k.x)), y = Math.round(Y(k.y)), R = (C.arm + C.rope[1] + 9) * PPU * q;
+    l.globalAlpha = 0.34 * q; pxEllipse(l, x, y, R, R * C.squash, '#dff2ff', k.seed * 6); pxEllipse(l, x, y, R * 0.93, R * 0.93 * C.squash, '#8fc0e6', k.seed * 6 + 1);
+    l.globalAlpha = 0.5 * q; l.fillStyle = '#f4fbff';
+    for (let i = 0; i < 7; i++) { const r = R * (0.3 + i * 0.1), a0 = hash(i, k.n) * 6.28, n = 16 + i * 5; for (let j = 0; j < n; j++) { const a = a0 + j / n * (2.2 + hash(i, 9)); l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * C.squash), 2, 1); } }   // scored by many a winter
+    const v = Math.abs(k.v), dir = k.w < 0 ? -1 : 1;
+    if (!krsGone(k) && v > 0.5) for (let i = 0; i < 46; i++) {   // the runners' track, the snow they throw up
+      const u = i / 46, a = k.a - dir * u * Math.min(2.6, v * 0.8), al = (1 - u) * Math.min(1, v / 2);
+      for (const o of [-6, 6]) { const r = (k.R + o) * PPU; l.globalAlpha = 0.85 * al; l.fillStyle = '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * C.squash), 3, 1); }
+    }
+    if (k.st === 'loose') {   // where it is going to fly
+      const [gx, gy, ux, uy] = krsLane(s, k, k.go, dir);
+      for (let i = 0; i < 9; i++) { const u = (i + s.t * 5 % 1) / 9, d = 14 + u * C.run * 0.85, cx = X(gx + ux * d), cy = Y(gy + uy * d); l.globalAlpha = Math.min(1, u * 5, (1 - u) * 3) * 0.9; l.fillStyle = Math.floor(s.t * 10) % 2 ? '#ff5a3a' : '#c81e28';
+        for (let j = 0; j < 8; j++) for (const sd of [-1, 1]) l.fillRect(Math.round(cx - ux * j * 1.4 - uy * sd * j * 1.5) - 1, Math.round(cy - uy * j * 1.4 + ux * sd * j * 1.5) - 1, 3, 3); }
+    }
+    l.globalAlpha = 1;
+  }
+  function krsBar(x0, y0, x1, y1, c, w) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); l.fillStyle = c; for (let i = 0; i <= n; i++) l.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); }
+  function krsActors(s, actors) {
+    const k = s.krs, C = CONFIG.carousel, foot = CONFIG.bog.foot;
+    actors.push({ krsS: k, k: 0, x: k.x, y: k.y - foot });
+    for (let i = 0; i < 7; i++) { const u = (i < 3 ? -C.grip * (i + 0.5) / 3 : C.arm * (i - 2.5) / 4); actors.push({ krsS: k, k: i + 1, x: k.x + Math.cos(k.pa) * u, y: k.y + Math.sin(k.pa) * u * C.squash - foot }); }
+    if (!krsGone(k) || k.st === 'fly') { const [x, y] = krsSled(k); actors.push({ krsS: k, k: 8, x, y: y - foot - 5 }); if (k.ride) actors.push({ krsS: k, k: 9, x, y: y - foot + 7 }); }   // the riders between its two halves
+  }
+  function krsDraw(s, a, X, Y) {
+    const k = a.krsS, C = CONFIG.carousel, q = krsUp(k), x = Math.round(X(k.x)), y = Math.round(Y(k.y)), ca = Math.cos(k.pa) * PPU, sa = Math.sin(k.pa) * PPU * C.squash;
+    if (a.k === 0) {   // the post, coming up out of the ice, or going down into it
+      const im = SP.krsPost[0], sh = q < 1 ? Math.round((1 - q) * 52) : 0, wob = q < 1 ? Math.floor(s.t * 30) % 2 : 0;
+      l.save(); l.beginPath(); l.rect(x - 30, y - 80, 60, 89); l.clip(); l.drawImage(im.n, x - 20 + wob, y - 57 + sh);
+      const v = Math.min(1, Math.abs(k.st === 'stand' ? k.v : k.pw) / C.full), dir = k.v < 0 ? 1 : -1;
+      for (let i = 0; i < 6; i++) {   // ribbons from the hub of the sun, streaming as it goes round
+        const b = k.pa + i * Math.PI / 3; let px = x, py = y - 36 + sh;
+        for (let j = 0; j < 9; j++) { const an = b + dir * j * 0.16 * v, rr = 4 + j * (0.8 + 1.7 * v), nx = x + Math.cos(an) * rr, ny = y - 36 + sh + Math.sin(an) * rr * 0.6 + j * (2 - 1.7 * v) + Math.sin(s.t * 5 + j + i) * 0.7; krsBar(px, py, nx, ny, KRS_RIB[i], 2); px = nx; py = ny; }
+      }
+      l.restore(); return;
+    }
+    if (q < 0.7) return;
+    l.globalAlpha = Math.min(1, (q - 0.7) / 0.25);
+    if (a.k < 8) {   // the pole
+      const i = a.k - 1, u0 = i < 3 ? -C.grip * i / 3 : C.arm * (i - 3) / 4, u1 = i < 3 ? -C.grip * (i + 1) / 3 : C.arm * (i - 2) / 4, x0 = X(k.x) + ca * u0, y0 = Y(k.y) + sa * u0 - KRS_H, x1 = X(k.x) + ca * u1, y1 = Y(k.y) + sa * u1 - KRS_H;
+      const cloth = i === 2 || i === 4;   // wound with red cloth where the hands go
+      krsBar(x0, y0, x1, y1, '#1c0c14', 6); krsBar(x0, y0, x1, y1, cloth ? '#a81c2c' : '#6a3e1c', 4); krsBar(x0, y0 - 1, x1, y1 - 1, cloth ? '#f0584a' : '#b87c42', 2);
+      l.globalAlpha = 1; return;
+    }
+    const [wx, wy] = krsSled(k), fly = k.st === 'fly', dir = k.w < 0 ? -1 : 1, v = fly ? 1 : Math.min(1, Math.abs(k.v) / C.full), ux = fly ? k.ux : -Math.sin(k.a) * dir, uy = fly ? k.uy / C.squash : Math.cos(k.a) * dir;
+    const f = ((Math.round(Math.atan2(uy, ux) / (Math.PI / 8)) % 16) + 16) % 16, im = SP.krsSled[f], hop = fly ? Math.round(Math.abs(Math.sin(k.stT * 13)) * 5 * (1 - k.stT / C.fly)) : v > 0.5 ? Math.floor(s.t * 22) % 2 : 0, sx = Math.round(X(wx)), sy = Math.round(Y(wy));
+    if (a.k === 9) { l.drawImage(SP.krsSled[f + 16].n, sx - 21, sy - 27 - hop); l.globalAlpha = 1; return; }
+    pxEllipse(l, sx, sy + 1, 17, 9, 'rgba(30,50,90,0.3)');
+    if (!fly) { const on = k.st !== 'loose', ex = X(k.x) + (on ? ca * C.arm : 0), ey = Y(k.y) + (on ? sa * C.arm : 5) - KRS_H; for (const o of [-1, 1]) { const tx = sx + ux * PPU * o * 5 - Math.cos(k.a) * 9, ty = sy + uy * PPU * o * 5 * C.squash - Math.sin(k.a) * 9 * C.squash - 6; for (let i = 0; i <= 12; i++) { const p = i / 12, sag = Math.sin(p * Math.PI) * 6 * (1 - v); l.fillStyle = i % 2 ? '#e8c890' : '#7a5228'; l.fillRect(Math.round(ex + (tx - ex) * p), Math.round(ey + (ty - ey) * p + sag), 2, 2); } } }   // the rope, off the pole's end or wound round the post
+    l.drawImage(im.n, sx - 21, sy - 27 - hop);
+    if (v > 0.35) for (let i = 0; i < 14; i++) { const p = (s.t * 3.2 + hash(i, 5)) % 1, sd = (hash(i, 7) - 0.5) * 16; l.globalAlpha = (1 - p) * v; l.fillStyle = i % 3 ? '#ffffff' : '#cfe8fa'; const z = i % 4 ? 2 : 3; l.fillRect(Math.round(sx - ux * (14 + p * 26) - uy * sd), Math.round(sy - uy * C.squash * (14 + p * 26) + ux * sd * 0.7 - Math.sin(p * Math.PI) * 11), z, z); }   // snow from under the runners
+    l.globalAlpha = 1;
+  }
+  function krsAir(s, X, Y) {
+    const k = s.krs, C = CONFIG.carousel, x = X(k.x), y = Y(k.y), q = krsUp(k);
+    if (k.st === 'stand' && s.t - k.touch > 0.6 && !s.over) for (const dir of [-1, 1]) for (let i = 0; i < 4; i++) {   // run round, this way or that
+      const u = (i + s.t * 1.5 % 1) / 4, a = Math.PI / 2 + dir * (0.35 + u * 2.4), r = 20 * PPU, cx = x + Math.cos(a) * r, cy = y + Math.sin(a) * r * C.squash; let vx = -Math.sin(a) * dir, vy = Math.cos(a) * dir * C.squash; const m = Math.hypot(vx, vy); vx /= m; vy /= m;
+      for (let pass = 0; pass < 2; pass++) { l.globalAlpha = Math.min(1, u * 4, (1 - u) * 4) * (pass ? 1 : 0.7); l.fillStyle = pass ? '#ffd84a' : '#3a1c10'; for (let j = 0; j < 6; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(cx - vx * j * 1.2 - vy * sd * j * 1.4) - (pass ? 1 : 2), Math.round(cy - vy * j * 1.2 + vx * sd * j * 1.4) - (pass ? 1 : 0), pass ? 3 : 5, pass ? 2 : 3); }
+    }
+    if (q > 0.9 && k.st !== 'gone') for (let i = 0; i < C.laps; i++) {   // a light for each turn, over the sun
+      const a = -Math.PI / 2 + (i - (C.laps - 1) / 2) * 0.42, lit = i < k.laps, now = i === k.laps ? (Math.abs(k.turn) / (Math.PI * 2)) % 1 : 0, bx = Math.round(x + Math.cos(a) * 25), by = Math.round(y - 47 + Math.sin(a) * 19), hot = k.st === 'loose' && Math.floor(s.t * 12 + i) % 2;
+      l.globalAlpha = 1; l.fillStyle = '#1c0c14'; l.fillRect(bx - 4, by - 3, 8, 7); l.fillRect(bx - 3, by - 4, 6, 9); l.fillStyle = lit ? hot ? '#ffffff' : '#ffc83a' : '#5a5a78'; l.fillRect(bx - 3, by - 3, 6, 7); if (!lit && now > 0) { const n = Math.round(now * 7); l.fillStyle = '#e8943a'; l.fillRect(bx - 3, by + 4 - n, 6, n); } if (lit) { l.fillStyle = '#fff6b8'; l.fillRect(bx - 2, by - 2, 2, 2); }
+    }
+    for (const p of k.air) { const u = p.t / C.toss, bx = X(p.x0 + (p.x - p.x0) * u), by = Y(p.y0 + (p.y - p.y0) * u) - Math.sin(u * Math.PI) * 30 - 6; l.globalAlpha = 1; shadow(Math.round(bx), Math.round(Y(p.y0 + (p.y - p.y0) * u)), 7); spr('bagel', 0, bx, by, Math.floor(u * 6) % 2 === 0); }
+    l.globalAlpha = 1;
+  }
+  function krsFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'krshit') {   // a star and a puff of snow
+      for (let i = 0; i < 9; i++) { const a = i * 0.7 + f.n, d = e * (12 + i % 3 * 5) + 4; l.globalAlpha = 1 - q; l.fillStyle = i % 3 ? '#ffffff' : '#bcdcf4'; const z = i % 2 ? 3 : 2; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 6), z, z); }
+      if (q < 0.5) { l.globalAlpha = 1; l.fillStyle = q < 0.2 ? '#ffffff' : '#ffe06a'; const r = Math.round(4 + e * 8); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 2; i < r; i++) l.fillRect(Math.round(x + dx * i) - 1, Math.round(y - 4 + dy * i) - 1, i < r * 0.6 ? 3 : 2, i < r * 0.6 ? 3 : 2); }
+      l.globalAlpha = 1; return;
+    }
+    const R = f.r * PPU;   // krsburst: boards, runners and snow
+    for (let i = 0; i < 3; i++) { l.globalAlpha = (1 - q) * 0.7; const r = R * (0.4 + e * (0.5 + i * 0.12)); l.fillStyle = '#ffffff'; krsRing(x, y, r, 60, i, 3); }
+    for (let i = 0; i < 70; i++) { const a = i * 2.4 + f.seed, d = R * (0.15 + 0.95 * hash(i, 3)) * e, z = Math.sin(Math.min(1, q * 1.15) * Math.PI) * (10 + 26 * hash(i, 8)), g = Math.round((6 - 4 * q) * (0.5 + 0.8 * hash(i, 5))); l.globalAlpha = Math.min(1, (1 - q) * 1.8); pxEllipse(l, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.72 - z), g + 1, g, i % 3 ? '#ffffff' : '#c4e0f6'); }
+    for (let i = 0; i < 12; i++) { const a = i * 0.55 + f.seed * 3, d = (12 + 30 * hash(i, 4)) * e, z = Math.sin(Math.min(1, q * 1.3) * Math.PI) * (18 + 16 * hash(i, 6)), t = a + q * 9; l.globalAlpha = Math.min(1, (1 - q) * 2.4); krsBar(x + Math.cos(a) * d - Math.cos(t) * 5, y + Math.sin(a) * d * 0.72 - z - Math.sin(t) * 4, x + Math.cos(a) * d + Math.cos(t) * 5, y + Math.sin(a) * d * 0.72 - z + Math.sin(t) * 4, ['#cc2c34', '#ffcc44', '#855028', '#2850b4'][i % 4], 3); }
     l.globalAlpha = 1;
   }
   // Каменный сфинкс: the sand it came out of, the ring in which nobody hurries, its slabs
@@ -11938,6 +12024,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     }
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+    if (s.krs) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
     if (s.sph) sphGround(s, X, Y);   // Каменный сфинкс: its slabs, under the crystals
     if (s.swnN) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
 
@@ -11986,6 +12073,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         l.fillStyle = '#ffe48a';
         for (let i = 0; i < 5; i++) { const a = s.t * 1.4 + i * 1.2566, rr = 17; l.fillRect(Math.round(px + Math.cos(a) * rr), Math.round(py + 2 + Math.sin(a) * rr * 0.45), 1, 1); }
       }
+      if (p.kind === 'bagel') { l.globalAlpha = 1; shadow(px, py + 6, 7); spr('bagel', 0, px, py + Math.round(Math.abs(Math.sin(s.t * 3 + p.x)) * -2)); continue; }   // Карусель на льду: a bread ring
       if (p.kind === 'pie') {   // Избушка на курьих ножках: hot from the oven, steaming
         glow(px, py, 15, 'rgba(255,190,90,A)', 0.4 + Math.sin(s.t * 5 + p.x) * 0.12);
         l.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++) { const q = (s.t * 0.9 + i / 3 + p.y * 0.1) % 1; l.globalAlpha = 0.8 * (1 - q); l.fillRect(Math.round(px - 3 + i * 3 + Math.sin(q * 6 + i) * 1.4), Math.round(py - 6 - q * 9), 1, 2); }
@@ -13301,6 +13389,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.krs) krsActors(s, actors);   // Карусель на льду
     if (s.sph) actors.push({ sphS: s.sph, x: s.sph.x, y: s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
     if (s.anv) actors.push({ anvS: s.anv, x: s.anv.x, y: s.anv.y - CONFIG.bog.foot });   // Небесная кузня
     if (s.saw) actors.push({ sawS: s.saw, x: s.saw.x, y: s.saw.y - 13 });   // Подкидная доска (behind whoever sits on it)
@@ -13756,6 +13845,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.krsS) { krsDraw(s, a, X, Y); continue; }   // Карусель на льду
       if (a.sphS) { drawSph(s, a.sphS, X, Y); continue; }   // Каменный сфинкс
       if (a.anvS) { drawAnv(s, a.anvS, X, Y); continue; }   // Небесная кузня
       if (a.sawS) { drawSaw(s, a.sawS, X, Y); continue; }   // Подкидная доска
@@ -14801,13 +14891,14 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+        if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
         if (a.sphS) { if (Math.abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
         if (a.huskS) continue;   // Элита-матрёшка: her empty shells lie low
         if ((a.matN > 0 || a.huskHp > 0) && !a.dead && !a.under && Math.abs(X(a.x) - sx) < 16 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over++;   // …and a doll is tall
         if (a.dead || a.prop || a.mound || a.under || a.rugS || a.rugFlat || a.forkS || a.charmS || a.jinS || a.flxS || a.vlkS || a.vlkB || a.gyreS || a.veinS || a.rickS || a.eggS || a.swnS || a.swnA || a.smanS || a.anvS || a.sawS || a.samS || a.dewS || a.dewH || a.dwS || a.hatS || a.camelS || a.stakeK || a.stakeRope) continue;
         const ax = X(a.x), ay = Y(a.y);
-        if (ay > sy + 30) { if (s.hut || s.gate || s.sph) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
+        if (ay > sy + 30) { if (s.hut || s.gate || s.sph || s.krs) continue; break; }   // sorted by y: the rest stand lower, clear of him (but the hut and the gate tower are tall)
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
       }
       heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
@@ -15298,6 +15389,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.krs) { const k = s.krs, q = krsUp(k), [kx, ky] = krsSled(k); light(X(k.x), Y(k.y) - 40, 70, 0.9 * q); if (!krsGone(k) || k.st === 'fly') light(X(kx), Y(ky) - 8, 40, 0.7 * q); }   // Карусель на льду: the sun on the post, the sledge
         if (s.sph) {   // Каменный сфинкс: its eyes, the slabs, the answer
           const k = s.sph, q = sphUp(k), hot = k.st === 'yes' && k.stT >= CONFIG.sphinx.look && k.stT < CONFIG.sphinx.look + 0.9;
           light(X(k.x), Y(k.y) - 34, hot ? 110 : 62, (hot ? 0.95 : 0.7) * q);
@@ -15627,6 +15719,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+    if (s.krsN) { if (s.krs) krsAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krs')) krsFx(f, X, Y); }   // Карусель на льду
     if (s.sph) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
     if (s.swnN) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
     if (s.anv) anvAir(s, X, Y);   // Небесная кузня: the hammer
@@ -18715,6 +18808,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.krs && (s.krs.st === 'up' || s.krs.st === 'stand') && !s.over) edgeArrow(s.krs.x, s.krs.y - 8, '#ffd84a', 30, 'krsIcon');   // Карусель на льду off screen
     if (s.sph && (s.sph.st === 'up' || s.sph.st === 'ask') && !s.over) edgeArrow(s.sph.x, s.sph.y + 10, '#ffe0a0', 30, 'sphicon', 0.8);   // Каменный сфинкс off screen
     if (s.anv && s.anv.st === 'up' && !s.over) edgeArrow(s.anv.x, s.anv.y - 14, '#ff9a4a', 24);   // Небесная кузня: the anvil off screen
     if (s.saw && s.saw.st === 'up' && !s.over) edgeArrow(s.saw.x - s.saw.side * CONFIG.seesaw.half, s.saw.y - 8, '#ffcf6a', 24);   // Подкидная доска: its high end off screen

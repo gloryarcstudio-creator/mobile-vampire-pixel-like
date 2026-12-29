@@ -141,6 +141,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.smanT)) s.smanT = MAPS[s.mapId].snowman ? s.t + 30 : 1e9;   // and before the snowman (C297)
             s.smanBalls = s.smanBalls ?? new List<SmanBall>();
             if (double.IsNaN(s.smanN)) { s.smanN = 0; s.smanRolled = 0; s.smanUp = 0; s.smanBig = 0; s.smanLost = 0; s.smanShots = 0; s.smanYeti = 0; s.smanNudge = 0; s.smanThrows = 0; s.smanHits = 0; s.smanKills = 0; s.smanSpoilt = 0; s.smanBest = 0; }
+            if (double.IsNaN(s.krsT)) s.krsT = MAPS[s.mapId].carousel ? s.t + 30 : 1e9;   // and before Карусель на льду (C378)
+            if (double.IsNaN(s.krsN)) { s.krsN = 0; s.krsPushed = 0; s.krsLaps = 0; s.krsDone = 0; s.krsLost = 0; s.krsHits = 0; s.krsKills = 0; s.krsRid = 0; s.krsBest = 0; s.krsRings = 0; s.krsAte = 0; s.krsTmp = 0; s.krsEased = 0; }
             if (double.IsNaN(s.sphT)) s.sphT = MAPS[s.mapId].sphinx ? s.t + 30 : 1e9;   // and before the sphinx (C369)
             if (double.IsNaN(s.sphN)) { s.sphN = 0; s.sphAsked = 0; s.sphRight = 0; s.sphWrong = 0; s.sphBored = 0; s.sphWhole = 0; s.sphSand = 0; s.sphStone = 0; s.sphBest = 0; s.sphOuch = 0; }
             if (double.IsNaN(s.swnT)) s.swnT = MAPS[s.mapId].swans ? s.t + 30 : 1e9;   // and before the frog tsarevna (C360)

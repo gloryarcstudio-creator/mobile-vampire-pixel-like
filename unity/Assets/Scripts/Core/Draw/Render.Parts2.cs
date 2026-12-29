@@ -181,6 +181,7 @@ namespace Twilight.Core
         {
           var L = a.lasso;
           if (L.ph == "vlt") return L.k == 1 && L.t < L.air ? Round(Abs(Sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
+          if (L.ph == "krs") return 7 + Round(Abs(Sin(L.t * 11 + L.i * 2)) * 3);   // Карусель на льду: up on the boards, hopping with glee or fright
           if (L.ph == "skp") { double go = L.t / CONFIG.elite.traits["rope"].call; return Round(go < 1 ? Abs(Sin(go * PI * 3)) * 9 : Abs(Sin(L.t * 5)) * 2); }   // Элита со скакалкой: hopping to its place, then turning the rope
           if (L.ph == "mlk") return Round(Sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
           if (L.ph == "uhv") return 5 + Round(Sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
@@ -226,7 +227,7 @@ namespace Twilight.Core
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
-            if (L == null || e.dead || L.ph == "butt" || L.ph == "kol" || L.ph == "mol" || L.ph == "skp" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb" || L.ph == "vlt" || L.ph == "mlk" || L.ph == "mlkfly" || L.ph == "uhv" || L.ph == "uhvfly" || L.ph == "uhvin") continue;
+            if (L == null || e.dead || L.ph == "butt" || L.ph == "kol" || L.ph == "mol" || L.ph == "skp" || L.ph == "krs" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb" || L.ph == "vlt" || L.ph == "mlk" || L.ph == "mlkfly" || L.ph == "uhv" || L.ph == "uhvfly" || L.ph == "uhvin") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
             if (L.ph == "pull")
             {

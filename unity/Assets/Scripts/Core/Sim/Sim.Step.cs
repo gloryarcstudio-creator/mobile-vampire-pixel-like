@@ -160,6 +160,7 @@ namespace Twilight.Core
             if (s.organ != null && !under && !over) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
             if (s.vein != null && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
             if (s.sph != null && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
+            if (s.krs != null && !under && !over) krsPush(s, h, CONFIG.bog.foot, h.r);   // Карусель на льду: a solid post
             if (s.anv != null && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
             if (s.hdg != null && !under && !over && !T(h.fly)) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
             h.moving = (il > 0.05 && !down) || riding || under;
@@ -247,6 +248,7 @@ namespace Twilight.Core
             if (s.saw != null || s.t >= s.sawT) sawSystem(s, dt);   // Подкидная доска
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
             if (s.sph != null || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
+            if (s.krs != null || s.t >= s.krsT) krsSystem(s, dt);   // Карусель на льду
             if (s.anv != null || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан

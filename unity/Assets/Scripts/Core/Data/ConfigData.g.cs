@@ -2568,6 +2568,61 @@ namespace Twilight.Core
                     gold = new double[] { 4.0, 12.0 },
                     fade = 0.9,
                 },
+                carousel = new CfgCarousel
+                {
+                    first = 155.0,
+                    every = 150.0,
+                    dist = new double[] { 48.0, 62.0 },
+                    squash = 0.72,
+                    rise = 0.9,
+                    life = 36.0,
+                    leave = 8.0,
+                    body = 9.0,
+                    pad = 8.0,
+                    arm = 42.0,
+                    grip = 30.0,
+                    rope = new double[] { 10.0, 26.0 },
+                    drag = 0.7,
+                    max = 3.6,
+                    ease = 2.2,
+                    full = 3.0,
+                    least = 0.35,
+                    laps = 6.0,
+                    wide = 8.0,
+                    len = 13.0,
+                    hit = 0.35,
+                    dmg = 14.0,
+                    own = 0.1,
+                    boss = 0.025,
+                    stop = 0.4,
+                    knock = 0.06,
+                    kb = 150.0,
+                    push = 95.0,
+                    again = 0.6,
+                    seats = 3.0,
+                    big = 9.0,
+                    heal = 6.0,
+                    snack = 20.0,
+                    toss = 0.5,
+                    soft = 0.6,
+                    hold = 0.35,
+                    free = 4.2,
+                    spin = 8.5,
+                    wind = 26.0,
+                    coils = 1.5,
+                    run = 72.0,
+                    fly = 0.6,
+                    lane = 15.0,
+                    smash = 0.6,
+                    smashOwn = 0.2,
+                    smashBoss = 0.06,
+                    burst = 36.0,
+                    blow = 0.5,
+                    daze = 2.0,
+                    need = 20.0,
+                    coin = 14.0,
+                    gone = 0.9,
+                },
                 barkhan = new CfgBarkhan
                 {
                     first = 75.0,
@@ -7854,6 +7909,7 @@ namespace Twilight.Core
                 "snowman",
                 "barkhan",
                 "hut",
+                "carousel",
             };
         }
 
@@ -7935,7 +7991,7 @@ namespace Twilight.Core
                     name = "Снежный перевал",
                     dawn = "над перевалом светает",
                     difficulty = 2.0,
-                    desc = "Волки и седая волчица, ледяные огоньки, наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.",
+                    desc = "Волки и волчица, ледяные огоньки, наледь. Щитоносцы во льду, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит, карусель бьёт.",
                     cost = 200.0,
                     unlockAt = 600.0,
                     roster = new string[]
@@ -7964,6 +8020,7 @@ namespace Twilight.Core
                     banks = true,
                     thinice = true,
                     snowman = true,
+                    carousel = true,
                     look = new MapDefLook
                     {
                         ambient = "snow",
@@ -10131,6 +10188,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук",
                 } },
+                { "carousel", new TipDef
+                {
+                    run = true,
+                    text = "Карусель на льду! Упрись в жердь у самого столба и бегай по кругу: сани на другом конце сметут толпу. Чем ближе к столбу, тем быстрее. После шести кругов сани сорвутся и сметут всех вокруг",
+                } },
                 { "snowman", new TipDef
                 {
                     run = true,
@@ -10853,6 +10915,15 @@ namespace Twilight.Core
                     gold = 120.0,
                     maps = new string[] { "marsh" },
                 } },
+                { "sledRide", new AchDef
+                {
+                    name = "С ветерком",
+                    text = "Собей 80 врагов одной каруселью на льду",
+                    stat = "krsBest",
+                    goal = 80.0,
+                    gold = 150.0,
+                    maps = new string[] { "pass" },
+                } },
                 { "riddles", new AchDef
                 {
                     name = "Хранитель ответов",
@@ -11182,7 +11253,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 68.0,
+                    goal = 69.0,
                     gold = 200.0,
                 } },
             };

@@ -465,6 +465,7 @@ namespace Twilight.Core
                 if (s.organ != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) organPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // round the pipes of a crystal organ
                 if (s.vein != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost)) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
                 if (s.sph != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) sphPush(s, e, e.r * 0.6, e.r * 0.6);   // round the sphinx
+                if (s.krs != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) krsPush(s, e, e.r * 0.6, e.r * 0.6);   // round the post of the carousel
                 if (s.anv != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) anvPush(s, e, e.r * 0.6, e.r * 0.6);   // and round the anvil
                 if (s.hdg != null) hdgFoe(s, e, def);   // «Живая изгородь»
                 if (s.caravan != null && !s.caravan.end && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !T(def.dive) && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && !Eq(e.caravanHeld, s.caravan.n)) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel

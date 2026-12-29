@@ -42,6 +42,7 @@ namespace Twilight.Core
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+        if (s.krs != null) krsActors(s, actors);   // Карусель на льду
         if (s.sph != null) actors.Add(new Foe { sphS = s.sph, x = s.sph.x, y = s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
         if (s.anv != null) actors.Add(new Foe { anvS = s.anv, x = s.anv.x, y = s.anv.y - CONFIG.bog.foot });   // Небесная кузня
         if (s.saw != null) actors.Add(new Foe { sawS = s.saw, x = s.saw.x, y = s.saw.y - 13 });   // Подкидная доска (behind whoever sits on it)
@@ -452,6 +453,7 @@ namespace Twilight.Core
           if (a.mitM != null) { drawMitten(s, a.mitM, X, Y); return; }   // Рукавичка
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
+          if (a.krsS != null) { krsDraw(s, a, X, Y); return; }   // Карусель на льду
           if (a.sphS != null) { drawSph(s, a.sphS, X, Y); return; }   // Каменный сфинкс
           if (a.swnS != null) { drawSwn(s, a.swnS, X, Y); return; }   // Царевна-лягушка
           if (a.swnA != null) { drawSwnArrow(s, a.swnA, X, Y); return; }

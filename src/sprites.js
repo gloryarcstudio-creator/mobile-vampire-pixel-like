@@ -9083,6 +9083,59 @@ function mkHedgeRose(f) {
   G.forEach((r, y) => { for (let x = 0; x < 9; x++) if (r[x] !== '.') PF.px(p, x, y, K[r[x]]); });
   return p;
 }
+// Карусель на льду: the sledge from sixteen sides (f sixteenths of a turn from facing right), a bench of painted boards on curled runners, reckoned point by point (from 16 on only the walls that look at us, to go before whoever sits in it); the post, striped, in a heap of ice, a gilt sun on top; a bread ring
+function mkKrsSled(f) {
+  const near = f >= 16; f %= 16;
+  const w = 42, h = 38, p = PF.create(w, h), Z = new Float64Array(w * h).fill(-1e9), a = f / 16 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+  const RED = ['#5a0e1c', '#96182a', '#cc2c34', '#f0604a'], GOLD = ['#9a5a14', '#d8921e', '#ffcc44', '#fff0a0'], BLUE = ['#182a6a', '#2850b4', '#5a90f0', '#c0e0ff'], WOOD = ['#2c160c', '#54301a', '#855028', '#b87c42'];
+  const dot = (u, v, z, pal, k) => { const x = Math.round(w / 2 + u * ca - v * sa - 0.5), gy = (u * sa + v * ca) * 0.72, y = Math.round(27 + gy - z * 0.94), d = gy + z * 0.35; if (x < 0 || y < 0 || x >= w || y >= h || d < Z[y * w + x]) return; Z[y * w + x] = d; PF.px(p, x, y, pal[Math.max(0, Math.min(3, k))]); };
+  const side = (nu, nv) => { const l = (nu * ca - nv * sa) * -0.45 + (nu * sa + nv * ca) * 0.55; return l > 0.3 ? 2 : l > -0.1 ? 1 : 0; };   // how light a wall is that looks (nu, nv) way
+  const q = 0.45;
+  if (!near) for (const v of [-6, 6]) for (let i = -13; i <= 17; i += q) for (let t = -0.8; t <= 0.8; t += q) {   // the runners, curled up before
+    const c = i > 11 ? (i - 11) / 6 : 0, u = i > 11 ? 11 + Math.sin(c * 2.4) * 5 : i, z = i > 11 ? (1 - Math.cos(c * 2.4)) * 4.4 : 0.3; dot(u, v + t, z, WOOD, 2); dot(u, v + t, z + 0.8, GOLD, c > 0.8 ? 2 : 1); }
+  if (!near) for (const u of [-9, 0, 8]) for (const v of [-6, 6]) for (let z = 1; z < 5; z += q) { dot(u, v, z, WOOD, 1); dot(u + 0.6, v, z, WOOD, 1); }
+  if (!near) for (let u = -12; u <= 11; u += q) for (let v = -7; v <= 7; v += q) dot(u, v, 5, WOOD, Math.floor((v + 7) / 2.4) % 2 ? 2 : 1);   // the boards
+  for (let u = -12; u <= 11; u += q) for (const v of [-7.4, 7.4]) for (let z = 3.6; z <= 9.5 && (!near || v * ca > 1.5); z += q) { const m = z > 8.6 || z < 4.4; dot(u, v, z, m ? GOLD : RED, m ? 2 : side(0, Math.sign(v)) + 1); if (!m && Math.abs(z - 6.6) < 0.9 && Math.abs((u + 30) % 6 - 3) < 1.1) dot(u, v * 1.03, z, GOLD, 3); }
+  if (!near || sa > 0.2) for (let v = -7; v <= 7; v += q) for (let z = 3.6; z <= 9; z += q) dot(11, v, z, RED, side(1, 0) + 1);
+  if (!near || sa < -0.2) for (let v = -7.4; v <= 7.4; v += q) { const top = 17 - v * v * 0.075; for (let z = 3.6; z <= top; z += q) for (const u of [-12.6, -11.6]) { const e = z > top - 1.2 || Math.abs(v) > 6.6, out = u < -12, r = Math.hypot(v, z - 11.4), n = out ? -1 : 1; dot(u, v, z, e ? GOLD : r < 1.2 ? GOLD : r < 3.4 ? BLUE : RED, e ? 2 : r < 1.2 ? 3 : r < 3.4 ? (Math.floor(Math.atan2(z - 11.4, v) * 8 / Math.PI + 16) % 2 ? 3 : 1) : side(n, 0) + 1); } }   // its back, a blue flower on it
+  const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && Z[y * w + x] > -1e8;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) PF.px(p, x, y, '#1c0c14');
+  return p;
+}
+function mkKrsPost() {
+  const w = 40, h = 66, p = PF.create(w, h), I = ['#4a7298', '#7aa6cc', '#a8d0ea', '#d6eefb', '#ffffff'], n = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let y = 44; y < 66; y++) for (let x = 0; x < w; x++) {   // the heap of ice it is frozen into
+    const dx = (x - 19.5) / 19, up = 57 - 12 * Math.sqrt(Math.max(0, 1 - dx * dx * 1.4)) + n(x >> 2, 1) * 2.4, lo = 57 + 7.6 * Math.sqrt(Math.max(0, 1 - dx * dx));
+    if (Math.abs(dx) > 1 || y < up || y > lo) continue;
+    const k = (y - up) / (lo - up), c = n(x >> 1, y >> 1); PF.px(p, x, y, y > lo - 1.2 ? I[0] : y < up + 1 ? I[4] : I[Math.max(0, Math.min(4, Math.round(3.6 - k * 2.2 - (dx + 0.3) * 1.1 + (c - 0.5) * 1.3)))]);
+  }
+  const R = ['#6a1020', '#b8242e', '#ea5444'], C = ['#8a7a9a', '#e0dcea', '#ffffff'];
+  for (let y = 14; y < 52; y++) for (let x = 16; x < 24; x++) { const b = Math.floor((y + (x - 16) * 0.9) / 5) % 2 ? R : C; PF.px(p, x, y, x === 16 || x === 23 ? '#1c0c14' : b[x < 18 ? 2 : x < 21 ? 1 : 0]); }   // striped like a stick of sugar
+  for (let y = 30; y < 37; y++) for (let x = 11; x < 29; x++) { const e = y === 30 || y === 36 || x === 11 || x === 28; PF.px(p, x, y, e ? '#1c0c14' : y === 31 ? '#e8b25a' : y < 34 ? '#a86a30' : (x + 1) % 4 ? '#7a4820' : '#4a2812'); }   // the hub the pole goes through
+  for (let y = 0; y < 20; y++) for (let x = 9; x < 31; x++) {   // the sun
+    const dx = x - 19.5, dy = y - 9.5, r = Math.hypot(dx, dy), an = Math.atan2(dy, dx), ray = Math.cos(an * 8) > 0.1;
+    if (r < 5.6) { const m = r > 4.8; PF.px(p, x, y, m ? '#a85a10' : -dx - dy > 3 ? '#fff6b8' : dx + dy > 4 ? '#f0a020' : '#ffd040'); }
+    else if (ray && r < 9.4) PF.px(p, x, y, r > 8.2 ? '#c8701a' : r > 6.6 ? '#ffb42a' : '#a85a10');
+  }
+  for (const [x, y, c] of [[17, 8, '#5a2408'], [21, 8, '#5a2408'], [18, 11, '#8a2a18'], [19, 12, '#8a2a18'], [20, 12, '#8a2a18'], [21, 11, '#8a2a18'], [16, 10, '#ff8a5a'], [22, 10, '#ff8a5a'], [17, 7, '#5a2408'], [21, 7, '#5a2408']]) PF.px(p, x, y, c);
+  return p;
+}
+function mkKrsRing() {   // a bread ring with poppy seed
+  const p = PF.create(15, 13);
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 15; x++) {
+    const dx = (x - 7) / 7, dy = (y - 6) / 6, r = Math.hypot(dx, dy), i = Math.hypot((x - 7) / 2.6, (y - 5.6) / 1.9);
+    if (r > 1.03 || i < 0.8) continue;
+    const m = -dx * 0.5 - dy; PF.px(p, x, y, r > 0.88 || i < 1.15 ? '#5a2c10' : (x * 7 + y * 5) % 11 === 0 && y < 9 ? '#2a1830' : m > 0.45 ? '#ffe0a0' : m > -0.2 ? '#f0b458' : '#c87c30');
+  }
+  return p;
+}
+function mkKrsIcon() {   // for the book, the arrow and the wounds: the post, the pole, the sledge
+  const G = ['....33......', '...3223.....', '....33......', '....15......', '66666666666.', '....51....6.', '....15..4444', '....51..4224', '....15..4444', '...7777.6..6', '..77887766666', '...7777.....'], p = PF.create(20, 18);
+  const P = { 1: '#c82c34', 2: '#fff6b8', 3: '#ffc030', 4: '#d8323a', 5: '#ffffff', 6: '#8a5428', 7: '#9ccbe8', 8: '#ffffff' };
+  G.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ((G[y + b] || '')[x + a] === undefined || (G[y + b] || '')[x + a] === '.') PF.px(p, x + a + 3, y + b + 3, '#1c0c14'); } });
+  G.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') PF.px(p, x + 3, y + 3, P[r[x]]); });
+  return p;
+}
 function mkStake(v, hot) {
   const wear = v % 3, lean = v >= 3 ? 1 : 0, p = PF.create(11, 23);
   const AX = y => 5 + lean * (20 - y) * 0.1;   // the axis: leaning, the top sits further right
@@ -12449,6 +12502,10 @@ const SPRITES = {
   hdgBall: { n: 9, make: mkHedgeBall },
   hdgLamp: { n: 2, make: mkHedgeLamp },
   hdgRose: { n: 3, make: mkHedgeRose },
+  krsSled: { n: 32, make: mkKrsSled },   // Карусель на льду
+  krsPost: { n: 1, make: mkKrsPost },
+  bagel: { n: 1, make: mkKrsRing },
+  krsIcon: { n: 1, make: mkKrsIcon },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
   yokeBeam: { n: 1, make: mkYokeBeam },

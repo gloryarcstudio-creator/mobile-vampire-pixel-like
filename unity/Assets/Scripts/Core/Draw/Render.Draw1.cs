@@ -341,6 +341,7 @@ namespace Twilight.Core
         } }
 
         if (s.flxSeen > 0) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+        if (s.krs != null) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
         if (s.sph != null) sphGround(s, X, Y);   // Каменный сфинкс: its slabs, under the crystals
         if (s.swnN > 0) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
 
@@ -390,6 +391,7 @@ namespace Twilight.Core
             for (int i = 0; i < 5; i++) { var a = s.t * 1.4 + i * 1.2566; var rr = 17; l.fillRect(Round(px + Cos(a) * rr), Round(py + 2 + Sin(a) * rr * 0.45), 1, 1); }
           }
           if (p.kind == "loaf") { drawLoaf(s, p, px, py); continue; }   // Печь-погорелица
+          if (p.kind == "bagel") { l.globalAlpha = 1; shadow(px, py + 6, 7); spr("bagel", 0, px, py + Round(Abs(Sin(s.t * 3 + p.x)) * -2)); continue; }   // Карусель на льду: a bread ring
           if (p.kind == "pie") { drawPie(s, p, px, py); continue; }   // Избушка на курьих ножках
           if (p.kind == "magnet") glow(px, py, 18, "rgba(120,190,255,A)", 0.4 + Sin(s.t * 5) * 0.15);
           if (p.kind == "scroll") glow(px, py, 18, "rgba(150,200,255,A)", 0.4 + Sin(s.t * 7) * 0.15);

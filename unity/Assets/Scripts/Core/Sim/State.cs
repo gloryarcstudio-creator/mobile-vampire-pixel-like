@@ -523,6 +523,9 @@ namespace Twilight.Core
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
         public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
+        public double krsT = double.NaN;   // Карусель на льду (C378): the next, the one now; how many came, those he pushed, whole turns, sledges let fly, those that sank unused, foes struck, felled, scooped up, most by one; bread rings eaten, health of them, till when wounds are lighter, harm spared
+        public Krs krs;
+        public double krsN = double.NaN, krsPushed = double.NaN, krsLaps = double.NaN, krsDone = double.NaN, krsLost = double.NaN, krsHits = double.NaN, krsKills = double.NaN, krsRid = double.NaN, krsBest = double.NaN, krsRings = double.NaN, krsAte = double.NaN, krsTmp = double.NaN, krsEased = double.NaN;
         public double sphT = double.NaN;   // Каменный сфинкс (C369): the next, the one now; how many came, riddles asked, answered right, wrong, those it gave up waiting for, visits with all of them right; foes turned to sand, to stone, most to sand at one answer, times its paw struck him
         public Sphinx sph;
         public double sphN = double.NaN, sphAsked = double.NaN, sphRight = double.NaN, sphWrong = double.NaN, sphBored = double.NaN, sphWhole = double.NaN, sphSand = double.NaN, sphStone = double.NaN, sphBest = double.NaN, sphOuch = double.NaN;
@@ -1409,6 +1412,7 @@ namespace Twilight.Core
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double pitT = double.NaN, pitAt = double.NaN, pitUp = double.NaN, pitRush = double.NaN, pitX = double.NaN, pitY = double.NaN;   // «Пропасть за спиной»: s down in the pit yet; no wound from it till, in the air till, angry till; where it sits
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
+        public double krsAt = double.NaN, krsGot = double.NaN;   // Карусель на льду: till when it is not struck again, which carousel has struck it
         public double sphT = double.NaN;   // Каменный сфинкс: till when it is stone
         public string skpSt; public bool skpHit;   // Элита со скакалкой: call, turn, knot, or nothing; the hero struck since he was last clear of the rope
         public double skpCd = double.NaN, skpK = double.NaN, skpId = double.NaN, skpX = double.NaN, skpY = double.NaN, skpUx = double.NaN, skpUy = double.NaN, skpQ = double.NaN, skpT = double.NaN, skpB = double.NaN, skpC = double.NaN, skpSd = double.NaN, skpAt = double.NaN;   // …see Sim.Rope.cs
@@ -1898,6 +1902,17 @@ namespace Twilight.Core
         public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
         public string st;
     }
+    // s.krs (Карусель на льду): `x`, `y` the foot of the post, `st` up, stand, loose, fly, gone, `stT` s in that; `a` where the long arm points (in the plane of the ground, `squash` as deep as wide), `w` how fast it goes round,
+    // `v` the same, but heavier (what the sledge and the rope feel), `R` how far out the sledge is, `pa`, `pw` the pole's angle and speed (as `a`, `w` till the rope is off it), `a0`, `R0` where the winding began, `turn` how far
+    // round it has gone, `laps` whole turns, `touch` s.t when he last pushed, `till` when it sinks, `got` foes struck, `ride` scooped up, `go` where the rope will snap, `sx`, `sy`, `ux`, `uy`, `d` the sledge flying: whence, whither, how far
+    public sealed partial class Krs
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, stT = double.NaN, a = double.NaN, w = double.NaN, v = double.NaN, R = double.NaN, pa = double.NaN, pw = double.NaN, a0 = double.NaN, R0 = double.NaN, turn = double.NaN, laps = double.NaN, touch = double.NaN, till = double.NaN, got = double.NaN, ride = double.NaN, go = double.NaN, sx = double.NaN, sy = double.NaN, ux = double.NaN, uy = double.NaN, d = double.NaN, seed = double.NaN;
+        public string st;
+        public List<KrsRing> air;   // bread rings on their way
+        public bool prize;
+    }
+    public sealed partial class KrsRing { public double x0 = double.NaN, y0 = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; }
     // s.sph (Каменный сфинкс): `x`, `y` the middle of its base; `st` up, ask, yes, no, bow, gone; `q` which riddle, `opts` the kinds on the slabs, `right` the answer, `pick` which slab
     // (-1: none yet), `had` the riddles it has asked, `on` the slab he stands on (-1), `fill` s he has, `off` the slab he must step off first (-1), `got` right answers, `at` when it next
     // slows them, `px`, `py` where the paw comes down

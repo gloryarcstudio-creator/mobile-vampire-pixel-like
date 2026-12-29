@@ -57,6 +57,7 @@ namespace Twilight.Core
             if (L.ph == "vlt") { if (s.vlt == null || s.vlt.id != L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
             L.t += dt;
             if (L.ph == "skp") { if (!skpHeld(s, o, L)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
+            if (L.ph == "krs") { if (s.krs == null || s.krs.n != L.m || s.krs.st == "gone") skpFree(o, 0.6); return; }   // Карусель на льду: riding in the sledge (krsSystem moves it)
             if (L.ph == "kol") { kolFly(s, o, L); return; }   // Колобок has knocked it over
             if (L.ph == "mol") { molKid(s, o, L, dt); return; }   // Молодильное яблоко: a child for a while
             if (L.ph == "butt") { goatFly(s, o, L); return; }   // Коза-дереза has tossed it

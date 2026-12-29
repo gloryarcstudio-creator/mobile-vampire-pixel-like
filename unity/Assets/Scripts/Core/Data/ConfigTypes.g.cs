@@ -100,6 +100,7 @@ namespace Twilight.Core
         public CfgSamovar samovar;
         public CfgSeesaw seesaw;
         public CfgSnowman snowman;
+        public CfgCarousel carousel;
         public CfgBarkhan barkhan;
         public CfgHut hut;
         public CfgDrake drake;
@@ -3037,6 +3038,62 @@ namespace Twilight.Core
         public double thaw = double.NaN;
         public double[] gold;
         public double fade = double.NaN;
+    }
+
+    public sealed partial class CfgCarousel
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double[] dist;
+        public double squash = double.NaN;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double leave = double.NaN;
+        public double body = double.NaN;
+        public double pad = double.NaN;
+        public double arm = double.NaN;
+        public double grip = double.NaN;
+        public double[] rope;
+        public double drag = double.NaN;
+        public double max = double.NaN;
+        public double ease = double.NaN;
+        public double full = double.NaN;
+        public double least = double.NaN;
+        public double laps = double.NaN;
+        public double wide = double.NaN;
+        public double len = double.NaN;
+        public double hit = double.NaN;
+        public double dmg = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double stop = double.NaN;
+        public double knock = double.NaN;
+        public double kb = double.NaN;
+        public double push = double.NaN;
+        public double again = double.NaN;
+        public double seats = double.NaN;
+        public double big = double.NaN;
+        public double heal = double.NaN;
+        public double snack = double.NaN;
+        public double toss = double.NaN;
+        public double soft = double.NaN;
+        public double hold = double.NaN;
+        public double free = double.NaN;
+        public double spin = double.NaN;
+        public double wind = double.NaN;
+        public double coils = double.NaN;
+        public double run = double.NaN;
+        public double fly = double.NaN;
+        public double lane = double.NaN;
+        public double smash = double.NaN;
+        public double smashOwn = double.NaN;
+        public double smashBoss = double.NaN;
+        public double burst = double.NaN;
+        public double blow = double.NaN;
+        public double daze = double.NaN;
+        public double need = double.NaN;
+        public double coin = double.NaN;
+        public double gone = double.NaN;
     }
 
     public sealed partial class CfgBarkhan
@@ -6375,6 +6432,7 @@ namespace Twilight.Core
         public bool banks;
         public bool thinice;
         public bool snowman;
+        public bool carousel;
         public bool meteors;
         public bool rift;
         public bool geyser;

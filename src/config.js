@@ -1135,6 +1135,17 @@ const CONFIG = {
   snowman: { first: 75, every: 140, dist: [34, 50], rise: 0.5, life: 40, r: [4.5, 9], full: 420, bank: 2, gale: 1.5, yeti: 0.3, heavy: 0.18, steer: 12,
              nudge: 8, shove: 95, chill: 1.2, again: 0.6, leave: 2.5, least: 0.2, up: 0.9, dur: [12, 30], gap: [1.3, 0.6], reach: [90, 125], dmg: [14, 26],
              splash: [12, 18], fly: 0.42, windup: 0.22, kb: 55, elite: 0.6, boss: 0.3, melt: 0.15, thaw: 4, gold: [4, 12], fade: 0.9 },
+  // Снежный перевал: Карусель на льду, a winter sport of old. Every `every` s (from `first`) a post frozen into the ice comes up over `rise` s, `dist` from the hero (ahead of him if he walks), a long pole
+  // across the top of it: `arm` units one way, a sledge on a rope at the end of that, `grip` the other. He leans on either half, from either side (nearer than `pad` to it), and as he runs round, it goes round before
+  // him; the nearer to the post, the faster (`max` radians a second at most). Let go, it runs on and slows (`drag`). The rope pulls out with the speed (`rope`: at rest, at `full` radians a second;
+  // `ease`: how soon). Going faster than `least` of `full`, the sledge (`wide` across, `len` along, to each side) strikes whoever it meets, once in `again` s: `hit` of its health, `dmg` at least (grows with theirs), an elite `own`,
+  // a guardian `boss` (it is slowed to `stop` by one); the pole only pushes: `knock` of its health. The first `seats` plain foes no bigger than `big` are scooped up and ride. Each whole turn throws him a bread ring
+  // (`toss` s in the air, `snack` from the post, `heal` health). While he pushes, and `hold` s after, wounds are `soft` times as deep. After `laps` turns the rope slips off the pole
+  // and winds round the post: the sledge goes round by itself, in and in to `wind` over `coils` turns, faster and faster (from `free` to `spin` a second), then on till it points where most foes stand; there the rope snaps: it flies `run` units in `fly` s, `lane` to either side: `smash` of their health (`smashOwn`, `smashBoss`), then goes to pieces in a drift: those within `burst` lose `blow`, and the riders with them, dazed for
+  // `daze` s. If it struck `need` foes in all, a chest stays by the post, else `coin` gold. It waits `life` s for him, and `leave` s once he has let go; then it sinks (`gone` s). Placed by a hash of the run's seed. Not in the finale
+  carousel: { first: 155, every: 150, dist: [48, 62], squash: 0.72, rise: 0.9, life: 36, leave: 8, body: 9, pad: 8, arm: 42, grip: 30, rope: [10, 26], drag: 0.7, max: 3.6, ease: 2.2, full: 3, least: 0.35, laps: 6,
+              wide: 8, len: 13, hit: 0.35, dmg: 14, own: 0.1, boss: 0.025, stop: 0.4, knock: 0.06, kb: 150, push: 95, again: 0.6, seats: 3, big: 9, heal: 6, snack: 20, toss: 0.5, soft: 0.6, hold: 0.35,
+              free: 4.2, spin: 8.5, wind: 26, coils: 1.5, run: 72, fly: 0.6, lane: 15, smash: 0.6, smashOwn: 0.2, smashBoss: 0.06, burst: 36, blow: 0.5, daze: 2, need: 20, coin: 14, gone: 0.9 },
   // Поющие пески: Бархан. Every `every` s (from `first`) a crescent dune heaves up over `rise` s, its middle `dist` from
   // the hero (ahead of him if he walks), its hollow open to one of five sides. Its crest is an arc `r` from the middle,
   // `span` radians long, of `n` pieces. Where he runs along it (within `near`) a piece gives way: the sand slides to the
@@ -3177,7 +3188,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'sphinx', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'sphinx', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut', 'carousel'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. Волкодлак втыкает нож в пень и оборачивается волком: выдерни нож. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk', 'volkodlak'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -3185,10 +3196,10 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волки и седая волчица, ледяные огоньки, наледь. Щитоносцы прикрыты льдом, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волки и волчица, ледяные огоньки, наледь. Щитоносцы во льду, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит, карусель бьёт.',
     cost: 200, unlockAt: 600,
     roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard', 'shewolf'], from: { wraith: 150, troll: 210 },
-    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true, snowman: true,
+    swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true, snowman: true, carousel: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
               ['pine', 0], ['pine', 0], ['bones', 0], ['snowStump', 0], ['snowRock', 0]], preview: ['wolf', 'frostling', 'wisp'], prop: 'icelamp', propChips: ['#ffffff', '#b9efff', '#5dbfe9', '#595d7c'],
@@ -3718,6 +3729,7 @@ const TIPS = {
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
   hut: { run: true, text: 'Избушка на курьих ножках! Она всё время отворачивает дверь, а поворачиваясь, пинает врагов. Обеги её вплотную и встань перед дверью: избушка сядет и угостит пирожками. Чем больше врагов она распинала, тем больше пирожков' },
   barkhan: { run: true, text: 'Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук' },
+  carousel: { run: true, text: 'Карусель на льду! Упрись в жердь у самого столба и бегай по кругу: сани на другом конце сметут толпу. Чем ближе к столбу, тем быстрее. После шести кругов сани сорвутся и сметут всех вокруг' },
   snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
   anvil: { run: true, text: 'Небесная кузня! Молот бьёт по твоей тени. Встань у наковальни, а когда тень замрёт, отбеги. Четыре удара, пока железо горячо, и сундук твой' },
@@ -3842,6 +3854,7 @@ const ACHIEVEMENTS = {
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
+  sledRide:  { name: 'С ветерком', text: 'Собей 80 врагов одной каруселью на льду', stat: 'krsBest', goal: 80, gold: 150, maps: ['pass'] },
   riddles:   { name: 'Хранитель ответов', text: 'Отгадай девять загадок каменного сфинкса за один забег', stat: 'sphRight', goal: 9, gold: 150, maps: ['dunes'] },
   swanBest:  { name: 'Лебединый танец', text: 'За один танец Царевны-лягушки собей лебедями 100 врагов', stat: 'swnBest', goal: 100, gold: 150, maps: ['marsh'] },
   dewBloom:  { name: 'Цветовод',        text: 'Четырежды накорми росянку досыта за один забег', stat: 'dewBlooms', goal: 4, gold: 150, maps: ['marsh'] },

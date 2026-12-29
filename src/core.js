@@ -177,6 +177,7 @@ function createGame(seed, opts = {}) {
     bkhT: 1e9, bkh: null, bkhN: 0, bkhCuts: 0, bkhHits: 0, bkhKills: 0, bkhBest: 0, bkhGot: 0, bkhWhole: 0, bkhRich: 0, bkhLost: 0,   // Бархан: the next, the one now, how many came, pieces of crest brought down, blows dealt, foes felled, most felled by one, foes struck, whole crests down, chests, blown away
     smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
     drakeT: 1e9, drake: null, drakeN: 0, drakeTaken: 0, drakeLost: 0, drakeHatched: 0, drakeWarm: 0, drakeGulps: 0, drakeBlows: 0, drakeHits: 0, drakeKills: 0, drakeBest: 0, drakeSips: 0,   // Драконье яйцо: the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
+    krsT: 1e9, krs: null, krsN: 0, krsPushed: 0, krsLaps: 0, krsDone: 0, krsLost: 0, krsHits: 0, krsKills: 0, krsRid: 0, krsBest: 0, krsRings: 0, krsAte: 0, krsTmp: 0, krsEased: 0,   // Карусель на льду: the next, the one now; how many came, those he pushed, whole turns, sledges let fly, those that sank unused, foes struck, felled, scooped up, most by one; bread rings eaten, health of them, till when wounds are lighter, harm spared
     sphT: 1e9, sph: null, sphN: 0, sphAsked: 0, sphRight: 0, sphWrong: 0, sphBored: 0, sphWhole: 0, sphSand: 0, sphStone: 0, sphBest: 0, sphOuch: 0,   // Каменный сфинкс: the next, the one now; how many came, riddles asked, answered right, wrong, those it gave up waiting for, visits with all of them right; foes turned to sand, to stone, most to sand at one answer, times its paw struck him
     swnT: 1e9, swn: null, swnLakes: [], swnFlocks: [], swnN: 0, swnTaken: 0, swnDone: 0, swnLost: 0, swnL: 0, swnR: 0, swnSoaked: 0, swnHits: 0, swnWet: 0, swnKills: 0, swnBest: 0, swnShots: 0, swnGifts: 0,   // Царевна-лягушка: the next, the one now, her lakes and flocks of swans; how many came, arrows picked up, brought, frogs gone without; lakes, flocks, foes in the water, under the swans, of those in the water, felled, most in one dance, shots beaten down, chests
     anvT: 1e9, anv: null, anvN: 0, anvBlows: 0, anvForged: 0, anvDone: 0, anvLost: 0, anvHits: 0, anvKills: 0, anvBest: 0, anvHurt: 0, anvTmp: 0, anvEased: 0,   // Небесная кузня: the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
@@ -260,6 +261,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].seesaw) s.sawT = CONFIG.seesaw.first;
   if (MAPS[s.mapId].anvil) s.anvT = CONFIG.anvil.first;
   if (MAPS[s.mapId].sphinx) s.sphT = CONFIG.sphinx.first;
+  if (MAPS[s.mapId].carousel) s.krsT = CONFIG.carousel.first;
   if (MAPS[s.mapId].swans) s.swnT = CONFIG.swans.first;
   if (MAPS[s.mapId].drake) s.drakeT = CONFIG.drake.first;
   if (MAPS[s.mapId].snowman) s.smanT = CONFIG.snowman.first;
@@ -599,6 +601,7 @@ function stepGame(s, dt, input) {
   if (s.organ && !under && !over) organPush(s, h, CONFIG.bog.foot, h.r, dt);   // Хрустальный орган: between its pipes, not through them
   if (s.vein && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
   if (s.sph && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
+  if (s.krs && !under && !over) krsPush(s, h, CONFIG.bog.foot, h.r);   // Карусель на льду: a solid post
   if (s.anv && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
   if (s.hdg && !under && !over && !h.fly) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
   h.moving = (il > 0.05 && !down) || riding || under;
@@ -685,6 +688,7 @@ function stepGame(s, dt, input) {
   if (s.saw || s.t >= s.sawT) sawSystem(s, dt);   // Подкидная доска
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
   if (s.sph || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
+  if (s.krs || s.t >= s.krsT) krsSystem(s, dt);   // Карусель на льду
   if (s.anv || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня
   if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
   if (s.bkh || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
@@ -3368,6 +3372,7 @@ function enemySystem(s, dt) {
     if (s.organ && !def.float && !def.wobble && !def.ghost && !e.boss) organPush(s, e, e.r * 0.6, e.r * 0.6, dt);   // round the pipes of a crystal organ
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.sph && !def.float && !def.wobble && !def.ghost && !e.boss) sphPush(s, e, e.r * 0.6, e.r * 0.6);   // round the sphinx
+    if (s.krs && !def.float && !def.wobble && !def.ghost && !e.boss) krsPush(s, e, e.r * 0.6, e.r * 0.6);   // round the post of the carousel
     if (s.anv && !def.float && !def.wobble && !def.ghost && !e.boss) anvPush(s, e, e.r * 0.6, e.r * 0.6);   // and round the anvil
     if (s.hdg) hdgFoe(s, e, def);   // «Живая изгородь»
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
@@ -4115,7 +4120,7 @@ function hdgClear(s) {   // nothing solid where it would grow
   const C = CONFIG.hedge, h = s.hero, w = C.cols * C.cell / 2 + 26, H = C.rows * C.cell / 2 + 26;
   const at = o => !!o && Math.abs(o.x - h.x) < w && Math.abs(o.y - h.y) < H;
   if (s.caravan || s.trader && at(s.trader)) return false;
-  for (const o of [s.gate, s.hut, s.organ, s.vein, s.sph, s.anv, s.rick, s.saw, s.samovar, s.sman, s.bkh, s.swn, s.dw, s.sundew, s.drake, s.mill]) if (at(o)) return false;
+  for (const o of [s.gate, s.hut, s.organ, s.vein, s.sph, s.anv, s.rick, s.saw, s.samovar, s.sman, s.bkh, s.swn, s.dw, s.sundew, s.drake, s.mill, s.krs]) if (at(o)) return false;
   for (const m of s.mounds) if (at(m)) return false;
   return true;
 }
@@ -6810,6 +6815,156 @@ function swnFly(s, dt) {   // the swans on their way: each foe under them is str
   }
   s.dmgSrc = src; s.swnKills += s.kills - k0;
   if (s.swnFlocks.some(w => w.t * F.speed >= F.len)) s.swnFlocks = s.swnFlocks.filter(w => w.t * F.speed < F.len);
+}
+// Карусель на льду (maps with `carousel`): a post in the ice, a long pole across it, a sledge on a rope at the far end. He runs round pushing the pole, the sledge flies round and strikes whoever it meets; after `laps`
+// turns the rope slips off the pole and winds round the post: the sledge comes in and in through the crowd, then flies off. `s.krs` {n, x, y (the foot of the post), t, st 'up' | 'stand' | 'loose' | 'fly' | 'gone', stT, a: where the long arm points (in the plane of the ground, `squash` as
+// deep as wide), w: how fast it goes round, v: the same, but heavier (what the sledge and the rope feel), R: how far out the sledge is, turn: how far round it has gone, laps whole turns, touch: s.t when he last pushed,
+// till: when it sinks, got: foes struck, ride: how many it has scooped up, go: where the rope will snap, sx, sy, ux, uy, d: the sledge flying, whence, whither, how far; air: bread rings on their way, prize, seed;
+// pa, pw: the pole's angle and speed (the same as `a`, `w` till the rope is off it); a0, R0: where the winding began}.
+// Riders are held in `e.lasso` {ph 'krs', m the carousel's n, i the seat}. Placed by a hash of the run's seed (no s.rng)
+const krsWrap = d => d - Math.PI * 2 * Math.round(d / (Math.PI * 2));
+const krsPrey = e => smanPrey(e) && !e.blink && !e.illusion && !e.lasso && !e.hurl;
+function krsSled(k) {   // where the sledge is
+  const C = CONFIG.carousel;
+  if (k.st === 'fly') return [k.sx + k.ux * k.d, k.sy + k.uy * k.d];
+  return [k.x + Math.cos(k.a) * k.R, k.y + Math.sin(k.a) * k.R * C.squash];
+}
+function krsPush(s, o, foot, pad) {   // the post is solid
+  const k = s.krs, C = CONFIG.carousel;
+  if (k.st === 'gone' || k.t < C.rise * 0.5) return;
+  const R = C.body + pad, dx = o.x - k.x, dy = (o.y + foot - k.y) / C.squash, d = Math.hypot(dx, dy);
+  if (d >= R) return;
+  if (d < 1e-3) { o.x = k.x + R; return; }
+  o.x = k.x + dx * R / d; o.y = k.y - foot + dy * R / d * C.squash;
+}
+function krsPlace(s, C, n) {
+  const h = s.hero, u = j => bogHash(s.bogSeed, 9100 + n, j), way = h.moving ? Math.atan2(h.dirY, h.dirX) : u(1) * Math.PI * 2;
+  let x = 0, y = 0;
+  for (let i = 0; i < 7; i++) {   // ahead of him first, wider and wider to the sides, till the spot is clear
+    const a = way + (u(10 + i) - 0.5) * (1 + i * 0.9), d = C.dist[0] + u(20 + i) * (C.dist[1] - C.dist[0]);
+    x = h.x + Math.cos(a) * d; y = h.y + CONFIG.bog.foot + Math.sin(a) * d;
+    if (!(s.spring && Math.hypot(s.spring.x - x, s.spring.y - y) < 60) && !(s.sman && Math.hypot(s.sman.x - x, s.sman.y - y) < 40)) break;
+  }
+  return { n, x, y, t: 0, st: 'up', stT: 0, a: Math.atan2((y - h.y) / C.squash, x - h.x), w: 0, v: 0, R: C.arm + C.rope[0], pa: 0, pw: 0, a0: 0, R0: 0, turn: 0, laps: 0, touch: -9, till: 1e9, got: 0, ride: 0, go: 0, sx: x, sy: y, ux: 1, uy: 0, d: 0, air: [], prize: false, seed: u(0) };
+}
+function krsLean(s, k, dt) {   // he leans on the pole, on whichever half he has run up against: it gives way before him
+  const C = CONFIG.carousel, h = s.hero, x = h.x - k.x, y = (h.y + CONFIG.bog.foot - k.y) / C.squash, r = Math.hypot(x, y);
+  if (r > Math.max(C.arm, C.grip) + 3 || r < 1) return false;
+  const at = Math.atan2(y, x), need = Math.asin(Math.min(1, C.pad / Math.max(r, C.pad)));
+  for (let half = 0; half < 2; half++) {
+    if (r > (half ? C.grip : C.arm) + 3) continue;
+    const d = krsWrap(at - k.a - half * Math.PI);
+    if (Math.abs(d) >= need) continue;
+    const da = d - (d >= 0 ? need : -need);
+    k.a += da; k.turn += da;
+    k.w = Math.max(-C.max, Math.min(C.max, k.w + da / dt));
+    return true;
+  }
+  return false;
+}
+function krsStrike(s, k, e, nx, ny, part) {   // the sledge, or the pole (part 0), has met this one
+  const C = CONFIG.carousel, big = e.boss || e.elite, m = part === 0 ? C.knock : e.boss ? (part === 2 ? C.smashBoss : C.boss) : e.elite ? (part === 2 ? C.smashOwn : C.own) : part === 2 ? C.smash : part === 3 ? C.blow : C.hit;
+  e.krsAt = s.t + C.again;
+  if (part) { if (e.krsGot !== k.n) { e.krsGot = k.n; k.got++; } s.krsHits++; addFx(s, { type: 'krshit', x: e.x, y: e.y, r: e.r, n: k.got % 8, t: 0, life: 0.4 }); }
+  damageEnemy(s, e, Math.max(part && !big ? C.dmg * enemyHpMul(s) : 1, e.maxHp * m), nx, ny, big ? 0 : part ? C.kb : C.push);
+}
+function krsSweep(s, k) {   // whoever stands in the way of it as it goes round
+  const C = CONFIG.carousel, q = Math.min(1, Math.abs(k.v) / C.full), dir = k.v < 0 ? -1 : 1;
+  if (q < C.least) return;
+  const L = []; forEnemiesNear(s, k.x, k.y, k.R + 18, e => { if (krsPrey(e) && !(e.krsAt > s.t)) L.push(e); });
+  const k0 = s.kills, src = s.dmgSrc; let hit = 0; s.dmgSrc = null;
+  for (const e of L) {
+    const x = e.x - k.x, y = (e.y + e.r * 0.6 - k.y) / C.squash, r = Math.hypot(x, y) || 1, d = krsWrap(Math.atan2(y, x) - k.a), al = r * Math.cos(d), ac = r * Math.sin(d);
+    const sled = Math.abs(al - k.R) < C.wide + e.r * 0.5 && Math.abs(ac) < C.len + e.r * 0.5, pole = !sled && k.st === 'stand' && al < C.arm && al > -C.grip && r > C.body + 4 && Math.abs(ac) < 4 + e.r * 0.5;
+    if (!sled && !pole) continue;
+    if (sled && k.ride < C.seats && !e.boss && !e.elite && lassoable(e, C.big) && goatFair(e)) {   // scooped up
+      e.lasso = { ph: 'krs', t: 0, m: k.n, i: k.ride++ }; e.under = true; e.kbx = e.kby = 0; e.krsGot = k.n; k.got++; s.krsRid++;
+      s.events.push('krsride'); continue;
+    }
+    const tx = -y / r * dir, ty = x / r * dir, nx = x / r * 0.6 + tx * 0.8, ny = y / r * 0.6 + ty * 0.8;
+    krsStrike(s, k, e, nx, ny, sled ? 1 : 0);
+    if (sled) hit++;
+    if (e.boss && !e.dead) { k.w *= C.stop; k.v *= C.stop; }
+  }
+  s.dmgSrc = src; s.krsKills += s.kills - k0;
+  if (hit) s.events.push('krshit');
+}
+function krsLane(s, k, a, dir) {   // the sledge let go at `a`: whence, whither, how many stand in its way
+  const C = CONFIG.carousel, x = k.x + Math.cos(a) * C.wind, y = k.y + Math.sin(a) * C.wind * C.squash; let ux = -Math.sin(a) * dir, uy = Math.cos(a) * dir * C.squash; const l = Math.hypot(ux, uy); ux /= l; uy /= l;
+  let n = 0; for (const e of s.enemies) { if (!krsPrey(e)) continue; const dx = e.x - x, dy = e.y - y, q = dx * ux + dy * uy; if (q > 0 && q < C.run && Math.abs(dx * uy - dy * ux) < C.lane + 4) n++; }
+  return [x, y, ux, uy, n];
+}
+function krsLap(s, k) {   // once more round
+  const C = CONFIG.carousel, h = s.hero, dir = k.turn < 0 ? -1 : 1, a = Math.atan2((h.y + CONFIG.bog.foot - k.y) / C.squash, h.x - k.x) + dir * 1.6, [x, y] = krsSled(k);
+  k.laps++; s.krsLaps++;
+  k.air.push({ x0: x, y0: y, x: k.x + Math.cos(a) * C.snack, y: k.y + Math.sin(a) * C.snack * C.squash, t: 0 });
+  s.events.push('krslap' + Math.min(4, k.laps - 1));
+  if (k.laps < C.laps) return;
+  k.st = 'loose'; k.stT = 0; k.pw = k.w; k.a0 = k.a; k.R0 = k.R; k.w = dir * C.free;
+  let best = -1; for (let i = 1; i <= 16; i++) { const b = k.a + dir * (C.coils * Math.PI * 2 + i * Math.PI / 8), n = krsLane(s, k, b, dir)[4]; if (n > best) { best = n; k.go = b; } }
+  s.events.push('krsloose');
+}
+function krsRiders(s, k, end) {   // those in it go where it goes; at the end they are out of it
+  const C = CONFIG.carousel, [x, y] = krsSled(k), dir = k.w < 0 ? -1 : 1, fly = k.st === 'fly', tx = fly ? k.ux : -Math.sin(k.a) * dir, ty = fly ? k.uy : Math.cos(k.a) * dir * C.squash;
+  for (const e of s.enemies) {
+    if (!e.lasso || e.lasso.ph !== 'krs' || e.dead) continue;
+    if (end) { e.lasso = null; e.under = false; e.dazeT = Math.max(e.dazeT || 0, C.daze); continue; }
+    const j = 1 - e.lasso.i; e.lasso.t = k.t; e.x = x + tx * j * 6; e.y = y + ty * j * 6 - e.r * 0.6 + 1;
+  }
+}
+function krsSystem(s, dt) {
+  const C = CONFIG.carousel, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.krs) {
+    if (s.t < s.krsT) return;
+    s.krsT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    s.krs = krsPlace(s, C, ++s.krsN);
+    s.events.push('krsup');
+  }
+  const k = s.krs;
+  k.t += dt; k.stT += dt;
+  for (const p of k.air) { p.t += dt; if (p.t >= C.toss) { const eat = chMod(s, 'potions', 1, (a, v) => a * v) > 0; s.pickups.push(eat ? { kind: 'bagel', x: p.x, y: p.y - foot } : { kind: 'coin', x: p.x, y: p.y - foot, v: 3 }); } }   // «Без зелий» holds here too
+  k.air = k.air.filter(p => p.t < C.toss);
+  if (k.st === 'up') { if (k.stT >= C.rise) { k.st = 'stand'; k.stT = 0; k.till = s.t + C.life; } k.pa = k.a; return; }
+  if (k.st === 'gone') { if (k.stT >= C.gone && !k.air.length) s.krs = null; return; }
+  if (k.st === 'fly') {
+    const q = Math.min(1, k.stT / C.fly), d = C.run * q * (2 - q), L = [], k0 = s.kills, src = s.dmgSrc; k.d = d; const [x, y] = krsSled(k); krsRiders(s, k, false);
+    forEnemiesNear(s, x, y, C.lane + 18, e => { if (krsPrey(e) && !(e.krsAt > s.t) && Math.hypot(e.x - x, e.y + e.r * 0.6 - y) < C.lane + e.r * 0.6) L.push(e); });
+    s.dmgSrc = null;
+    for (const e of L) { const sd = (e.x - k.sx) * -k.uy + (e.y - k.sy) * k.ux < 0 ? -1 : 1; krsStrike(s, k, e, k.ux * 0.6 - k.uy * sd * 0.8, k.uy * 0.6 + k.ux * sd * 0.8, 2); }
+    if (L.length) s.events.push('krshit');
+    if (q >= 1) {   // to pieces in a drift
+      krsRiders(s, k, true); const N = [];
+      forEnemiesNear(s, x, y, C.burst + 14, e => { if (krsPrey(e) && Math.hypot(e.x - x, e.y + e.r * 0.6 - y) < C.burst) N.push(e); });
+      for (const e of N) { const dx = e.x - x, dy = e.y - y, r = Math.hypot(dx, dy) || 1; krsStrike(s, k, e, dx / r, dy / r, 3); }
+      addFx(s, { type: 'krsburst', x, y, r: C.burst, seed: k.seed, t: 0, life: 0.9 });
+      s.events.push('krsburst');
+      k.st = 'gone'; k.stT = 0; s.krsDone++; s.krsBest = Math.max(s.krsBest, k.got); k.prize = k.got >= C.need;
+      s.pickups.push(k.prize ? { kind: 'chest', x: k.x, y: k.y + 12 - foot, v: C.coin } : { kind: 'coin', x: k.x, y: k.y + 12 - foot, v: C.coin });
+      if (k.prize) s.events.push('krsgift');
+    }
+    s.dmgSrc = src; s.krsKills += s.kills - k0;
+    return;
+  }
+  const a0 = k.w * dt; k.a += a0; k.turn += a0;
+  if (k.st === 'loose') {   // off the pole, the rope winds round the post: in and in, faster and faster, then away, where they are thickest
+    const dir = k.w < 0 ? -1 : 1; k.v = k.w; k.pa += k.pw * dt; k.pw *= Math.exp(-C.drag * dt); s.krsTmp = s.t + C.hold;
+    k.R = k.R0 + (C.wind - k.R0) * Math.min(1, (k.a - k.a0) * dir / (C.coils * Math.PI * 2)); k.w = dir * Math.min(C.spin, C.free * k.R0 / k.R);
+    krsRiders(s, k, false); krsSweep(s, k);
+    if ((k.a - k.go) * dir >= 0) { const [x, y, ux, uy] = krsLane(s, k, k.go, dir); k.a = k.go; k.sx = x; k.sy = y; k.ux = ux; k.uy = uy; k.d = 0; k.st = 'fly'; k.stT = 0; s.events.push('krsfly'); }
+    return;
+  }
+  const free = h.hp > 0 && !s.over && !h.fly && mortarFree(s);
+  if (free && krsLean(s, k, dt)) {
+    if (s.t - k.touch > 1) s.events.push('krsgrip');
+    if (k.touch < 0) s.krsPushed++;
+    k.touch = s.t; k.till = Math.max(k.till, s.t + C.leave); s.krsTmp = s.t + C.hold;
+  } else k.w *= Math.exp(-C.drag * dt);
+  k.v += (k.w - k.v) * Math.min(1, dt * C.ease);
+  k.R += (C.arm + C.rope[0] + (C.rope[1] - C.rope[0]) * Math.min(1, Math.abs(k.v) / C.full) - k.R) * Math.min(1, dt * 5);
+  k.pa = k.a; krsRiders(s, k, false); krsSweep(s, k);
+  if (Math.abs(k.turn) >= Math.PI * 2 * (k.laps + 1)) krsLap(s, k);
+  else if (s.t >= k.till) { krsRiders(s, k, true); k.st = 'gone'; k.stT = 0; s.krsLost++; s.krsBest = Math.max(s.krsBest, k.got); s.events.push('krsgone'); }
 }
 // Каменный сфинкс (maps with `sphinx`): a stone sphinx comes up out of the sand and asks riddles about the foes he has met in this run; he answers with his feet, on one of three slabs.
 // `s.sph` {n, x, y (the middle of its base), t, st 'up' | 'ask' | 'yes' | 'no' | 'bow' | 'gone', stT, q which riddle, opts: the kinds on the slabs, right, pick: which slab (−1: none yet),
@@ -11016,6 +11171,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
   let d = Math.max(1, dmg - s.stats.armor);
+  if (s.t < s.krsTmp) { const x = d * (1 - CONFIG.carousel.soft); d -= x; s.krsEased += x; }   // Карусель на льду: behind the pole
   if (s.t < s.anvTmp) { const x = d * CONFIG.anvil.soft; d -= x; s.anvEased += x; }   // Небесная кузня: tempered in its sparks
   if (s.mntT > 0 && ENEMIES[by]) { const x = d * CONFIG.elite.traits.mantle.soft; d -= x; s.mntSaved += x; }   // Элита в мантии: velvet and ermine soften the blow
   if (s.wardN > 0 && s.wardT > 0) {   // Рябиновый оберег: a berry pops and the blow goes aside
@@ -12688,6 +12844,7 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'vlt') { if (!s.vlt || s.vlt.id !== L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
   L.t += dt;
   if (L.ph === 'skp') { if (!s.enemies.some(e => e.id === L.m && e.skpId === o.id && e.skpSt && !e.dead)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
+  if (L.ph === 'krs') { if (!s.krs || s.krs.n !== L.m || s.krs.st === 'gone') skpFree(o, 0.6); return; }   // Карусель на льду: riding in the sledge (krsSystem moves it)
   if (L.ph === 'kol') { kolFly(s, o, L); return; }   // Колобок has knocked it over
   if (L.ph === 'mol') { molKid(s, o, L, dt); return; }   // Молодильное яблоко: a child for a while
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
@@ -14319,7 +14476,7 @@ function bowFly(s, ws, o, dt) {
   });
   for (const g of s.gems) if (!g.mag) { const dx = g.x - x, dy = g.y - y; if (Math.abs(dx * o.ux + dy * o.uy) < v / 2 + 2 && Math.abs(dy * o.ux - dx * o.uy) < o.r + BOW.gem) { g.mag = true; g.age = 0; s.bowGems++; } }   // the wind of it lifts them
   o.x += o.ux * v; o.y += o.uy * v; o.run += v;
-  if (near.length > 1) near.sort((a, b) => (a.x - x) * o.ux + (a.y - y) * o.uy - (b.x - x) * o.ux - (b.y - y) * o.uy);
+  if (near.length > 1) near.sort((a, b) => ((a.x - x) * o.ux + (a.y - y) * o.uy) - ((b.x - x) * o.ux + (b.y - y) * o.uy));   // the brackets make it 0 for two on one spot
   for (const e of near) {
     if (e.dead) continue;
     const m = (e.y - o.y) * o.ux - (e.x - o.x) * o.uy < 0 ? -1 : 1;
@@ -17386,6 +17543,7 @@ function pickupSystem(s, dt) {
         s.chestGold = s.gold - had;   // shown when the chest is opened
       }
       if (p.kind === 'coin') { addGold(s, p.v); s.events.push('coin'); }
+      if (p.kind === 'bagel') { const was = h.hp; h.hp = Math.min(h.maxHp, h.hp + CONFIG.carousel.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.krsRings++; s.krsAte += h.hp - was; s.events.push('krseat'); }   // Карусель на льду: a bread ring
       if (p.kind === 'pie') { h.hp = Math.min(h.maxHp, h.hp + CONFIG.hut.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.hutPies++; s.events.push('pie'); }   // Избушка на курьих ножках
       if (p.kind === 'loaf') { h.hp = Math.min(h.maxHp, h.hp + ENEMIES.stove.stove.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.stoveLoaves++; s.events.push('loaf'); }   // Печь-погорелица
       if (p.kind === 'starshard') {   // Падающая звезда: a whole level at once, and a little healing
@@ -20898,6 +21056,7 @@ function loadRun(json) {
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
   s.sawT = s.sawT ?? (MAPS[s.mapId].seesaw ? s.t + 30 : 1e9); s.saw = s.saw || null; for (const k of ['sawN', 'sawFlips', 'sawThrown', 'sawHits', 'sawKills', 'sawBest', 'sawRich', 'sawLost', 'sawBored']) s[k] = s[k] || 0;   // and before the plank (C342)
   s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
+  s.krsT = s.krsT ?? (MAPS[s.mapId].carousel ? s.t + 30 : 1e9); s.krs = s.krs || null; for (const k of ['krsN', 'krsPushed', 'krsLaps', 'krsDone', 'krsLost', 'krsHits', 'krsKills', 'krsRid', 'krsBest', 'krsRings', 'krsAte', 'krsTmp', 'krsEased']) s[k] = s[k] || 0;   // before Карусель на льду (C378)
   s.sphT = s.sphT ?? (MAPS[s.mapId].sphinx ? s.t + 30 : 1e9); s.sph = s.sph || null; for (const k of ['sphN', 'sphAsked', 'sphRight', 'sphWrong', 'sphBored', 'sphWhole', 'sphSand', 'sphStone', 'sphBest', 'sphOuch']) s[k] = s[k] || 0;   // and before the sphinx (C369)
   s.swnT = s.swnT ?? (MAPS[s.mapId].swans ? s.t + 30 : 1e9); s.swn = s.swn || null; s.swnLakes = s.swnLakes || []; s.swnFlocks = s.swnFlocks || []; for (const k of ['swnN', 'swnTaken', 'swnDone', 'swnLost', 'swnL', 'swnR', 'swnSoaked', 'swnHits', 'swnWet', 'swnKills', 'swnBest', 'swnShots', 'swnGifts']) s[k] = s[k] || 0;   // and before the frog tsarevna (C360)
   s.anvT = s.anvT ?? (MAPS[s.mapId].anvil ? s.t + 30 : 1e9); s.anv = s.anv || null; for (const k of ['anvN', 'anvBlows', 'anvForged', 'anvDone', 'anvLost', 'anvHits', 'anvKills', 'anvBest', 'anvHurt', 'anvTmp', 'anvEased']) s[k] = s[k] || 0;   // and before the sky forge (C351)
@@ -20945,7 +21104,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    molAll: s.molAll || 0, uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    molAll: s.molAll || 0, uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

@@ -32,6 +32,7 @@ namespace Twilight.Core
         internal JinLamp jinS;   // Джинн: his lamp
         internal Flax flxS;   // Полудница, while she is no foe
         internal VlkKnife vlkS, vlkB;   // Волкодлак: his stump, and he himself while he lies
+        internal Krs krsS; internal int krsK;   // Карусель на льду: which piece: 0 the post, 1–7 the pole, 8 the sledge, 9 its near side
         internal Sphinx sphS;   // Каменный сфинкс
         internal Swn swnS, swnA;   // Царевна-лягушка: she, and the arrow in the ground
         internal Anvil anvS;   // Небесная кузня

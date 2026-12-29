@@ -93,7 +93,7 @@ namespace Twilight.Core
           o.x += o.ux * v; o.y += o.uy * v; o.run += v;
           for (int i = 1; i < near.Count; i++) {   // those nearest along its way first; List.Sort is not stable, the one in core.js is
             var a = near[i]; int j = i;
-            while (j > 0 && (near[j - 1].x - x) * o.ux + (near[j - 1].y - y) * o.uy - (a.x - x) * o.ux - (a.y - y) * o.uy > 0) { near[j] = near[j - 1]; j--; }
+            while (j > 0 && ((near[j - 1].x - x) * o.ux + (near[j - 1].y - y) * o.uy) - ((a.x - x) * o.ux + (a.y - y) * o.uy) > 0) { near[j] = near[j - 1]; j--; }
             near[j] = a;
           }
           foreach (var e in near) {

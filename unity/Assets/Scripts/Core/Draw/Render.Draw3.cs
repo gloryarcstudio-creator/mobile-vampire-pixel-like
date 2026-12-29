@@ -247,6 +247,7 @@ namespace Twilight.Core
         if (s.crane != null && s.crane.st == "fly" && !s.over) edgeArrow(s.crane.x, s.crane.y, "#ffe08a", 30, "iOmenCrane", 1.1);   // Журавлиный клин: where the leader's shadow is
         if (T(s.fairy) && !T(s.fairy.end) && !s.over) edgeArrow(s.fairy.x, s.fairy.y, "#b8ffc8", 24);
         if (s.place != null && !s.over) edgeArrow(s.place.x, s.place.y, "#ffe08a", 24);   // Место силы
+        if (s.krs != null && (s.krs.st == "up" || s.krs.st == "stand") && !s.over) edgeArrow(s.krs.x, s.krs.y - 8, "#ffd84a", 30, "krsIcon");   // Карусель на льду off screen
         if (s.sph != null && (s.sph.st == "up" || s.sph.st == "ask") && !s.over) edgeArrow(s.sph.x, s.sph.y + 10, "#ffe0a0", 30, "sphicon", 0.8);   // Каменный сфинкс off screen
         if (s.swn != null && s.swn.st == "sit" && s.swn.down && !s.over) { var k = s.swn; if (k.has) edgeArrow(k.x, k.y - 8, "#8af0a0", 30, "swnicon", 1.1); else edgeArrow(k.ax, k.ay - 6, "#ffd86a", 30, "swnarrow", 1.1); }   // Царевна-лягушка: the arrow, then she
         if (s.fork != null && s.fork.got < 0 && !s.over) edgeArrow(s.fork.x, s.fork.y - 8, "#c8d0f0", 24);   // Распутье: where the stone stands
