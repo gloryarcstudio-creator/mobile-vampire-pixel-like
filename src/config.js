@@ -1350,6 +1350,17 @@ const CONFIG = {
                     after: [0.55, 1.15], sway: 0.5, gen: 4, most: 80, daze: 0.35,
                     foe: { len: 42, half: 0.8, dmg: 7, kb: 150, self: 0.06 }, elite: { len: 80, half: 0.8, dmg: 16, kb: 220, self: 0.04 },
                     boss: { len: 130, half: 0.7, dmg: 40, kb: 280, self: 0.01, after: 1.6 }, bless: 10, heal: 3 },
+          // Третьи петухи: evil may walk till the third cock-crow. `first` s after the omen, and `every` s after the last dawn is out, as soon as `need`
+          // foes are within `sees`, a cock flies up at the edge of the screen and the sun with him (`rise` s), `side` rad to one side of the way the hero
+          // runs (more or less than that by `lean`). He crows three times, `gap` s apart. The first crow lets the light in: it runs (`run` a second)
+          // from that edge to a straight line `near` short of the hero; the second moves the line `step` on. No plain foe sets foot in the light: it
+          // stops at the line. Whoever it falls upon (or who is more than `deep` within) stands blinded in it and burns: `sear.dmg` × the foes' health
+          // growth every `sear.every` s (a guardian or the Lord × `boss`); an elite walks on in it, × `squint` pace, burning too. Shots burn up in it. If
+          // the hero stands in the light at the third crow, it floods the whole field (`v` a second): `dmg` to everybody, × `pack` to those who were
+          // within `thick` of the line, and `blind` s without steps, bites or spells (an elite × `elite`); the crystals it passes fly to him. If he
+          // does not, the light goes out. `hold`: how long the day stands; `out`: the sun goes down again
+          rooster: { first: 4, every: 20, need: 4, sees: 130, rise: 0.9, gap: 2.2, side: 1.2, lean: 0.7, near: 36, step: 30, run: 260, deep: 10, squint: 0.6,
+                     boss: 0.5, elite: 0.5, sear: { dmg: 2, every: 0.6 }, flood: { v: 420, dmg: 10, pack: 2, thick: 26, blind: 1.6, kb: 60 }, hold: 0.6, out: 0.8 },
           // Журавлиный клин: `first` s after the omen, and `every` s after the last flock is gone (`again` s, if it was missed), `n` cranes come over in a
           // wedge, `gap` apart along it and `side` across, `high` above the ground. `pass`: at `speed`, more or less (± `spread` rad) the way he runs, from `from`
           // behind; their leader will pass `off` to the side of where he will be by then (`lead` of his run counted). His feet within `reach` of the
@@ -3448,6 +3459,7 @@ const OMENS = {
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
   sneeze: { name: 'Чих к правде', icon: 'iOmenSneeze', text: 'Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»' },
+  rooster: { name: 'Третьи петухи', icon: 'iOmenRooster', text: 'Петух кричит трижды, и с края встаёт заря. Нечисть на свет не ступит, а кого он застал, тот слепнет и горит. Встреть на свету третий крик, и заря хлынет по всему полю' },
   crane: { name: 'Журавлиный клин', icon: 'iOmenCrane', text: 'Раз в 16 секунд летит журавлиный клин. Догони тень вожака, и журавли закружат колесом: собьют крыльями врагов и выстрелы. Потом клин умчится вперёд и расчистит дорогу' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
 };
@@ -3493,6 +3505,7 @@ const TIPS = {
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   sneeze: { run: true, text: 'Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее' },
+  rooster: { run: true, text: 'Петух поёт, встаёт заря! Беги на свет: враги столпятся у его края, но не войдут. Дождись там третьего крика, и свет хлынет на всех, а больнее всего на тех, кто стоял у самой черты' },
   crane: { run: true, text: 'Летят журавли! Встань в золотой круг, в тень вожака, и крикни: «Колесом дорога!» Журавли закружат вокруг тебя, а потом клин расчистит путь туда, куда ты бежишь' },
   depart: { run: true, text: 'Узелок собран! Отпусти стик, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт', desk: 'Узелок собран! Замри, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт' },
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
@@ -3737,6 +3750,7 @@ const ACHIEVEMENTS = {
   sevenLeague: { name: 'Семь вёрст не крюк', text: 'Сделай 10 шагов подряд по врагам в Сапогах-скороходах', stat: 'leagueBest', goal: 10, gold: 120 },
   bigPull: { name: 'Тянут-потянут', text: 'Вытяни репку, когда за неё держатся 8 врагов', stat: 'turBest', goal: 8, gold: 120 },
   truSneeze: { name: 'Будь здоров!', text: 'Чихни так, чтобы следом чихнули 80 врагов', stat: 'snzBest', goal: 80, gold: 120 },
+  thirdCock: { name: 'До третьих петухов', text: 'Застань одной зарёй 150 врагов', stat: 'dwnBest', goal: 150, gold: 120 },
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },
   milkRun: { name: 'Реки молочные', text: 'Унеси одной молочной рекой 30 врагов', stat: 'mlkBest', goal: 30, gold: 120 },

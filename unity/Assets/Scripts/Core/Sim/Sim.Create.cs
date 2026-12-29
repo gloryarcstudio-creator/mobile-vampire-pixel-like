@@ -473,6 +473,7 @@ namespace Twilight.Core
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
                 sneeze = null, snzN = 0, snzHits = 0, snzKills = 0, snzF = 0, snzBest = 0, snzShots = 0, snzBless = 0, snzHeal = 0, snzSafe = -9, snzSnd = -9,   // Чих к правде
+                rooster = null, dwnN = 0, dwnMet = 0, dwnCaught = 0, dwnHits = 0, dwnPack = 0, dwnKills = 0, dwnBest = 0, dwnShots = 0, dwnGems = 0, dwnSnd = -9,   // Третьи петухи
                 crane = null, crnN = 0, crnMiss = 0, crnCaught = 0, crnHits = 0, crnKills = 0, crnShots = 0, crnRoad = 0, crnGems = 0, crnBest = 0,   // Журавлиный клин
                 depart = null, depN = 0, depBroke = 0, depSat = 0, depBest = 0, depShots = 0, depRoads = 0, depPosts = 0, depFull = 0, depBack = 0, depHits = 0, depKills = 0, depGlow = 0, depMight = 0,   // Присядем на дорожку
                 china = null, chinaN = 0, chinaMiss = 0, chinaPut = 0, chinaBroke = 0, chinaTouch = 0, chinaSlip = 0, chinaHits = 0, chinaKills = 0, chinaBest = 0, chinaWhole = 0, chinaGlow = 0, chinaLuck = 0,   // Посуда к счастью

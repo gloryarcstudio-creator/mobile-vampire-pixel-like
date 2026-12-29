@@ -242,6 +242,7 @@ namespace Twilight.Core
         if (s.turnip != null && s.turnip.st == "row" && !s.over) { var k = s.turnip; double D = turPlace(k, k.row.Count); edgeArrow(k.x + Cos(k.a) * D, k.y + Sin(k.a) * D - 6, k.row.Count >= CONFIG.props.turnip.need ? "#b8f06a" : "#ffe07a", 30, "turslice", 1.1); }   // Репка: the end of the row
         if (!s.over) foreach (var k in s.jins) if (k.st == "out" || k.st == "lie") edgeArrow(k.x, k.y - 8, "#ffd45a", 30, "jinIcon", 1.1);   // Джинн: where his lamp is
         if (!s.over) foreach (var k in s.knives) if (k.st == "in") edgeArrow(k.x, k.y - 8, "#ffbe60", 30, "vlkknife", 1.1);   // Волкодлак: where his knife is
+        if (s.rooster != null && !s.over) dawnCock(s, edgeSpot);   // Третьи петухи
         if (s.crane != null && s.crane.st == "fly" && !s.over) edgeArrow(s.crane.x, s.crane.y, "#ffe08a", 30, "iOmenCrane", 1.1);   // Журавлиный клин: where the leader's shadow is
         if (T(s.fairy) && !T(s.fairy.end) && !s.over) edgeArrow(s.fairy.x, s.fairy.y, "#b8ffc8", 24);
         if (s.place != null && !s.over) edgeArrow(s.place.x, s.place.y, "#ffe08a", 24);   // Место силы

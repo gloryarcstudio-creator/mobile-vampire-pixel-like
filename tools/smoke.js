@@ -8844,6 +8844,41 @@ const META = {
   });
   check('Чих к правде: перо щекочет нос, три вдоха, и чих сдувает толпу впереди вместе с выстрелами, а героя отбрасывает; кого задело, тот не кусается, чихает сам и заражает соседей, страж громче всех, сражённый чихает напоследок; каждый десятый лечит, в «Без зелий» нет; в рывке ждёт; сохраняется; без знамения ничего',
     JSON.stringify(snzT) === '{"err":"","calm":"rest,0","itch":2,"bar":"sneeze,Сейчас чихнёшь","save":"itch,true","blow":49,"hit":"15.7,15.7,17.6,14.7,0,0,16.6,7.8","got":"6,6,6,1,true,true","fly":"true,true,true,true","back":40,"wait":"true,false,Чихают · 0","save2":"6,6","bite":true,"self":6,"sum":"true,true,true,1,true","last":"1,true","last2":1,"all":"true,true,true,true","again":"true,1","air":"itch","land":"blow","dry":"true,500","off":",0","stat":"true,true","ev":"snzbless0,snzbless1,snzboo,snzboss,snzelite,snzfoe1,snzfoe2,snzgasp0,snzgasp1,snzgasp2,snzitch","icon":true,"pic":"19x19,21x21"}', JSON.stringify(snzT));
+  // Третьи петухи, the thirty-second omen: 4 s after it is taken a cock flies up at one side of the hero with the sun, 0.9 s later he crows and the light comes in to
+  // a line 36 short of the hero. It blinds the one it falls upon and burns it, an elite walks on in it, a guardian burns by half; the one that walks up to the line
+  // stops there; a shot over the line is burnt. The hero runs in. A saved run keeps the dawn. The second crow moves the line 30 on; at the third the light runs over the
+  // field: the one at the line is struck twice as hard as the one farther off, both blinded, a crystal comes. The next time he stays out of it, and it goes out. Without the omen nothing
+  const roosterT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.omen.rooster, foot = S.CONFIG.bog.foot;
+    const run = on => {
+      const g = createGame(11, {}), h = g.hero, r = { err: '' }, ev = [];
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.view = { w: 172, h: 372 }; g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.props.length = 0; g.omenN = 9; g.xpNext = 1e9; h.hp = h.maxHp = 1000; h.dirX = 0; h.dirY = -1;
+      if (on) { g.omenOffer = ['rooster']; takeOmen(g, 0); }
+      const step = (n, x = 0, y = 0) => { for (let k = 0; k < n; k++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); g.stats.crit = -1; ev.push(...g.events.filter(v => /^dwn/.test(v))); } };
+      const k = g.rooster || { ux: 1, uy: 0, p: 0, p0: 0 }, n = (a, b = 1) => Math.round(a / b), took = e => n((1000 - e.hp) / enemyHpMul(g) * 10) / 10, at = (x, y) => x * k.ux + y * k.uy;
+      const put = (d, m, type = 'skeleton') => { const e = S.spawnEnemy(g, type, 0, 0); e.x = h.x + k.ux * d - k.uy * m; e.y = h.y + foot + k.uy * d + k.ux * m - e.r * 0.8; e.speed = 0; e.dmg = 0; e.hp = e.maxHp = 1000; return e; };
+      const see = () => { try { S.renderer.draw(g, null, 0.5, 0); updateHud(g); } catch (x) { r.err += x.message; } }, till = (v, m = 200, x = 0, y = 0) => { let i = 0; ev.length = 0; while (!ev.includes(v) && i++ < m) step(1, x, y); return i; };
+      const crowd = [0, 1, 2, 3].map(i => { const e = S.spawnEnemy(g, 'slime', h.x + 90, h.y + i * 14); e.speed = 0; e.dmg = 0; return e; });
+      r.up = till('dwnup', 300); r.side = on ? n(Math.abs(k.ux) * 10) >= 3 : 0; for (const e of crowd) e.dead = true; see();
+      const a = put(-60, 0), el = put(-60, 40), big = put(-60, -40, 'golem'); el.elite = true; big.boss = true; h.iframes = 0;
+      r.crow = till('dwncrow1', 80); step(40); r.line = on ? n(k.p - at(h.x, h.y + foot)) : 0; r.caught = [took(a), a.dwnB > g.t, took(el), el.dwnB > g.t, el.dwnT > g.t, took(big), big.dwnB > g.t, g.dwnCaught].join(); see();
+      const b = put(-35, 60), hp0 = h.hp; b.speed = 60; b.x -= k.ux * 5; b.y -= k.uy * 5; b.speed = 0; step(1); r.stop = [n(k.p - at(b.x, b.y + b.r * 0.8)), k.held, b.dwnB > g.t].join();
+      g.hazards.push({ x: h.x - k.ux * 20, y: h.y - k.uy * 20, vx: -k.ux * 90, vy: -k.uy * 90, r: 3, dmg: 0, t: 0, life: 9, dead: false, by: 'shaman' }); step(20); r.shot = [g.dwnShots, h.hp === hp0].join(); r.out = !!k.on; see();
+      r.in = till('dwnin', 80, -k.ux, -k.uy); step(10, -k.ux, -k.uy); r.on = !!k.on; see();
+      r.saved = (o => o.rooster ? [o.rooster.st, o.rooster.n, o.rooster.p === k.p].join() : '')(loadRun(saveRun(g)));
+      const p1 = k.p; r.second = till('dwncrow2', 200); step(20); r.moved = on ? n(k.p - p1) : 0; a.dead = el.dead = big.dead = b.dead = true;
+      const near = put(0, 20), far = put(0, -20); if (on) { let d = k.p + 12 - at(near.x, near.y + near.r * 0.8); near.x += k.ux * d; near.y += k.uy * d; d = k.p + 60 - at(far.x, far.y + far.r * 0.8); far.x += k.ux * d; far.y += k.uy * d; } g.gems.push({ x: h.x + k.ux * 40, y: h.y + k.uy * 40, v: 1, age: 0, mag: false });
+      r.third = till('dwnflood', 200); see(); step(16); r.flood = [took(near), near.dwnB > g.t, took(far), far.dwnB > g.t, g.dwnGems, k.hits].join(); see(); step(30); r.st = on ? k.st : ''; see(); near.dead = far.dead = true; step(60);
+      for (const i of [0, 1, 2, 3]) { const e = S.spawnEnemy(g, 'slime', h.x + 90, h.y + i * 14); e.speed = 0; e.dmg = 0; } r.next = till('dwnup', 1500); r.miss = till('dwnmiss', 400, k.ux, k.uy); see(); step(60); r.rest = on ? k.st : '';
+      r.sum = [g.dwnN, g.dwnMet, g.dwnBest, g.dwnPack, g.dwnKills].join();
+      return r;
+    };
+    const sz = (k, i) => (c => c.width + 'x' + c.height)(S.renderer.sprite(k, i));
+    return { off: run(false), on: run(true), icon: /^data:image/.test(S.renderer.iconURL('iOmenRooster', 2)), sizes: [sz('rooster', 6), sz('dwnsun', 3)].join(' ') };
+  });
+  check('Третьи петухи: петух взлетает сбоку, кричит, и встаёт заря; кого застала, слепнет и горит, элита идёт дальше, страж горит вполсилы, пеший встаёт у черты, выстрел сгорает; третий крик на свету — заря бежит по полю, у черты вдвое больнее; не встретил — гаснет; без знамения ничего',
+    JSON.stringify(roosterT) === '{"off":{"err":"","up":301,"side":0,"crow":81,"line":0,"caught":"0,false,0,false,false,0,false,0","stop":"40,,false","shot":"0,true","out":false,"in":81,"on":false,"saved":"","second":201,"moved":0,"third":201,"flood":"0,false,0,false,0,","st":"","next":1501,"miss":401,"rest":"","sum":"0,0,0,0,0"},"on":{"err":"","up":241,"side":true,"crow":54,"line":-36,"caught":"2,true,2,false,true,1,false,3","stop":"0,1,false","shot":"1,true","out":false,"in":38,"on":true,"saved":"crow,1,true","second":24,"moved":30,"third":112,"flood":"20.2,true,10.6,true,1,2","st":"noon","next":1197,"miss":319,"rest":"rest","sum":"2,1,2,1,0"},"icon":true,"sizes":"38x44 72x72"}', JSON.stringify(roosterT));
   // Журавлиный клин, the thirty-first omen: 3 s after it is taken seven cranes come over from behind him, their leader's shadow passes 46 to the side;
   // left alone they are gone and call again 7 s later. The second time he stands in the ring: they come round him, 56 off, low; a foe on their way is
   // struck, thrown out and dazed, and no more often than twice a second, a guardian takes half and stays, a foe he stands by inside the ring is left

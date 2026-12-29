@@ -3325,6 +3325,7 @@ namespace Twilight.Core
         public CfgOmenChina china;
         public CfgOmenDepart depart;
         public CfgOmenSneeze sneeze;
+        public CfgOmenRooster rooster;
         public CfgOmenCrane crane;
         public CfgOmenCat cat;
         public CfgOmenYear year;
@@ -3726,6 +3727,45 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double self = double.NaN;
         public double after = double.NaN;
+    }
+
+    public sealed partial class CfgOmenRooster
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double rise = double.NaN;
+        public double gap = double.NaN;
+        public double side = double.NaN;
+        public double lean = double.NaN;
+        public double near = double.NaN;
+        public double step = double.NaN;
+        public double run = double.NaN;
+        public double deep = double.NaN;
+        public double squint = double.NaN;
+        public double boss = double.NaN;
+        public double elite = double.NaN;
+        public CfgOmenRoosterSear sear;
+        public CfgOmenRoosterFlood flood;
+        public double hold = double.NaN;
+        public double @out = double.NaN;
+    }
+
+    public sealed partial class CfgOmenRoosterSear
+    {
+        public double dmg = double.NaN;
+        public double every = double.NaN;
+    }
+
+    public sealed partial class CfgOmenRoosterFlood
+    {
+        public double v = double.NaN;
+        public double dmg = double.NaN;
+        public double pack = double.NaN;
+        public double thick = double.NaN;
+        public double blind = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class CfgOmenCrane

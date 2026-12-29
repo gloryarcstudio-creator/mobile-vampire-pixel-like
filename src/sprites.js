@@ -10050,6 +10050,46 @@ function mkTurnip(f) {
   if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Третьи петухи. `rooster`: a red cock with a green tail on a fence stake, he looks to the right: 0–1 stands, 2 draws breath, 3–4 crows, 5–6 beats his wings; `dwnsun`: the
+// rising sun behind him, its rays turn (0–3)
+const COCK_B = ['#4e0e14', '#8e1f16', '#cc4220', '#f07a34', '#ffb860'], COCK_G = ['#7a3a08', '#c87814', '#f4b42c', '#ffe27a', '#fff6c8'], COCK_T = ['#081c28', '#0f3c42', '#1a6a5c', '#38a67c', '#9af0b4'], COCK_C = ['#6e0a18', '#c81e28', '#ff5a48'];
+function mkRooster(f) {
+  const p = PF.create(38, 44), up = f === 3 || f === 4, in_ = f === 2, fly = f > 4, b = f === 1 ? 0.5 : 0, dy = fly ? -2 : 0;
+  const L = (x0, y0, x1, y1, c) => PF.line(p, x0, y0 + dy, x1, y1 + dy, c), P = (pts, ramp, o) => PF.poly(p, pts.map(([x, y]) => [x, y + dy]), ramp, o), E = (x, y, rx, ry, ramp, o) => PF.ellipse(p, x, y + dy, rx, ry, ramp, o), C = (x0, y0, x1, y1, r0, r1, ramp) => PF.capsule(p, x0, y0 + dy, x1, y1 + dy, r0, r1, ramp);
+  PF.poly(p, [[14.5, 34], [17.5, 31.6], [20.5, 34], [20.5, 43], [14.5, 43]], ['#3a2010', '#6a4020', '#9a6a38', '#c89a5c'], { vShade: 0 });   // the stake
+  PF.line(p, 16, 35, 16, 42, '#4e2e16'); PF.line(p, 19, 34, 19, 40, '#b8864a');
+  const S = [[12.5, 21, 5.4, 10, 1.2, 19], [12.5, 20, 7.4, 6.6, 3, 12], [13, 20, 10, 5.2, 6.4, 6.6]], w = up ? 1.6 : in_ ? -1 : 0;   // the tail: three sickles, over them two more
+  for (const [i, [x0, y0, xm, ym, x1, y1]] of S.entries()) P([[x0 - 1.5, y0 + 1], [xm - 1, ym + w + 1], [x1, y1 + w], [xm + 2.4, ym + w + 1.8], [x0 + 2, y0 - 1]], COCK_T.slice(i ? 1 : 0, 4 + (i ? 1 : 0)), { vShade: 0.3 });
+  L(4.4, 11 + w, 11, 18.6, COCK_T[4]); L(8, 7.6 + w, 12, 17, COCK_T[4]);
+  for (const x of [16, 19.4]) { L(x, 27, x + 0.6, 32, COCK_G[2]); L(x - 1, 32.4, x + 2.6, 32.4, COCK_G[1]); }   // legs
+  if (fly) P([[15, 18], [20, 18], [f === 5 ? 16 : 13, f === 5 ? 4 : 27], [f === 5 ? 10 : 8, f === 5 ? 5 : 25]], COCK_B.slice(0, 4), { vShade: 0.2 });   // the far wing
+  E(17.4, 22.4 + b, 6.6, 5.6, COCK_B, { bias: 0.25 });
+  E(20.6, 21 + b, 4.4, 4.8, ['#081018', '#14242e', '#24464a', '#3a7a6c'], { bias: 0.2 });   // the dark breast
+  const hx = up ? 26.4 : in_ ? 20.4 : 24.4, hy = up ? 6.6 : in_ ? 11.6 : 11 + b;
+  C(20.4, 18.6 + b, hx, hy + 2.6, 4.2, 2.3, COCK_G);   // the hackle
+  for (let i = 0; i < 4; i++) L(18 + i * 2.1, 21.6 + b + (i % 2), 19.4 + i * 1.9, 16.4 + b - i * 0.5, COCK_G[i % 2 ? 1 : 3]);
+  E(hx, hy, 2.9, 2.6, COCK_G.slice(1), { bias: 0.3 });
+  const bx = hx + 2.4, by = hy + (up ? -0.8 : 0.4);
+  if (up) { P([[bx - 0.4, by - 0.6], [bx + 4.8, by - 3.8], [bx + 0.8, by + 0.9]], COCK_G.slice(1), {}); P([[bx - 0.6, by + 1], [bx + 4.4, by + 1.2], [bx - 0.2, by + 2.8]], COCK_G.slice(0, 4), {}); PF.px(p, bx + 1, by + 0.6 + dy, '#c81e28'); PF.px(p, bx + 2, by + 0.4 + dy, '#c81e28'); }
+  else P([[bx - 0.4, by - 1], [bx + 4, by + 0.4], [bx - 0.4, by + 1.4]], COCK_G.slice(1), {});
+  P([[-3.4, -0.6], [-4.4, -3.8], [-2.4, -2.8], [-1.8, -5.6], [-0.2, -3.4], [1.2, -5.8], [2, -3], [3.8, -4], [2.8, -0.8]].map(([x, y]) => [hx + x, hy + y]), COCK_C, { rim: false, bias: 0.5 });   // the comb
+  E(hx + 1.6, hy + 3.4 + (up ? 0.6 : 0), 1.1, 2, COCK_C, { rim: false, bias: 0.5 });   // the wattle
+  PF.px(p, hx + 0.9, hy - 0.4 + dy, '#160a10'); PF.px(p, hx + 0.9, hy - 1.4 + dy, '#fff6c8');
+  if (fly) P([[12, 20], [19, 19.4], [f === 5 ? 13 : 15, f === 5 ? 3 : 31], [f === 5 ? 5 : 7, f === 5 ? 5 : 30]], COCK_B, { vShade: f === 5 ? -0.2 : 0.4 });
+  else if (up) { P([[11.4, 20], [19, 19.6], [15, 27.6], [7, 28.8], [6.4, 24.6]], COCK_B, { vShade: 0.35 }); L(8, 27.6, 14, 24.6, COCK_B[1]); L(8.6, 25, 14.6, 22.6, COCK_T[3]); }   // the wing let down as he crows
+  else { P([[11.6, 20 + b], [19.6, 19.6 + b], [18.4, 25.4 + b], [9.6, 26.4 + b]], COCK_B, { vShade: 0.35 }); L(10.6, 25 + b, 17.4, 24 + b, COCK_T[3]); L(11.4, 23.4 + b, 17.8, 22.4 + b, COCK_B[1]); }
+  return PF.outline(p);
+}
+function mkDawnSun(f) {
+  const p = PF.create(72, 72);
+  for (let i = 0; i < 24; i++) {
+    const a = (i + f / 4 * 2) / 24 * Math.PI * 2, r = i % 2 ? 26 : 34, w = i % 2 ? 0.05 : 0.075;
+    PF.poly(p, [[36 + Math.cos(a - w) * 20, 36 + Math.sin(a - w) * 20], [36 + Math.cos(a) * r, 36 + Math.sin(a) * r], [36 + Math.cos(a + w) * 20, 36 + Math.sin(a + w) * 20]], i % 2 ? ['#ff9a3c', '#ffb454'] : ['#ffc85a', '#ffe08a'], { rim: false });
+  }
+  PF.ellipse(p, 36, 36, 18.5, 18.5, ['#ff7a3a', '#ff9e44', '#ffc254'], { rim: false, bias: 0.6 });
+  PF.ellipse(p, 36, 36, 15.5, 15.5, ['#ffb84a', '#ffd866', '#ffee9c', '#fffbe0'], { rim: false, bias: 0.7 });
+  return p;
+}
 // Журавлиный клин. `crane`: a grey crane on the wing, f = which way it looks (sixteen, 0 to the right, on round with the sun) × 6 + the beat of its
 // wings (0 up … 3 down, then up again); `craneshade`: its shadow, sixteen ways × 3 (wings wide, half in, in)
 const CRANE_BODY = ['#56607e', '#8a96b4', '#bcc8de', '#e6edf8', '#ffffff'];
@@ -12103,6 +12143,8 @@ const SPRITES = {
   lgfoot:    { n: 11, make: mkLgFoot },
   snzfeather: { n: 16, make: mkSneezeFeather },
   snzpuff:   { n: 6, make: mkSneezePuff },
+  rooster:   { n: 7, make: mkRooster },
+  dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
   milk:      { n: 2, make: mkMilk },
@@ -12501,6 +12543,10 @@ Object.assign(ICON_MAKERS, {
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
     PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
     for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
+  iOmenRooster: p => { omenSky(p);   // Третьи петухи: a crowing cock before the rising sun
+    PF.ellipse(p, 10.6, 11, 4.2, 4.2, ['#ff8a3a', '#ffb84a', '#ffe08a'], { bias: 0.6, rim: false });
+    const C = { r: '#ff4636', d: '#a8241a', b: '#f0603a', y: '#ffe88a', g: '#3fae84', k: '#140818' }, M = ['.....kkkk...', '....krrrrk..', '.kk.kryykkk.', 'kggk.kyyyyyk', 'kgkgkyyykkk.', 'kgkgkyyyk...', '.kkgbbyyk...', '..kdbbbdk...', '...kdddk....', '....kyk.....', '....kyyk....'];
+    M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 2, y + 2, C[c]); })); },
   iOmenCrane: p => { omenSky(p);   // Журавлиный клин: a white crane with raised wings flies past a gold moon
     PF.ellipse(p, 10.5, 5.5, 2.8, 2.8, R.gold.slice(2, 5), { bias: 0.6, rim: false });
     const C = { W: '#ffffff', g: '#b4c2e2', k: '#4a4e70', r: '#ff4a3e', y: '#ffd45a' }, M = ['...kk.......', '...kkk......', '...gWk......', '....WWg..r..', '....gWWWWWy.', '.kkgWWWg....', '....gWW.....', '....kk......'];

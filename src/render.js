@@ -8406,6 +8406,109 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Третьи петухи. `dawnGround`: the light over the field, its line and the long shadows of those in it; `dawnAir`: smoke over the blinded, sparks at the line; `dawnCock`: the sun
+  // and the cock at the edge of the screen; `dawnFx`: burns
+  const dawnEnd = (s, k, X, Y) => {   // where the line crosses the hero's own way to the sun, on the screen, and how bright it all is
+    const h = s.hero, C = CONFIG.omen.rooster, d = k.p - (h.x * k.ux + (h.y + CONFIG.bog.foot) * k.uy);
+    return [X(h.x) + k.ux * d * PPU, Y(h.y + CONFIG.bog.foot) + k.uy * d * PPU, k.st === 'out' ? Math.max(0, 1 - k.t / C.out) : 1];
+  };
+  function dawnStrip(c, x, y, k, a, b) {   // from `a` to `b` pixels before the line (the sun's side)
+    const L = 900, tx = -k.uy * L, ty = k.ux * L;
+    c.beginPath(); c.moveTo(x - k.ux * a + tx, y - k.uy * a + ty); c.lineTo(x - k.ux * a - tx, y - k.uy * a - ty); c.lineTo(x - k.ux * b - tx, y - k.uy * b - ty); c.lineTo(x - k.ux * b + tx, y - k.uy * b + ty); c.closePath(); c.fill();
+  }
+  function dawnGround(s, X, Y) {
+    const k = s.rooster, C = CONFIG.omen.rooster, h = s.hero;
+    if (k.st === 'rest') return;
+    if (k.st === 'crow' && !k.on && !s.over) {   // this way
+      const a = Math.atan2(-k.uy, -k.ux), x = X(h.x), y = Y(h.y + CONFIG.bog.foot), q = Math.min(1, k.t / 0.4);
+      for (let i = 0; i < 4; i++) { const e = (i + s.t * 1.8) % 4, d = 20 + e * 13; l.globalAlpha = q * Math.min(1, e * 2, (4 - e) * 0.9); craneChevron(x + Math.cos(a) * d, y + Math.sin(a) * d, a, 6, '#6a2408', 5); craneChevron(x + Math.cos(a) * d, y + Math.sin(a) * d, a, 6, '#ffd45a', 2); }
+      l.globalAlpha = 1;
+    }
+    if (!k.n) return;
+    const [x, y, q] = dawnEnd(s, k, X, Y), stand = k.st === 'crow', p = 0.5 + 0.5 * Math.sin(s.t * 5);
+    l.globalAlpha = q * 0.2; l.fillStyle = '#2a1050'; if (stand) dawnStrip(l, x, y, k, -900, 0);   // the night beyond it is deeper
+    l.globalAlpha = q * 0.3; l.fillStyle = '#ffb040'; dawnStrip(l, x, y, k, 0, 1200);
+    l.globalAlpha = q * 0.1; l.fillStyle = '#ffe8a0';
+    for (let i = 0; i < 5; i++) {   // beams along the light
+      const o = ((i * 97 + s.t * 6) % 480) - 240, w = 10 + i % 3 * 8, sx = -k.uy, sy = k.ux;
+      l.beginPath(); l.moveTo(x + sx * o, y + sy * o); l.lineTo(x + sx * (o + w * 1.6), y + sy * (o + w * 1.6)); l.lineTo(x + sx * (o + w) - k.ux * 700, y + sy * (o + w) - k.uy * 700); l.lineTo(x + sx * (o + 4) - k.ux * 700, y + sy * (o + 4) - k.uy * 700); l.closePath(); l.fill();
+    }
+    l.fillStyle = '#3a1430'; l.globalAlpha = q * 0.3; l.beginPath();   // long shadows
+    for (const e of [h, ...s.enemies]) {
+      if (e !== h && (e.dead || e.under || e.prop || e.illusion)) continue;
+      const f = e === h ? CONFIG.bog.foot : e.r * 0.8, ex = X(e.x), ey = Y(e.y + f);
+      if (e.x * k.ux + (e.y + f) * k.uy > k.p || ex < -40 || ey < -40 || ex > W + 40 || ey > H + 40) continue;
+      const r = e.r * PPU * 0.62, n = e.r * PPU * 4.6, nx = -k.uy, ny = k.ux;
+      l.moveTo(ex + nx * r, ey + ny * r * 0.7); l.lineTo(ex - nx * r, ey - ny * r * 0.7); l.lineTo(ex + k.ux * n - nx * r * 0.7, ey + k.uy * n - ny * r * 0.5); l.lineTo(ex + k.ux * (n + r) , ey + k.uy * (n + r)); l.lineTo(ex + k.ux * n + nx * r * 0.7, ey + k.uy * n + ny * r * 0.5); l.closePath();
+    }
+    l.fill();
+    if (k.st === 'noon' || k.st === 'out') { l.globalAlpha = 1; return; }
+    const wide = k.st === 'flood' ? 3 : 1;
+    for (const [w, a, c] of [[30, 0.1, '#fff0b0'], [16, 0.16, '#fff0b0'], [6, 0.4, '#ffd45a']]) { l.globalAlpha = q * a * (0.8 + 0.2 * p); l.fillStyle = c; dawnStrip(l, x, y, k, 0, w * wide); }
+    l.globalAlpha = q; l.fillStyle = '#7a2c10'; dawnStrip(l, x, y, k, -3, 0); l.fillStyle = '#fff6c8'; dawnStrip(l, x, y, k, 0, 2 * wide);
+    l.fillStyle = '#ffd45a';
+    for (let i = 0; i < 40; i++) {   // it shimmers: tongues of light over the line
+      const o = (i - 20) * 17 + 8 * hash(i, 21), b = (s.t * 1.6 + hash(i, 23)) % 1, z = 3 + 9 * b * wide;
+      l.globalAlpha = q * (1 - b); l.fillRect(Math.round(x - k.uy * o + k.ux * z), Math.round(y + k.ux * o + k.uy * z), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function dawnAir(s, X, Y) {
+    const k = s.rooster;
+    if (k.st === 'rest' || !k.n) return;
+    for (const e of s.enemies) {
+      if (e.dead || e.under) continue;
+      const blind = e.dwnB > s.t, at = s.t - e.dwnH < 0.1;
+      if (!blind && !at) continue;
+      const x = X(e.x), y = Y(e.y);
+      if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      if (blind) for (let i = 0; i < 3; i++) { const b = (s.t * 1.3 + i / 3 + e.id * 0.37) % 1; l.globalAlpha = (1 - b) * 0.75; l.fillStyle = i ? '#f0e4f4' : '#ffb050'; l.fillRect(Math.round(x + (i - 1) * 4 + Math.sin(b * 6 + i) * 2), Math.round(y - e.r * PPU - b * 13), 2, 2); }
+      else for (let i = 0; i < 3; i++) { const b = (s.t * 3 + i / 3 + e.id * 0.29) % 1; l.globalAlpha = 1 - b; l.fillStyle = i % 2 ? '#ffffff' : '#ffd45a'; l.fillRect(Math.round(x - k.ux * e.r * PPU + (i - 1) * 3 - k.uy * (i - 1) * 3), Math.round(y + e.r * 0.8 * PPU - k.uy * e.r * PPU - b * 9), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  function dawnCock(s, spot) {   // at the edge of the screen, over the night
+    const k = s.rooster, C = CONFIG.omen.rooster;
+    if (k.st === 'rest') return;
+    const [ex, ey] = spot(W / 2 - k.ux * 2000, H / 2 - k.uy * 2000, 36), q = k.st === 'out' ? Math.max(0, 1 - k.t / C.out) : 1, off = (1 - k.up) * 40 - 4, gone = 1 - q;
+    const sx = ex - k.ux * off, sy = ey - k.uy * off, sun = k.st === 'crow' ? k.up : 1;
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy, 58, 'rgba(255,190,90,A)', 0.55 * sun * q); l.globalCompositeOperation = 'source-over';
+    spr('dwnsun', Math.floor(s.t * 5), sx, sy, false, false, Math.min(1, k.t * 3 + (k.st === 'crow' ? 0 : 1)) * q);
+    const fly = k.st === 'crow' && k.t < 0.5 ? 1 - k.t / 0.5 : k.st === 'out' ? gone * 1.6 : 0, flip = ex > W / 2;
+    const last = C.rise + (k.n - 1) * C.gap, since = k.st === 'crow' ? k.n ? k.t - last : 9 : k.st === 'flood' ? k.t : k.st === 'noon' ? k.t + 0.5 : 9, till = k.st === 'crow' ? C.rise + k.n * C.gap - k.t : 9;
+    const f = fly > 0 ? 5 + Math.floor(s.t * 14) % 2 : since < 1.1 ? 3 + Math.floor(s.t * 16) % 2 : till < 0.35 ? 2 : Math.floor(s.t * 1.4) % 2;
+    const cx = ex + (flip ? 1 : -1) * fly * 60, cy = ey + 6 - fly * 34;
+    if (since < 1.1) for (let i = 0; i < 3; i++) {   // «Ку-ка-ре-ку!»
+      const b = since * 1.5 - i * 0.22; if (b <= 0 || b >= 1) continue;
+      const m = flip ? Math.PI : 0, r = 8 + 34 * b; l.globalAlpha = 1 - b;
+      for (const [w, c] of [[4, '#6a2408'], [2, '#fff2b0']]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.arc(cx + (flip ? -9 : 9), cy - 16, r, m - 0.55 + (flip ? 0.3 : -0.3), m + 0.55 + (flip ? 0.3 : -0.3)); l.stroke(); }
+    }
+    l.globalAlpha = 1;
+    spr('rooster', f, Math.round(cx), Math.round(cy), flip, false, k.st === 'out' ? Math.min(1, q * 2) : 1);
+  }
+  function dawnFx(f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y);
+    if (f.type === 'dwnshot') {
+      l.globalAlpha = 1 - k; l.fillStyle = '#fff2b0'; if (k < 0.4) { l.fillRect(Math.round(x) - 4, Math.round(y), 9, 1); l.fillRect(Math.round(x), Math.round(y) - 4, 1, 9); }
+      for (let i = 0; i < 4; i++) { l.fillStyle = i % 2 ? '#ff9a3c' : '#ffffff'; l.fillRect(Math.round(x + (i - 1.5) * 3), Math.round(y - 12 * e - (i % 2) * 3), 2, 2); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'dwnsear') {   // it smokes, a tongue of fire licks up
+      for (let i = 0; i < 4; i++) { const d = (hash(i, 31 + f.seed) - 0.5) * f.r * PPU * 1.6; l.globalAlpha = (1 - k) * 0.9; l.fillStyle = ['#ffe27a', '#ff9a3c', '#ff6a2a', '#8a6a80'][i]; l.fillRect(Math.round(x + d), Math.round(y + f.r - (8 + 12 * hash(i, 33 + f.seed)) * e), 2, i === 3 ? 2 : 3); }
+      l.globalAlpha = 1; return;
+    }
+    const r = f.r * PPU;   // the light goes through it: a flash, ash flies off along the light
+    if (k < 0.4) {
+      const b = 1 - k / 0.4; l.globalCompositeOperation = 'lighter'; glow(x, y, r * (f.k ? 2.6 : 1.7), 'rgba(255,206,110,A)', (f.k ? 0.5 : 0.4) * b); l.globalCompositeOperation = 'source-over';
+      if (f.k) { l.globalAlpha = b; l.fillStyle = '#ffffff'; l.fillRect(Math.round(x - r * 1.6), Math.round(y) - 1, Math.round(r * 3.2), 2); l.fillRect(Math.round(x) - 1, Math.round(y - r * 1.6), 2, Math.round(r * 3.2)); }
+    }
+    for (let i = 0; i < (f.k ? 9 : 6); i++) {
+      const o = (hash(i, 41 + f.seed) - 0.5) * r * 1.8, d = (10 + 30 * hash(i, 43 + f.seed)) * e; l.globalAlpha = Math.min(1, (1 - k) * 1.8); l.fillStyle = ['#ffe27a', '#ff8a3a', '#5a4058', '#a08aa0'][i % 4];
+      l.fillRect(Math.round(x - Math.sin(f.a) * o + Math.cos(f.a) * d), Math.round(y + Math.cos(f.a) * o + Math.sin(f.a) * d - 5 * Math.sin(k * Math.PI)), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Присядем на дорожку. `departGround`: the way he has come, trodden into the ground, and round his feet how many milestones stand on it; `departPole`: one
   // of them, shooting up, standing, falling over or sinking; `departSeat`: he sits on his bundle, a word unsaid over him; `departBack`: the bundle on his
   // shoulder; `departLow`: how far a foe has sat down (px), `departFeet`: its feet stuck out before it
@@ -12561,6 +12664,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
+    if (s.rooster && !s.over) dawnGround(s, X, Y);   // Третьи петухи
     if (s.crane && !s.over) craneGround(s, X, Y);   // Журавлиный клин
     if (s.depart && !s.over) departGround(s, X, Y);   // Присядем на дорожку
     if (s.iris && !s.over) irisGround(s, X, Y);   // Радуга
@@ -14826,6 +14930,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (s.pave && s.pave.road) { const R = s.pave.road, K = CONFIG.hero.pave; for (let i = 0; i < 6; i++) { const d = (i + 0.5) / 6 * K.len; if (R.ph === 'run' ? d < R.laid : R.ph === 'blow' && d < K.len - R.t * K.wave) light(X(R.x + R.ux * d), Y(R.y + R.uy * d) + 8, 36, 0.6); } if (R.ph === 'blow' && R.t * K.wave < K.len + K.tail) light(X(R.x + R.ux * (K.len - R.t * K.wave)), Y(R.y + R.uy * (K.len - R.t * K.wave)), 62, 0.85); }   // Китоврас: his road shines
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
         if (s.sneeze && s.sneeze.st === 'itch') { const h = s.hero, r = CONFIG.omen.sneeze.cone.len * PPU, a = Math.atan2(h.dirY, h.dirX); for (const d of [0.25, 0.62]) light(X(h.x) + Math.cos(a) * r * d, Y(h.y) + Math.sin(a) * r * d, r * (0.25 + d * 0.5), 0.5); }   // Чих к правде
+        if (s.rooster && s.rooster.n && s.rooster.st !== 'rest') { const [x, y, q] = dawnEnd(s, s.rooster, X, Y); d.globalAlpha = 0.85 * q; d.fillStyle = '#000'; dawnStrip(d, x, y, s.rooster, 0, 1200); }   // Третьи петухи: no night in the light
         if (s.crane) { const k = s.crane; if (k.st === 'fly') light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); for (const b of k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
         if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
         if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
@@ -15041,6 +15146,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
+    if (s.rooster && !s.over) dawnAir(s, X, Y);   // Третьи петухи
     if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
     if (s.flax) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
@@ -15558,6 +15664,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
         sneezeFx(f, X, Y);
+      } else if (f.type === 'dwnsear' || f.type === 'dwnburn' || f.type === 'dwnshot') {   // Третьи петухи
+        dawnFx(f, X, Y);
       } else if (f.type === 'crnhit' || f.type === 'crnshot' || f.type === 'crncatch') {   // Журавлиный клин
         craneFx(f, X, Y);
       } else if (f.type === 'depsit' || f.type === 'deppost' || f.type === 'depshot') {   // Присядем на дорожку
@@ -18115,6 +18223,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.turnip && s.turnip.st === 'row' && !s.over) { const k = s.turnip, D = turPlace(k, k.row.length); edgeArrow(k.x + Math.cos(k.a) * D, k.y + Math.sin(k.a) * D - 6, k.row.length >= CONFIG.props.turnip.need ? '#b8f06a' : '#ffe07a', 30, 'turslice', 1.1); }   // Репка: the end of the row
     if (!s.over) for (const k of s.jins) if (k.st === 'out' || k.st === 'lie') edgeArrow(k.x, k.y - 8, '#ffd45a', 30, 'jinIcon', 1.1);   // Джинн: where his lamp is
     if (!s.over) for (const k of s.knives) if (k.st === 'in') edgeArrow(k.x, k.y - 8, '#ffbe60', 30, 'vlkknife', 1.1);   // Волкодлак: where his knife is
+    if (s.rooster && !s.over) dawnCock(s, edgeSpot);   // Третьи петухи
     if (s.crane && s.crane.st === 'fly' && !s.over) edgeArrow(s.crane.x, s.crane.y, '#ffe08a', 30, 'iOmenCrane', 1.1);   // Журавлиный клин: where the leader's shadow is
     if (s.fairy && !s.fairy.end && !s.over) edgeArrow(s.fairy.x, s.fairy.y, '#b8ffc8', 24);
     if (s.place && !s.over) edgeArrow(s.place.x, s.place.y, '#ffe08a', 24);   // Место силы

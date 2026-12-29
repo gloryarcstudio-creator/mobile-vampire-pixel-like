@@ -156,6 +156,7 @@ namespace Twilight.Core
           if (s.iris != null && !s.over) irisStep(s, dt);   // Радуга
           if (s.china != null && !s.over) chinaStep(s, dt);   // Посуда к счастью
           if (s.crane != null && !s.over) craneStep(s, dt);   // Журавлиный клин
+          if (s.rooster != null && !s.over) roosterStep(s, dt);   // Третьи петухи
           if (s.sneeze != null && !s.over) sneezeStep(s, dt);   // Чих к правде
           if (s.depart != null && !s.over) departStep(s, dt);   // Присядем на дорожку
           if (s.salt != null && !s.over) saltStep(s, dt);   // Просыпанная соль
@@ -364,6 +365,7 @@ namespace Twilight.Core
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+          if (id == "rooster") s.rooster = new Rooster { st = "rest", t = 0, at = s.t + CONFIG.omen.rooster.first, id = 0, ux = 1, uy = 0, n = 0, p = 0, to = 0, p0 = 0, up = 0, on = false, held = 0, hits = 0 };   // Третьи петухи
           if (id == "crane") s.crane = new Crane { st = "rest", t = 0, at = s.t + CONFIG.omen.crane.first, id = 0, x = 0, y = 0, ux = 1, uy = 0, run = 0, a = 0, dir = 1, n = 0, birds = new List<CraneBird>() };   // Журавлиный клин
           if (id == "sneeze") s.sneeze = new Sneeze { st = "rest", t = 0, at = s.t + CONFIG.omen.sneeze.first, id = 0, ux = 1, uy = 0, n = 0, got = 0, live = 0, q = new List<SneezeLate>() };   // Чих к правде
           if (id == "depart") s.depart = new Depart { st = "rest", t = 0, at = s.t + CONFIG.omen.depart.first, id = 0, x = 0, y = 0, sat = 0, best = 0, n = 0, wx = new List<double>(), wy = new List<double>(), posts = new List<DepPost>() };   // Присядем на дорожку

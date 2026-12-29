@@ -3003,6 +3003,28 @@ namespace Twilight.Core
                         bless = 10.0,
                         heal = 3.0,
                     },
+                    rooster = new CfgOmenRooster
+                    {
+                        first = 4.0,
+                        every = 20.0,
+                        need = 4.0,
+                        sees = 130.0,
+                        rise = 0.9,
+                        gap = 2.2,
+                        side = 1.2,
+                        lean = 0.7,
+                        near = 36.0,
+                        step = 30.0,
+                        run = 260.0,
+                        deep = 10.0,
+                        squint = 0.6,
+                        boss = 0.5,
+                        elite = 0.5,
+                        sear = new CfgOmenRoosterSear { dmg = 2.0, every = 0.6 },
+                        flood = new CfgOmenRoosterFlood { v = 420.0, dmg = 10.0, pack = 2.0, thick = 26.0, blind = 1.6, kb = 60.0 },
+                        hold = 0.6,
+                        @out = 0.8,
+                    },
                     crane = new CfgOmenCrane
                     {
                         first = 3.0,
@@ -9079,6 +9101,12 @@ namespace Twilight.Core
                     icon = "iOmenSneeze",
                     text = "Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»",
                 } },
+                { "rooster", new OmenDef
+                {
+                    name = "Третьи петухи",
+                    icon = "iOmenRooster",
+                    text = "Петух кричит трижды, и с края встаёт заря. Нечисть на свет не ступит, а кого он застал, тот слепнет и горит. Встреть на свету третий крик, и заря хлынет по всему полю",
+                } },
                 { "crane", new OmenDef
                 {
                     name = "Журавлиный клин",
@@ -9213,6 +9241,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее",
+                } },
+                { "rooster", new TipDef
+                {
+                    run = true,
+                    text = "Петух поёт, встаёт заря! Беги на свет: враги столпятся у его края, но не войдут. Дождись там третьего крика, и свет хлынет на всех, а больнее всего на тех, кто стоял у самой черты",
                 } },
                 { "crane", new TipDef
                 {
@@ -10438,6 +10471,7 @@ namespace Twilight.Core
                     gold = 120.0,
                 } },
                 { "truSneeze", new AchDef { name = "Будь здоров!", text = "Чихни так, чтобы следом чихнули 80 врагов", stat = "snzBest", goal = 80.0, gold = 120.0 } },
+                { "thirdCock", new AchDef { name = "До третьих петухов", text = "Застань одной зарёй 150 врагов", stat = "dwnBest", goal = 150.0, gold = 120.0 } },
                 { "wheelRoad", new AchDef
                 {
                     name = "Колесом дорога",
