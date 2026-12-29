@@ -4751,6 +4751,9 @@ const ICON_MAKERS = {
     for (const x of [5, 9]) { PF.px(p, x, 7, '#ffffff'); PF.px(p, x + 1, 7, '#1a2238'); PF.px(p, x, 8, '#7ad8ff'); PF.px(p, x, 9, '#7ad8ff'); }
     PF.px(p, 5, 6, '#2c3a56'); PF.px(p, 6, 5, '#2c3a56'); PF.px(p, 9, 5, '#2c3a56'); PF.px(p, 10, 6, '#2c3a56'); PF.px(p, 7, 8, '#c4d8e4'); PF.px(p, 7, 9, '#a8c0d4'); PF.px(p, 8, 9, '#7c98b4');
     PF.px(p, 7, 11, '#2a1430'); PF.px(p, 8, 11, '#2a1430'); PF.px(p, 6, 12, '#2a1430'); PF.px(p, 9, 12, '#2a1430'); },
+  iHedge: p => {   // Испытание «Живая изгородь»: a corner of the maze, a way through it, a rose
+    const G = ['3333333333333333', '3565565665565653', '3444444444444443', '3553333333333553', '3543.......3.543', '3553.22....3.553', '3543222133.3.543', '3553221133.33553', '3543.111.3.35653', '3553..43.3.34443', '3543..43.3.33333', '3553.333.3......', '3543.353.3...7..', '3553.343.33.77.3', '3565565656377773', '3333333333337733'];
+    G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#96142e', 2: '#ff5a6e', 3: '#0c1c14', 4: '#1d5a30', 5: '#2f8a3e', 6: '#a4dc6a', 7: '#ffd86a' }[r[x]]); }); },
   iVault: p => {   // Испытание «Чехарда»: one bends double, another flies over its back
     const G = ['.....333........', '....34443.......', '....34243.......', '..33.333.33.....', '.3553555355333..', '.33.35553.35553.', '....35553..33333', '...3333333......', '..366666663.....', '.36777777763....', '.367766667763...', '.3663...36763...', '.363....36363.33', '.363....36333773', '.363....363.3727', '.333....333.3773'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 2: '#ff5a4a', 3: '#1a1024', 4: '#f2eedf', 5: '#d85a5a', 6: '#3f9a4a', 7: '#8fe07a' }[r[x]]); }); },
@@ -9022,6 +9025,64 @@ function mkDamLog(v) {
 const STAKE_WOOD = ['#5a3a1c', '#8a6034', '#c09058', '#e4c48c', '#f6e6c0'];
 const STAKE_HOTW = ['#5a1206', '#b0300c', '#f06a1a', '#ffb040', '#fff0b0'];
 const STAKE_ROPE = ['#4a3418', '#8c6a34', '#c8a460'];
+// «Живая изгородь»: a length of clipped hedge, seen from above and before; three to a map (look), and dry ones; a ball of it for the corners; a lantern on a twig for the ways out; a rose, shut, half open, open
+const HDG_LEAF = [['#0b2218', '#17452c', '#28743c', '#54a846', '#b2e070'], ['#12263a', '#22505e', '#38807e', '#a8cce0', '#f6fcff'], ['#120a0c', '#32201e', '#57362c', '#8e4c30', '#ffa04e'], ['#0e1c16', '#273f26', '#47662e', '#7c923a', '#c4d066'],
+  ['#220e18', '#561e2a', '#8c3230', '#c85c34', '#f6ac5c'], ['#130d28', '#2e245a', '#4e3c90', '#7e68cc', '#ccbcff'], ['#10281e', '#265038', '#42825a', '#78b67a', '#d2eca8'], ['#0c2416', '#1c4c28', '#347c34', '#74ac3a', '#dce46c'], ['#1c120c', '#46301f', '#70502e', '#a07a46', '#d2b072']];
+const HDG_BUD = ['#ff8aa8', '#7ad0ff', '#ff6a3a', '#f4e27a', '#ffd06a', '#8affea', '#ffd25a', '#fff0f4', '#8a6a48'];
+const hdgBit = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
+function mkHedge(f) {
+  const look = Math.floor(f / 3), v = f % 3, c = HDG_LEAF[look], p = PF.create(18, 28);
+  for (let x = 0; x < 18; x++) {
+    const up = Math.round(2.4 + 1.5 * Math.sin((x + v * 5) * 0.9) + hdgBit(x, v, 1) * 1.6), lip = 14 + (hdgBit(x, v, 2) > 0.6 ? 1 : 0);   // its bumpy back edge; where the top turns down
+    for (let y = up; y < 28; y++) {
+      const n = hdgBit(Math.floor(x / 2), Math.floor((y + (Math.floor(x / 2) % 2)) / 2), v + 3), top = y < lip;
+      let k = top ? (n > 0.72 ? 3 : n > 0.2 ? 2 : 1) : (n > 0.84 ? 2 : n > 0.34 ? 1 : 0);
+      if (y === up) k = 0; else if (y === up + 1) k = 4; else if (y === up + 2 && n > 0.4) k = 3; else if (y === lip) k = n > 0.5 ? 2 : 1;
+      if (y > 25) k = 0;
+      PF.px(p, x, y, c[k]);
+    }
+  }
+  for (let i = 0; i < (v === 1 ? 2 : v === 0 ? 1 : 0); i++) {   // a flower or two in it
+    const x = 4 + Math.floor(hdgBit(i, v, 7) * 9), y = 6 + Math.floor(hdgBit(i, v, 8) * 12);
+    PF.px(p, x, y, HDG_BUD[look]); PF.px(p, x + 1, y, HDG_BUD[look]); PF.px(p, x, y + 1, HDG_BUD[look]); PF.px(p, x + 1, y + 1, c[0]);
+  }
+  return p;
+}
+function mkHedgeTop(f) {   // a length that runs away from us: only its top is seen
+  const look = Math.floor(f / 3), v = f % 3, c = HDG_LEAF[look], p = PF.create(16, 28);
+  for (let y = 0; y < 28; y++) for (let x = 0; x < 16; x++) {
+    const n = hdgBit(Math.floor(x / 2), Math.floor((y + Math.floor(x / 2) % 2) / 2) + v * 14, 5), l = hdgBit(0, y >> 1, v + 21) > 0.5 ? 1 : 0, r = hdgBit(1, y >> 1, v + 23) > 0.5 ? 1 : 0;
+    if (x < l || x > 15 - r) continue;
+    PF.px(p, x, y, c[x === l || x === 15 - r ? 0 : x < l + 3 ? (n > 0.45 ? 4 : 3) : x > 12 - r ? (n > 0.7 ? 2 : 1) : n > 0.74 ? 3 : n > 0.22 ? 2 : 1]);
+  }
+  if (v < 2) { const x = 5 + v * 3, y = 8 + v * 9; PF.px(p, x, y, HDG_BUD[look]); PF.px(p, x + 1, y, HDG_BUD[look]); PF.px(p, x, y + 1, HDG_BUD[look]); PF.px(p, x + 1, y + 1, c[0]); }
+  return p;
+}
+function mkHedgeBall(look) {
+  const c = HDG_LEAF[look], p = PF.create(22, 32);
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 22; x++) {
+    const dx = (x - 10.5) / 10.5, dy = (y - 11) / 10.8, d = Math.hypot(dx, dy), n = hdgBit(Math.floor(x / 2), Math.floor((y + Math.floor(x / 2) % 2) / 2), look + 11);
+    if (d <= 1) { const lit = -dx * 0.45 - dy * 0.9 + (n - 0.5) * 0.7; PF.px(p, x, y, d > 0.93 ? c[0] : c[lit > 0.62 ? 4 : lit > 0.28 ? 3 : lit > -0.15 ? 2 : lit > -0.55 ? 1 : 0]); }
+    else if (y > 18 && x > 1 && x < 20) PF.px(p, x, y, c[y > 29 || x < 3 || x > 18 ? 0 : n > 0.8 ? 2 : n > 0.35 ? 1 : 0]);
+  }
+  return p;
+}
+function mkHedgeLamp(f) {
+  const p = PF.create(13, 22), I = '#241408', W = ['#5a3a1e', '#8a5c30'];
+  for (let y = 0; y < 5; y++) { PF.px(p, 6, y, W[1]); PF.px(p, 7, y, W[0]); }
+  PF.px(p, 5, 0, W[0]); PF.px(p, 4, 1, W[0]); PF.px(p, 8, 1, W[1]); PF.px(p, 9, 0, W[0]);
+  const G = ['....III....', '...IBBBI...', '..IBBBBBI..', '.IIIIIIIII.', '.IGYYYYYGI.', '.IGYWWWYGI.', '.IGYWWWYGI.', '.IGYWWWYGI.', '.IGYYWYYGI.', '.IGYYYYYGI.', '.IIIIIIIII.', '..IBBBBBI..', '...IIIII...'];
+  const K = { I, B: '#c8862a', G: f ? '#d8842a' : '#e89a34', Y: f ? '#ffc04a' : '#ffd86a', W: f ? '#fff0b0' : '#fffbe0' };
+  G.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') PF.px(p, x + 1, y + 5, K[r[x]]); });
+  return p;
+}
+function mkHedgeRose(f) {
+  const G = [['.........', '.........', '...IRI...', '...RDR...', '...RDR...', '...ILI...', '....L....', '.........', '.........'],
+    ['.........', '..IRRRI..', '.IRHRDRI.', '.RRDRRDR.', '.RDRHRDR.', '.IRDDDRI.', '..ILLLI..', '....L....', '.........'],
+    ['..IRRRI..', '.RRHHRRR.', 'IRHRRRDRI', 'RRRDHRRDR', 'RHRHDDRDR', 'RRDRRRDRR', 'IRRDDDRRI', '.LRRRRRL.', '..LIIIL..']][f], K = { I: '#3a0a18', R: '#e0304a', H: '#ff8a96', D: '#96142e', L: '#3f8a3a' }, p = PF.create(9, 9);
+  G.forEach((r, y) => { for (let x = 0; x < 9; x++) if (r[x] !== '.') PF.px(p, x, y, K[r[x]]); });
+  return p;
+}
 function mkStake(v, hot) {
   const wear = v % 3, lean = v >= 3 ? 1 : 0, p = PF.create(11, 23);
   const AX = y => 5 + lean * (20 - y) * 0.1;   // the axis: leaning, the top sits further right
@@ -12383,6 +12444,11 @@ const SPRITES = {
   beaver: { n: 4, make: f => mkBeaver(f, false) },
   beaverSlap: { n: 1, make: () => mkBeaver(0, true) },
   damLog: { n: 2, make: v => mkDamLog(v) },
+  hdgBush: { n: 27, make: mkHedge },   // «Живая изгородь»: three to a map, the last three dry
+  hdgTop: { n: 27, make: mkHedgeTop },
+  hdgBall: { n: 9, make: mkHedgeBall },
+  hdgLamp: { n: 2, make: mkHedgeLamp },
+  hdgRose: { n: 3, make: mkHedgeRose },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
   yokeBeam: { n: 1, make: mkYokeBeam },

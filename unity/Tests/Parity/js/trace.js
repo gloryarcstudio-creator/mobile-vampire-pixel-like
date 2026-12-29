@@ -51,6 +51,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.pavN ? `, pave: ${s.pavN} roads, to the end ${s.pavEnds}, moved aside ${s.pavParted}, struck ${s.pavHits}, on the road ${s.pavFollow}, felled ${s.pavKills}, most ${s.pavBest}, shots ${s.pavShots}` : '')
   + (s.bowN ? `, bow: ${s.bowN} shots, full ${s.bowFull}, at the gleam ${s.bowGold}, blows ${s.bowHits}, felled ${s.bowKills}, most ${s.bowBest}, back ${s.bowHome}` : '')
   + (s.grdThrows ? `, throws: ${s.grdThrows}, from the line ${s.grdSure}, figures ${s.grdFigs}, blows ${s.grdHits}, felled ${s.grdKills}, most ${s.grdBest}, shots ${s.grdShots}, crystals ${s.grdGems}` : '')
+  + (s.hdgN ? `, hedges: ${s.hdgN}, out ${s.hdgOut}, closed on him ${s.hdgShut}, caught ${s.hdgIn} (most ${s.hdgBest}), torn ${s.hdgTorn}, felled ${s.hdgKills}` : '')
   + (s.skpN ? `, rope: ${s.skpN} came, turned ${s.skpTurns}, beats ${s.skpBeats}, on him ${s.skpHurt}, on foes ${s.skpWhip}, under ${s.skpJumps}, tangled ${s.skpKnots}, lashed ${s.skpHits} (most ${s.skpBest}), guardians ${s.skpBossed}, felled ${s.skpKills}` : '')
   + (s.molN ? `, apple: ${s.molN} thrown, children ${s.molKids}, tagged ${s.molTags}, all of them ${s.molAll}, most ${s.molBest}, grown up ${s.molGrew}, shots ${s.molShots}, health ${s.molMend.toFixed(1)}` : '')
   + (s.kolSlips ? `, kolob: got away ${s.kolSlips}, rolls ${s.kolN}, struck ${s.kolHits}, knocked over ${s.kolBowl}, felled ${s.kolKills}, shots ${s.kolShots}, strikes ${s.kolStrikes}, most ${s.kolBest}` : '')

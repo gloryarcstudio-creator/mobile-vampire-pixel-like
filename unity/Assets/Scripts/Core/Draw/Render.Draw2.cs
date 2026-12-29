@@ -220,6 +220,7 @@ namespace Twilight.Core
           for (int i = hi + 1; i < actors.Count && over < 3; i++) {
             if (actors[i].vankaS != null) { var v = actors[i]; if (v.vankaS.st != "hop" && Abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
             var a = actors[i]; if (a.smanS != null) { if (a.smanS.st != "gone" && a.smanS.st != "lost" && Abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+            if (T(a.hdgS)) continue;   // «Живая изгородь»: the hedges are low
             if (a.orgS != null) continue;   // Хрустальный орган: a pipe before him is half clear
             if (a.gateS != null) { if (gateTall(X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
@@ -881,6 +882,7 @@ namespace Twilight.Core
             if (T(s.blnN)) foreach (var e in s.enemies) if (T(e.blnSt) && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
             if (T(s.skpN)) foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) { double half = CONFIG.elite.traits["rope"].half; for (int i = -2; i <= 2; i++) light(X(e.skpX + e.skpUx * half * i / 2), Y(e.skpY + e.skpUy * half * i / 2) - (i == 2 || i == -2 ? 4 : 14), 34, 0.55); }   // Элита со скакалкой: the whole of the rope
             if (T(s.stlN)) foreach (var e in s.enemies) if (T(e.stlSt) && !e.dead) { light(X(e.x), Y(e.y) - (e.stlSt == "sway" ? 10 : 34), 44, 0.6); foreach (var p in e.stlF) light(X(p.x), Y(p.y) + 8, 26, 0.7); }   // Элита на ходулях: herself up there, and the feet of the stilts
+            if (s.hdg != null && s.hdg.st == "up") foreach (var o in s.hdg.ex) { var (gx, gy) = Sim.hdgGate(s.hdg, o); light(X(gx), Y(gy) - 6, 60, 0.8); }   // «Живая изгородь»: the lanterns at the ways out
             foreach (var G in s.thbs) foreach (var c in G.cups) if (G.st != "hop" || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st == "ask" ? 46 : 36, 0.65);   // Элита-напёрсточница
             if (T(s.mntN)) foreach (var e in s.enemies) if (T(e.mntSt) && !e.dead) for (int i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits["mantle"].len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits["mantle"].len * i / 7), 46, 0.7);   // Элита в мантии
             foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && !e.under && e.blink == null && e.toySt != "done") light(X(e.x), Y(e.y), e.toySt == "spin" ? 46 : 34, e.toySt == "spin" ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
@@ -1015,6 +1017,7 @@ namespace Twilight.Core
         drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
         if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
         if (T(s.chmN)) { if (!s.over) chmOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("chm", StringComparison.Ordinal)) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
+        if (T(s.hdgN)) { if (s.hdg != null) hdgSigns(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("hdg", StringComparison.Ordinal)) hdgFx(s, f, X, Y); }   // «Живая изгородь»
         if (T(s.vltN)) { if (s.vlt != null) vltAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("vlt", StringComparison.Ordinal)) vltFx(f, X, Y); }   // «Чехарда»
         if (T(s.spdN)) { if (s.spud != null && !s.over) spudOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("spd", StringComparison.Ordinal)) spudFx(f, X, Y); }   // «Горячая картошка»
         if (s.grief != null && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»

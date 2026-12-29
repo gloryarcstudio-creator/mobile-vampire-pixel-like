@@ -11011,6 +11011,93 @@ function createRenderer(canvas) {
     const tear = Math.max(0, (q - 0.45) / 0.55), jig = q < 0.45 ? Math.round(Math.sin(s.t * 60) * 1.2) : 0;
     for (const d of [-1, 1]) spr('aptheart', d < 0 ? 0 : 1, x + jig + d * tear * 9, y - 36 + Math.round(tear * tear * 2), false, false, Math.min(1, q * 6));
   }
+  // «Живая изгородь» (hdgSystem in core.js). `hdgTall`: how high a hedge stands, 0 to 1; `hdgActors`: its lengths and corners, each an actor among the crowd; `hdgDraw`: one of them; `hdgGround`: trodden sand in the ways, the
+  // light in the openings; `hdgSigns`: over the crowd and the night, gold chevrons out of them; the thorns; `hdgFx`: thorns round a foe, torn leaves, the maze closing on him
+  const HDG_MAPS = { forest: 0, pass: 1, ash: 2, marsh: 3, ruins: 4, mines: 5, dunes: 6, field: 7 };
+  const hdgDry = M => M.st === 'shut' ? M.t > 0.25 : M.st === 'snap' && M.t > CONFIG.hedge.snap + CONFIG.hedge.hold;
+  function hdgTall(M, edge, i, j, gap) {   // i, j: where on the lattice; gap: it has just grown across an opening
+    const C = CONFIG.hedge;
+    if (M.st === 'up') { const far = Math.max(Math.abs(i - C.cols / 2) / C.cols, Math.abs(j - C.rows / 2) / C.rows); return Math.max(0, Math.min(1, (M.t - (edge ? 0 : 0.12 + (0.5 - far) * 0.7)) / 0.4)); }
+    if (M.st === 'snap') { const t = M.t - C.snap - C.hold; return gap && M.t < 0.25 ? M.t / 0.25 : t > 0 ? Math.max(0, 1 - t / C.wilt) : 1; }
+    return M.t < 0.25 ? 1 : Math.max(0, 1 - (M.t - 0.25) / (C.wilt - 0.25));
+  }
+  function hdgActors(s, actors) {
+    const M = s.hdg, C = CONFIG.hedge, foot = CONFIG.bog.foot, knot = [], gap = M.st === 'snap' ? M.ex : [];
+    for (let i = 0; i < (C.cols + 1) * (C.rows + 1); i++) knot.push(0);
+    const at = (i, j) => j * (C.cols + 1) + i, open = (i, j, d) => gap.some(x => x.i === i && x.j === j && x.d === d);
+    for (let j = 0; j <= C.rows; j++) for (let i = 0; i < C.cols; i++) if (M.H[j * C.cols + i] === 1) {
+      const edge = j === 0 || j === C.rows, g = hdgTall(M, edge, i + 0.5, j, edge && open(i, j ? j - 1 : 0, j ? 2 : 0));
+      knot[at(i, j)] = Math.max(knot[at(i, j)], g); knot[at(i + 1, j)] = Math.max(knot[at(i + 1, j)], g);
+      if (g > 0) for (let k = 0; k < 4; k++) actors.push({ hdgS: g, k: i * 3 + j * 5 + k, flat: true, x: M.x0 + (i + (k + 0.5) / 4) * C.cell, y: M.y0 + j * C.cell - foot });
+    }
+    for (let j = 0; j < C.rows; j++) for (let i = 0; i <= C.cols; i++) if (M.V[j * (C.cols + 1) + i] === 1) {
+      const edge = i === 0 || i === C.cols, g = hdgTall(M, edge, i, j + 0.5, edge && open(i ? i - 1 : 0, j, i ? 1 : 3));
+      knot[at(i, j)] = Math.max(knot[at(i, j)], g); knot[at(i, j + 1)] = Math.max(knot[at(i, j + 1)], g);
+      if (g > 0) for (let k = 0; k < 4; k++) actors.push({ hdgS: g, k: i * 5 + j * 3 + k, flat: false, x: M.x0 + i * C.cell, y: M.y0 + (j + (k + 0.5) / 4) * C.cell - foot });
+    }
+    for (let j = 0; j <= C.rows; j++) for (let i = 0; i <= C.cols; i++) if (knot[at(i, j)] > 0) actors.push({ hdgS: knot[at(i, j)], ball: true, k: i * 7 + j * 3, x: M.x0 + i * C.cell, y: M.y0 + j * C.cell - foot + 0.5, lamp: M.st === 'up' && hdgLit(M, i, j) });
+  }
+  const hdgLit = (M, i, j) => M.ex.some(x => x.d % 2 === 0 ? (i === x.i || i === x.i + 1) && j === (x.d ? x.j + 1 : x.j) : (j === x.j || j === x.j + 1) && i === (x.d === 1 ? x.i + 1 : x.i));   // beside a way out
+  function hdgDraw(s, a, X, Y) {
+    const M = s.hdg, C = CONFIG.hedge, g = a.hdgS, dry = hdgDry(M), look = dry ? 8 : HDG_MAPS[s.mapId] || 0, foot = Math.round(Y(a.y + CONFIG.bog.foot)) + 8;
+    const stir = M.st === 'up' && M.t > C.stay - C.warn ? (M.t - C.stay + C.warn) / C.warn : M.st === 'snap' && M.t < C.snap + 0.25 || M.st === 'shut' && M.t < 0.25 ? 1.4 : 0;
+    const x = Math.round(X(a.x) + (stir > 0 ? Math.sin(s.t * 34 + a.k * 1.9) * stir * 1.3 : 0)), name = a.ball ? 'hdgBall' : a.flat ? 'hdgBush' : 'hdgTop', f = a.ball ? look : look * 3 + a.k % 3, im = SP[name][f];
+    if (x < -20 || x > W + 20 || foot < -4 || foot > H + 40) return;
+    if (a.ball) pxEllipse(l, x, foot - 1, 12, 3, 'rgba(10,6,20,0.35)'); else { l.fillStyle = 'rgba(10,6,20,0.35)'; if (a.flat) l.fillRect(x - 7, foot - 1, 15, 3); else l.fillRect(x - 10, foot - 14, 20, 14); }   // plain strips: there are two hundred of them
+    if (g * (2 - g) < 0.97) { l.save(); l.translate(x, foot); l.scale(1, Math.max(0.05, g * (2 - g)) + 0.0007); l.drawImage(im.n, -Math.floor(im.w / 2), -im.h); l.restore(); return; }
+    l.drawImage(im.n, x - Math.floor(im.w / 2), foot - im.h);
+    const red = M.st === 'snap' ? Math.min(2, Math.floor((M.t - C.snap) * 9)) : stir > 0 && M.st === 'up' ? (stir > 0.6 ? 1 : 0) : M.st === 'shut' && !dry ? 2 : -1;   // the roses open once the thorns have struck
+    if (red >= 0 && !dry && (a.ball ? a.k % 2 === 0 : a.k % 4 === 1)) { const r = SP.hdgRose[red]; l.drawImage(r.n, x - 4 + (a.k % 3 - 1) * 2, foot - im.h + (a.ball ? 6 : 5) + a.k % 4); }
+    if (a.lamp) { const q = SP.hdgLamp[Math.floor(s.t * 7 + a.k) % 5 ? 0 : 1]; l.drawImage(q.n, x - 6, foot - im.h - 12 + Math.round(Math.sin(s.t * 2.4 + a.k) * 0.8)); }
+  }
+  function hdgGround(s, X, Y) {
+    const M = s.hdg, C = CONFIG.hedge, g = hdgTall(M, true, 0, 0, false), x0 = Math.round(X(M.x0)), y0 = Math.round(Y(M.y0)), w = Math.round(C.cols * C.cell * PPU), hh = Math.round(C.rows * C.cell * PPU);
+    l.fillStyle = `rgba(226,206,160,${(0.13 * g).toFixed(3)})`; l.fillRect(x0, y0, w, hh);
+    l.fillStyle = `rgba(236,220,180,${(0.3 * g).toFixed(3)})`;
+    for (let i = 0; i < 260; i++) { const x = x0 + (i * 73 + M.id * 31) % w, y = y0 + (i * 137 + (i % 7) * 41) % hh; if (x > -3 && y > -3 && x < W && y < H) l.fillRect(x, y, i % 3 ? 2 : 3, 1); }   // gravel
+    if (M.st !== 'up') return;
+    for (const o of M.ex) { const [gx, gy] = hdgGate(M, o), r = 15 + Math.sin(s.t * 4) * 1.5; pxEllipse(l, Math.round(X(gx)), Math.round(Y(gy)), Math.round(r * PPU), Math.round(r * PPU * 0.7), `rgba(255,216,110,${(0.2 * g).toFixed(3)})`); }
+  }
+  function hdgSigns(s, X, Y) {
+    const M = s.hdg, C = CONFIG.hedge;
+    if (M.st === 'up' && M.t > C.out) for (const o of M.ex) {
+      const [gx, gy] = hdgGate(M, o), w = HDG_WAY[o.d], ux = w[0], uy = w[1], hot = M.t > C.stay - C.warn;
+      for (let i = 0; i < 3; i++) {
+        const q = (i + s.t * 1.8 % 1) / 3, d = -14 + q * 34, x = X(gx + ux * d), y = Y(gy + uy * d), al = Math.min(1, q * 5, (1 - q) * 3);
+        for (let pass = 0; pass < 2; pass++) {
+          l.fillStyle = pass ? `rgba(${hot && Math.floor(s.t * 8) % 2 ? '255,140,80' : '255,226,130'},${al.toFixed(3)})` : `rgba(40,20,10,${(0.6 * al).toFixed(3)})`;
+          for (let j = 0; j < 6; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(x - ux * j * 1.3 - uy * sd * j * 1.5) - 1, Math.round(y - uy * j * 1.3 + ux * sd * j * 1.5) - (pass ? 1 : 0), 3, 2);
+        }
+      }
+    }
+    const k = M.st === 'snap' ? Math.max(0, 1 - Math.abs(M.t - C.snap - 0.08) / 0.24) : M.st === 'shut' ? Math.max(0, 1 - M.t / 0.35) : 0;
+    if (k <= 0) return;
+    const thorn = (x, y, dx, dy, n) => {   // out of the hedge, both ways
+      const len = Math.round((9 + n % 3 * 4) * k); if (x < -10 || y < -10 || x > W + 10 || y > H + 10) return;
+      for (let i = 0; i < len; i++) { const z = i < len * 0.5 ? 3 : i < len - 2 ? 2 : 1; l.fillStyle = i < len * 0.35 ? '#7a2a2a' : i < len - 2 ? '#e8d8b0' : '#fffaf0'; l.fillRect(Math.round(x + dx * i) - (z >> 1), Math.round(y + dy * i) - (z >> 1), z, z); }
+    };
+    for (let j = 0; j <= C.rows; j++) for (let i = 0; i < C.cols; i++) if (M.H[j * C.cols + i] === 1) for (let q = 0; q < 4; q++) {
+      const x = X(M.x0 + (i + (q + 0.5) / 4) * C.cell), y = Y(M.y0 + j * C.cell); if (j > 0) thorn(x, y - 12, (q % 2 - 0.5) * 0.5, -1, i + q); if (j < C.rows) thorn(x + 3, y + 4, (0.5 - q % 2) * 0.5, 1, i + q + 1);
+    }
+    for (let j = 0; j < C.rows; j++) for (let i = 0; i <= C.cols; i++) if (M.V[j * (C.cols + 1) + i] === 1) for (let q = 0; q < 4; q++) {
+      const x = X(M.x0 + i * C.cell), y = Y(M.y0 + (j + (q + 0.5) / 4) * C.cell) - 8; if (i > 0) thorn(x - 7, y, -1, (q % 2 - 0.5) * 0.5, j + q); if (i < C.cols) thorn(x + 7, y, 1, (0.5 - q % 2) * 0.5, j + q + 1);
+    }
+  }
+  function hdgFx(s, f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q), c = HDG_LEAF[HDG_MAPS[s.mapId] || 0];
+    if (f.type === 'hdgtorn') {   // twigs and leaves fly
+      for (let i = 0; i < 26; i++) { const a = i * 2.4 + f.n, d = (10 + i * 7 % 26) * e, u = ((i / 26) - 0.5) * CONFIG.hedge.cell * PPU, px = Math.round(x + (f.flat ? u : 0) + Math.cos(a) * d), py = Math.round(y - 10 + (f.flat ? 0 : u) + Math.sin(a) * d * 0.6 - 22 * q * (1 - q) * 2 + q * q * 14); l.globalAlpha = Math.min(1, (1 - q) * 2.2); l.fillStyle = c[1 + i % 4]; l.fillRect(px, py, i % 3 ? 3 : 5, 2); l.fillRect(px + 1, py - 1, 2, 4); }
+      l.globalAlpha = 1; return;
+    }
+    const big = f.type === 'hdgouch', n = big ? 14 : 7, r0 = big ? 26 : f.r * PPU + 9, r1 = big ? 9 : f.r * PPU * 0.5, k = q < 0.25 ? q / 0.25 : 1, al = q < 0.6 ? 1 : (1 - q) / 0.4;
+    for (let i = 0; i < n; i++) {   // thorns from all round, into it
+      const a = i / n * Math.PI * 2 + (big ? 0.2 : f.n), ca = Math.cos(a), sa = Math.sin(a) * 0.75, d = r0 + (r1 - r0) * k;
+      l.globalAlpha = al;
+      for (let j = 0; j < 9; j++) { const z = j > 5 ? 3 : j > 1 ? 2 : 1; l.fillStyle = j < 2 ? '#fffaf0' : j < 6 ? '#e8d8b0' : '#6a3a2a'; l.fillRect(Math.round(x + ca * (d + j * 1.6)) - (z >> 1), Math.round(y - 5 + sa * (d + j * 1.6)) - (z >> 1), z, z); }
+    }
+    for (let i = 0; i < (big ? 10 : 5); i++) { const a = i * 1.9 + (f.n || 0), d = e * (big ? 30 : 16) + 3; l.globalAlpha = (1 - q); l.fillStyle = i % 2 ? '#e0304a' : '#ff8a96'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y - 8 + Math.sin(a) * d * 0.7 + q * q * 12) - 1, 3, 2); }   // petals
+    l.globalAlpha = 1;
+  }
   // «Чехарда» (vltSystem in core.js). `vltGround`: chalk under each of them and where the leapers will come down, red if he stands there; the shadows of those in the air. `vltMarks`: over the crowd
   // and the night, the edge of that and a ring shrinking in it; arrowheads before the row the way it goes, red once it can turn no more. `vltBent`: a foe bent double, squeezed as another goes over its back. `vltAir`: over the crowd, those in the leap,
   // tumbling, in the heap. `vltFx`: dust, the slap when one lands on him, the heap coming down
@@ -12327,6 +12414,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
+    if (s.hdg) hdgGround(s, X, Y);   // «Живая изгородь»
     if (s.vlt) vltGround(s, X, Y);   // «Чехарда»
     if (s.spud || s.spudBits.length) spudGround(s, X, Y);   // «Горячая картошка»
     if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
@@ -13208,6 +13296,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.comb && s.comb.st !== 'fly') { const C = s.comb, n = combCount(C.hl); for (let i = 0; i < n; i++) { const p = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.push({ combC: C, i, x: p[0], y: p[1] }); } }   // Гребень Яги: its trees
     if (s.clew) actors.push({ clewC: s.clew, x: s.clew.x, y: s.clew.y });   // Клубок-путеводник
     if (s.mitten && s.mitten.st !== 'fling') actors.push({ mitM: s.mitten, x: s.mitten.x, y: s.mitten.y + 1 });   // Рукавичка
+    if (s.hdg) hdgActors(s, actors);   // «Живая изгородь»
     if (s.vanka) actors.push({ vankaS: s.vanka, x: s.vanka.x, y: s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -13650,6 +13739,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         continue;
       }
       if (a.smanS) { drawSman(s, a.smanS, X, Y); continue; }   // Снеговик
+      if (a.hdgS) { hdgDraw(s, a, X, Y); continue; }   // «Живая изгородь»
       if (a.thbS) { thbDraw(s, a.thbS, a.i, X, Y); continue; }   // Элита-напёрсточница
       if (a.doorS) { drawDoor(s, a.doorS, a.i, X, Y); continue; }   // Элита-привратница
       if (a.grief) { drawGrief(s, X, Y); continue; }   // «Горе верёвочкой»
@@ -14705,6 +14795,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       for (let i = hi + 1; i < actors.length && over < 3; i++) {
         if (actors[i].vankaS) { const v = actors[i]; if (v.vankaS.st !== 'hop' && Math.abs(X(v.x) - sx) < 14 && Y(v.y) > sy - 4 && Y(v.y) < sy + 26) over += 2; continue; }   // Ванька-встанька: the hero behind him shows through
         const a = actors[i]; if (a.smanS) { if (a.smanS.st !== 'gone' && a.smanS.st !== 'lost' && Math.abs(X(a.x) - sx) < 17 && Y(a.y) > sy - 2 && Y(a.y) < sy + 30) over += 2; continue; }   // Снеговик: behind the ball or him the hero shows through too
+        if (a.hdgS) continue;   // «Живая изгородь»: the hedges are low
         if (a.orgS) continue;   // Хрустальный орган: a pipe before him is half clear
         if (a.gateS) { if (gateTall(a.gateS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Ворота заставы: he shows through the wall
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
@@ -15370,6 +15461,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
         if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) { const T = CONFIG.elite.traits.rope; for (const m of [-1, -0.5, 0, 0.5, 1]) light(X(e.skpX + e.skpUx * T.half * m), Y(e.skpY + e.skpUy * T.half * m) - (Math.abs(m) === 1 ? 4 : 14), 34, 0.55); }   // Элита со скакалкой: the whole of the rope
         if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) { light(X(e.x), Y(e.y) - (e.stlSt === 'sway' ? 10 : 34), 44, 0.6); for (const p of e.stlF) light(X(p.x), Y(p.y) + 8, 26, 0.7); }   // Элита на ходулях: herself up there, and the feet of the stilts
+        if (s.hdg && s.hdg.st === 'up') for (const o of s.hdg.ex) { const [gx, gy] = hdgGate(s.hdg, o); light(X(gx), Y(gy) - 6, 60, 0.8); }   // «Живая изгородь»: the lanterns at the ways out
         for (const G of s.thbs) for (const c of G.cups) if (G.st !== 'hop' || c.n > 0) light(X(c.x), Y(c.y) - 8, G.st === 'ask' ? 46 : 36, 0.65);   // Элита-напёрсточница
         if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
@@ -15501,6 +15593,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     drawSwap(s, X, Y);   // Элита-подменыш's threads, or the two of them in the air
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
+    if (s.hdgN) { if (s.hdg) hdgSigns(s, X, Y); for (const f of s.fx) if (f.type.startsWith('hdg')) hdgFx(s, f, X, Y); }   // «Живая изгородь»
     if (s.vltN) { if (s.vlt) vltAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('vlt')) vltFx(f, X, Y); }   // «Чехарда»
     if (s.spdN) { if (s.spud && !s.over) spudOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('spd')) spudFx(f, X, Y); }   // «Горячая картошка»
     if (s.grief && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»
@@ -18593,6 +18686,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       return true;
     };
     if (s.boss && !s.over) edgeArrow(s.boss.x, s.boss.y, '#e0433f', 22, null, 1.4 * (1 + 0.5 * Math.exp(-(performance.now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
+    if (s.hdg && s.hdg.st === 'up' && !s.over) for (const o of s.hdg.ex) { const [gx, gy] = hdgGate(s.hdg, o); edgeArrow(gx, gy, '#ffd86a', 14); }   // «Живая изгородь»: a way out beyond the edge
     if (s.altar && !s.vow && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, '#a979ff', 24);
     if (s.trader && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, '#ffd54a', 24);
     if (s.captive && s.captive.state === 'tied' && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, '#9fe07a', 24);

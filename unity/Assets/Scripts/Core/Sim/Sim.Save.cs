@@ -46,6 +46,7 @@ namespace Twilight.Core
             // the copy, so his first bite after a resume misses)
             foreach (var e in s.enemies) e.gem = null;
             s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            if (double.IsNaN(s.hdgN)) { s.hdgT = CONFIG.hedge.first; s.hdgId = 0; s.hdgN = 0; s.hdgOut = 0; s.hdgShut = 0; s.hdgIn = 0; s.hdgBest = 0; s.hdgTorn = 0; s.hdgKills = 0; s.hdgTime = 0; }   // saves before «Живая изгородь» (C377)
             if (double.IsNaN(s.vltN)) { s.vltT = CONFIG.vault.first; s.vltId = 0; s.vltN = 0; s.vltFoes = 0; s.vltLeaps = 0; s.vltOuch = 0; s.vltMiss = 0; s.vltTire = 0; s.vltFew = 0; s.vltDown = 0; s.vltBest = 0; s.vltKills = 0; }   // saves before «Чехарда» (C368)
             s.spudBits ??= new List<SpudBit>(); if (double.IsNaN(s.spdN)) { s.spudT = CONFIG.spud.first; s.spdN = 0; s.spdGiven = 0; s.spdLobs = 0; s.spdBack = 0; s.spdMiss = 0; s.spdHops = 0; s.spdOuch = 0; s.spdNear = 0; s.spdFoes = 0; s.spdKills = 0; s.spdBest = 0; s.spdEaten = 0; s.spdHeld = 0; }   // saves before «Горячая картошка» (C359)
             s.chmP ??= new List<ChasmMark>(); if (double.IsNaN(s.chmN)) { s.chmSift = 0; s.chmSafe = -1e9; s.chmSnd = -1e9; s.chmDunkAt = -1e9; s.chmN = 0; s.chmFalls = 0; s.chmFoes = 0; s.chmKills = 0; s.chmGems = 0; s.chmBack = 0; s.chmLeaps = 0; s.chmMk = 0; s.chmLeapt = -1; }   // saves before «Пропасть за спиной» (C350)

@@ -233,6 +233,7 @@ namespace Twilight.Core
           return true;
         }
         if (T(s.boss) && !s.over) edgeArrow(s.boss.x, s.boss.y, "#e0433f", 22, null, 1.4 * (1 + 0.5 * Exp(-(Now() - thumpAt) / 110)));   // bigger, and it jumps at each footfall
+        if (s.hdg != null && s.hdg.st == "up" && !s.over) foreach (var o in s.hdg.ex) { var (gx, gy) = Sim.hdgGate(s.hdg, o); edgeArrow(gx, gy, "#ffd86a", 14); }   // «Живая изгородь»: a way out beyond the edge
         if (T(s.altar) && !T(s.vow) && !s.over) edgeArrow(s.altar.x, s.altar.y - 8, "#a979ff", 24);
         if (T(s.trader) && !s.over) edgeArrow(s.trader.x, s.trader.y - 8, "#ffd54a", 24);
         if (T(s.captive) && s.captive.state == "tied" && !s.over) edgeArrow(s.captive.x, s.captive.y - 8, "#9fe07a", 24);

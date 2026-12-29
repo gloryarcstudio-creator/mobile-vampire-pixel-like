@@ -241,6 +241,17 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
     const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
   }
+  if (s.hdg && s.hdg.st === 'up' && !h.fly && s.hdg.id % 3 && s.hdg.c >= 0 && s.hdg.D.length) {   // «Живая изгородь»: two mazes of three he makes for a way out, the nearest or the first of the three (CONFIG.hedge: cols 5, rows 7, cell 34); in the third he stays till it closes on him
+    const M = s.hdg, W = [[0, -1], [1, 0], [0, 1], [-1, 0]], wall = (i, j, d) => d === 0 ? M.H[j * 5 + i] : d === 2 ? M.H[(j + 1) * 5 + i] : d === 3 ? M.V[j * 6 + i] : M.V[j * 6 + i + 1];
+    const ex = M.ex.slice().sort((p, q) => M.D[p.j * 5 + p.i] - M.D[q.j * 5 + q.i]), g = M.id % 2 ? ex[0] : M.ex[0]; let k = g.j * 5 + g.i, d = g.d, tx, ty;
+    if (k === M.c) { tx = M.x0 + (g.i + 0.5 + W[d][0]) * 34; ty = M.y0 + (g.j + 0.5 + W[d][1]) * 34; }
+    else {
+      while (M.D[k] > 1) { let to = -1; for (let q = 0; q < 4 && to < 0; q++) { const a = k % 5 + W[q][0], b = Math.floor(k / 5) + W[q][1]; if (a >= 0 && b >= 0 && a < 5 && b < 7 && wall(k % 5, Math.floor(k / 5), q) === 0 && M.D[b * 5 + a] === M.D[k] - 1) to = b * 5 + a; } if (to < 0) break; k = to; }
+      const ci = M.c % 5, cj = Math.floor(M.c / 5); tx = M.x0 + (ci + 0.5 + (k % 5 - ci) * 0.8) * 34; ty = M.y0 + (cj + 0.5 + (Math.floor(k / 5) - cj) * 0.8) * 34;
+    }
+    const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
+    return { x: x / l, y: y / l };
+  }
   if (s.odd && s.odd.st !== 'roll' && !h.fly && s.oddN % 3) {   // «Чёт и нечет»: he steps off a lit tile (CONFIG.odd.cell) two times of three, and stands still on the third
     const w = 50, q = 40, y = h.y + 5, u = h.x - Math.floor(h.x / w) * w;
     if (((Math.floor(h.x / w) + Math.floor(y / q)) & 1) === s.odd.k) return { x: u < w / 2 ? -1 : 1, y: 0 };

@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    hdg: null, hdgT: CONFIG.hedge.first, hdgId: 0, hdgN: 0, hdgOut: 0, hdgShut: 0, hdgIn: 0, hdgBest: 0, hdgTorn: 0, hdgKills: 0, hdgTime: 0,   // «Живая изгородь»: the maze, when the next one may grow, its number; mazes so far, how often he got out, how often it closed on him, foes caught inside, most at once, hedges torn, felled by the thorns, s spent in them
     vlt: null, vltT: CONFIG.vault.first, vltId: 0, vltN: 0, vltFoes: 0, vltLeaps: 0, vltOuch: 0, vltMiss: 0, vltTire: 0, vltFew: 0, vltDown: 0, vltBest: 0, vltKills: 0,   // «Чехарда»: the row, when the next one may form, its number; rows so far, foes in them, leaps, rows that struck him, that fell in a heap, that ran out of breath, that were cut down first; foes in the heaps, most in one, felled by the fall
     spud: null, spudT: CONFIG.spud.first, spudBits: [], spdN: 0, spdGiven: 0, spdLobs: 0, spdBack: 0, spdMiss: 0, spdHops: 0, spdOuch: 0, spdNear: 0, spdFoes: 0, spdKills: 0, spdBest: 0, spdEaten: 0, spdHeld: 0,   // «Горячая картошка»: the potato, when the next one comes, its pieces; how many came, given away, thrown at him, caught, missed, tossed among the foes, burst in his hands, burst beside him, foes struck, felled, most at once, pieces eaten, s in his hands
     chmP: [], chmIn: null, chmSafe: -1e9, chmSift: 0, chmSnd: -1e9, chmDunkAt: -1e9, chmN: 0, chmFalls: 0, chmFoes: 0, chmKills: 0, chmGems: 0, chmBack: 0, chmLeaps: 0, chmLeapt: -1, chmMk: 0,   // «Пропасть за спиной»: the marks of his feet (cracks, then pits), his own fall, untouchable by it till, when to look for crystals, the last patter and thud; pits opened, falls, foes in, dead of it, crystals down and up again, leaps over it, the dash of the last one, marks made
@@ -599,6 +600,7 @@ function stepGame(s, dt, input) {
   if (s.vein && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
   if (s.sph && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
   if (s.anv && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
+  if (s.hdg && !under && !over && !h.fly) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
   h.moving = (il > 0.05 && !down) || riding || under;
   s.stillT = h.moving || h.dashT > 0 || (grip && Math.hypot(h.vx, h.vy) > 5) ? 0 : (s.stillT || 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
   const lull = hasOmen(s, 'lull') && s.stillT >= CONFIG.omen.lull.still;
@@ -634,6 +636,7 @@ function stepGame(s, dt, input) {
   if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
   if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
   if (s.chmP.length || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+  if (s.hdg || hdgOn(s)) hdgSystem(s, dt);   // «Живая изгородь»
   if ((s.vlt || vltOn(s)) && !(s.freezeT > 0)) vltSystem(s, dt);   // «Чехарда»
   if ((s.spud || s.spudBits.length || spudOn(s)) && !(s.freezeT > 0)) spudSystem(s, dt);   // «Горячая картошка»
   if (s.challenges.length && seasonedOn(s)) seasonSystem(s, dt);
@@ -3333,6 +3336,7 @@ function enemySystem(s, dt) {
       }
     }
     if (s.gate && !lure && !def.float && !def.wobble && !def.ghost && !e.boss && !def.rank && !(e.fearT > 0) && !e.lost && !e.thrall && !(def.charge && e.state === 'dash')) [vx, vy] = gateWay(s, e, vx, vy);   // Ворота заставы: for the gateway, or round the wall
+    if (s.hdg && !lure && !(e.fearT > 0) && !e.lost && !e.thrall) [vx, vy] = hdgWay(s, e, def, vx, vy, dx, dy, d);   // «Живая изгородь»: by the ways of the maze
     e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
     e.kbx *= 0.86; e.kby *= 0.86;
     if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min) {   // Медвежья лапа
@@ -3365,6 +3369,7 @@ function enemySystem(s, dt) {
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.sph && !def.float && !def.wobble && !def.ghost && !e.boss) sphPush(s, e, e.r * 0.6, e.r * 0.6);   // round the sphinx
     if (s.anv && !def.float && !def.wobble && !def.ghost && !e.boss) anvPush(s, e, e.r * 0.6, e.r * 0.6);   // and round the anvil
+    if (s.hdg) hdgFoe(s, e, def);   // «Живая изгородь»
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
     if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;
     if (s.stakes.length && !def.float && !def.wobble && !def.ghost && !def.dive && !e.prop && stakePush(s, e) && e.dead) continue;   // Частокол: walkers go round it   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
@@ -4077,6 +4082,214 @@ function oddFire(s, w) {
   s.events.push(w.k ? 'oddburn1' : 'oddburn0');
 }
 
+// Испытание «Живая изгородь»: `s.hdg` {id, st, t s in that, x0, y0 its corner on the ground, H the hedges that lie across (index j·cols + i: over the cell i, j; the last row under the lowest), V those
+// that stand upright (j·(cols + 1) + i: left of the cell i, j); 0 none, 1 a hedge, 2 an opening; ex the ways out {i, j, d: 0 up, 1 right, 2 down, 3 left}; D how many cells it is from each cell to the
+// hero's, c that cell (−1: not reckoned yet); said: it has stirred, n foes the thorns have found}. st: 'up' it stands, 'snap' he is out and it has shut, 'shut' it has closed on him, both till it has withered
+const hdgOn = s => chMod(s, 'hedge', 0, Math.max) > 0;
+const HDG_WAY = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+function hdgWall(M, i, j, d) { const C = CONFIG.hedge; return d === 0 ? M.H[j * C.cols + i] : d === 2 ? M.H[(j + 1) * C.cols + i] : d === 3 ? M.V[j * (C.cols + 1) + i] : M.V[j * (C.cols + 1) + i + 1]; }
+function hdgSet(M, i, j, d, v) { const C = CONFIG.hedge; if (d === 0) M.H[j * C.cols + i] = v; else if (d === 2) M.H[(j + 1) * C.cols + i] = v; else if (d === 3) M.V[j * (C.cols + 1) + i] = v; else M.V[j * (C.cols + 1) + i + 1] = v; }
+function hdgFlow(M, c) {   // how far every cell is from the cell `c`
+  const C = CONFIG.hedge, D = [], Q = [c];
+  for (let i = 0; i < C.cols * C.rows; i++) D.push(-1);
+  D[c] = 0;
+  for (let q = 0; q < Q.length; q++) {
+    const i = Q[q] % C.cols, j = Math.floor(Q[q] / C.cols);
+    for (let d = 0; d < 4; d++) {
+      const a = i + HDG_WAY[d][0], b = j + HDG_WAY[d][1], k = b * C.cols + a;
+      if (a < 0 || b < 0 || a >= C.cols || b >= C.rows || D[k] >= 0 || hdgWall(M, i, j, d) !== 0) continue;
+      D[k] = D[Q[q]] + 1; Q.push(k);
+    }
+  }
+  M.D = D; M.c = c;
+}
+function hdgCell(M, x, y) {   // the cell of a spot on the ground, −1 outside
+  const C = CONFIG.hedge, i = Math.floor((x - M.x0) / C.cell), j = Math.floor((y - M.y0) / C.cell);
+  return i < 0 || j < 0 || i >= C.cols || j >= C.rows ? -1 : j * C.cols + i;
+}
+function hdgGate(M, x) {   // the middle of a way out, on the line of the outer hedge
+  const C = CONFIG.hedge;
+  return [M.x0 + (x.i + 0.5 + HDG_WAY[x.d][0] * 0.5) * C.cell, M.y0 + (x.j + 0.5 + HDG_WAY[x.d][1] * 0.5) * C.cell];
+}
+function hdgClear(s) {   // nothing solid where it would grow
+  const C = CONFIG.hedge, h = s.hero, w = C.cols * C.cell / 2 + 26, H = C.rows * C.cell / 2 + 26;
+  const at = o => !!o && Math.abs(o.x - h.x) < w && Math.abs(o.y - h.y) < H;
+  if (s.caravan || s.trader && at(s.trader)) return false;
+  for (const o of [s.gate, s.hut, s.organ, s.vein, s.sph, s.anv, s.rick, s.saw, s.samovar, s.sman, s.bkh, s.swn, s.dw, s.sundew, s.drake, s.mill]) if (at(o)) return false;
+  for (const m of s.mounds) if (at(m)) return false;
+  return true;
+}
+function hdgGrow(s) {   // it springs up round him
+  const C = CONFIG.hedge, h = s.hero, n = C.cols * C.rows, ci = Math.floor(C.cols / 2), cj = Math.floor(C.rows / 2), start = cj * C.cols + ci;
+  const M = { id: ++s.hdgId, st: 'up', t: 0, x0: h.x - (ci + 0.5) * C.cell, y0: h.y + CONFIG.bog.foot - (cj + 0.5) * C.cell, H: [], V: [], ex: [], D: [], c: -1, said: false, n: 0 };
+  for (let i = 0; i < C.cols * (C.rows + 1); i++) M.H.push(1);
+  for (let i = 0; i < (C.cols + 1) * C.rows; i++) M.V.push(1);
+  const seen = [], path = [start];
+  for (let i = 0; i < n; i++) seen.push(false);
+  seen[start] = true;
+  while (path.length) {   // wander from cell to cell, back where there is no new one, till all have been seen
+    const k = path[path.length - 1], i = k % C.cols, j = Math.floor(k / C.cols), go = [];
+    for (let d = 0; d < 4; d++) { const a = i + HDG_WAY[d][0], b = j + HDG_WAY[d][1]; if (a >= 0 && b >= 0 && a < C.cols && b < C.rows && !seen[b * C.cols + a]) go.push(d); }
+    if (!go.length) { path.pop(); continue; }
+    const d = go[Math.floor(s.rng() * go.length)], o = (j + HDG_WAY[d][1]) * C.cols + i + HDG_WAY[d][0];
+    hdgSet(M, i, j, d, 0); seen[o] = true; path.push(o);
+  }
+  for (let q = 0, left = C.loops; q < 60 && left > 0; q++) {   // a few more ways through, so that it does not all hang on one
+    const i = Math.floor(s.rng() * C.cols), j = Math.floor(s.rng() * C.rows), d = s.rng() < 0.5 ? 1 : 2;
+    if ((d === 1 ? i === C.cols - 1 : j === C.rows - 1) || !hdgWall(M, i, j, d)) continue;
+    hdgSet(M, i, j, d, 0); left--;
+  }
+  hdgFlow(M, start);
+  const all = [];
+  for (let i = 0; i < C.cols; i++) all.push({ i, j: 0, d: 0 }, { i, j: C.rows - 1, d: 2 });
+  for (let j = 0; j < C.rows; j++) all.push({ i: C.cols - 1, j, d: 1 }, { i: 0, j, d: 3 });
+  for (let q = all.length - 1; q > 0; q--) { const k = Math.floor(s.rng() * (q + 1)), o = all[q]; all[q] = all[k]; all[k] = o; }
+  for (let far = C.path; far >= 0 && M.ex.length < C.gates; far--) for (const x of all) {
+    if (M.ex.length >= C.gates || M.D[x.j * C.cols + x.i] !== far && (far < C.path || M.D[x.j * C.cols + x.i] < far)) continue;
+    const [gx, gy] = hdgGate(M, x);
+    if (M.ex.some(o => { const g = hdgGate(M, o); return Math.hypot(g[0] - gx, g[1] - gy) < C.apart; })) continue;
+    M.ex.push(x);
+  }
+  for (const x of M.ex) hdgSet(M, x.i, x.j, x.d, 2);
+  M.c = -1;
+  s.hdg = M; s.hdgN++;
+  s.events.push('hdggrow');
+}
+function hdgSolid(M, edge) { const C = CONFIG.hedge; return M.st === 'up' ? M.t >= (edge ? C.out : C.grown) : M.st === 'snap' && M.t < C.snap + C.hold; }
+// out of the hedges it stands in: `foot` where its feet are below its middle, `r` how round it is there. Only the four hedges that meet at the nearest corner can be in its way. Answers whether any was; with
+// `tear`, they are torn down instead
+function hdgPush(s, o, foot, r, tear) {
+  const M = s.hdg, C = CONFIG.hedge, i = Math.round((o.x - M.x0) / C.cell), j = Math.round((o.y + foot - M.y0) / C.cell);
+  if (i < 0 || j < 0 || i > C.cols || j > C.rows) return false;
+  let hit = false;
+  for (let d = 0; d < 4; d++) {   // up, right, down, left of the corner
+    const flat = d % 2 === 1, a = d === 3 ? i - 1 : i, b = d === 0 ? j - 1 : j;
+    if (flat ? a < 0 || a >= C.cols : b < 0 || b >= C.rows) continue;
+    const k = flat ? b * C.cols + a : b * (C.cols + 1) + a, W = flat ? M.H : M.V;
+    if (W[k] !== 1 || !hdgSolid(M, flat ? b === 0 || b === C.rows : a === 0 || a === C.cols)) continue;
+    const xa = M.x0 + a * C.cell - C.w, xb = M.x0 + (flat ? a + 1 : a) * C.cell + C.w, ya = M.y0 + b * C.cell - C.w, yb = M.y0 + (flat ? b : b + 1) * C.cell + C.w, y = o.y + foot;
+    const nx = Math.max(xa, Math.min(xb, o.x)), ny = Math.max(ya, Math.min(yb, y)), dx = o.x - nx, dy = y - ny, d2 = dx * dx + dy * dy;
+    if (d2 >= r * r) continue;
+    hit = true;
+    if (tear) { hdgTear(s, M, W, k, flat, a, b); continue; }
+    if (d2 > 1e-6) { const q = r / Math.sqrt(d2); o.x = nx + dx * q; o.y = ny - foot + dy * q; continue; }
+    if (flat) o.y = (y < M.y0 + b * C.cell ? ya - r : yb + r) - foot; else o.x = o.x < M.x0 + a * C.cell ? xa - r : xb + r;   // right in it: out by the nearer side
+  }
+  return hit;
+}
+function hdgTear(s, M, W, k, flat, a, b) {   // an elite or a guardian has gone through it
+  const C = CONFIG.hedge;
+  W[k] = 0; M.c = -1; s.hdgTorn++;
+  if (flat ? b === 0 : a === 0) M.ex.push({ i: a, j: b, d: flat ? 0 : 3 }); else if (flat ? b === C.rows : a === C.cols) M.ex.push({ i: flat ? a : a - 1, j: flat ? b - 1 : b, d: flat ? 2 : 1 });
+  addFx(s, { type: 'hdgtorn', x: M.x0 + (a + (flat ? 0.5 : 0)) * C.cell, y: M.y0 + (b + (flat ? 0 : 0.5)) * C.cell, flat: flat ? 1 : 0, n: s.hdgTorn, t: 0, life: 0.6 });
+  s.events.push('hdgtear');
+}
+const hdgWalks = def => !def.float && !def.wobble && !def.ghost && !def.dive && !def.thief && !def.burrow;   // it goes on foot, so the hedges are in its way
+function hdgFoe(s, e, def) {
+  if (!hdgWalks(def) || e.prop) return;
+  if (e.boss || e.elite) { if (s.hdg.st === 'up') hdgPush(s, e, e.r * 0.6, e.r * 0.6, true); return; }
+  hdgPush(s, e, e.r * 0.6, e.r * 0.6, false);
+}
+function hdgWay(s, e, def, vx, vy, dx, dy, d) {   // a foe making for the hero: by the ways of the maze
+  const M = s.hdg, C = CONFIG.hedge;
+  if (M.st !== 'up' || M.t < C.grown || M.c < 0 || e.boss || e.elite || e.state || !hdgWalks(def)) return [vx, vy];
+  let v = Math.hypot(vx, vy);
+  if (v < 1 || vx * dx + vy * dy < 0.5 * v * d) return [vx, vy];   // about something else
+  const x = e.x, y = e.y + e.r * 0.6, c = hdgCell(M, x, y), side = (e.id % 5 - 2) * 4;   // they do not all tread in one line
+  if (c >= 0) { vx *= C.slow; vy *= C.slow; v *= C.slow; }   // twigs catch at them
+  if (c === M.c) return [vx, vy];
+  let tx = 0, ty = 0;
+  if (c >= 0) {
+    const i = c % C.cols, j = Math.floor(c / C.cols);
+    let to = -1, far = 1e9;
+    for (let q = 0; q < 4; q++) {
+      const a = i + HDG_WAY[q][0], b = j + HDG_WAY[q][1];
+      if (a < 0 || b < 0 || a >= C.cols || b >= C.rows || hdgWall(M, i, j, q) !== 0) continue;
+      const D = M.D[b * C.cols + a];
+      if (D >= 0 && D < far) { far = D; to = q; }
+    }
+    if (to < 0) return [vx, vy];
+    const w = HDG_WAY[to];
+    tx = M.x0 + (i + 0.5 + w[0] * 0.7) * C.cell - w[1] * side; ty = M.y0 + (j + 0.5 + w[1] * 0.7) * C.cell + w[0] * side;
+  } else {
+    let best = 1e9;
+    for (const o of M.ex) {
+      const [ax, ay, l] = hdgRound(M, o, x, y, side), D = M.D[o.j * C.cols + o.i];
+      if (D >= 0 && l + D * C.cell < best) { best = l + D * C.cell; tx = ax; ty = ay; }
+    }
+    if (best === 1e9) return [vx, vy];
+  }
+  const l = Math.hypot(tx - x, ty - y) || 1;
+  return [(tx - x) / l * v, (ty - y) / l * v];
+}
+function hdgRound(M, o, x, y, side) {   // from outside to the way out `o`: where to go first, and how far it is in all
+  const C = CONFIG.hedge, w = HDG_WAY[o.d], out = 14, x1 = M.x0 + C.cols * C.cell, y1 = M.y0 + C.rows * C.cell, L = M.x0 - out, Rt = x1 + out, T = M.y0 - out, Bt = y1 + out;
+  const [gx, gy] = hdgGate(M, o), mx = gx + w[1] * side, my = gy + w[0] * side, up = o.d % 2 === 0, low = o.d === 0 || o.d === 3;
+  const within = up ? x >= M.x0 && x <= x1 : y >= M.y0 && y <= y1, a0 = up ? (low ? M.y0 - y : y - y1) : low ? M.x0 - x : x - x1;   // a0: how far out on its side
+  if (a0 > 0 && Math.abs(up ? x - gx : y - gy) < 10) { const ix = mx - w[0] * 8, iy = my - w[1] * 8; return [ix, iy, Math.hypot(ix - x, iy - y)]; }   // before it: in
+  if (a0 > (within ? 0 : 4)) { const px = mx + w[0] * out, py = my + w[1] * out; return [px, py, Math.hypot(px - x, py - y) + out]; }   // on that side already
+  if (up) {
+    const Y = low ? T : Bt, Z = low ? Bt : T;
+    if (!within) { const X = x < M.x0 ? L : Rt; return [X, Y, Math.hypot(X - x, Y - y) + Math.abs(mx - X)]; }
+    const a = Math.abs(x - L) + Math.abs(mx - L), b = Math.abs(x - Rt) + Math.abs(mx - Rt);
+    return [a < b ? L : Rt, Z, Math.min(a, b) + Bt - T];
+  }
+  const X = low ? L : Rt, Z = low ? Rt : L;
+  if (!within) { const Y = y < M.y0 ? T : Bt; return [X, Y, Math.hypot(X - x, Y - y) + Math.abs(my - Y)]; }
+  const a = Math.abs(y - T) + Math.abs(my - T), b = Math.abs(y - Bt) + Math.abs(my - Bt);
+  return [Z, a < b ? T : Bt, Math.min(a, b) + Rt - L];
+}
+function hdgSystem(s, dt) {
+  const C = CONFIG.hedge, h = s.hero, M = s.hdg, y = h.y + CONFIG.bog.foot;
+  if (!M) {
+    if (s.t < s.hdgT || !hdgOn(s) || h.hp <= 0 || s.over || h.fly || !mortarFree(s) || s.swap) return;
+    if (hdgClear(s)) hdgGrow(s); else s.hdgT = s.t + C.again;
+    return;
+  }
+  M.t += dt;
+  if (M.st === 'up') {
+    s.hdgTime += dt;
+    const o = C.w + 2;   // clear of the outer hedge
+    if (h.x < M.x0 - o || h.x > M.x0 + C.cols * C.cell + o || y < M.y0 - o || y > M.y0 + C.rows * C.cell + o) { hdgShut(s, M); return; }
+    const c = hdgCell(M, h.x, y);
+    if (c >= 0 && c !== M.c) hdgFlow(M, c);
+    if (!M.said && M.t >= C.stay - C.warn) { M.said = true; s.events.push('hdgwarn'); }
+    if (M.t >= C.stay) hdgClose(s, M);
+  } else if (M.st === 'snap') {
+    if (M.t >= C.snap && M.t - dt < C.snap) hdgPrick(s, M);
+    if (M.t >= C.snap + C.hold && M.t - dt < C.snap + C.hold) s.events.push('hdgwilt');
+    if (M.t >= C.snap + C.hold + C.wilt) hdgEnd(s);
+  } else if (M.t >= C.wilt) hdgEnd(s);
+}
+function hdgShut(s, M) {   // he is out: it grows together behind him
+  const C = CONFIG.hedge;
+  for (let i = 0; i < C.cols; i++) { hdgSet(M, i, 0, 0, 1); hdgSet(M, i, C.rows - 1, 2, 1); }
+  for (let j = 0; j < C.rows; j++) { hdgSet(M, 0, j, 3, 1); hdgSet(M, C.cols - 1, j, 1, 1); }
+  M.st = 'snap'; M.t = 0; s.hdgOut++;
+  s.events.push('hdgout');
+}
+function hdgPrick(s, M) {   // the thorns find whoever is still inside
+  const C = CONFIG.hedge, src = s.dmgSrc, k0 = s.kills, x1 = M.x0 + C.cols * C.cell, y1 = M.y0 + C.rows * C.cell;
+  s.dmgSrc = null;
+  for (const e of s.enemies.slice()) {
+    const y = e.y + e.r * 0.6, def = ENEMIES[e.type];
+    if (e.dead || e.sleep || e.illusion || e.lasso || e.hurl || e.under || !hdgWalks(def) || e.x < M.x0 || e.x > x1 || y < M.y0 || y > y1) continue;
+    M.n++;
+    addFx(s, { type: 'hdgthorn', x: e.x, y, r: e.r, n: e.id % 8, t: 0, life: 0.5 });
+    if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, e.elite ? C.hold / 2 : C.hold);
+    damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.own : Math.max(C.dmg * enemyHpMul(s), e.maxHp * C.prick), 0, 0, 0);
+  }
+  s.dmgSrc = src; s.hdgKills += s.kills - k0; s.hdgIn += M.n; s.hdgBest = Math.max(s.hdgBest, M.n);
+  s.events.push(M.n ? 'hdgprick' : 'hdgbare');
+}
+function hdgClose(s, M) {   // too late: it closes on him
+  const C = CONFIG.hedge, h = s.hero;
+  M.st = 'shut'; M.t = 0; s.hdgShut++;
+  addFx(s, { type: 'hdgouch', x: h.x, y: h.y, t: 0, life: 0.6 });
+  if (!h.fly) hurtHero(s, C.hurt + C.perMin * s.t / 60, 'hedge', h.x, h.y - 1);
+  s.events.push('hdgouch', 'hdgwilt');
+}
+function hdgEnd(s) { s.hdg = null; s.hdgT = s.t + CONFIG.hedge.every; }
 // Испытание «Чехарда»: `s.vlt` {id, st, t s in that, L the ids of those in the row, the next to leap first, ux, uy the way it goes, hx, hy where its front is, or will be once the last
 // of them is down, n leaps so far, next s till the next one, lock: they can turn no more, miss: they have gone by him}. st: 'line' they run into a row and bend down, 'hop' the last leaps over the others to the
 // front, over and over, 'laugh' one has come down on him, 'fall' they tumble one on another, 'heap' they lie there. Each is held in `e.lasso` like one in a noose, so nothing else moves
@@ -20499,6 +20712,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.hdg = s.hdg || null; s.hdgT = s.hdgT ?? CONFIG.hedge.first; for (const k of ['hdgId', 'hdgN', 'hdgOut', 'hdgShut', 'hdgIn', 'hdgBest', 'hdgTorn', 'hdgKills', 'hdgTime']) s[k] = s[k] || 0;   // saves before «Живая изгородь» (C377)
   s.vlt = s.vlt || null; s.vltT = s.vltT ?? CONFIG.vault.first; for (const k of ['vltId', 'vltN', 'vltFoes', 'vltLeaps', 'vltOuch', 'vltMiss', 'vltTire', 'vltFew', 'vltDown', 'vltBest', 'vltKills']) s[k] = s[k] || 0;   // saves before «Чехарда» (C368)
   s.spud = s.spud || null; s.spudT = s.spudT ?? CONFIG.spud.first; s.spudBits = s.spudBits || []; for (const k of ['spdN', 'spdGiven', 'spdLobs', 'spdBack', 'spdMiss', 'spdHops', 'spdOuch', 'spdNear', 'spdFoes', 'spdKills', 'spdBest', 'spdEaten', 'spdHeld']) s[k] = s[k] || 0;   // saves before «Горячая картошка» (C359)
   s.chmP = s.chmP || []; s.chmIn = s.chmIn || null; s.chmSift = s.chmSift || 0; for (const k of ['chmSafe', 'chmSnd', 'chmDunkAt']) s[k] = s[k] ?? -1e9; for (const k of ['chmN', 'chmFalls', 'chmFoes', 'chmKills', 'chmGems', 'chmBack', 'chmLeaps', 'chmMk']) s[k] = s[k] || 0; s.chmLeapt = s.chmLeapt ?? -1;   // saves before «Пропасть за спиной» (C350)
@@ -20730,7 +20944,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     molAll: s.molAll || 0, uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

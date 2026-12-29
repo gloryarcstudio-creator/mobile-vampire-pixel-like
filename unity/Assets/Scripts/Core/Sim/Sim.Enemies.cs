@@ -429,6 +429,7 @@ namespace Twilight.Core
                     }
                 }
                 if (s.gate != null && lure == null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss && !T(def.rank) && !(e.fearT > 0) && e.lost == null && e.thrall == null && !(T(def.charge) && e.state == "dash")) (vx, vy) = gateWay(s, e, vx, vy);   // Ворота заставы: for the gateway, or round the wall
+                if (s.hdg != null && lure == null && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = hdgWay(s, e, def, vx, vy, dx, dy, d);   // «Живая изгородь»: by the ways of the maze
                 e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
                 e.kbx *= 0.86; e.kby *= 0.86;
                 if (s.stats.shove > 0 && !e.boss && !e.dead && e.kbx * e.kbx + e.kby * e.kby > CONFIG.hero.paw.min * CONFIG.hero.paw.min)
@@ -465,6 +466,7 @@ namespace Twilight.Core
                 if (s.vein != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost)) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
                 if (s.sph != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) sphPush(s, e, e.r * 0.6, e.r * 0.6);   // round the sphinx
                 if (s.anv != null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss) anvPush(s, e, e.r * 0.6, e.r * 0.6);   // and round the anvil
+                if (s.hdg != null) hdgFoe(s, e, def);   // «Живая изгородь»
                 if (s.caravan != null && !s.caravan.end && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !T(def.dive) && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && !Eq(e.caravanHeld, s.caravan.n)) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
                 if (s.chalk != null && !e.boss && !T(def.thief) && chalkPush(s, e) && e.dead) continue;   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
                 if (s.stakes.Count > 0 && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !T(def.dive) && !e.prop && stakePush(s, e) && e.dead) continue;   // Частокол: walkers go round it

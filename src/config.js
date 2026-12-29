@@ -847,6 +847,14 @@ const CONFIG = {
   // go down with it and come up when it closes (looked for every `sift` s)
   chasm: { first: 4, step: 8, leave: 15, crack: 0.9, gape: 0.2, life: 7, shut: 0.6, r: 10, flat: 0.72, dmg: 9, perMin: 0.5, down: 0.55, up: 0.42, far: 34, mend: 36, grace: 0.9,
     foe: 0.06, elite: 0.4, min: 4, hold: 1.1, again: 5, hop: 0.42, spring: 2.6, rush: 1.35, rushT: 3, sift: 0.25 },
+  // Испытание «Живая изгородь»: a maze of hedges. At `first` s, and then `every` s after the last one fell, `cols` × `rows` cells of `cell` units spring up round the hero, he in the middle one
+  // (something solid stands in the way: `again` s later). The outer hedge is up `out` s later, the inner ones `grown` s; each is `w` to either side of its line. A way leads from every cell to every
+  // other, and `loops` hedges fewer than that would need; `gates` openings in the outer one, each `path` cells off at least by the shortest way, `apart` units from one another. Foes on foot go round and through by the ways too (inside at `slow` of their speed: twigs catch at them), flyers
+  // pass over, an elite or a guardian breaks through whatever it touches. He has `stay` s to get out (`warn` s before the end it stirs). Out in time, the openings shut behind him: `snap` s later the thorns
+  // take `prick` of its health from each foe inside (`dmg` at least, grows with theirs), `own` from an elite, `boss` from a guardian, and hold them for `hold` s; then it withers for `wilt` s.
+  // Not out in time, it closes on him: a wound of `hurt` + `perMin` a minute, and it withers
+  hedge: { first: 25, every: 16, again: 1.5, cols: 5, rows: 7, cell: 34, w: 4, out: 0.2, grown: 0.9, loops: 5, gates: 3, path: 4, apart: 80, stay: 13, warn: 4, slow: 0.8, hurt: 22, perMin: 1,
+    snap: 0.3, prick: 0.45, dmg: 16, own: 0.2, boss: 0.05, hold: 2.2, wilt: 0.8 },
   // Испытание «Чехарда»: leapfrog. At `first` s, and then `every` s after the last row broke up, foes on foot who stand between `near` and `far` of the hero (`n` of them,
   // `perMin` more a minute, `most` at most, all within `gather` of one of them) run into a row that points at him: `line` s, backs `gap` apart, its front no nearer
   // than `room`; not enough of them: `again` s later. `set` s they stand bent double, then every `beat` s the last leaps over all the others (`air` s) and bends down
@@ -3617,6 +3625,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  hedge:  { run: true, text: 'Живая изгородь! Вокруг вырос лабиринт. Доберись до любого выхода с фонарями: изгородь захлопнется, и шипы достанутся врагам внутри. Не успеешь, достанутся тебе. Элита и стражи ломятся напролом' },
   vault:  { run: true, text: 'Чехарда! Враги скачут друг через друга прямо на тебя, и спины у них крепкие. Подпусти их поближе, а как стрелки покраснеют, поверни вбок: проскочат мимо и повалятся в кучу, тут и бей' },
   spud:   { run: true, text: 'Горячая картошка! Она вот-вот лопнет: коснись врага и отдай. Он побежит её вернуть, а враги станут перебрасывать её друг другу всё ближе к тебе. Отбегай, и пусть лопнет у них' },
   chasm:  { run: true, text: 'Земля тонка: где ты пробежал, там она проваливается. Не возвращайся по своему следу, а понадобится, перемахни пропасть рывком. Враги падают туда за тобой, но вылезают злыми' },
@@ -3797,6 +3806,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonHedge:  { name: 'Без путеводной нити', text: 'Победи Владыку в испытании «Живая изгородь»', stat: 'wonHedge', goal: 1, gold: 200, chal: 'hedge' },
   wonVault:  { name: 'Прыг да мимо', text: 'Победи Владыку в испытании «Чехарда»', stat: 'wonVault', goal: 1, gold: 200, chal: 'vault' },
   wonSpud:   { name: 'Руки не обжёг', text: 'Победи Владыку в испытании «Горячая картошка»', stat: 'wonSpud', goal: 1, gold: 200, chal: 'spud' },
   wonChasm:  { name: 'Назад пути нет', text: 'Победи Владыку в испытании «Пропасть за спиной»', stat: 'wonChasm', goal: 1, gold: 200, chal: 'chasm' },
@@ -3942,6 +3952,8 @@ const CHALLENGES = {
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
   // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
   spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
+  // `hedge`: a maze of hedges springs up round the hero over and over (CONFIG.hedge)
+  hedge:  { name: 'Живая изгородь',   text: 'Вокруг вырастает лабиринт: выйди, пока он не сомкнулся', gold: 0.35, mods: { hedge: 1 } },
   // `vault`: foes play leapfrog: a row of them leaps straight at the hero (CONFIG.vault)
   vault:  { name: 'Чехарда',          text: 'Враги скачут чехардой: пропусти их мимо себя', gold: 0.35, mods: { vault: 1 } },
 };

@@ -752,6 +752,7 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public Hedge hdg; public double hdgT = double.NaN, hdgId = double.NaN, hdgN = double.NaN, hdgOut = double.NaN, hdgShut = double.NaN, hdgIn = double.NaN, hdgBest = double.NaN, hdgTorn = double.NaN, hdgKills = double.NaN, hdgTime = double.NaN;   // «Живая изгородь» (C377): the maze, when the next one may grow, its number; mazes so far, how often he got out, how often it closed on him, foes caught inside, most at once, hedges torn, felled by the thorns, s spent in them
         public Vault vlt; public double vltT = double.NaN, vltId = double.NaN, vltN = double.NaN, vltFoes = double.NaN, vltLeaps = double.NaN, vltOuch = double.NaN, vltMiss = double.NaN, vltTire = double.NaN, vltFew = double.NaN, vltDown = double.NaN, vltBest = double.NaN, vltKills = double.NaN;   // «Чехарда» (C368): the row, when the next one may form, its number; rows so far, foes in them, leaps, rows that struck him, that fell in a heap, that ran out of breath, that were cut down first; foes in the heaps, most in one, felled by the fall
         public Spud spud; public List<SpudBit> spudBits;   // «Горячая картошка» (C359): the potato, its pieces; when the next one comes; how many came, given away, thrown at him, caught, missed, tossed among the foes, burst in his hands, burst beside him, foes struck, felled, most at once, pieces eaten, s in his hands
         public double spudT = double.NaN, spdN = double.NaN, spdGiven = double.NaN, spdLobs = double.NaN, spdBack = double.NaN, spdMiss = double.NaN, spdHops = double.NaN, spdOuch = double.NaN, spdNear = double.NaN, spdFoes = double.NaN, spdKills = double.NaN, spdBest = double.NaN, spdEaten = double.NaN, spdHeld = double.NaN;
@@ -2132,6 +2133,9 @@ namespace Twilight.Core
     public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
     public sealed partial class Soul : LureSpot { }
 
+    // s.hdg: «Живая изгородь»: the maze: its corner, the hedges that lie across and those that stand upright, the ways out, how far each cell is from the hero's, that cell, whether it has stirred, foes the thorns have found
+    public sealed partial class Hedge { public double id = double.NaN; public string st; public double t = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> H, V; public List<HdgWay> ex; public List<double> D; public double c = double.NaN; public bool said; public double n = double.NaN; }
+    public sealed partial class HdgWay { public double i = double.NaN, j = double.NaN, d = double.NaN; }
     // s.vlt: «Чехарда»: the row of leapers, its order, the way it goes, where its front is, leaps made, s till the next, whether they can turn no more, whether they have gone by him
     public sealed partial class Vault { public double id = double.NaN; public string st; public double t = double.NaN; public List<double> L; public double ux = double.NaN, uy = double.NaN, hx = double.NaN, hy = double.NaN, n = double.NaN, next = double.NaN; public bool @lock, miss; }
     // s.spud, s.spudBits: «Горячая картошка»: where it is and in whose hands, the throw it is in; a piece of it on the ground

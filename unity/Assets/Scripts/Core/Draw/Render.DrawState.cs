@@ -21,6 +21,7 @@ namespace Twilight.Core
         internal bool griefS;   // «Горе верёвочкой»
         internal int oddF, oddJ, oddI; internal double oddUp;   // «Чёт и нечет»: a lane of fire: which kind + 1, the row of tiles, its half; how high
         internal Doors doorS; internal int doorI;   // Элита-привратница: one of her two doors
+        internal double hdgS = double.NaN, hdgK; internal bool hdgFlat, hdgBall, hdgLamp;   // «Живая изгородь»: a length of hedge (across, or upright) or a corner: how high it stands, which it is, a lantern on it
         internal ThbGame thbS; internal int thbI;   // Элита-напёрсточница: one of her thimbles
         internal Husk huskS;   // Элита-матрёшка: an empty shell of hers
         internal ClewRun clewC;   // Клубок-путеводник: the ball

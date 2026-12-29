@@ -69,6 +69,7 @@ namespace Twilight.Core
         public CfgApart apart;
         public CfgGrief grief;
         public CfgChasm chasm;
+        public CfgHedge hedge;
         public CfgVault vault;
         public CfgSpud spud;
         public CfgGiant giant;
@@ -2230,6 +2231,35 @@ namespace Twilight.Core
         public double rush = double.NaN;
         public double rushT = double.NaN;
         public double sift = double.NaN;
+    }
+
+    public sealed partial class CfgHedge
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double cols = double.NaN;
+        public double rows = double.NaN;
+        public double cell = double.NaN;
+        public double w = double.NaN;
+        public double @out = double.NaN;
+        public double grown = double.NaN;
+        public double loops = double.NaN;
+        public double gates = double.NaN;
+        public double path = double.NaN;
+        public double apart = double.NaN;
+        public double stay = double.NaN;
+        public double warn = double.NaN;
+        public double slow = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin = double.NaN;
+        public double snap = double.NaN;
+        public double prick = double.NaN;
+        public double dmg = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double hold = double.NaN;
+        public double wilt = double.NaN;
     }
 
     public sealed partial class CfgVault
@@ -6560,10 +6590,11 @@ namespace Twilight.Core
         public double grief = double.NaN;
         public double chasm = double.NaN;
         public double spud = double.NaN;
+        public double hedge = double.NaN;
         public double vault = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "vault" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "hedge", "vault" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -6603,6 +6634,7 @@ namespace Twilight.Core
                     case "grief": return grief;
                     case "chasm": return chasm;
                     case "spud": return spud;
+                    case "hedge": return hedge;
                     case "vault": return vault;
                     default: return double.NaN;
                 }
@@ -6642,6 +6674,7 @@ namespace Twilight.Core
                     case "grief": grief = value; return;
                     case "chasm": chasm = value; return;
                     case "spud": spud = value; return;
+                    case "hedge": hedge = value; return;
                     case "vault": vault = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);
                 }

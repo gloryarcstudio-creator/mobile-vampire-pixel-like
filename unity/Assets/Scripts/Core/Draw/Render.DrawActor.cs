@@ -37,6 +37,7 @@ namespace Twilight.Core
         if (s.comb != null && s.comb.st != "fly") { var C = s.comb; double n = combCount(C.hl); for (int i = 0; i < n; i++) { var (px, py, _, _) = combSpot(i, n, C.id, C.x, C.y, C.ux, C.uy, C.hl, C.dp, C.side); actors.Add(new Foe { combC = C, combI = i, x = px, y = py }); } }   // Гребень Яги: its trees
         if (s.clew != null) actors.Add(new Foe { clewC = s.clew, x = s.clew.x, y = s.clew.y });   // Клубок-путеводник
         if (s.mitten != null && s.mitten.st != "fling") actors.Add(new Foe { mitM = s.mitten, x = s.mitten.x, y = s.mitten.y + 1 });   // Рукавичка
+        if (s.hdg != null) hdgActors(s, actors);   // «Живая изгородь»
         if (s.vanka != null) actors.Add(new Foe { vankaS = s.vanka, x = s.vanka.x, y = s.vanka.y - CONFIG.bog.foot + 8 });   // Ванька-встанька
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
@@ -440,6 +441,7 @@ namespace Twilight.Core
           if (a.dewS != null) { drawDewLeaves(a.dewS, X, Y); return; }   // Росянка
           if (T(a.rickS)) { drawRick(s, a.rickS, X, Y); return; }   // Скирда: it stands up out of the rye; a blow shakes it and straw flies; alight, it burns down to a charred heap
           if (a.smanS != null) { drawSman(s, a.smanS, X, Y); return; }   // Снеговик
+          if (T(a.hdgS)) { hdgDraw(s, a, X, Y); return; }   // «Живая изгородь»
           if (a.thbS != null) { thbDraw(s, a.thbS, a.thbI, X, Y); return; }   // Элита-напёрсточница
           if (a.doorS != null) { drawDoor(s, a.doorS, a.doorI, X, Y); return; }   // Элита-привратница
           if (a.griefS) { drawGrief(s, X, Y); return; }   // «Горе верёвочкой»

@@ -1828,6 +1828,34 @@ namespace Twilight.Core
                     rushT = 3.0,
                     sift = 0.25,
                 },
+                hedge = new CfgHedge
+                {
+                    first = 25.0,
+                    every = 16.0,
+                    again = 1.5,
+                    cols = 5.0,
+                    rows = 7.0,
+                    cell = 34.0,
+                    w = 4.0,
+                    @out = 0.2,
+                    grown = 0.9,
+                    loops = 5.0,
+                    gates = 3.0,
+                    path = 4.0,
+                    apart = 80.0,
+                    stay = 13.0,
+                    warn = 4.0,
+                    slow = 0.8,
+                    hurt = 22.0,
+                    perMin = 1.0,
+                    snap = 0.3,
+                    prick = 0.45,
+                    dmg = 16.0,
+                    own = 0.2,
+                    boss = 0.05,
+                    hold = 2.2,
+                    wilt = 0.8,
+                },
                 vault = new CfgVault
                 {
                     first = 25.0,
@@ -9661,6 +9689,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "hedge", new TipDef
+                {
+                    run = true,
+                    text = "Живая изгородь! Вокруг вырос лабиринт. Доберись до любого выхода с фонарями: изгородь захлопнется, и шипы достанутся врагам внутри. Не успеешь, достанутся тебе. Элита и стражи ломятся напролом",
+                } },
                 { "vault", new TipDef
                 {
                     run = true,
@@ -10586,6 +10619,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonHedge", new AchDef
+                {
+                    name = "Без путеводной нити",
+                    text = "Победи Владыку в испытании «Живая изгородь»",
+                    stat = "wonHedge",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "hedge",
+                } },
                 { "wonVault", new AchDef
                 {
                     name = "Прыг да мимо",
@@ -11315,6 +11357,13 @@ namespace Twilight.Core
                     text = "Отдай картошку врагу, пока не лопнула",
                     gold = 0.35,
                     mods = new ChalDefMods { spud = 1.0 },
+                } },
+                { "hedge", new ChalDef
+                {
+                    name = "Живая изгородь",
+                    text = "Вокруг вырастает лабиринт: выйди, пока он не сомкнулся",
+                    gold = 0.35,
+                    mods = new ChalDefMods { hedge = 1.0 },
                 } },
                 { "vault", new ChalDef
                 {

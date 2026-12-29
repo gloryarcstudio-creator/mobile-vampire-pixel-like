@@ -161,6 +161,7 @@ namespace Twilight.Core
             if (s.vein != null && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
             if (s.sph != null && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
             if (s.anv != null && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
+            if (s.hdg != null && !under && !over && !T(h.fly)) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
             h.moving = (il > 0.05 && !down) || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
             bool lull = hasOmen(s, "lull") && s.stillT >= CONFIG.omen.lull.still;
@@ -197,6 +198,7 @@ namespace Twilight.Core
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
             if (s.chmP.Count > 0 || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+            if (s.hdg != null || hdgOn(s)) hdgSystem(s, dt);   // «Живая изгородь»
             if ((s.vlt != null || vltOn(s)) && !(s.freezeT > 0)) vltSystem(s, dt);   // «Чехарда»
             if ((s.spud != null || s.spudBits.Count > 0 || spudOn(s)) && !(s.freezeT > 0)) spudSystem(s, dt);   // «Горячая картошка»
             if (s.challenges.Count > 0 && seasonedOn(s)) seasonSystem(s, dt);
