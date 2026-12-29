@@ -42,6 +42,7 @@ namespace Twilight.Core
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+        if (s.dvo != null) dvoActors(s, actors);   // Двое из сумы
         if (s.krs != null) krsActors(s, actors);   // Карусель на льду
         if (s.sph != null) actors.Add(new Foe { sphS = s.sph, x = s.sph.x, y = s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
         if (s.anv != null) actors.Add(new Foe { anvS = s.anv, x = s.anv.x, y = s.anv.y - CONFIG.bog.foot });   // Небесная кузня
@@ -453,6 +454,7 @@ namespace Twilight.Core
           if (a.mitM != null) { drawMitten(s, a.mitM, X, Y); return; }   // Рукавичка
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
+          if (a.dvoL != null) { dvoDraw(s, a, X, Y); return; }   // Двое из сумы
           if (a.krsS != null) { krsDraw(s, a, X, Y); return; }   // Карусель на льду
           if (a.sphS != null) { drawSph(s, a.sphS, X, Y); return; }   // Каменный сфинкс
           if (a.swnS != null) { drawSwn(s, a.swnS, X, Y); return; }   // Царевна-лягушка
@@ -958,7 +960,7 @@ namespace Twilight.Core
             if (a.mlkB > s.t) mlkLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // Крынка молока: stuck in its bank
             return;
           }
-          if (a.lasso != null && (a.lasso.ph == "butt" || a.lasso.ph == "kol" || a.lasso.ph == "mitfly" || a.lasso.ph == "mlkfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+          if (a.lasso != null && (a.lasso.ph == "dvo" || a.lasso.ph == "dvofly" || a.lasso.ph == "butt" || a.lasso.ph == "kol" || a.lasso.ph == "mitfly" || a.lasso.ph == "mlkfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
           if (a.lasso != null && a.lasso.ph == "vlt" && a.lasso.k != 1) { if (a.lasso.k == 0) vltBent(s, a, sx, sy, sz.h, ice, h.x < a.x); return; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
           if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky
           if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it

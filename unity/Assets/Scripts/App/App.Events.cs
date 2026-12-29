@@ -24,6 +24,7 @@ namespace Twilight.App
             ["snzbless2"] = new[] { "Будь здоров!", "good" },   // Чих к правде: thirty of them after one of his
             ["dwnflood"] = new[] { "Третьи петухи! Заря!", "good" }, ["dwnmiss"] = new[] { "Заря погасла", "" },   // Третьи петухи
             ["crncatch"] = new[] { "Колесом дорога!", "good" },   // Журавлиный клин
+            ["dvotake"] = new[] { "Двое из сумы!", "good" },
             ["mlktake"] = new[] { "Молочная река, кисельные берега!", "good" },   // Крынка молока
             ["mlkbutter"] = new[] { "Сбили масло!", "good" },
             ["kastake"] = new[] { "Горшочек, вари!", "good" },   // Горшочек каши
@@ -276,7 +277,7 @@ namespace Twilight.App
             ["mimebow"] = ("mime", 0.2),
             ["lacfly"] = ("lacer", 0.3),
             ["lodhum"] = ("lode", 0.2),
-            ["jinout"] = ("genie", 0.6), ["flxask"] = ("noon", 0.2), ["kastake"] = ("kasha", 0.8), ["mlktake"] = ("milk", 0.8), ["sautake"] = ("saucer", 0.8), ["snzitch"] = ("sneeze", 0.9), ["dwnup"] = ("rooster", 0.8), ["crnup"] = ("crane", 1.6),
+            ["jinout"] = ("genie", 0.6), ["flxask"] = ("noon", 0.2), ["kastake"] = ("kasha", 0.8), ["dvotake"] = ("suma", 0.8), ["mlktake"] = ("milk", 0.8), ["sautake"] = ("saucer", 0.8), ["snzitch"] = ("sneeze", 0.9), ["dwnup"] = ("rooster", 0.8), ["crnup"] = ("crane", 1.6),
             ["vlkhowl"] = ("volkodlak", 0.4),
             ["whirlup"] = ("convict", 0.1),
             ["siegeaim"] = ("arbalist", 0.1),

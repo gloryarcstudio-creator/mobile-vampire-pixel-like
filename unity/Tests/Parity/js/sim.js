@@ -258,6 +258,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (m === 1) return { x: 0, y: 0 };
     if (m === 2) { const o = s.enemies.find(q => !q.dead && q.lasso && q.lasso.ph === 'lac' && Math.hypot(h.x - q.lasso.x1, h.y - q.lasso.y1) < 24); if (o) { const x = h.x - o.lasso.x1, y = h.y - o.lasso.y1, l = Math.hypot(x, y); return l > 0.01 ? { x: x / l, y: y / l } : { x: 1, y: 0 }; } }
   }
+  if (s.dvo && !h.fly && s.dvo.id % 4) {   // Двое из сумы: of four pairs with the first he runs a ring, with the second a zigzag, with the third he stands, with the fourth he goes where he was going
+    const m = s.dvo.id % 4; if (m === 3) return { x: 0, y: 0 };
+    return m === 1 ? { x: Math.cos(s.t * 1.7), y: Math.sin(s.t * 1.7) } : { x: s.t % 2 < 1 ? 0.8 : -0.8, y: 0.6 };
+  }
+  if (!h.fly && s.pickups.some(p => p.kind === 'suma')) {   // a sack in sight: that way
+    let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
+  }
   if (s.krs && s.krs.st === 'stand' && !h.fly && s.krs.n % 4) {   // Карусель на льду: the first and every fourth he pushes to the end, the second he lets go of after two turns, the third he turns the other way round and changes his mind once (squash 0.72, foot 5); the fourth he leaves be
     const k = s.krs, m = k.n % 4, x = h.x - k.x, y = (h.y + 5 - k.y) / 0.72, r = Math.hypot(x, y) || 1, dir = m === 3 && k.stT > 4 ? -1 : 1;
     if (!(m === 2 && k.laps >= 2) && r < 170) {

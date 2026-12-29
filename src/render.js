@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
+const FIND_ARROW = { suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -4084,6 +4084,7 @@ function createRenderer(canvas) {
     if (L.ph === 'lac') return lacLift(L);   // Кружевница: jerked up on her thread, then in the leap
     if (L.ph === 'krs') return 7 + Math.round(Math.abs(Math.sin(L.t * 11 + L.i * 2)) * 3);   // Карусель на льду: up on the boards, hopping with glee or fright
     if (L.ph === 'skp') { const k = L.t / CONFIG.elite.traits.rope.call; return Math.round(k < 1 ? Math.abs(Math.sin(k * Math.PI * 3)) * 9 : Math.abs(Math.sin(L.t * 5)) * 2); }   // Элита со скакалкой: hopping to its place, then turning the rope
+    if (L.ph === 'dvo' || L.ph === 'dvofly') return dvoLift(L);   // Двое из сумы
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
     if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
@@ -4120,7 +4121,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -7746,6 +7747,68 @@ function createRenderer(canvas) {
     if (s.briskT > 0 && s.hero.hp > 0 && !s.over) {   // warm through: wisps off him
       const hx = X(s.hero.x), hy = Y(s.hero.y) - heroUp(s), g = Math.min(1, s.briskT / 1.5);
       for (let i = 0; i < 5; i++) { const q = (s.t * 0.9 + i / 5) % 1, x = Math.round(hx + (hash(i, 7) - 0.5) * 14 + Math.sin(q * 7 + i) * 2), y = Math.round(hy - 12 - q * 16); l.globalAlpha = 0.7 * (1 - q) * g; l.fillStyle = i % 2 ? '#ffe2b0' : '#ffffff'; l.fillRect(x, y, 1, 2); l.fillRect(x + (i % 2 ? 1 : -1), y - 2, 1, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+  // Двое из сумы (dvoSystem in core.js). `dvoGround`: the empty sack where it lay, the line between the two, chevrons running along it the way a ball flies; `dvoActors`, `dvoDraw`: the lads, in the crowd;
+  // `dvoAir`: the balls, head over heels over the crowd, their shadows, the rings where the last blow will come down; `dvoFx`: stars off a cudgel, the burst
+  const dvoOut = D => D.st === 'up' ? Math.min(1, D.t / CONFIG.props.suma.up) : D.st === 'gone' ? Math.max(0, 1 - D.t / CONFIG.props.suma.gone) : 1;
+  function dvoGround(s, X, Y) {
+    const D = s.dvo, C = CONFIG.props.suma, foot = CONFIG.bog.foot, q = dvoOut(D), [A, B] = D.L;
+    if (D.st === 'up' || D.st === 'play' && D.t < 1.4) { l.globalAlpha = D.st === 'up' ? 1 : Math.min(1, (1.4 - D.t) * 2.5); spr('suma', 2, X(D.x), Y(D.y + foot) - 4); l.globalAlpha = 1; }
+    if (D.st !== 'play') return;
+    const x0 = X(A.x), y0 = Y(A.y + foot), x1 = X(B.x), y1 = Y(B.y + foot), n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9)), ball = s.enemies.find(e => !e.dead && e.lasso && e.lasso.ph === 'dvo'), dir = ball && ball.lasso.i ? -1 : 1, ln = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / ln * dir, uy = (y1 - y0) / ln * dir;
+    for (let i = 0; i < n; i++) {
+      let u = (i + s.t * 3 % 1) / n; if (dir < 0) u = 1 - u; const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, al = Math.min(1, u * 6, (1 - u) * 6) * q;
+      for (const [o, col] of [[1, '#3a1c10'], [0, '#ffcc4a']]) { l.globalAlpha = al * (o ? 0.35 : 0.75); l.fillStyle = col; for (let j = 0; j < 4; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(x - ux * j * 1.1 - uy * sd * j) - 1, Math.round(y - uy * j * 1.1 + ux * sd * j) + o, 2, 2); }
+    }
+    for (const P of D.L) { l.globalAlpha = 0.6 * q; l.fillStyle = '#ffcc4a'; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + s.t * 1.5; if (i % 3) l.fillRect(Math.round(X(P.x) + Math.cos(a) * 12), Math.round(Y(P.y + foot) + Math.sin(a) * 6), 2, 1); } }
+    l.globalAlpha = 1;
+  }
+  function dvoActors(s, actors) { s.dvo.L.forEach((P, i) => actors.push({ dvoL: P, k: i, x: P.x, y: P.y })); }
+  function dvoDraw(s, a, X, Y) {
+    const D = s.dvo, C = CONFIG.props.suma, P = a.dvoL, i = a.k, h = s.hero, q = dvoOut(D), x = Math.round(X(P.x)), y = Math.round(Y(P.y + CONFIG.bog.foot)), up = q < 1 ? Math.round(Math.sin(q * Math.PI) * 24) : 0;
+    const u = 1 - P.k / C.swing, due = s.enemies.some(e => !e.dead && e.lasso && e.lasso.ph === 'dvo' && e.lasso.i !== i && e.lasso.q >= 0 && e.lasso.q < 1e8 && e.lasso.q > e.lasso.air - 0.12), run = P.mv || P.w;
+    const f = q < 1 ? 1 : P.k > 0 ? u < 0.2 ? 5 : u < 0.62 ? 6 : 7 : D.st === 'end' || due ? 5 : run ? Math.floor(P.run / 8) % 4 : 4;
+    const fx = P.k > 0 || due || D.st === 'end' || !run || Math.abs(h.dirX) < 0.3 ? P.fx : h.dirX > 0 ? 1 : -1, im = SP.dvolad[f + i * 8], shake = D.st === 'end' && P.k <= 0 ? Math.floor(s.t * 30) % 2 : 0;
+    shadow(x, y, q < 1 ? 10 : 18);
+    if (fx > 0) l.drawImage(im.n, x - 28 + shake, y - 41 - up); else l.drawImage(im.f, x - 31 + shake, y - 41 - up);
+    if (P.k > 0 && u > 0.12 && u < 0.75) {   // the swoosh of the cudgel
+      const e = (u - 0.12) / 0.63; for (let j = 0; j < 16; j++) { const v = j / 15, b = -2.5 + v * 2.7 * Math.min(1, e * 1.7), r = 19 + (j % 2); l.globalAlpha = (1 - e) * (0.25 + v * 0.75); l.fillStyle = v > 0.6 ? '#ffffff' : '#ffe9a0'; const z = 1 + Math.round(v * 2); l.fillRect(Math.round(x + fx * (3 + Math.cos(b) * r)), Math.round(y - 16 + Math.sin(b) * r * 0.85), z, z); }
+      l.globalAlpha = 1;
+    }
+  }
+  function dvoLift(L) { if (L.ph === 'dvofly') { const k = Math.min(1, L.t / L.air); return Math.round(9 * (1 - k) + 34 * 4 * k * (1 - k)); } const k = L.q < 0 || L.q > 1e8 ? 0 : Math.min(1, L.q / L.air); return Math.round(9 + 11 * 4 * k * (1 - k)); }
+  function dvoAir(s, X, Y) {
+    const E = CONFIG.props.suma.end;
+    for (const e of s.enemies) {
+      const L = e.lasso; if (!L || e.dead || L.ph !== 'dvo' && L.ph !== 'dvofly') continue;
+      const last = L.ph === 'dvofly', go = last || L.q >= 0 && L.q < 1e8, k = last ? Math.min(1, L.t / L.air) : go ? Math.min(1, L.q / L.air) : 0, x = X(e.x), y = Y(e.y) - dvoLift(L), es = SP[ENEMIES[e.type].sprite][0];
+      if (last) { l.globalAlpha = 0.75; l.fillStyle = Math.floor(s.t * 12) % 2 ? '#ffe06a' : '#ffffff'; const R = E.r * PPU * (1.25 - k * 0.3); for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2 + s.t * 2; if (i % 3) l.fillRect(Math.round(X(L.x1) + Math.cos(a) * R), Math.round(Y(L.y1 + e.r * 0.6) + Math.sin(a) * R * 0.62), 3, 2); } l.globalAlpha = 1; }
+      shadow(Math.round(x), Math.round(Y(e.y + e.r * 0.6)), 12);
+      if (go) for (let j = 9; j >= 1; j--) {   // a hot streak behind him, the hotter the longer he has been in play
+        const v = k - j * 0.055; if (v <= 0) continue;
+        const px = X(L.x0 + (e.x - L.x0) * v / (k || 1)), lift = last ? 9 * (1 - v) + 34 * 4 * v * (1 - v) : 9 + 11 * 4 * v * (1 - v), py = Y(L.y0 + (e.y - L.y0) * v / (k || 1)) - lift, hot = last || L.c > 5 ? ['#ff5a2a', '#ffb03a', '#fff0a0'] : L.c > 2 ? ['#e89a2a', '#ffd45a', '#ffffff'] : ['#b8c4e0', '#e4ebfa', '#ffffff'], z = j > 6 ? 3 : j > 3 ? 5 : 7;
+        l.globalAlpha = 0.9 - j * 0.085; l.fillStyle = hot[j > 6 ? 0 : j > 3 ? 1 : 2]; l.fillRect(Math.round(px - z / 2), Math.round(py - z / 2), z, z);
+      }
+      l.globalAlpha = 1;
+      const im = es.n, turn = go ? Math.floor((last ? L.t : L.q) * 18) * Math.PI / 2 * (X(last ? L.x1 : e.x) < X(L.x0) ? -1 : 1) : 0;
+      l.save(); l.translate(Math.round(x), Math.round(y)); l.rotate(turn); l.drawImage(outlined(im), -Math.floor(es.w / 2) - 1, -Math.floor(es.h / 2) - 1); l.drawImage(im, -Math.floor(es.w / 2), -Math.floor(es.h / 2)); l.restore();
+    }
+  }
+  function dvoFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+    if (f.type === 'dvoburst') {
+      const R = f.r * PPU; l.globalAlpha = 1 - q;
+      for (const [r, col] of [[1, '#ffffff'], [0.8, '#ffd45a'], [0.6, '#ff8a3a']]) { l.fillStyle = col; const n = 40; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * R * r * e) - 1, Math.round(y + Math.sin(a) * R * r * e * 0.62), 3, 2); } }
+      for (let i = 0; i < 20; i++) { const a = i * 2.399 + f.seed, d = (0.3 + (i * 31 % 17) / 17 * 0.8) * R * e, z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (10 + i * 13 % 14), w = i % 3 ? 3 : 4; l.fillStyle = i % 3 ? '#e8d8b4' : '#fff6da'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.62 - z), w, w); }
+      l.globalAlpha = 1; return;
+    }
+    const big = f.type === 'dvobat', n = big ? 8 : 6, r = (big ? 16 + Math.min(5, f.n) * 2 : 9) * e, yy = y - (big ? 9 : 5);
+    {
+      l.globalAlpha = 1 - q * q;
+      for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (big ? 0 : f.k * 0.7); l.fillStyle = i % 2 ? '#ffffff' : big && f.n > 5 ? '#ff7a3a' : '#ffe06a'; for (let j = 0; j < 3; j++) l.fillRect(Math.round(x + Math.cos(a) * (r + 2 - j * 2)) - 1, Math.round(yy + Math.sin(a) * (r + 2 - j * 2) * 0.8) - 1, 3 - (j > 1 ? 1 : 0), 3 - (j > 1 ? 1 : 0)); }
+      if (q < 0.35) { l.fillStyle = '#ffffff'; const w = big ? 7 : 4; l.fillRect(x - w, yy - 1, w * 2, 2); l.fillRect(x - 1, yy - w, 2, w * 2); }
     }
     l.globalAlpha = 1;
   }
@@ -12081,6 +12144,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     }
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+    if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
     if (s.krs) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
     if (s.sph) sphGround(s, X, Y);   // Каменный сфинкс: its slabs, under the crystals
     if (s.swnN) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
@@ -12150,6 +12214,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'suma') glow(px, py, 20, 'rgba(255,206,120,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);   // Двое из сумы
       if (p.kind === 'milk') glow(px, py, 20, 'rgba(255,190,214,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'saucer') glow(px, py, 20, 'rgba(150,190,255,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turnip') glow(px, py, 20, 'rgba(255,220,100,A)', 0.36 + Math.sin(s.t * 3.7) * 0.12);
@@ -12177,7 +12242,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -13447,6 +13512,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.dvo) dvoActors(s, actors);   // Двое из сумы
     if (s.krs) krsActors(s, actors);   // Карусель на льду
     if (s.sph) actors.push({ sphS: s.sph, x: s.sph.x, y: s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
     if (s.anv) actors.push({ anvS: s.anv, x: s.anv.x, y: s.anv.y - CONFIG.bog.foot });   // Небесная кузня
@@ -13903,6 +13969,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
       if (a.krsS) { krsDraw(s, a, X, Y); continue; }   // Карусель на льду
       if (a.sphS) { drawSph(s, a.sphS, X, Y); continue; }   // Каменный сфинкс
       if (a.anvS) { drawAnv(s, a.anvS, X, Y); continue; }   // Небесная кузня
@@ -14413,7 +14480,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (a.mlkB > s.t) mlkLip(s, a, sx, Math.round(Y(a.y + a.r * 0.6)) + 3);   // Крынка молока: stuck in its bank
         continue;
       }
-      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'kol' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+      if (a.lasso && (a.lasso.ph === 'dvo' || a.lasso.ph === 'dvofly' || a.lasso.ph === 'butt' || a.lasso.ph === 'kol' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
@@ -15567,6 +15634,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
         for (const k of s.kas) if (k.st !== 'done') light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+        if (s.dvo) for (const P of s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
         for (const k of s.mlks) if (k.st !== 'dry') for (let i = 0; i < k.P.length; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
         if (s.sau && !s.over) { const C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
         if (s.turnip) {   // Репка: gold in the dark, and brighter once there are enough of them
@@ -15781,6 +15849,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+    if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
     if (s.krsN) { if (s.krs) krsAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krs')) krsFx(f, X, Y); }   // Карусель на льду
     if (s.sph) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
     if (s.swnN) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs

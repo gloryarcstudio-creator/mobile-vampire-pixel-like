@@ -10477,6 +10477,63 @@ function mkSneezePuff(f) {
   if (f > 1) for (const [x, y] of [[-0.55, -0.3], [0.45, 0.5], [0.1, 0]].slice(0, f - 1)) PF.ellipse(p, 10 + x * r, 10 + y * r, r * 0.22, r * 0.22, ['#c4f0e6', '#c4f0e6', '#c4f0e6'], { rim: false });
   return PF.outline(p);
 }
+// Двое из сумы. `dvolad`: the two of them, eight frames each, facing right: 0-7 the tall lean one, a crimson shirt, a high grey lambskin hat, a black beard; 8-15 the short stout
+// one, a mustard shirt, a green cap with a fur rim, a ginger beard. 0-3 he runs with the cudgel over his shoulder, 4 he waits, 5 he winds up, 6 he strikes, 7 the end of the swing.
+// `suma`: the find, a patched sack, two hats and two cudgels sticking out of it (f 1: it glints), 2 the empty sack lying open
+const DVO_RED = ['#4a0c1c', '#8a1a2c', '#c4303c', '#ec5c50', '#ff9a80'], DVO_GOLD = ['#5c3408', '#a0660e', '#dc9c1e', '#f8cc4c', '#fff0a0'], DVO_SKIN = ['#8a4c30', '#c8805a', '#f0b088', '#ffd4b0'];
+const DVO_WOOD = ['#2e180c', '#5c3418', '#8c5628', '#bc8242', '#e4b26c'], DVO_LAMB = ['#1e1e2c', '#3a3a4e', '#62627c', '#9494ac'], DVO_GREEN = ['#12361c', '#246034', '#3c9450', '#74c878'], DVO_PANT = ['#1a1c34', '#2c3258', '#46507e'], DVO_BOOT = ['#1c100c', '#40241a', '#6c4028'];
+const DVO_SACK = ['#4a3018', '#7a5228', '#ac7c40', '#d4a864', '#f0d294'];
+function dvoClub(p, x, y, a, n) {   // from the hands at x, y, thick at the far end, bound with iron
+  const c = Math.cos(a), q = Math.sin(a);
+  PF.capsule(p, x - c * 2, y - q * 2, x + c * n * 0.55, y + q * n * 0.55, 1.1, 1.7, DVO_WOOD, { rim: false, bias: 0.5 }); PF.capsule(p, x + c * n * 0.5, y + q * n * 0.5, x + c * n, y + q * n, 1.9, 2.9, DVO_WOOD, { rim: false, bias: 0.55 });
+  for (const u of [0.72, 0.95]) for (let i = -2; i <= 2; i++) PF.px(p, x + c * n * u - q * i, y + q * n * u + c * i, i < 0 ? '#e8ecf8' : '#8890ac');
+}
+function mkDvoLad(f) {
+  const fat = f > 7, k = f % 8, p = PF.create(58, 44), run = k < 4, g = 40, bob = run ? [0, -1.4, 0, -1.4][k] : k === 5 ? 1.4 : k === 6 ? 0.6 : 0, lean = run ? 2 : k === 5 ? -2 : k === 6 ? 2.6 : k === 7 ? 1.6 : 0;
+  const hip = g - (fat ? 7.5 : 10.5) + bob, cx = 27, wide = fat ? 6.4 : 4.4, top = hip - (fat ? 7.5 : 10), hx = cx + lean * 1.3, hy = top - (fat ? 4 : 4.6), SH = fat ? DVO_GOLD : DVO_RED;
+  // legs
+  const st = run ? [[5, -5, 0, 2], [1, -1, 1.6, 0], [-5, 5, 2, 0], [-1, 1, 0, 1.6]][k] : k === 6 || k === 7 ? [6, -5.5, 0, 0] : k === 5 ? [3.5, -6, 0, 0] : [3.4, -3.4, 0, 0];
+  [[1, st[1], st[3]], [0, st[0], st[2]]].forEach(([b, x, up]) => {
+    const fx = cx + x, fy = g - 1.4 - up; PF.capsule(p, cx + (b ? -1.6 : 1.6), hip, (cx + fx) / 2 + 1, (hip + fy) / 2, fat ? 2.8 : 2.2, fat ? 2.4 : 1.9, DVO_PANT, { rim: false, bias: b ? 0.3 : 0.55 });
+    PF.capsule(p, (cx + fx) / 2 + 1, (hip + fy) / 2, fx, fy, 1.9, 1.7, DVO_BOOT, { rim: false, bias: b ? 0.35 : 0.6 }); PF.capsule(p, fx, fy + 0.4, fx + 2.6, fy + 0.6, 1.5, 1.2, DVO_BOOT, { rim: false, bias: 0.55 });
+  });
+  // where the hands are, how the cudgel points
+  const sx = cx + lean, sy = top + 2.2, [ax, ay, an] = run ? [sx + 5, sy + 3.4 + (k % 2 ? 0.8 : 0), -2.45] : k === 4 ? [sx + 5.4, sy + 4.4, -2.2] : k === 5 ? [sx - 4, sy - 1.4, -2.75] : k === 6 ? [sx + 9, sy + 2.4, 0.08] : [sx + 6.4, sy - 1.6, -0.95], N = fat ? 14 : 15;
+  if (k === 5 || run || k === 4) dvoClub(p, ax, ay, an, N);
+  PF.capsule(p, sx - 2.4, sy + 0.6, ax - 1, ay, 1.9, 1.5, SH, { rim: false, bias: 0.3 });   // the far arm
+  // the shirt, long, with a sash
+  PF.capsule(p, cx, hip, cx + lean * 0.8, top + 2, wide, wide * 0.9, SH, { bias: 0.36 }); PF.poly(p, [[cx - wide - 0.6, hip - 1], [cx + wide + 0.6, hip - 1], [cx + wide + 1.6, hip + 3.2], [cx - wide - 1.6, hip + 3.2]], SH, { bias: 0.3 });
+  const sash = fat ? ['#7a1626', '#c4303c', '#ff8a70'] : ['#a0660e', '#f8cc4c', '#fff0a0']; for (let i = -Math.ceil(wide); i <= wide; i++) { PF.px(p, cx + lean * 0.3 + i, hip - 1.6, sash[i < -1 ? 2 : i < 3 ? 1 : 0]); PF.px(p, cx + lean * 0.3 + i, hip - 0.6, sash[i < -2 ? 1 : 0]); }
+  PF.px(p, cx + 3, hip + 1, sash[1]); PF.px(p, cx + 3, hip + 2, sash[1]); PF.px(p, cx + 4, hip + 1, sash[0]);
+  for (let i = 0; i < 4; i++) PF.px(p, cx + lean * 0.7 + 1.6, top + 1 + i, i % 2 ? '#fff0d0' : SH[1]);   // the slit of the collar
+  // the head: beard, nose, eye, hat
+  PF.ellipse(p, hx, hy, fat ? 4.6 : 4, fat ? 4.2 : 4.4, DVO_SKIN, { bias: 0.56 });
+  if (fat) { PF.ellipse(p, hx + 1.4, hy + 3.2, 4.4, 3.6, ['#6a2408', '#b04c12', '#e8842a', '#ffb45c'], { rim: false, bias: 0.5 }); PF.capsule(p, hx + 1, hy + 1.2, hx + 5, hy + 1.8, 1, 0.8, ['#b04c12', '#ffb45c'], { rim: false }); }
+  else { PF.poly(p, [[hx - 1.6, hy + 1.6], [hx + 4.4, hy + 1], [hx + 4, hy + 5], [hx + 2.6, hy + 9], [hx + 0.4, hy + 5]], ['#14101c', '#2a2438', '#4c4464'], { bias: 0.45 }); PF.capsule(p, hx + 1.4, hy + 1.3, hx + 5.4, hy + 0.7, 0.8, 0.6, ['#14101c', '#2a2438'], { rim: false }); }
+  PF.px(p, hx + (fat ? 4.6 : 4.2), hy - 0.4, DVO_SKIN[3]); PF.px(p, hx + (fat ? 5.4 : 5), hy + 0.2, fat ? '#f08070' : DVO_SKIN[2]);
+  for (const x of [2.4, 3.4]) { PF.px(p, hx + x - 0.4, hy - 1, x < 3 ? '#1a1420' : '#ffffff'); } PF.px(p, hx + 2.4, hy - 2.4, fat ? '#b04c12' : '#14101c'); PF.px(p, hx + 3.4, hy - 2.6, fat ? '#b04c12' : '#14101c');
+  if (fat) { PF.ellipse(p, hx - 0.6, hy - 4.4, 5, 3.2, DVO_GREEN, { bias: 0.5 }); PF.capsule(p, hx - 4.4, hy - 2.8, hx + 4.2, hy - 3.2, 1.5, 1.5, ['#5c3418', '#a06a38', '#dca468'], { rim: false, bias: 0.6 }); PF.px(p, hx - 1, hy - 7.6, '#f8cc4c'); PF.px(p, hx, hy - 7.6, '#f8cc4c'); }
+  else { PF.poly(p, [[hx - 4.4, hy - 2.4], [hx + 4.2, hy - 2.8], [hx + 4.8, hy - 7.6], [hx - 4.8, hy - 7.2]], DVO_LAMB, { bias: 0.5 }); PF.capsule(p, hx - 3.6, hy - 7.8, hx + 3.4, hy - 8.2, 2, 2, DVO_LAMB, { rim: false, bias: 0.55 }); for (let i = 0; i < 16; i++) PF.px(p, hx - 4.4 + (i * 5 % 9), hy - 3.2 - (i * 7 % 6), DVO_LAMB[i % 3 === 0 ? 0 : i % 3 === 1 ? 2 : 3]); }
+  if (k >= 6) dvoClub(p, ax, ay, an, N);
+  // the near arm, the fists
+  const el = [(sx + ax) / 2 + (k === 5 ? -1 : 0.6), (sy + ay) / 2 + (k === 5 ? 2 : 2.4)]; PF.capsule(p, sx + 1.4, sy + 1, el[0], el[1], 2.2, 1.9, SH, { rim: false, bias: 0.5 }); PF.capsule(p, el[0], el[1], ax, ay, 1.8, 1.4, SH, { rim: false, bias: 0.5 }); PF.ellipse(p, ax, ay, 1.7, 1.6, DVO_SKIN, { rim: false, bias: 0.6 });
+  return PF.outline(p, { color: '#1a0c18' });
+}
+function mkSuma(f) {
+  const p = PF.create(28, 28);
+  if (f === 2) {   // empty, its mouth open
+    PF.ellipse(p, 14, 20, 11, 5.4, DVO_SACK, { bias: 0.45 }); PF.ellipse(p, 19.5, 18.6, 5.4, 3.8, ['#1c0f08', '#2e1a0e', '#4a3018'], { bias: 0.3 }); PF.line(p, 14.6, 17, 19, 14.8, DVO_SACK[4]); PF.line(p, 19, 14.8, 24, 16.4, DVO_SACK[4]);
+    for (const [x, y] of [[7, 20], [8, 20], [9, 20], [7, 21], [8, 21], [9, 21], [7, 22], [8, 22], [9, 22]]) PF.px(p, x, y, '#b83848'); return PF.outline(p, { color: '#1a0c18' });
+  }
+  dvoClub(p, 10.5, 12, -2.2, 9.5); dvoClub(p, 17.5, 12, -0.95, 9.5);
+  PF.poly(p, [[8.6, 10], [13.6, 9], [13, 3], [8.6, 3.6]], DVO_LAMB, { bias: 0.55 }); for (let i = 0; i < 6; i++) PF.px(p, 9.4 + i * 3 % 4, 4 + i, DVO_LAMB[i % 2 ? 1 : 3]);
+  PF.ellipse(p, 17.4, 8, 3.8, 3, DVO_GREEN, { bias: 0.55 }); PF.capsule(p, 14.6, 9.6, 20.4, 9.6, 1.2, 1.2, ['#5c3418', '#a06a38', '#dca468'], { rim: false, bias: 0.6 });
+  PF.ellipse(p, 14, 19, 9.6, 7.6, DVO_SACK, { bias: 0.42 }); PF.ellipse(p, 14, 13, 6.4, 3.4, DVO_SACK, { bias: 0.5 });
+  for (let i = -5; i <= 5; i++) PF.px(p, 14 + i, 14.6 + Math.abs(i) * 0.12, i % 2 ? '#d8384c' : '#8a1a2c'); PF.capsule(p, 18, 15.4, 20.4, 18.6, 0.8, 0.6, ['#8a1a2c', '#d8384c'], { rim: false });   // a red cord
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) PF.px(p, 8 + x, 18 + y, x === 0 || y === 0 || x === 4 || y === 4 ? ((x + y) % 2 ? '#fff0d0' : '#2c4a8a') : '#4a78c4');   // a patch
+  if (f) for (const [x, y] of [[0, 0], [0, -1], [0, -2], [0, 1], [0, 2], [-1, 0], [-2, 0], [1, 0], [2, 0]]) PF.px(p, 18 + x, 17 + y, '#ffffff');
+  return PF.outline(p, { color: '#1a0c18' });
+}
 // Крынка молока. `milk`: the jug by a broken lantern, cobalt glaze with a pattern in white slip, full to the brim (f 1: it glints). `mlkjug`: the same one tipped over his
 // shoulder, pouring (three beats of its wobble)
 const MLK_GLAZE = ['#1a2a6c', '#2a48a6', '#4068cc', '#6f97ee', '#b4ceff'];
@@ -12485,6 +12542,7 @@ const SPRITES = {
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  suma:      { n: 3, make: mkSuma }, dvolad: { n: 16, make: mkDvoLad },   // Двое из сумы
   milk:      { n: 2, make: mkMilk },
   mlkjug:    { n: 3, make: mkMlkJug },
   kasha:     { n: 2, make: mkKasha },

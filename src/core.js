@@ -107,6 +107,7 @@ function createGame(seed, opts = {}) {
     depart: null, depN: 0, depBroke: 0, depSat: 0, depBest: 0, depShots: 0, depRoads: 0, depPosts: 0, depFull: 0, depBack: 0, depHits: 0, depKills: 0, depGlow: 0, depMight: 0,   // Присядем на дорожку (OMENS): his bundle, his road (see departStep), times he sat down, got up too soon, foes that sat down, the most at once, shots that fell, roads, milestones, whole roads, times he came back, foes thrown by the milestones, felled, s his blows are heavier yet, by how much
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
+    dvo: null, dvoN: 0, dvoPass: 0, dvoHits: 0, dvoBeats: 0, dvoKills: 0, dvoBest: 0, dvoBalls: 0, dvoBursts: 0,   // Двое из сумы: the two lads; sacks, passes, foes a ball struck, struck by a cudgel, slain, most struck by one pair, balls, bursts
     mlks: [], mlkN: 0, mlkHeld: 0, mlkHits: 0, mlkKills: 0, mlkBest: 0, mlkButters: 0, mlkGold: 0, mlkShy: 0, mlkDrunk: 0,   // Крынка молока: the rivers; jugs, foes carried off, blows by the spat-out, slain by them, most by one river, churned to butter, gold of it, elites struck
     kas: [], kasN: 0, kasStops: 0, kasLate: 0, kasOver: 0, kasHeld: 0, kasHits: 0, kasKills: 0, kasBest: 0, kasAte: 0, kasGold: 0, kasFed: 0, kasMight: 0, kasSafe: -9,   // Горшочек каши: the pots boiling now, how many he had, told to stop, in the last seconds, boiled over, foes dragged in, struck, felled, the most by one, health eaten, coins, foes who ate themselves whole; s of strength left; till when no one can hurt him
     sau: null, sauN: 0, sauHits: 0, sauKills: 0, sauClangs: 0, sauRang: 0, sauShots: 0, sauRipe: 0, sauAte: 0, sauSeeds: 0, sauBest: 0,   // Яблочко на блюдечке: the saucer now, how many he had, foes struck, felled, rings of the rim, foes they struck, shots crushed, apples ripe, health eaten, crystals, most by one
@@ -746,6 +747,7 @@ function stepGame(s, dt, input) {
   if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
   if (s.kas.length || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
   if (s.mlks.length) mlkSystem(s, dt);   // Крынка молока
+  if (s.dvo) dvoSystem(s, dt);   // Двое из сумы
   if (s.sau) sauSystem(s, dt);   // Яблочко на блюдечке
   if (s.turnip) turnipSystem(s, dt);   // Репка
   if (s.cloth) clothSystem(s, dt);   // Скатерть-самобранка
@@ -13005,6 +13007,8 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'thb') { if (!s.thbs.some(g => g.id === L.m)) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
   if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
   if (L.ph === 'mitfly') { mitFly(s, o, L); return; }   // …or shaken out of it
+  if (L.ph === 'dvo') { if (!s.dvo || s.dvo.id !== L.m) skpFree(o, 0.6); return; }   // Двое из сумы: the ball (dvoFly moves it)
+  if (L.ph === 'dvofly') { dvoLand(s, o, L); return; }   // …and the last blow
   if (L.ph === 'mlk') { if (!s.mlks.some(k => k.id === L.m)) o.lasso = null; return; }   // Крынка молока: carried off by the river (mlkSystem moves it)
   if (L.ph === 'uhvin') { if (!s.uhvOvs.some(O => O.id === L.m && O.st < 2)) { o.lasso = null; o.under = false; } return; }   // Садись на лопату: in the stove
   if (L.ph === 'uhv') { if (!s.weapons.some(w => w.uhv && w.uhv.id === L.m && w.uhv.st !== 'rest')) { o.lasso = null; o.under = false; } return; }   // Ухват: between its horns (uhvAct moves it)
@@ -17732,6 +17736,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'league') leagueTake(s);   // Сапоги-скороходы
       if (p.kind === 'kasha') kasTake(s, p);   // Горшочек каши
       if (p.kind === 'milk') mlkTake(s);   // Крынка молока
+      if (p.kind === 'suma') dvoTake(s);   // Двое из сумы
       if (p.kind === 'saucer') sauTake(s);   // Яблочко на блюдечке
       if (p.kind === 'turnip') turnipTake(s);   // Репка
       if (p.kind === 'turslice') { h.hp = Math.min(h.maxHp, h.hp + CONFIG.props.turnip.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.turSlices++; s.events.push('turslice'); }
@@ -18613,6 +18618,118 @@ function kasSystem(s, dt) {
     if (k.t >= C.t || s.over) { k.R = kasReach(k); k.q = 1; k.st = 'over'; k.t = 0; if (!s.over) kasSpill(s, k, C); }
   }
   if (s.kas.some(k => k.t >= (k.st === 'done' ? C.done : k.st === 'over' ? C.over.t : 1e9))) s.kas = s.kas.filter(k => k.t < (k.st === 'done' ? C.done : k.st === 'over' ? C.over.t : 1e9));
+}
+
+// ---------- Двое из сумы: two lads with cudgels bat a foe to each other through the crowd ----------
+// `s.dvo`: { id, st, t, T, a, n, hit, L }: st 'up' (out of the sack) | 'play' | 'end' (they wind up) | 'gone' (back into it), t s in it, T how long they play, a the line
+// through him, n passes so far, hit foes struck, x, y where the sack lay, L the two lads { x, y, k (s left of the swing), cd (till he may strike those about him), run (how far he has run), mv (1 while he runs), w (the id of the foe he runs to fetch as a new ball), fx }.
+// The balls are held in `e.lasso` like one in a noose, `under` (no weapon finds them): ph 'dvo' {m the id, i whose cudgel he is off, q s of the flight (below 0 he is still
+// on the cudgel), air, x0, y0, c passes of his, hit whom he has struck}, then ph 'dvofly' {t, air, x0, y0, x1, y1}, on his way into the crowd. e.dvoAt: when a ball last struck him
+const DVO_KEYS = ['dvoN', 'dvoPass', 'dvoHits', 'dvoBeats', 'dvoKills', 'dvoBest', 'dvoBalls', 'dvoBursts'];
+const dvoBalls = s => s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'dvo');
+function dvoTake(s) {
+  const C = CONFIG.props.suma, h = s.hero, D = s.dvo;
+  s.dvoN++; s.events.push('dvotake');
+  if (D && (D.st === 'up' || D.st === 'play')) { D.T += C.t; return; }   // they are out already: so much the longer
+  if (D) for (const e of dvoBalls(s)) skpFree(e, 0.6);
+  s.dvo = { id: s.dvoN, st: 'up', t: 0, T: C.t, a: Math.atan2(h.dirY, h.dirX), n: 0, hit: 0, x: h.x, y: h.y, L: [0, 1].map(i => ({ x: h.x, y: h.y, k: 0, cd: 0.3 * i, run: 0, mv: 0, w: 0, fx: i ? 1 : -1 })) };
+}
+function dvoHurt(s, e, W, ux, uy) {   // a blow of theirs, W: whose figures
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  damageEnemy(s, e, e.boss ? e.maxHp * W.boss : e.elite ? e.maxHp * W.elite : W.dmg * enemyHpMul(s) + e.maxHp * W.part, ux, uy, e.boss ? 0 : e.elite ? W.kb * 0.4 : W.kb);
+  s.dmgSrc = src; s.dvoKills += s.kills - k0;
+}
+function dvoCount(s, n) { const D = s.dvo; if (D) { D.hit += n; s.dvoBest = Math.max(s.dvoBest, D.hit); } }
+function dvoBat(s, D, C, e, i, c) {   // lad i sends him to the other; c: which pass of his this is
+  const P = D.L[i], src = s.dmgSrc, k0 = s.kills; P.k = C.swing;
+  e.under = false; s.dmgSrc = null; damageEnemy(s, e, e.maxHp * C.self, 0, 0, 0); s.dmgSrc = src; s.dvoKills += s.kills - k0;
+  addFx(s, { type: 'dvobat', x: e.x, y: e.y, k: i, n: c, t: 0, life: 0.28 });
+  if (e.dead) { s.events.push('dvopop'); return; }
+  e.under = true; e.kbx = e.kby = 0; e.slowT = 0;
+  e.lasso = { ph: 'dvo', m: D.id, t: 0, i, q: -C.hold, air: 1, x0: e.x, y0: e.y, c, hit: [] };
+  D.n++; s.dvoPass++; s.events.push('dvobat' + Math.min(5, c));
+  if (C.more.includes(D.n)) s.events.push('dvomore');
+}
+function dvoFly(s, D, C, e, dt) {   // one of the balls, on his way to the other lad
+  const L = e.lasso, P = D.L[L.i], Q = D.L[1 - L.i]; L.q += dt;
+  if (L.q < 0 || D.st === 'end' && L.q > 1e8) { e.x = P.x + P.fx * 7; e.y = P.y - 1; return; }
+  if (L.q - dt < 0) { L.x0 = e.x; L.y0 = e.y; L.air = Math.max(C.least, Math.hypot(Q.x - e.x, Q.y - e.y) / C.v); }
+  const k = Math.min(1, L.q / L.air), x = e.x, y = e.y; e.x = L.x0 + (Q.x + Q.fx * 7 - L.x0) * k; e.y = L.y0 + (Q.y - 1 - L.y0) * k;
+  const vx = e.x - x, vy = e.y - y, v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = vy / v; let n = 0;
+  forEnemiesNear(s, e.x, e.y, C.r + 24, o => {
+    if (o === e || !mitFair(o) || o.lasso || L.hit.includes(o.id) || s.t - (o.dvoAt || -9) < C.again || Math.hypot(o.x - e.x, o.y - e.y) >= C.r + o.r) return;
+    const side = (o.y - e.y) * ux - (o.x - e.x) * uy >= 0 ? 1 : -1;
+    L.hit.push(o.id); o.dvoAt = s.t; n++;
+    addFx(s, { type: 'dvohit', x: (o.x + e.x) / 2, y: (o.y + e.y) / 2, k: L.hit.length, n: 0, t: 0, life: 0.3 });
+    dvoHurt(s, o, C, ux * 0.35 - uy * side * 0.94, uy * 0.35 + ux * side * 0.94);
+  });
+  if (n) { s.dvoHits += n; dvoCount(s, n); s.events.push('dvohit' + L.hit.length % 3); }
+  if (k < 1) return;
+  if (D.st === 'end') { L.i = 1 - L.i; L.q = 1e9; return; }   // caught, and kept for the last blow
+  dvoBat(s, D, C, e, 1 - L.i, L.c + 1);
+}
+function dvoAim(s, E) {   // where the crowd is the thickest
+  const h = s.hero, F = s.enemies.filter(e => mitFair(e) && !e.lasso && Math.hypot(e.x - h.x, e.y - h.y) < E.far); let b = null, bn = 0;
+  for (const e of F) { let n = 0; for (const o of F) if (Math.hypot(o.x - e.x, o.y - e.y) < E.r) n += o.boss ? 4 : o.elite ? 2 : 1; if (n > bn) { bn = n; b = e; } }
+  return b ? [b.x, b.y] : [h.x + h.dirX * 70, h.y + h.dirY * 70];
+}
+function dvoLand(s, o, L) {   // batted into the crowd
+  const C = CONFIG.props.suma, E = C.end, k = Math.min(1, L.t / L.air), h = s.hero;
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k; if (k < 1) return;
+  const near = []; skpFree(o, E.daze);
+  forEnemiesNear(s, o.x, o.y, E.r + 24, e => { if (e !== o && mitFair(e) && Math.hypot(e.x - o.x, e.y - o.y) < E.r + e.r * 0.5) near.push(e); });
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 1;
+    if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, E.daze * (e.elite ? 0.4 : 1));
+    dvoHurt(s, e, E, dx / d, dy / d);
+  }
+  dvoHurt(s, o, E, 0, 0); s.dvoBursts++; s.dvoHits += near.length; dvoCount(s, near.length);
+  addFx(s, { type: 'dvoburst', x: o.x, y: o.y + o.r * 0.6, r: E.r, seed: o.id % 97, t: 0, life: 0.5 }); s.events.push('dvoburst');
+}
+function dvoSystem(s, dt) {
+  const C = CONFIG.props.suma, D = s.dvo, h = s.hero; D.t += dt;
+  if (h.moving && D.st !== 'gone') { let w = Math.atan2(h.dirY, h.dirX) - D.a; w -= Math.PI * Math.round(w / Math.PI); D.a += Math.max(-C.turn * dt, Math.min(C.turn * dt, w)); }
+  const out = D.st === 'up' ? Math.min(1, D.t / C.up) : D.st === 'gone' ? Math.max(0, 1 - D.t / C.gone) : 1;
+  D.L.forEach((P, i) => {   // each to his place
+    const g = i ? 1 : -1, w = P.w ? s.enemies.find(e => e.id === P.w) : null, x = w ? w.x : h.x + Math.cos(D.a) * C.side * g * out, y = w ? w.y : h.y + Math.sin(D.a) * C.side * g * out, dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy), v = Math.min(d, Math.max(C.run, d * 6) * dt);
+    if (d > 0) { P.x += dx / d * v; P.y += dy / d * v; } P.run += v; P.mv = v > 12 * dt ? 1 : 0;
+    if (P.k > 0) P.k -= dt; if (P.cd > 0) P.cd -= dt;
+  });
+  const [A, Z] = D.L; if (Math.abs(A.x - Z.x) > 4) { A.fx = A.x < Z.x ? 1 : -1; Z.fx = -A.fx; }
+  if (D.st === 'gone') { if (D.t >= C.gone) s.dvo = null; return; }
+  if (D.st === 'up') { if (D.t >= C.up) { D.st = 'play'; D.t = 0; } return; }
+  if (D.st === 'play' && (D.t >= D.T || s.over || h.hp <= 0)) { D.st = 'end'; D.t = 0; s.events.push('dvowind'); }
+  for (const e of dvoBalls(s)) if (e.lasso.m === D.id) dvoFly(s, D, C, e, dt);
+  if (D.st === 'end') {
+    for (const P of D.L) P.w = 0;
+    if (D.t < C.end.wind) return;
+    const [x, y] = dvoAim(s, C.end), B = dvoBalls(s), a = Math.atan2(y - h.y, x - h.x);
+    B.forEach((e, j) => { const o = (j - (B.length - 1) / 2) * C.end.apart; e.lasso = { ph: 'dvofly', m: D.id, t: 0, air: C.end.air, x0: e.x, y0: e.y, x1: x - Math.sin(a) * o, y1: y + Math.cos(a) * o, hit: [] }; });
+    for (const P of D.L) P.k = C.swing;
+    D.st = 'gone'; D.t = 0; s.events.push(B.length ? 'dvoend' : 'dvobye'); return;
+  }
+  let n = dvoBalls(s).length + D.L.filter(P => P.w).length; const most = 1 + C.more.filter(m => D.n >= m).length;
+  D.L.forEach((P, i) => {
+    if (P.w) {   // after a new ball
+      const e = s.enemies.find(q => q.id === P.w);
+      if (!e || !mitFair(e) || !lassoable(e, C.big) || Math.hypot(e.x - h.x, e.y - h.y) > C.side + C.near) { P.w = 0; n--; }
+      else { if (Math.hypot(e.x - P.x, e.y - P.y) < 13) { P.w = 0; P.cd = 0.3; s.dvoBalls++; dvoBat(s, D, C, e, i, 0); } return; }
+    }
+    if (P.cd > 0 || P.k > 0) return;
+    const G = C.beat, hit = []; let b = null, bd = C.near;
+    forEnemiesNear(s, P.x, P.y, C.near + 24, e => {
+      if (!mitFair(e) || e.lasso) return;
+      const d = Math.hypot(e.x - P.x, e.y - P.y); if (d < G.r + e.r) hit.push(e);
+      if (n < most && lassoable(e, C.big) && !D.L.some(Q => Q.w === e.id) && (d < bd || d === bd && b && e.id < b.id)) { bd = d; b = e; }
+    });
+    if (b) { n++; P.w = b.id; return; }
+    if (!hit.length) return;
+    P.cd = G.every; P.k = C.swing;
+    for (const e of hit) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (e.dead) continue; addFx(s, { type: 'dvohit', x: e.x - dx * 0.3, y: e.y - dy * 0.3, k: 1, n: 0, t: 0, life: 0.3 }); dvoHurt(s, e, G, dx / d, dy / d); }
+    s.dvoBeats += hit.length; dvoCount(s, hit.length); s.events.push('dvobeat');
+  });
 }
 
 // ---------- Крынка молока: a river of milk between banks of kissel ----------
@@ -21178,6 +21295,7 @@ function loadRun(json) {
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   s.league = s.league || null; for (const k of ['leagueN', 'leagueSteps', 'leagueFull', 'leagueSevens', 'leagueBest', 'leagueBroke', 'leagueHits', 'leagueKills', 'leagueSolo', 'leagueSoloHits']) s[k] = s[k] || 0;   // and before the seven-league boots (C335)
   s.kas = s.kas || []; if (s.kasSafe === undefined) s.kasSafe = -9; for (const k of ['kasN', 'kasStops', 'kasLate', 'kasOver', 'kasHeld', 'kasHits', 'kasKills', 'kasBest', 'kasAte', 'kasGold', 'kasFed', 'kasMight']) s[k] = s[k] || 0;   // and before the porridge pot (C362)
+  s.dvo = s.dvo || null; for (const k of DVO_KEYS) s[k] = s[k] || 0;   // saves before Двое из сумы (C380)
   s.mlks = s.mlks || []; for (const k of ['mlkN', 'mlkHeld', 'mlkHits', 'mlkKills', 'mlkBest', 'mlkButters', 'mlkGold', 'mlkShy', 'mlkDrunk']) s[k] = s[k] || 0;   // and before Крынка молока (C371)
   s.sau = s.sau || null; for (const k of ['sauN', 'sauHits', 'sauKills', 'sauClangs', 'sauRang', 'sauShots', 'sauRipe', 'sauAte', 'sauSeeds', 'sauBest']) s[k] = s[k] || 0;   // and before the saucer (C353)
   s.turnip = s.turnip || null; s.turNoAt = s.turNoAt ?? -9; for (const k of ['turSeq', 'turN', 'turJoined', 'turTugs', 'turPulls', 'turSelf', 'turFell', 'turHits', 'turKills', 'turBest', 'turSlices', 'turGold', 'turChests']) s[k] = s[k] || 0;   // and before Репка (C344)
@@ -21259,7 +21377,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    molAll: s.molAll || 0, uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    molAll: s.molAll || 0, uhvFull: s.uhvFull || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

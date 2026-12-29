@@ -1403,6 +1403,7 @@ namespace Twilight.Core
         public CfgPropsTurnip turnip;
         public CfgPropsSaucer saucer;
         public CfgPropsKasha kasha;
+        public CfgPropsSuma suma;
         public CfgPropsMilk milk;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
@@ -1680,6 +1681,59 @@ namespace Twilight.Core
     {
         public double r = double.NaN;
         public double t = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSuma
+    {
+        public double t = double.NaN;
+        public double up = double.NaN;
+        public double side = double.NaN;
+        public double run = double.NaN;
+        public double turn = double.NaN;
+        public double swing = double.NaN;
+        public double big = double.NaN;
+        public double near = double.NaN;
+        public double v = double.NaN;
+        public double least = double.NaN;
+        public double hold = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double again = double.NaN;
+        public double self = double.NaN;
+        public double[] more;
+        public CfgPropsSumaBeat beat;
+        public CfgPropsSumaEnd end;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSumaBeat
+    {
+        public double every = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSumaEnd
+    {
+        public double wind = double.NaN;
+        public double far = double.NaN;
+        public double air = double.NaN;
+        public double apart = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgPropsMilk

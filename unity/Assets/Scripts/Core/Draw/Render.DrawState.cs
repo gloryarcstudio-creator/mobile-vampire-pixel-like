@@ -32,6 +32,7 @@ namespace Twilight.Core
         internal JinLamp jinS;   // Джинн: his lamp
         internal Flax flxS;   // Полудница, while she is no foe
         internal VlkKnife vlkS, vlkB;   // Волкодлак: his stump, and he himself while he lies
+        internal DvoLad dvoL; internal int dvoK;   // Двое из сумы: one of the two lads, which
         internal Krs krsS; internal int krsK;   // Карусель на льду: which piece: 0 the post, 1–7 the pole, 8 the sledge, 9 its near side
         internal Sphinx sphS;   // Каменный сфинкс
         internal Swn swnS, swnA;   // Царевна-лягушка: she, and the arrow in the ground
@@ -99,7 +100,7 @@ namespace Twilight.Core
         static readonly double[][] PACK_AT = { new double[] { 14.6, 13.4 }, new double[] { 22.2, 13.4 }, new double[] { 18.4, 7.6 }, new double[] { 10.8, 17 }, new double[] { 26, 17 } };   // Призрачный караван: where the bundles sit on a camel   // Солнцелов: the middle of his lens in his sprites (sprites.js)
         static readonly JsMap<string> FIND_ARROW = new JsMap<string> { { "starshard", "#ffffff" }, { "chest", "#ffcf5a" },
             { "magnet", "#7cc4ff" }, { "scroll", "#a9d2ff" }, { "freeze", "#c8f0ff" }, { "drum", "#ffb04a" }, { "flies", "#dcff8a" },
-            { "ward", "#ff7a64" }, { "league", "#ff8a70" }, { "saucer", "#bcd2ff" }, { "kasha", "#ffe6a4" }, { "milk", "#ffd0dc" }, { "cloth", "#ffd8cc" }, { "turnip", "#ffe07a" }, { "fern", "#ff8a4a" }, { "salute", "#ffb0d8" }, { "sword", "#8cf0e0" }, { "seine", "#ffe2a0" }, { "mortar", "#9ff58c" }, { "mirage", "#e0a8ff" }, { "key", "#d0844a" }, { "chalk", "#f2eedf" } };
+            { "ward", "#ff7a64" }, { "league", "#ff8a70" }, { "saucer", "#bcd2ff" }, { "kasha", "#ffe6a4" }, { "milk", "#ffd0dc" }, { "suma", "#ffd08a" }, { "cloth", "#ffd8cc" }, { "turnip", "#ffe07a" }, { "fern", "#ff8a4a" }, { "salute", "#ffb0d8" }, { "sword", "#8cf0e0" }, { "seine", "#ffe2a0" }, { "mortar", "#9ff58c" }, { "mirage", "#e0a8ff" }, { "key", "#d0844a" }, { "chalk", "#f2eedf" } };
         const double DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
         const double MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
         // low on health: potions on the field throb rose and the nearest one off screen gets an arrow ahead of every other find

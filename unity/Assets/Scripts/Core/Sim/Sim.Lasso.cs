@@ -65,6 +65,8 @@ namespace Twilight.Core
             if (L.ph == "thb") { bool on = false; foreach (var g in s.thbs) if (g.id == L.m) on = true; if (!on) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
             if (L.ph == "mit") { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
             if (L.ph == "mitfly") { mitFly(s, o, L); return; }   // …or shaken out of it
+            if (L.ph == "dvo") { if (s.dvo == null || s.dvo.id != L.m) skpFree(o, 0.6); return; }   // Двое из сумы: the ball (dvoFly moves it)
+            if (L.ph == "dvofly") { dvoLand(s, o, L); return; }   // …and the last blow
             if (L.ph == "mlk") { if (!s.mlks.Exists(k => k.id == L.m)) o.lasso = null; return; }   // Крынка молока: carried off by the river (mlkSystem moves it)
             if (L.ph == "uhvin") { if (!s.uhvOvs.Exists(O => O.id == L.m && O.st < 2)) { o.lasso = null; o.under = false; } return; }   // Садись на лопату: in the stove
             if (L.ph == "uhv") { if (!s.weapons.Exists(w => w.uhv != null && w.uhv.id == L.m && w.uhv.st != "rest")) { o.lasso = null; o.under = false; } return; }   // Ухват: between its horns (uhvAct moves it)
