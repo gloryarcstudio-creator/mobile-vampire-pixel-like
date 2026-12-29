@@ -14,12 +14,12 @@ namespace Twilight.Core
         // dmg, r, src, full, m the stove he flies into}. e.uhvN the jab that has met him, e.uhvAt when he was last rammed, e.uhvB till when he does not bite (thrust aside)
         // `see`: with no foe so near he waits; `jab` s the thrust; `start`, `grip`: how far from him the horns are as it begins, and as he carries; `turn`, `ease`: how fast it comes round to his
         // way; `half`: how wide the thrust is; `cols`, `gap`, `deep`: those on it stand `cols` abreast; `pad`: the ram reaches so far past them; `again` s between two blows at one foe; `speed`: so
-        // fast is × 1, `min` … `max`; `side`: thrust aside, a second; `guard` s without bites; `ready` s a full fork waits; `cone`: how far to either side he may fling; `air` s; `fan`; `daze`;
-        // `share`: of the blow for those near; `full`, `boss`, `elite`: × the blow; `haste`: he runs so much faster with a load; `poke`: × `cd` when nobody was caught
+        // fast is × 1, `min` … `max`; `side`: thrust aside, a second; `guard` s without bites; `ready` s a full fork waits; `cone`: how far to either side is `before him`, those elsewhere count `back` as much; `air` s; `fan`; `daze`;
+        // `share`: of the blow for those near; `full`, `boss`, `elite`: × the blow, `slam`: at a guardian, of one flung at him; `haste`: he runs so much faster with a load; `poke`: × `cd` when nobody was caught, `rest`: he rests at least so much of it after a throw
         // Садись на лопату: s.uhvOvs, the stoves. Whoever has flown in is held in `e.lasso`: ph 'uhvin' {m the stove's id}. `aside`: it rises no farther off to the side (a phone is narrow); at
         // `shut` s the shutter goes on, at `blow` it breathes on all within `r`; those within are done, a tough one is thrown out; at `gone` it has sunk; `burn` s they burn, `heat` of the blow a
         // tick; a full peel bakes a loaf: `loaf` health
-        internal sealed class UhvK { public readonly double see = 58, jab = 0.14, start = 8, grip = 21, turn = 9, ease = 11, half = 8, cols = 3, gap = 9, deep = 8, pad = 6, again = 0.4, speed = 58, min = 0.7, max = 1.8, side = 70, guard = 0.35, ready = 0.5, cone = 0.7, air = 0.34, fan = 0.26, daze = 0.7, share = 0.7, full = 1.5, boss = 2, elite = 1.4, haste = 1.1, poke = 0.6, aside = 62, shut = 0.55, blow = 0.95, gone = 1.7, burn = 2, heat = 0.1, loaf = 2; }
+        internal sealed class UhvK { public readonly double see = 58, jab = 0.14, start = 8, grip = 21, turn = 9, ease = 11, half = 8, cols = 3, gap = 9, deep = 8, pad = 6, again = 0.4, speed = 58, min = 0.7, max = 1.8, side = 70, guard = 0.35, ready = 0.5, cone = 0.7, back = 0.4, air = 0.34, fan = 0.26, daze = 0.7, share = 0.7, full = 1.5, boss = 2, slam = 4, elite = 1.4, haste = 1.1, poke = 0.6, rest = 0.4, aside = 62, shut = 0.55, blow = 0.95, gone = 1.7, burn = 2, heat = 0.1, loaf = 2; }
         internal static readonly UhvK UHV = new UhvK();
         static bool uhvFit(Foe e) => kasFit(e);   // a plain foe on foot
         static List<Foe> uhvOn(Game s, Uhv F) { var L = s.enemies.FindAll(e => !e.dead && e.lasso != null && e.lasso.ph == "uhv" && e.lasso.m == F.id); uhvSort(L, e => e.lasso.i, null); return L; }
@@ -35,16 +35,17 @@ namespace Twilight.Core
           return (h.x + c * L - q * o, h.y + q * L + c * o);
         }
         static void uhvDrop(Game s, Uhv F) { foreach (var e in uhvOn(s, F)) { e.lasso = null; e.under = false; e.dazeT = Max(Or(e.dazeT, 0), UHV.daze); } F.st = "rest"; F.t = F.n = F.full = 0; }
-        static void uhvTake(Game s, Uhv F, Foe e) { e.lasso = new Lasso { ph = "uhv", m = F.id, i = F.n++, t = 0, x0 = e.x, y0 = e.y, hit = new List<double>() }; e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.uhvTaken++; s.events.Add("uhvtake" + Min(4, F.n - 1)); }
+        static void uhvTake(Game s, Uhv F, Foe e) { e.lasso = new Lasso { ph = "uhv", m = F.id, i = F.n++, t = 0, x0 = e.x, y0 = e.y, hit = new List<double>() }; e.under = true; e.kbx = e.kby = 0; e.slowT = 0; if (F.st == "hold") F.t = Min(F.t, 0.3); s.uhvTaken++; s.events.Add("uhvtake" + Min(4, F.n - 1)); }
         internal static void uhvAct(Game s, Weapon w, WNums ws, double dt) {
           var h = s.hero; var F = w.uhv ??= new Uhv { st = "rest", t = 0, id = 0, a = 0, v = 0, L = 0, n = 0, full = 0, hx = h.x, hy = h.y }; double vx = (h.x - F.hx) / Or(dt, 1), vy = (h.y - F.hy) / Or(dt, 1), k0 = s.kills, cap = Max(1, ws.count), reach = (UHV.see - 6) * s.stats.area; int n0 = s.gems.Count;
           F.t += dt; F.hx = h.x; F.hy = h.y;
           if (h.fly != null || (s.shaft != null && T(s.shaft.ride)) || h.tumT > 0 || h.hp <= 0) { if (F.st != "rest") uhvDrop(s, F); return; }
+          w.cd -= dt;   // it runs while he carries, too
           if (F.st == "rest") {
-            if ((w.cd -= dt) > 0) return;
-            var t = nearestTo(s, h.x, h.y, UHV.see * s.stats.area, null, true);
+            if (w.cd > 0) return;
+            var t = uhvPrey(s, UHV.see * s.stats.area);
             if (t == null) { w.cd = 0.1; return; }
-            F.st = "jab"; F.t = 0; F.id = ++s.uhvSeq; F.a = Atan2(t.y - h.y, t.x - h.x); F.v = 0; F.n = 0; F.full = 0; F.L = UHV.start;
+            F.st = "jab"; F.t = 0; F.id = ++s.uhvSeq; F.a = Atan2(t.y - h.y, t.x - h.x); F.v = 0; F.n = 0; F.full = 0; F.L = UHV.start; w.cd = ws.cd * s.stats.cd;
             s.uhvN++; s.events.Add("uhvjab");
             return;
           }
@@ -71,7 +72,7 @@ namespace Twilight.Core
           }
           // he carries them before him, the way he runs
           var on = uhvOn(s, F); int n = on.Count;
-          if (n == 0) { uhvDrop(s, F); w.cd = ws.cd * s.stats.cd; return; }
+          if (n == 0) { uhvDrop(s, F); w.cd = Max(w.cd, ws.cd * s.stats.cd * UHV.rest); return; }
           for (int i = 0; i < n; i++) on[i].lasso.i = i;
           F.n = n;
           if (h.moving || h.dashT > 0) { double d = (Atan2(h.dirY, h.dirX) - F.a) % (PI * 2); if (d > PI) d -= PI * 2; else if (d < -PI) d += PI * 2; F.v = Max(-UHV.turn, Min(UHV.turn, d * UHV.ease)); }
@@ -110,13 +111,17 @@ namespace Twilight.Core
           s.events.Add("uhvhit" + s.uhvHits % 3);
           damageEnemy(s, e, ws.dmg * k * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), ux / l, uy / l, e.boss ? 0 : ws.kb);
         }
+        static Foe uhvPrey(Game s, double R) {   // the nearest who fits on it, else the nearest of all
+          var h = s.hero; var no = new HashSet<double>(); forEnemiesNear(s, h.x, h.y, R, e => { if (!uhvFit(e)) no.Add(e.id); });
+          return nearestTo(s, h.x, h.y, R, no, true) ?? nearestTo(s, h.x, h.y, R, null, true);
+        }
         static void uhvLoot(Game s, double k0, int n0) {   // those felled since then: what they leave flies to him
           s.uhvKills += s.kills - k0;
           for (int i = n0; i < s.gems.Count; i++) { var g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.uhvGems++; } }
         }
-        internal static (double x, double y) uhvAim(Game s, Uhv F, double D) {   // where the crowd is thickest within the cone before him; a guardian he finds anywhere
+        internal static (double x, double y) uhvAim(Game s, Uhv F, double D) {   // where the crowd is thickest: before him first of all, but if it is far thicker behind, there; a guardian he finds anywhere
           var h = s.hero; var all = new List<(double x, double y, double v)>();
-          forEnemiesNear(s, h.x, h.y, D + 26, e => { if (!grdFair(e) || e.prop || e.lasso != null) return; double x = e.x - h.x, y = e.y - h.y, d = Or(Hypot(x, y), 1); if (e.boss) all.Insert(0, (x, y, 12)); else if (d > 24 && (x * Cos(F.a) + y * Sin(F.a)) / d > Cos(UHV.cone)) all.Add((x, y, e.elite ? 2 : 1)); });
+          forEnemiesNear(s, h.x, h.y, D + 26, e => { if (!grdFair(e) || e.prop || e.lasso != null) return; double x = e.x - h.x, y = e.y - h.y, d = Or(Hypot(x, y), 1); if (e.boss) all.Insert(0, (x, y, 12)); else if (d > 24) all.Add((x, y, (e.elite ? 2 : 1) * ((x * Cos(F.a) + y * Sin(F.a)) / d > Cos(UHV.cone) ? 1 : UHV.back))); });
           double best = 0, bx = Cos(F.a) * D, by = Sin(F.a) * D;
           int step = Math.Max(1, (int)Ceil(all.Count / 20.0));
           for (int i = 0; i < all.Count; i += step) { var (x, y, _) = all[i]; double n = 0; foreach (var (ox, oy, v) in all) if ((ox - x) * (ox - x) + (oy - y) * (oy - y) < 26 * 26) n += v; if (n > best) { best = n; bx = x; by = y; } }
@@ -133,7 +138,7 @@ namespace Twilight.Core
           s.uhvFlung += n; s.uhvBest = Max(s.uhvBest, n); if (T(full)) s.uhvFull++;
           addFx(s, new Fx { type = "uhvfling", x = h.x, y = h.y, a = a, n = n, full = full > 0, t = 0, life = 0.3 });
           s.events.Add(T(full) ? "uhvfling1" : "uhvfling0");
-          F.st = "rest"; F.t = F.n = F.full = 0; w.cd = ws.cd * s.stats.cd;
+          F.st = "rest"; F.t = F.n = F.full = 0; w.cd = Max(w.cd, ws.cd * s.stats.cd * UHV.rest);
         }
         static void uhvFly(Game s, Foe o, Lasso L) {
           double k = Min(1, L.t / L.air);
@@ -150,7 +155,7 @@ namespace Twilight.Core
             if (e.dead) continue;
             double dx = e.x - o.x, dy = e.y - o.y, d = Or(Hypot(dx, dy), 1);
             if (!e.boss && !e.elite) e.dazeT = Max(Or(e.dazeT, 0), UHV.daze * 0.5);
-            s.uhvHits++; damageEnemy(s, e, L.dmg * UHV.share * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 60);
+            s.uhvHits++; damageEnemy(s, e, L.dmg * UHV.share * (e.boss ? UHV.slam : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 60);
           }
           s.dmgSrc = src; uhvLoot(s, k0, n0);
           addFx(s, new Fx { type = "uhvland", x = o.x, y = o.y + o.r * 0.6, r = L.r, full = L.full > 0, seed = o.id % 97, t = 0, life = 0.4 });
@@ -173,7 +178,7 @@ namespace Twilight.Core
             foreach (var e in near) {
               if (e.dead) continue;
               double dx = e.x - O.x, dy = e.y - O.y, d = Or(Hypot(dx, dy), 1);
-              s.uhvHits++; damageEnemy(s, e, O.dmg * UHV.share * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 90); if (!e.dead) uhvBurn(e, O);
+              s.uhvHits++; damageEnemy(s, e, O.dmg * UHV.share * (e.boss ? UHV.slam : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 90); if (!e.dead) uhvBurn(e, O);
             }
             s.dmgSrc = src; uhvLoot(s, k0, n0);
             if (T(O.full) && h.hp > 0 && h.hp < h.maxHp && chMod(s, "potions", 1, (a, v) => a * v) > 0) { double was = h.hp; h.hp = Min(h.maxHp, h.hp + UHV.loaf); s.uhvFed += h.hp - was; addFx(s, new Fx { type = "uhvloaf", x = O.x, y = O.y, t = 0, life = 0.6 }); }   // a loaf flies to him

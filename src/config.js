@@ -2111,7 +2111,7 @@ const WEAPONS = {
   uhvat: {
     name: 'Ухват', icon: 'iUhvat', kind: 'uhvat', max: 6,
     desc: 'Цепляет врага и держит его перед тобой: он и щит, и таран. Беги на толпу, набери полный ухват, и все полетят вперёд, в самую гущу.',
-    base: { dmg: 12, cd: 1.5, count: 2, grab: 1, hold: 2.6, cast: 22, heavy: 0.2, fling: 74, r: 24, kb: 110 },
+    base: { dmg: 12, cd: 1.5, count: 2, grab: 1, hold: 1.6, cast: 22, heavy: 0.2, fling: 74, r: 24, kb: 110 },
     levels: [
       { text: '+5 урона тарана, +10 урона броска', mod: { dmg: 5, cast: 10 } },
       { text: '+1 враг на ухвате', mod: { count: 1 } },
@@ -2397,7 +2397,7 @@ Object.assign(WEAPONS_EVOLVED, {
   peel: {
     name: 'Садись на лопату', icon: 'iPeel', kind: 'uhvat', from: 'uhvat', needs: 'comb', evolved: true, max: 1,
     desc: 'Пекарская лопата поднимает пятерых. Полетели они, и впереди встаёт печь Яги: проглотит всех, хлопнет заслонкой и дохнёт жаром.',
-    base: { dmg: 36, cd: 0.8, count: 5, grab: 2, hold: 3, cast: 80, heavy: 0.15, fling: 80, r: 34, kb: 130, oven: 1 },
+    base: { dmg: 40, cd: 0.8, count: 5, grab: 3, hold: 2, cast: 110, heavy: 0.15, fling: 80, r: 48, kb: 130, oven: 1 },
   },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,

@@ -13746,13 +13746,13 @@ function dominoTips(s, w, ws, dt) {
 // y1, ux, uy, dmg, r, src, full, oven}. e.uhvN the jab that has met him, e.uhvAt when he was last rammed, e.uhvB till when he does not bite (thrust aside)
 // `see`: with no foe so near he waits; `jab` s the thrust; `start`, `grip`: how far from him the horns are as it begins, and as he carries; `turn`, `ease`: how fast it comes round to his way; `half`: how
 // wide the thrust is; `cols`, `gap`, `deep`: those on it stand `cols` abreast; `pad`: the ram reaches so far past them; `again` s between two blows at one foe; `speed`: so fast is × 1, `min` … `max`;
-// `side`: thrust aside, a second; `guard` s without bites; `ready` s a full fork waits; `cone`: how far to either side he may fling; `air` s; `fan`; `daze`; `share`: of the blow for those near;
-// `full`, `boss`, `elite`: × the blow; `haste`: he runs so much faster with a load; `poke`: × `cd` when nobody was caught
+// `side`: thrust aside, a second; `guard` s without bites; `ready` s a full fork waits; `cone`: how far to either side is `before him`, those elsewhere count `back` as much; `air` s; `fan`; `daze`; `share`: of the blow for those near;
+// `full`, `boss`, `elite`: × the blow, `slam`: at a guardian, of one flung at him; `haste`: he runs so much faster with a load; `poke`: × `cd` when nobody was caught, `rest`: he rests at least so much of it after a throw
 // Садись на лопату: s.uhvOvs, the stoves: {id, x, y where its mouth is, t s, n swallowed, st 0 open | 1 the shutter on | 2 it has breathed fire, dmg, r, src, full}. Whoever has flown in is held in
 // `e.lasso`: ph 'uhvin' {m the stove's id}. `aside`: it rises no farther off to the side (a phone is narrow); at `shut` s the shutter goes on, at `blow` it breathes on all within `r`; those within are
 // done, a tough one is thrown out; at `gone` it has sunk; `burn` s they burn, `heat` of the blow a tick; a full peel bakes a loaf: `loaf` health
-const UHV = { see: 58, jab: 0.14, start: 8, grip: 21, turn: 9, ease: 11, half: 8, cols: 3, gap: 9, deep: 8, pad: 6, again: 0.4, speed: 58, min: 0.7, max: 1.8, side: 70, guard: 0.35, ready: 0.5, cone: 0.7, air: 0.34, fan: 0.26, daze: 0.7, share: 0.7,
-  full: 1.5, boss: 2, elite: 1.4, haste: 1.1, poke: 0.6, aside: 62, shut: 0.55, blow: 0.95, gone: 1.7, burn: 2, heat: 0.1, loaf: 2 };
+const UHV = { see: 58, jab: 0.14, start: 8, grip: 21, turn: 9, ease: 11, half: 8, cols: 3, gap: 9, deep: 8, pad: 6, again: 0.4, speed: 58, min: 0.7, max: 1.8, side: 70, guard: 0.35, ready: 0.5, cone: 0.7, back: 0.4, air: 0.34, fan: 0.26, daze: 0.7, share: 0.7,
+  full: 1.5, boss: 2, slam: 4, elite: 1.4, haste: 1.1, poke: 0.6, rest: 0.4, aside: 62, shut: 0.55, blow: 0.95, gone: 1.7, burn: 2, heat: 0.1, loaf: 2 };
 const uhvFit = e => kasFit(e);   // a plain foe on foot
 const uhvOn = (s, F) => s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'uhv' && e.lasso.m === F.id).sort((a, b) => a.lasso.i - b.lasso.i);
 function uhvSpot(h, F, i, n) {   // the i-th of n: rows of `cols`, the middle one first
@@ -13760,16 +13760,17 @@ function uhvSpot(h, F, i, n) {   // the i-th of n: rows of `cols`, the middle on
   return [h.x + c * L - q * o, h.y + q * L + c * o];
 }
 function uhvDrop(s, F) { for (const e of uhvOn(s, F)) { e.lasso = null; e.under = false; e.dazeT = Math.max(e.dazeT || 0, UHV.daze); } F.st = 'rest'; F.t = F.n = F.full = 0; }
-function uhvTake(s, F, e) { e.lasso = { ph: 'uhv', m: F.id, i: F.n++, t: 0, x0: e.x, y0: e.y, hit: [] }; e.under = true; e.kbx = e.kby = 0; e.slowT = 0; s.uhvTaken++; s.events.push('uhvtake' + Math.min(4, F.n - 1)); }
+function uhvTake(s, F, e) { e.lasso = { ph: 'uhv', m: F.id, i: F.n++, t: 0, x0: e.x, y0: e.y, hit: [] }; e.under = true; e.kbx = e.kby = 0; e.slowT = 0; if (F.st === 'hold') F.t = Math.min(F.t, 0.3); s.uhvTaken++; s.events.push('uhvtake' + Math.min(4, F.n - 1)); }
 function uhvAct(s, w, ws, dt) {
   const h = s.hero, F = w.uhv || (w.uhv = { st: 'rest', t: 0, id: 0, a: 0, v: 0, L: 0, n: 0, full: 0, hx: h.x, hy: h.y }), vx = (h.x - F.hx) / (dt || 1), vy = (h.y - F.hy) / (dt || 1), k0 = s.kills, n0 = s.gems.length, cap = Math.max(1, ws.count), reach = (UHV.see - 6) * s.stats.area;
   F.t += dt; F.hx = h.x; F.hy = h.y;
   if (h.fly || s.shaft && s.shaft.ride || h.tumT > 0 || h.hp <= 0) { if (F.st !== 'rest') uhvDrop(s, F); return; }
+  w.cd -= dt;   // it runs while he carries, too
   if (F.st === 'rest') {
-    if ((w.cd -= dt) > 0) return;
-    const e = nearestTo(s, h.x, h.y, UHV.see * s.stats.area, null, true);
+    if (w.cd > 0) return;
+    const e = uhvPrey(s, UHV.see * s.stats.area);
     if (!e) { w.cd = 0.1; return; }
-    F.st = 'jab'; F.t = 0; F.id = ++s.uhvSeq; F.a = Math.atan2(e.y - h.y, e.x - h.x); F.v = 0; F.n = 0; F.full = 0; F.L = UHV.start;
+    F.st = 'jab'; F.t = 0; F.id = ++s.uhvSeq; F.a = Math.atan2(e.y - h.y, e.x - h.x); F.v = 0; F.n = 0; F.full = 0; F.L = UHV.start; w.cd = ws.cd * s.stats.cd;
     s.uhvN++; s.events.push('uhvjab');
     return;
   }
@@ -13796,7 +13797,7 @@ function uhvAct(s, w, ws, dt) {
   }
   // he carries them before him, the way he runs
   const on = uhvOn(s, F), n = on.length;
-  if (!n) { uhvDrop(s, F); w.cd = ws.cd * s.stats.cd; return; }
+  if (!n) { uhvDrop(s, F); w.cd = Math.max(w.cd, ws.cd * s.stats.cd * UHV.rest); return; }
   on.forEach((e, i) => { e.lasso.i = i; }); F.n = n;
   if (h.moving || h.dashT > 0) { let d = (Math.atan2(h.dirY, h.dirX) - F.a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; F.v = Math.max(-UHV.turn, Math.min(UHV.turn, d * UHV.ease)); }
   else F.v = 0;
@@ -13834,13 +13835,17 @@ function uhvHit(s, ws, e, k, ux, uy) {
   s.events.push('uhvhit' + s.uhvHits % 3);
   damageEnemy(s, e, ws.dmg * k * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), ux / l, uy / l, e.boss ? 0 : ws.kb);
 }
+function uhvPrey(s, R) {   // the nearest who fits on it, else the nearest of all
+  const h = s.hero, no = new Set(); forEnemiesNear(s, h.x, h.y, R, e => { if (!uhvFit(e)) no.add(e.id); });
+  return nearestTo(s, h.x, h.y, R, no, true) || nearestTo(s, h.x, h.y, R, null, true);
+}
 function uhvLoot(s, k0, n0) {   // those felled since then: what they leave flies to him
   s.uhvKills += s.kills - k0;
   for (let i = n0; i < s.gems.length; i++) { const g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.uhvGems++; } }
 }
-function uhvAim(s, F, D) {   // where the crowd is thickest within the cone before him; a guardian he finds anywhere
+function uhvAim(s, F, D) {   // where the crowd is thickest: before him first of all, but if it is far thicker behind, there; a guardian he finds anywhere
   const h = s.hero, all = [];
-  forEnemiesNear(s, h.x, h.y, D + 26, e => { if (!grdFair(e) || e.prop || e.lasso) return; const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.boss) all.unshift([x, y, 12]); else if (d > 24 && (x * Math.cos(F.a) + y * Math.sin(F.a)) / d > Math.cos(UHV.cone)) all.push([x, y, e.elite ? 2 : 1]); });
+  forEnemiesNear(s, h.x, h.y, D + 26, e => { if (!grdFair(e) || e.prop || e.lasso) return; const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.boss) all.unshift([x, y, 12]); else if (d > 24) all.push([x, y, (e.elite ? 2 : 1) * ((x * Math.cos(F.a) + y * Math.sin(F.a)) / d > Math.cos(UHV.cone) ? 1 : UHV.back)]); });
   let best = 0, bx = Math.cos(F.a) * D, by = Math.sin(F.a) * D;
   const step = Math.max(1, Math.ceil(all.length / 20));
   for (let i = 0; i < all.length; i += step) { const [x, y] = all[i]; let n = 0; for (const [ox, oy, v] of all) if ((ox - x) * (ox - x) + (oy - y) * (oy - y) < 26 * 26) n += v; if (n > best) { best = n; bx = x; by = y; } }
@@ -13856,7 +13861,7 @@ function uhvFling(s, w, ws, F, full) {
   s.uhvFlung += n; s.uhvBest = Math.max(s.uhvBest, n); if (full) s.uhvFull++;
   addFx(s, { type: 'uhvfling', x: h.x, y: h.y, a, n, full: full > 0, t: 0, life: 0.3 });
   s.events.push(full ? 'uhvfling1' : 'uhvfling0');
-  F.st = 'rest'; F.t = F.n = F.full = 0; w.cd = ws.cd * s.stats.cd;
+  F.st = 'rest'; F.t = F.n = F.full = 0; w.cd = Math.max(w.cd, ws.cd * s.stats.cd * UHV.rest);
 }
 function uhvFly(s, o, L) {
   const k = Math.min(1, L.t / L.air);
@@ -13873,7 +13878,7 @@ function uhvFly(s, o, L) {
     if (e.dead) continue;
     const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 1;
     if (!e.boss && !e.elite) e.dazeT = Math.max(e.dazeT || 0, UHV.daze * 0.5);
-    s.uhvHits++; damageEnemy(s, e, L.dmg * UHV.share * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 60);
+    s.uhvHits++; damageEnemy(s, e, L.dmg * UHV.share * (e.boss ? UHV.slam : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 60);
   }
   s.dmgSrc = src; uhvLoot(s, k0, n0);
   addFx(s, { type: 'uhvland', x: o.x, y: o.y + o.r * 0.6, r: L.r, full: L.full > 0, seed: o.id % 97, t: 0, life: 0.4 });
@@ -13896,7 +13901,7 @@ function uhvOvens(s, dt) {
     for (const e of near) {
       if (e.dead) continue;
       const dx = e.x - O.x, dy = e.y - O.y, d = Math.hypot(dx, dy) || 1;
-      s.uhvHits++; damageEnemy(s, e, O.dmg * UHV.share * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 90); if (!e.dead) uhvBurn(e, O);
+      s.uhvHits++; damageEnemy(s, e, O.dmg * UHV.share * (e.boss ? UHV.slam : e.elite ? UHV.elite : 1), dx / d, dy / d, e.boss ? 0 : 90); if (!e.dead) uhvBurn(e, O);
     }
     s.dmgSrc = src; uhvLoot(s, k0, n0);
     if (O.full && h.hp > 0 && h.hp < h.maxHp && chMod(s, 'potions', 1, (a, v) => a * v) > 0) { const was = h.hp; h.hp = Math.min(h.maxHp, h.hp + UHV.loaf); s.uhvFed += h.hp - was; addFx(s, { type: 'uhvloaf', x: O.x, y: O.y, t: 0, life: 0.6 }); }   // a loaf flies to him
