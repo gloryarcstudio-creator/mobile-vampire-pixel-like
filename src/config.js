@@ -2887,6 +2887,15 @@ const ENEMIES = {
   castle:   { name: 'Каменная тура',   sprite: 'castle', hp: 80,  speed: 19, dmg: 11, r: 8,  xp: 9, from: 260, weight: 1.1,
               rank: { cell: 15, hop: 0.8, air: 0.28, lead: 0.4, lane: 6, near: 140, first: 1.5, every: 2.4, gap: 0.8, tell: 0.85, speed: 190,
                       min: 60, past: 55, far: 190, foe: 36, part: 0.35, elite: 0.15, kb: 190, bite: 1.6, jam: 1.7, cut: 0.4, frail: 1.7, crack: 0.6, max: 2 } },
+  // Кружевница (ruins, C379): a spider in a lace cap who has nobody left to make lace for. She keeps `keep` away and walks round the hero; with him within `near` she rattles her
+  // bobbins (`tell` s) and throws threads (`fly` s) to up to `n` plain foes no bigger than `big` within `far` of her, none whose thread would pass within `clear` of him, no two nearer than `apart` radians about him. Then, `beats` times: they walk on
+  // for `walk` s (the first time `soon`) but come no nearer than `hold`, she hoists them all at once (`lift` s; a red ring for each glides after him, `glide`: how close it keeps: one where he will be in `lead` s, one just before him, two abreast of the first, `spread` away), then the rings stop and they leap there (`leap` s, `reach` at most);
+  // one that comes down within `r` of him wounds for `bite` × her blow. On a thread they take `guard` of each shot. He runs across a thread (nearer than `w` to it, between `cut` of its length, `grace` s after
+  // it took hold) and it snaps: whoever hung on it falls, loses `hit` + `part` of his health and lies `daze` s. `need` snapped in one go (or all, if there were fewer), and the ends wind round her: `tangle` s on her back, blows do `frail`.
+  // Felled, she lets them all fall: `fall` of their health. Threads longer than `len` slip off. Again after `every` s; at most `max` of them about
+  lacer:    { name: 'Кружевница', sprite: 'lacer', hp: 70, speed: 30, dmg: 9, r: 7, xp: 8, from: 230, weight: 1,
+              lace: { keep: [60, 84], near: 116, first: 1.2, every: 5, tell: 0.7, n: 4, big: 9, far: 125, clear: 16, apart: 0.8, hold: 46, fly: 0.3, beats: 4, soon: 0.7, walk: 1.5, lift: 0.7, leap: 0.44, reach: 130, glide: 10, lead: 0.46, spread: 21, r: 14, bite: 1.2,
+                      guard: 0.4, cut: [0.1, 0.88], w: 5, grace: 0.4, hit: 14, part: 0.4, daze: 2.4, need: 3, tangle: 3.4, frail: 1.6, fall: 0.5, len: 180, max: 2 } },
   // Crystal mines
   shardling:{ name: 'Осколыш',          sprite: 'shardling', hp: 9,  speed: 33, dmg: 5,  r: 4,  xp: 1, from: 0,   weight: 10 },
   // a stone glutton that goes for the experience lying about rather than the hero: a gem within `range` that the hero
@@ -3174,6 +3183,7 @@ const LORE = {
   ringer: 'Живёт в глубоких штольнях и слушает, как поёт камень. Носит камертон из кварца выше себя ростом. Ударит в него, и по полу бежит звенящее кольцо, а в кольце есть просветы: там, где звон не сложился.',
   bannerman: 'Нёс знамя гарнизона в последнем бою и не выпустил его до сих пор. Держится позади толпы, подняв рваное красное полотнище с белой башней, и каждый мертвец в шестидесяти шагах от знамени идёт в бой на треть быстрее. Сам бьёт слабо. Пока он жив, толпа догоняет.',
   arbalist: 'Стоял на стене заставы у станкового самострела и не ушёл с поста, когда застава пала. Теперь таскает самострел с собой, а завидев живого, ставит его на рогатину и целится: красная линия показывает, куда полетит болт. За миг до выстрела линия замирает. Тяжёлый болт пробивает всех на своём пути, и мертвецы на линии тоже падают.',
+  lacer: 'Плела кружева для жены коменданта, и таких не было ни в одной столице. Заставы нет, заказов нет, а коклюшки всё стучат. Теперь она накидывает нитки на мертвецов и дёргает их, как кукол: вздёрнет разом и швырнёт прыжком туда, куда ты бежишь. Нитка прочная, меч её не берёт, но беги прямо сквозь неё, и она лопнет, а мертвец рухнет. Порвёшь три подряд, и кружевница запутается в собственном кружеве.',
   castle: 'Великаны играли в шахматы на плацу заставы и бросили партию, когда пришла тьма. Тура с их доски ходит до сих пор, и только по прямой. Встанешь с ней на одну линию, она прицелится, и по земле лягут клетки: через миг она пронесётся по ним и раздавит всякого, кто не сошёл, хоть своего. С разгона она застревает между плит. Тогда её и бей: целый камень гасит больше половины удара.',
   convict: 'Умер в подвале заставы, прикованный к чугунному ядру, и так и не снял кандалов. Волочит ядро за собой, а подойдя, раскручивает его на цепи вокруг себя: красный круг на земле показывает, где оно пролетит. Ядру всё равно, кого бить, и мертвецы на его пути разлетаются. Раскрутившись, он шатается и пропускает удары.',
   sentry: 'Стоял в дозоре, когда застава пала, и до сих пор обходит стены с фонарём. Идёт мимо, светя перед собой. Попадёшь в свет, он заметит, остановится и затрубит в рог, и из-под плит встанет гарнизон. Пока трубит, его можно успеть сразить.',
@@ -3220,9 +3230,9 @@ const MAPS = {
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
               ['mossRock', 0], ['mossRock', 1], ['snag', 0], ['bones', 0], ['mushroom', 0]], preview: ['toad', 'drowned', 'mudling'], prop: 'bogLamp', propChips: ['#f0ffb8', '#b8f060', '#5a8a2c', '#46281a'],
             mist: true, sunset: '230,170,90', night: '4,18,16' } },
-  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов. Встретятся старые ворота, пробеги в них: решётка рухнет прямо на погоню.',
+  ruins: { name: 'Павшая застава', dawn: 'над стенами заставы светает', difficulty: 3, desc: 'Крысы, мёртвые стрелки и латники в ржавой броне: мелкие удары её почти не берут. Мёртвый дозорный обходит заставу с фонарём, не попадайся ему на свет. Павший знаменосец ведёт мертвецов в бой: у его знамени они идут быстрее. Каторжник крутит над головой ядро на цепи, самострельщик бьёт болтом вдоль красной линии. Каменная тура ездит только прямо и давит всех на своей линии. Кружевница дёргает мертвецов за нитки: пробеги сквозь нитку, и она лопнет. Временами бьёт набат, а на руинах вспыхивает старый сторожевой костёр, и мертвецы сходятся его затоптать. А ещё с мельницы срывается жернов: толкни его, и он покатится, давя мертвецов. Встретятся старые ворота, пробеги в них: решётка рухнет прямо на погоню.',
     cost: 500, unlockAt: 840, alarm: true, watch: true, mill: true, pendulum: true, gate: true,
-    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist', 'castle'], from: { wraith: 160, troll: 260 },
+    roster: ['rat', 'skeleton', 'archer', 'wraith', 'armored', 'troll', 'boar', 'necro', 'sentry', 'bannerman', 'convict', 'arbalist', 'castle', 'lacer'], from: { wraith: 160, troll: 260 },
     swarm: ['rat', 'wraith'], boss: 'irongolem',
     look: { ambient: 'thistle', glowLife: 'moths', ground: '#4b4f45', blades: [['#43473e', 140], ['#555a4d', 120], ['#5d6452', 70], ['#3c4038', 90], ['#6a7258', 30]], specks: '#8a8478',
             patch: 'flagstones', decor: [['tuft', 0], ['rubble', 0], ['column', 0], ['tuft', 1], ['banner', 0], ['rubble', 1], ['stone', 0], ['bones', 0], ['tuft', 2],
@@ -3657,6 +3667,7 @@ const TIPS = {
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
   arbalist: { run: true, text: 'Самострельщик целится: красная линия показывает, куда полетит болт. Когда она замрёт, шагни в сторону. Болт пробивает и врагов на линии' },
+  lacer: { run: true, text: 'Кружевница накинула нитки на врагов: вздёрнет их и бросит в красные круги. Когда круги замрут, сверни. А пробежишь прямо сквозь нитку, и она лопнет, а враг рухнет. Порви три, и кружевница запутается' },
   castle: { run: true, text: 'Каменная тура ходит прямо, как в шахматах. Она прицелилась: шагни вбок с клеток, и она проедет мимо, давя врагов. Пока она стоит накренившись, удары по ней больнее' },
   convict: { run: true, text: 'Каторжник раскручивает ядро: красный круг показывает, где оно пролетит. Отойди за круг или прижмись к нему вплотную, а потом бей, пока он шатается' },
   sentry: { run: true, text: 'Дозорный светит фонарём перед собой. Не стой в свете, иначе он затрубит и встанет гарнизон. Успеешь сразить его, пока трубит, и никто не придёт' },
@@ -3876,6 +3887,7 @@ const ACHIEVEMENTS = {
   stoveFull: { name: 'Сыта по горло', text: 'Перекорми за один забег трёх Печей-погорелиц, чтобы лопнули', stat: 'stoveFull', goal: 3, gold: 150, maps: ['ash'] },
   lodeVain: { name: 'Сборщик металла', text: 'Подбери у Железняков всё железо: пусть за один забег трое прогудят впустую', stat: 'lodVain', goal: 3, gold: 150, maps: ['mines'] },
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
+  laceTorn: { name: 'Рваное кружево', text: 'Порви нитки Кружевниц: 30 за один забег', stat: 'lacCut', goal: 30, gold: 150, maps: ['ruins'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },
   flaxTales: { name: 'Сказ про лён', text: 'Доскажи Полуднице про лён пять раз за один забег', stat: 'flxDone', goal: 5, gold: 150, maps: ['field'] },

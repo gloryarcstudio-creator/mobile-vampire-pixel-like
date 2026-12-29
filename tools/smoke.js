@@ -9524,6 +9524,44 @@ const META = {
       && JSON.stringify(mimeT.follow) === '[true,33,1,5,1,true]' && JSON.stringify(mimeT.row) === '[8,1,true,true,1,true,48,0,0]' && JSON.stringify(mimeT.bump) === '[1,0,true,15]' && JSON.stringify(mimeT.dash) === '[0,1,true,0]'
       && JSON.stringify(mimeT.elite) === '[false,650,"mimetired"]' && JSON.stringify(mimeT.fear) === '["mime",null]' && mimeT.one === 1 && JSON.stringify(mimeT.shard) === '[true,true,"mime"]' && mimeT.hit && mimeT.cap === 2
       && mimeT.where === 'mines' && mimeT.spr === '23x27,23x27,23x27,23x27,23x27', JSON.stringify(mimeT));
+  // Кружевница (ruins, C379): with him within 116 she rattles her bobbins 0.7 s and throws threads to four plain foes from all round him. They keep 46 away; a second later she hoists them all,
+  // a red ring where each will land, the first at him, and 0.62 s on they leap: one that comes down within 13 of him wounds for 1.2 of her blow. On a thread they take 0.4 of a shot. He runs
+  // through a thread and it snaps: its foe loses 14 + 40% of his health and lies 2.4 s; the third time she lies tangled for 3.4 s (blows do 1.6). Left alone she jerks four times and rests 5 s.
+  // Felled, she lets them fall: half their health. An elite throws six. Elites, guardians and those too near his own line are not taken. Fear makes her let go. Two at most, one at a time
+  const laceT = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.lacer.lace, foot = S.CONFIG.bog.foot, r = {};
+    const mk = () => { const g = createGame(5, { map: 'ruins' }), h = g.hero; for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.stats.crit = -1; g.stats.magnet = 0; g.stats.regen = 0; g.props.length = 0; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events.filter(v => /^lac/.test(v))); g.events.length = 0; } };
+    const till = (g, f, ev, most = 1500) => { let n = 0; while (n < most && !f()) { step(g, 1, ev); n++; } return Math.round(n / 6) / 10; };
+    const foe = (g, t, x, y, hp = 1e4) => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); e.riseT = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    const her = (g, x, y) => { const e = S.spawnEnemy(g, 'lacer', g.hero.x + x, g.hero.y + y); e.riseT = 0; e.speed = 0; e.dmg = 10; e.hp = e.maxHp = 1e4; e.lacCd = 0; return e; }, look = g => S.renderer.draw(g, null, 0.5, 0);
+    const four = (g, t = 'skeleton') => [[55, -20], [-55, 5], [50, 40], [-45, -45]].map(([x, y]) => foe(g, t, x, y)), about = (v, m) => v > m * 0.89 && v < m * 1.11;
+    const blow = (g, e) => { const hp = e.hp; g.dmgSrc = 'bolt'; for (let i = 0; i < 40; i++) S.damageEnemy(g, e, 100, 0, 0, 0); g.dmgSrc = null; const q = (hp - e.hp) / 40; e.hp = hp; return q; };
+    const save = g => { const s2 = loadRun(saveRun(g)), f = q => JSON.stringify([q.lacs, q.lacSeq, q.lacCut, q.enemies.map(o => [o.lacI || 0, o.lasso || 0, o.state])]); return f(s2) === f(g); };
+    // the cast: four of six, from all round; the elite and the one behind him are left out
+    { const ev = [], g = mk(), h = g.hero, e = her(g, 20, -80), L = four(g), near = foe(g, 'skeleton', 66, -20), el = foe(g, 'skeleton', 30, 45); el.elite = true; step(g, 1, ev); look(g);
+      r.call = [e.state, till(g, () => e.state === 'lacplay', ev), g.lacs.length, L.every(o => o.lacI > 0), !near.lacI && !el.lacI, ev.join('/')].join(); look(g); r.save = [save(g)]; till(g, () => g.lacs.every(p => p.st === 'on'), ev); look(g);
+      r.worn = [about(blow(g, L[0]), 40), about(blow(g, near), 100)].join(); r.walk = till(g, () => L[0].lasso, ev); look(g); r.ring = L.filter(o => Math.hypot(o.x - h.x, o.y - h.y) >= K.hold - 8).length;
+      r.marks = [L.filter(o => o.lasso && o.lasso.ph === 'lac').length, Math.min(...L.map(o => Math.hypot(o.lasso.x1 - h.x, o.lasso.y1 - h.y))) < 1, L.filter(o => { const d = Math.hypot(o.lasso.x1 - h.x, o.lasso.y1 - h.y); return Math.abs(d - K.spread) < 1; }).length].join();
+      step(g, 20, ev); look(g); r.save.push(save(g)); r.jump = till(g, () => L.every(o => !o.lasso), ev); look(g); r.hit = [g.lacHits, h.hp, Object.keys(g.hurtBy || {}).join(), g.lacJumps].join();
+      // four times in all, then she winds them in
+      ev.length = 0; h.iframes = 0; e.dmg = 0; till(g, () => !e.state, ev); r.rest = [ev.filter(v => v === 'lacjerk').length, g.lacJumps > 10, L.every(o => !o.lacI), e.lacCd > 4.8].join(); look(g); step(g, 40); r.left = g.lacs.length; }
+    // he steps off, and nobody lands on him; then through the threads, one by one
+    { const ev = [], g = mk(), h = g.hero, e = her(g, 20, -80), L = four(g); till(g, () => L[0].lasso); const sp = L[0].lasso.x1; h.x += 30; step(g, 24); const go = L[0].lasso.x1 - sp > 20; till(g, () => L[0].lasso.k === 1); const x1 = L[0].lasso.x1; h.y += 60; step(g, 6); const stay = L[0].lasso.x1 === x1; till(g, () => L.every(o => !o.lasso)); r.miss = [g.lacHits, h.hp, go, stay].join();
+      const cut = i => { const p = g.lacs.find(q => q.who === L[i].id), hp = L[i].hp; h.x = (p.x0 + p.x1) / 2; h.y = (p.y0 + p.y1) / 2 - foot; const o = L.filter(q => q !== L[i] && q.lacI); step(g, 1, ev); look(g); return hp - L[i].hp; };
+      const g0 = g.lacs.length; const lost = cut(0); r.cut = [g0, about(lost, 14 * enemyHpMul(g) + 4000), L[0].dazeT > 2.3, L[0].lacI, ev[0]].join(); step(g, 10); look(g);
+      for (let i = 1; i < 4 && e.state === 'lacplay'; i++) if (L[i].lacI) cut(i); look(g); r.tangle = [e.state, g.lacCut >= 3, g.lacBest >= 3, g.lacTangles, L.filter(o => o.lacI).length, ev.filter(v => v === 'lactangle').length, about(blow(g, e), 160)].join(); r.save.push(save(g)); step(g, 40); look(g); r.lie = till(g, () => !e.state); }
+    // felled, she lets them fall; fear makes her let go
+    { const ev = [], g = mk(), e = her(g, 20, -80), L = four(g); till(g, () => g.lacs.length && g.lacs.every(p => p.st === 'on')); g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 1e9, 0, 0, 0); g.dmgSrc = null; ev.push(...g.events.filter(v => /^lac/.test(v))); r.fall = [e.dead, g.lacFell, L.every(o => about(1e4 - o.hp, 5000)), L.every(o => o.dazeT > 2 && !o.lacI), ev.join('/')].join(); look(g); }
+    { const g = mk(), e = her(g, 20, -80), L = four(g); till(g, () => L[0].lasso); e.fearT = 0.3; step(g, 2); r.fear = [e.state, L.every(o => !o.lacI && !o.lasso), g.lacs.every(p => p.st === 'gone')].join(); look(g); }
+    { const g = mk(), a = her(g, 20, -80), b = her(g, -20, 85); four(g); step(g, 10); r.one = [a, b].filter(o => o.state).length; }
+    { const g = mk(), e = her(g, 20, -80); step(g, 60); r.alone = [e.state, g.lacs.length].join(); }
+    { const g = mk(), e = her(g, 0, -80); e.elite = true; for (let i = 0; i < 12; i++) foe(g, 'rat', Math.cos(i * 0.52 + 0.3) * 56, Math.sin(i * 0.52 + 0.3) * 56); till(g, () => e.state === 'lacplay'); look(g); r.elite = g.lacs.length > 4 && g.lacs.length <= 6; till(g, () => e.lacP === 'jerk'); look(g); }
+    r.save = r.save.join(); r.where = Object.keys(S.MAPS).filter(m => S.MAPS[m].roster.includes('lacer')).join(); r.spr = [mkLacer(0), mkLacer(7), mkLacer(12), mkLacBob(0), mkLacIcon()].map(s => s.w + 'x' + s.h).join();
+    return r;
+  });
+  check('Кружевница: накидывает нитки на четверых, вздёргивает и бросает их прыжком на героя; пробежит он сквозь нитку, и враг рухнет, а после трёх она лежит в своём кружеве', JSON.stringify(laceT) === '{"call":"laccast,0.7,4,true,true,lacup/lacfly","save":"true,true,true","worn":"true,true","walk":0.7,"ring":4,"marks":"4,true,3","jump":0.8,"hit":"1,9988,lacer,4","rest":"3,true,true,true","left":0,"miss":"0,10000,true,true","cut":"4,true,true,0,lacsnap0","tangle":"lactangle,true,true,1,0,1,true","lie":2.8,"fall":"true,4,true,true,lacfall","fear":",true,true","one":1,"alone":",0","elite":true,"where":"ruins","spr":"56x46,56x46,56x46,9x14,22x22"}', JSON.stringify(laceT));
   // Железняк (mines, C370): within 112 he hums for a second; five pieces of iron rise out of the floor, 56–88 away, one 32–48 behind the hero, a lane
   // from each to him. Then they fly to him in half a second and strike whoever is in a lane: a foe loses 14 + 35% of its health, an elite 7%, a guardian
   // 1.2%, the hero 1.5 of his bite. For 2.8 s he wears them (blows do 35%), turns his poles about for 0.85 s, casts them off 66–94, the first at the hero,

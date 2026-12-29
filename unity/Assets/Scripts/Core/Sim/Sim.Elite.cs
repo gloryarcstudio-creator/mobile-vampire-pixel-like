@@ -791,6 +791,7 @@ namespace Twilight.Core
             if (T(d.egg)) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
             if (T(d.rank)) s.castleSeen++;
             if (T(d.mime)) s.mimeSeen++;
+            if (T(d.lace)) { s.lacSeen++; e.lacCd = d.lace.first; e.lacN = e.lacB = e.lacAll = 0; }   // Кружевница: how long till she may throw, threads snapped and jerks in this go
             if (T(d.lode)) { s.lodSeen++; e.lodCd = d.lode.first; e.lodN = 0; e.lodHad = false; }   // Железняк: how long till he may hum, pieces on him, whether his iron lies about already
             if (T(d.jinn)) { s.jinSeen++; e.jin = 0; e.jinK = 0; e.jinCd = d.jinn.first; e.spr = "genlamp"; }   // Джинн: in his lamp (0) or out of it (1), the lamp's id, how long till he acts
             if (T(d.flax)) { e.flxCd = d.flax.wrath.first; e.flxI = 0; }   // Полудница in a rage: how long till she may strike, strokes struck

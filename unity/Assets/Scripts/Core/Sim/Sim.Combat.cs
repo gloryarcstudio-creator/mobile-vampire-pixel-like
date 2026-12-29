@@ -302,6 +302,7 @@ namespace Twilight.Core
             * (e.state == "rankjam" ? ENEMIES[e.type].rank.frail : 1)   // Каменная тура stuck askew at the end of her slide
             * (e.state == "stovepull" ? ENEMIES[e.type].stove.opened : 1)   // Печь-погорелица: straight into the fire
             * (e.state == "mimetired" ? ENEMIES[e.type].mime.frail : 1)   // Передразница out of breath after the dance
+            * (e.state == "lactangle" ? ENEMIES[e.type].lace.frail : 1)   // Кружевница in her own lace
             * (e.state == "lodbare" ? ENEMIES[e.type].lode.frail : 1)   // Железняк spent, his belly bare
             * (0.9 + s.rng() * 0.2) * (crit ? CONFIG.critMult : 1));
           if (e.net && s.seine != null) { seineStore(s, e, dmg); return; }   // Невод: the strands take the blow and keep it
@@ -327,6 +328,7 @@ namespace Twilight.Core
           if (glassy) { if (dmg > 1) s.events.Add("mimeting"); dmg = Max(1, Round(dmg * ENEMIES[e.type].mime.guard)); }
           bool ironed = e.lodN > 0 && T(s.dmgSrc);   // Железняк with the iron on
           if (ironed) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * ENEMIES[e.type].lode.guard)); }
+          if (e.lacI > 0 && T(s.dmgSrc)) dmg = Max(1, Round(dmg * ENEMIES["lacer"].lace.guard));   // Кружевница: she twitches him out of the way
           bool guarded = e.gateT > 0 && T(s.dmgSrc);   // Ворота заставы: the garrison at the run, shields up
           if (guarded) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.gate.guard)); }
           if (s.kas.Count > 0 && T(s.dmgSrc) && kasSoft(s, e)) dmg = Max(1, Round(dmg * CONFIG.props.kasha.soft));   // Горшочек каши: blows sink into the porridge
@@ -588,6 +590,7 @@ namespace Twilight.Core
           }
           if (T(ENEMIES[e.type].raise)) crumbleRaised(s, e);
           if (T(ENEMIES[e.type].stove)) stoveSpill(s, e);   // Печь-погорелица broken up: what she has eaten comes out baked
+          if (T(ENEMIES[e.type].lace)) lacFall(s, e);   // Кружевница: whoever hung on her threads comes down
           if (T(ENEMIES[e.type].lode)) lodShed(s, e);   // Железняк: the iron falls off him
           if (T(ENEMIES[e.type].mime) && e.state == "mime") mimeBurst(s, e);   // Передразница felled in the dance: she bursts all the same
           if (e.trait == "burr") burrShed(s, e);
@@ -709,7 +712,7 @@ namespace Twilight.Core
         }
 
         // the colour of a foe's sparks as it falls
-        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["lode"] = "#8c98b8", ["genie"] = "#b48cf0", ["noon"] = "#ffe08a", ["volkodlak"] = "#b8433a", ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
+        internal static readonly Dictionary<string, string> ENEMY_BLOOD = new Dictionary<string, string> { ["lacer"] = "#c9a8dc", ["lode"] = "#8c98b8", ["genie"] = "#b48cf0", ["noon"] = "#ffe08a", ["volkodlak"] = "#b8433a", ["stove"] = "#c8674a", ["mime"] = "#b9d4ff", ["castle"] = "#b8ae98", ["carpet"] = "#e0b04a",
             ["convict"] = "#c9bfa6", ["brooder"] = "#ff7a24", ["bloater"] = "#ff8a3a", ["emberEgg"] = "#ff9a40", ["ringer"] = "#9a72e8",
             ["blower"] = "#d8b06a", ["kikimora"] = "#6f7a3e", ["beaver"] = "#8a5a34", ["bannerman"] = "#f6f0e1", ["shieldman"] = "#bfe8ff",
             ["slime"] = "#7be37f", ["bat"] = "#b07cff", ["skeleton"] = "#f6f0e1", ["wraith"] = "#9fe8ff", ["troll"] = "#9aa85a",

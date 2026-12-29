@@ -98,7 +98,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !T(e.mntSt) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].lode) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && !T(e.jin) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !T(e.mntSt) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].lode) && T(e.state)) && !(T(ENEMIES[e.type].lace) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && !T(e.jin) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -181,6 +181,7 @@ namespace Twilight.Core
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.jinn) && (e.state == "jinclap" || e.state == "jinshake")) { var lamp = s.jins.Find(q => q.id == e.jinK); if (lamp != null) lamp.ct = 0; e.state = null; e.jinCd = 1; }   // a genie scared off, lost or charmed lets his hands drop
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.flax) && T(e.state) && e.state != "flxgo") { e.state = null; e.flxCd = 1; }   // Полудница scared off, lost or charmed lowers her sickle
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.knife) && T(e.state) && e.state != "vlkflip") { if (e.state == "vlkstick") vlkDrop(s, e); e.state = null; e.vlkCd = 2; }   // Волкодлак scared off, lost or charmed forgets the knife (or his spring)
+                if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.lace) && T(e.state)) { lacDrop(s, e); e.state = null; e.lacCd = 2; }   // a lace-maker scared off, lost or charmed lets go of her threads
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.lode) && T(e.state)) { lodDrop(s, e); e.state = null; e.lodCd = 2; }   // a lodestone beetle scared off, lost or charmed lets go of his iron
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.mime) && T(e.state)) { e.state = null; e.mimeCd = def.mime.every; }   // a crystal dancer scared off, lost or charmed forgets the dance
                 if ((e.fearT > 0 || e.lost != null || e.thrall != null) && T(def.toss) && e.state == "wind") { e.state = null; e.actCd = 0.5; }   // a reaper scared off, lost or charmed lowers her sickle
@@ -265,6 +266,7 @@ namespace Twilight.Core
                     (vx, vy) = castleAct(s, e, dt, spd, slow);
                     if (e.dead) continue;   // split against another tower
                 }
+                else if (T(def.lace)) (vx, vy) = lacAct(s, e, dt, dx, dy, d, vx, vy, spd, slow);
                 else if (T(def.lode)) (vx, vy) = lodAct(s, e, dt, dx, dy, d, vx, vy, slow);
                 else if (T(def.mime))
                 {
@@ -428,6 +430,7 @@ namespace Twilight.Core
                         e.state = "windup"; e.stateT = C.windup; e.cdx = dx / d; e.cdy = dy / d;
                     }
                 }
+                if (e.lacI > 0) (vx, vy) = lacHold(e, vx, vy, dx, dy, d, spd);   // Кружевница: on her thread
                 if (s.gate != null && lure == null && !T(def.@float) && !T(def.wobble) && !T(def.ghost) && !e.boss && !T(def.rank) && !(e.fearT > 0) && e.lost == null && e.thrall == null && !(T(def.charge) && e.state == "dash")) (vx, vy) = gateWay(s, e, vx, vy);   // Ворота заставы: for the gateway, or round the wall
                 if (s.hdg != null && lure == null && !(e.fearT > 0) && e.lost == null && e.thrall == null) (vx, vy) = hdgWay(s, e, def, vx, vy, dx, dy, d);   // «Живая изгородь»: by the ways of the maze
                 e.x += (vx + e.kbx) * dt; e.y += (vy + e.kby) * dt;
@@ -455,7 +458,7 @@ namespace Twilight.Core
                         if (dd < rr * rr && dd > 0.0001 && !T(def.flax) && !T(ENEMIES[o.type].flax))   // Полудница in a rage flies over their heads
                         {
                             double dl = Sqrt(dd), push = (rr - dl) * 0.5;
-                            double wE = o.boss || T(ENEMIES[o.type].song) || T(ENEMIES[o.type].elk) || T(ENEMIES[o.type].rank) || T(ENEMIES[o.type].stove) || lodStill(o) || heronHeld(o) ? 1 : (e.boss || T(def.song) || T(def.elk) || T(def.rank) || T(def.stove) || lodStill(e) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
+                            double wE = o.boss || T(ENEMIES[o.type].song) || T(ENEMIES[o.type].elk) || T(ENEMIES[o.type].rank) || T(ENEMIES[o.type].stove) || lodStill(o) || lacStill(o) || heronHeld(o) ? 1 : (e.boss || T(def.song) || T(def.elk) || T(def.rank) || T(def.stove) || lodStill(e) || lacStill(e) || heronHeld(e) ? 0 : 0.5);   // a guardian, a statue head, an elk and a heron in her pool stand their ground
                             e.x += ox / dl * push * wE * 2; e.y += oy / dl * push * wE * 2;
                         }
                     }

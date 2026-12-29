@@ -5027,6 +5027,7 @@ namespace Twilight.Core
         public EnemyDefChainBall chainBall;
         public EnemyDefSiege siege;
         public EnemyDefRank rank;
+        public EnemyDefLace lace;
         public EnemyDefEat eat;
         public EnemyDefChain chain;
         public EnemyDefRing ring;
@@ -5875,6 +5876,46 @@ namespace Twilight.Core
         public double cut = double.NaN;
         public double frail = double.NaN;
         public double crack = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefLace
+    {
+        public double[] keep;
+        public double near = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double tell = double.NaN;
+        public double n = double.NaN;
+        public double big = double.NaN;
+        public double far = double.NaN;
+        public double clear = double.NaN;
+        public double apart = double.NaN;
+        public double hold = double.NaN;
+        public double fly = double.NaN;
+        public double beats = double.NaN;
+        public double soon = double.NaN;
+        public double walk = double.NaN;
+        public double lift = double.NaN;
+        public double leap = double.NaN;
+        public double reach = double.NaN;
+        public double glide = double.NaN;
+        public double lead = double.NaN;
+        public double spread = double.NaN;
+        public double r = double.NaN;
+        public double bite = double.NaN;
+        public double guard = double.NaN;
+        public double[] cut;
+        public double w = double.NaN;
+        public double grace = double.NaN;
+        public double hit = double.NaN;
+        public double part = double.NaN;
+        public double daze = double.NaN;
+        public double need = double.NaN;
+        public double tangle = double.NaN;
+        public double frail = double.NaN;
+        public double fall = double.NaN;
+        public double len = double.NaN;
         public double max = double.NaN;
     }
 

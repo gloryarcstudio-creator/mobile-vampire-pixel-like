@@ -777,6 +777,7 @@ namespace Twilight.Core
               else if (T(ed.jinn)) light(X(e.x), Y(e.y) - (T(e.jin) ? 12 : 2), T(e.jin) ? 40 : 22, T(e.jin) ? 0.75 : 0.6);   // Джинн
               else if (T(ed.flax)) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
               else if (T(ed.knife)) light(X(e.x), Y(e.y) - 3, T(e.vlk) ? 24 : 15, T(e.vlk) ? 0.6 : 0.4);   // Волкодлак: his eyes
+              else if (T(ed.lace)) light(X(e.x), Y(e.y) - 4, T(e.state) ? 34 : 24, T(e.state) ? 0.7 : 0.5);   // Кружевница
               else if (T(ed.lode)) light(X(e.x), Y(e.y) - 14, e.state == "lodbare" ? 20 : T(e.state) ? 40 : 24, T(e.state) ? 0.75 : 0.5);   // Железняк
               else if (T(ed.mime) && (e.state == "mime" || e.state == "mimebow")) {   // Передразница: the crystal glows, and the line
                 light(X(e.x), Y(e.y), 26, 0.7);
@@ -793,6 +794,8 @@ namespace Twilight.Core
             if (T(s.funnel) && s.funnel.t > CONFIG.funnel.warn * 0.5) light(X(s.funnel.x), Y(s.funnel.y), CONFIG.funnel.r * PPU * 0.75, 0.35);   // pale running sand shows in the dark
             if (T(s.watch) && s.watch.end != "out") light(X(s.watch.x), Y(s.watch.y) - 10, T(s.watch.end) ? 90 * (1 - s.watch.endT / CONFIG.watch.fade) : 40 + 40 * s.watch.hp / CONFIG.watch.hp, T(s.watch.end) ? 1 : 0.8);   // the watch fire lights the ruins round it
             foreach (var p in s.lods) if (p.st != "worn" && p.st != "gone") light(X(p.x), Y(p.y), p.st == "lie" ? 13 : 20, p.st == "lie" ? 0.5 : 0.75);   // Железняк: the iron, and the lanes' far ends
+            foreach (var p in s.lacs) if (p.st == "on") foreach (double u in LAC_LIT) light(X(p.x0 + (p.x1 - p.x0) * u), Y(p.y0 + (p.y1 - p.y0) * u) - 10, 17, 0.45);   // Кружевница: the threads catch what light there is
+            foreach (var e in s.enemies) if (e.lasso != null && e.lasso.ph == "lac" && !e.dead) light(X(e.lasso.x1), Y(e.lasso.y1), 26, 0.7);
             foreach (var p in s.lods) if (p.st == "aim") light(X(p.x1), Y(p.y1), 20, 0.6);
             if (s.flax != null) flxLights(s, X, Y, light);   // Полудница
             if (s.jins.Count > 0) jinLights(s, X, Y, light);   // Джинн
@@ -1047,6 +1050,7 @@ namespace Twilight.Core
         if (s.jins.Count > 0) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
         if (s.knives.Count > 0) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
+        if (s.lacs.Count > 0) lacAir(s, X, Y);   // Кружевница: her threads
         if (s.lods.Count > 0) lodAir(s, X, Y);   // Железняк: the iron stirring and in flight
         if (s.hut != null) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
         if (s.bkh != null) bkhOver(s, X, Y);   // Бархан: its dust

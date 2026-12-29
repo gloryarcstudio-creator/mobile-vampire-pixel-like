@@ -8364,6 +8364,68 @@ function mkSwanShade(f) {
   for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Кружевница. `lacer`: a big plum-coloured spider seen from the front, a lace doily worked on her back, a frilled cap and a lace collar, little round spectacles over two big
+// eyes, four small ones beside them; eight jointed legs, the front pair up with a wooden bobbin in each. 0-3 she walks, 4, 5 the bobbins rattle, 6 the arms flung up (the jerk), 7, 8 on
+// her back, wound in her own thread, 9-12 she walks with the bobbins up. `lacbob`: a bobbin, 0 upright, 1 leaning; `lacicon`: a scrap of lace with a snapped thread
+const LACB = ['#1c0f26', '#3a2048', '#5c3570', '#8452a0', '#b07ccc'], LACL = ['#241430', '#4a2c58', '#76508c', '#a884be'], LACW = ['#8a7c9c', '#c8bcd6', '#f0e8f4', '#ffffff'], LACK = ['#4a2414', '#84451e', '#c07a34', '#ecb66a'];
+function lacBobbin(p, x, y, dx) {   // a turned stick with a waist and a bead at the end
+  PF.capsule(p, x, y, x + dx, y + 5, 1.1, 1, LACK, { rim: false, bias: 0.5 }); PF.ellipse(p, x + dx * 1.15, y + 6.6, 1.7, 1.9, LACK, { rim: false, bias: 0.55 }); PF.px(p, x, y - 1, LACW[3]); PF.px(p, x, y + 1, LACW[2]);
+}
+function mkLacer(f) {
+  const w = 56, h = 46, p = PF.create(w, h), c = 28, walk = f < 4 || f > 8, play = f === 4 || f === 5 || f > 8, jerk = f === 6, out = f === 7 || f === 8, sh = f === 5 || f === 8 || f === 10 || f === 11 ? 1 : 0;
+  const bob = walk ? [0, 1, 0, 1][f > 8 ? f - 9 : f] : jerk ? -2 : out ? 4 : 0, by = 19 + bob, hy = by + 11;
+  // the legs behind: three pairs, knees high
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const st = walk && ((f > 8 ? f - 9 : f) + i + (s > 0 ? 2 : 0)) % 4 < 2 ? 1 : 0, x0 = c + s * 7, y0 = by + 6 + i * 1.6;
+    const kx = c + s * (out ? 12 + i * 4 : 17 + i * 2.2), ky = out ? by - 7 + i * 5 + (i + sh) % 2 * 2 : by - 6 + i * 6 - st * 1.6 + (jerk ? -1 : 0), ex = c + s * (out ? 7 + i * 6 : 20.5 + i * 2.2 - (i === 2 ? 4 : 0)), ey = out ? by - 14 + i * 5 + ((i + sh) % 2) * 3 : 32 + i * 5 - st * 2;
+    PF.capsule(p, x0, y0, kx, ky, 2, 1.6, LACL, { bias: 0.44 }); PF.capsule(p, kx, ky, ex, Math.min(44, ey), 1.6, 0.8, LACL, { bias: 0.52 }); PF.px(p, kx, ky - 1, LACW[1]); PF.px(p, kx - s, ky - 1, LACW[2]);
+  }
+  // her back: a big round purse of a body
+  PF.ellipse(p, c, by, 13.2, 12, LACB, { bias: 0.27, contrast: 0.62 });
+  // the doily: a rosette in the middle, eight petals to a ring, scallops outside it
+  const X = (r, a) => c + Math.cos(a) * r * 1.1 - 0.5, Y = (r, a) => by - 0.5 + Math.sin(a) * r, W = (y, k) => y < by - 3 ? LACW[3] : y < by + 5 ? LACW[2 - (k ? 1 : 0)] : LACW[1];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2 + 0.393;
+    for (let r = 2.4; r < 5.4; r += 0.6) { const q = Math.sin((r - 2.4) / 3 * Math.PI) * 0.26; for (const s of [-1, 1]) PF.px(p, X(r, a + s * q), Y(r, a + s * q), W(Y(r, a), 1)); }
+    for (let j = 0; j <= 9; j++) { const u = j / 9, aa = a + (u - 0.5) * 0.785, r = 7.4 + Math.sin(u * Math.PI) * 2.9; PF.px(p, X(r, aa), Y(r, aa), W(Y(r, aa))); }
+    PF.px(p, X(8.4, a), Y(8.4, a), LACW[1]);
+  }
+  for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; PF.px(p, X(6.2, a), Y(6.2, a), W(Y(6.2, a), i % 2)); }
+  for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, c - 0.5 + x, by - 0.5 + y, x || y ? LACW[2] : '#f4c860');
+  if (out) for (let k = -3; k <= 3; k++) for (let x = -12; x <= 12; x++) { const y = by + k * 3.4 + Math.sin(x * 0.3 + k * 2) * 1.6; if (((x) / 13) ** 2 + ((y - by) / 12) ** 2 < 0.96) PF.px(p, c + x, y, (x + k) % 3 ? LACW[2] : LACW[1]); }   // wound in her own thread
+  // the head, low in front, a collar of lace between
+  for (let i = 0; i <= 14; i++) { const a = Math.PI * (i / 14), x = c + Math.cos(a) * 9.4, y = hy - 3 - Math.sin(a) * 2.6; PF.ellipse(p, x, y, 1.9, 1.7, LACW, { rim: false, bias: i % 2 ? 0.6 : 0.36 }); }
+  PF.ellipse(p, c, hy, 8, 6.6, LACB, { bias: 0.5, contrast: 0.8 });
+  // the cap: a frill over the brow, a crown behind it, a red ribbon
+  PF.ellipse(p, c, hy - 5, 6.8, 3.6, LACW, { bias: 0.5, contrast: 0.8, clip: (x, y) => y < hy - 3 });
+  for (let i = -4; i <= 4; i++) { PF.ellipse(p, c + i * 1.9, hy - 3.6 + Math.abs(i) * 0.5, 1.3, 1.3, LACW, { rim: false, bias: i % 2 ? 0.72 : 0.42 }); }
+  for (let x = -5; x <= 5; x++) PF.px(p, c + x, hy - 6 + Math.round(Math.abs(x) * 0.25), Math.abs(x) % 3 === 2 ? '#8a1c34' : '#d8384c');
+  // eyes behind round spectacles, small ones beside
+  for (const s of [-1, 1]) {
+    const ex = c + s * 3.4, ey = hy + 0.4;
+    if (out) { for (const [a, b] of [[-1, -1], [0, 0], [1, 1], [1, -1], [-1, 1]]) PF.px(p, ex + a, ey + b, '#ffe08a'); }
+    else { for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; PF.px(p, ex + Math.cos(a) * 2.7, ey + Math.sin(a) * 2.7, i < 8 ? '#a8742c' : '#f4c860'); } PF.ellipse(p, ex, ey, 1.8, 1.8, jerk || play ? ['#ff5a4a', '#ff9a60', '#fff0b0'] : ['#5ad0a0', '#a8f4c8', '#f0fff4'], { rim: false, bias: 0.6 }); PF.px(p, ex, ey, '#1c0f26'); }
+    PF.px(p, c + s * 6.8, hy - 0.4, out ? LACB[4] : '#ffe08a'); PF.px(p, c + s * 6.4, hy + 2, out ? LACB[4] : '#ffe08a');
+    PF.capsule(p, c + s * 1.4, hy + 5, c + s * 1.9, hy + 7.4 + (play ? sh : 0), 1.2, 0.7, LACW, { rim: false, bias: 0.5 });   // fangs
+  }
+  PF.px(p, c, hy + 0.4, '#f4c860');
+  // the front pair, with the bobbins
+  for (const s of [-1, 1]) {
+    const up = jerk ? 1 : play ? 0.45 + ((s > 0) === !!sh ? 0.3 : 0) : 0.1, x0 = c + s * 7, y0 = hy - 1, kx = c + s * (out ? 13 : 14 + up * 2), ky = out ? hy + 3 : hy - 3 - up * 13, ex = c + s * (out ? 17 : 11.6 + up * 7), ey = out ? hy + 7 : hy + 3 - up * 27;
+    PF.capsule(p, x0, y0, kx, ky, 2, 1.7, LACL, { bias: 0.52 }); PF.capsule(p, kx, ky, ex, Math.max(2, ey), 1.6, 1.1, LACL, { bias: 0.62 });
+    if (!out) lacBobbin(p, ex, Math.max(2, ey) + 1, jerk ? s * 2.4 : play ? (sh ? 1 : -1) * 1.6 : 0);
+  }
+  return PF.outline(p);
+}
+function mkLacBob(f) { const p = PF.create(9, 14); lacBobbin(p, f ? 3 : 4, 2, f ? 2 : 0); return PF.outline(p); }
+function mkLacIcon() {
+  const p = PF.create(22, 22), c = 11;
+  for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; if (a > 5.3 && a < 5.9) continue; const r = 8.6 + (i % 4 < 2 ? 1 : -0.2); PF.px(p, c + Math.cos(a) * r, c + Math.sin(a) * r, i % 3 ? LACW[2] : LACW[1]); PF.px(p, c + Math.cos(a) * 7.4, c + Math.sin(a) * 7.4, LACW[1]); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + 0.2; PF.line(p, c, c, c + Math.cos(a) * 7, c + Math.sin(a) * 7, LACW[1]); PF.ellipse(p, c + Math.cos(a) * 4.6, c + Math.sin(a) * 4.6, 1.4, 1.4, LACW, { rim: false, bias: 0.6 }); }
+  PF.ellipse(p, c, c, 2.4, 2.4, ['#a8742c', '#f4c860', '#fff0b0'], { rim: false, bias: 0.6 });
+  for (let i = 0; i < 7; i++) { PF.px(p, 16 + i * 0.6, 6 - i * 0.7, '#ff5a4a'); PF.px(p, 17 + i * 0.6, 6 - i * 0.7, '#ffb0a0'); }
+  return PF.outline(p);
+}
 // Железняк: a squat stag beetle of black magnetite, his jaws one big horseshoe magnet held up over his head, a red arm and a blue one with bright
 // steel tips. 0-3 he trots; 4, 5 the jaws up and trembling, iron filings bristle on them; 6 braced, the arms swapped over (he casts it off);
 // 7, 8 spent: the jaws hang, his legs out, stars for eyes. `lodscrap`: the old iron of the mine, a pick, a cart wheel, a helmet, a shovel, a cog, a bucket
@@ -12264,6 +12326,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  lacer:     { n: 13, make: mkLacer }, lacbob: { n: 2, make: mkLacBob }, lacicon: { n: 1, make: mkLacIcon },   // Кружевница
   lode:      { n: 9, make: mkLode }, lodscrap: { n: 6, make: mkLodScrap }, lodicon: { n: 1, make: () => mkLodScrap(4) },   // Железняк
   noon:      { n: 15, make: mkNoon }, flxsign: { n: 7, make: mkFlxSign }, flxbush: { n: 4, make: mkFlxBush }, flxicon: { n: 1, make: () => mkFlxSign(2) },   // Полудница
   genie:     { n: 7, make: mkGenie },   // Джинн

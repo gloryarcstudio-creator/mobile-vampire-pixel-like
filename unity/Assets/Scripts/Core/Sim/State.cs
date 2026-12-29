@@ -576,6 +576,8 @@ namespace Twilight.Core
         public List<StoveBit> stoveAir;   // Печь-погорелица (C334): loaves and coals on their way, the hero spat out, no other opens her door before then, counters
         public GatePrize stoveSpit;
         public double stoveT = double.NaN, stoveSeen = double.NaN, stoveBreaths = double.NaN, stoveEaten = double.NaN, stoveBites = double.NaN, stoveBaked = double.NaN, stoveLoaves = double.NaN, stoveCoals = double.NaN, stoveBurns = double.NaN, stoveFull = double.NaN, stoveStruck = double.NaN, stoveKills = double.NaN, stoveHungry = double.NaN;
+        public List<LaceThread> lacs;   // Кружевница (C379): her threads; how many came, casts, threads thrown and snapped, most in one go, tangles, leaps, leaps that hit him, foes felled by a snapped thread, foes that fell with her
+        public double lacSeq = double.NaN, lacSeen = double.NaN, lacCasts = double.NaN, lacThreads = double.NaN, lacCut = double.NaN, lacBest = double.NaN, lacTangles = double.NaN, lacJumps = double.NaN, lacHits = double.NaN, lacKills = double.NaN, lacFell = double.NaN;
         public List<LodIron> lods;   // Железняк (C370): the old iron on the move or on the floor, how many beetles came, hums, hums in vain, casts, wounds to the hero, foes struck, slain, the most by one flight, pieces picked up, coins shed
         public double lodSeq = double.NaN, lodSeen = double.NaN, lodCalls = double.NaN, lodVain = double.NaN, lodCasts = double.NaN, lodHits = double.NaN, lodStruck = double.NaN, lodKills = double.NaN, lodBest = double.NaN, lodPicked = double.NaN, lodShed = double.NaN;
         public double mimeSeen = double.NaN, mimeDances = double.NaN, mimeCuts = double.NaN, mimeKills = double.NaN, mimeBroke = double.NaN, mimeDashed = double.NaN, mimeBumps = double.NaN, mimeBursts = double.NaN, mimeStruck = double.NaN, mimeShards = double.NaN, mimeOver = double.NaN;   // Передразница: how many came, dances, foes cut and felled, shattered on the crowd, in a dash, on him; bursts, foes they struck; splinters flung, dances danced out
@@ -1345,6 +1347,7 @@ namespace Twilight.Core
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
+        public double lacCd = double.NaN, lacN = double.NaN, lacB = double.NaN, lacAll = double.NaN, lacI = double.NaN; public string lacP;   // Кружевница: how long till she may throw, threads snapped and jerks in this go, threads thrown, 'walk' or 'jerk'; and on a foe the id of the thread it hangs on
         public double lodCd = double.NaN, lodN = double.NaN, lodAt = double.NaN; public bool lodHad;   // Железняк: how long till he may hum, pieces on him, when a piece last struck this one; his iron lies about already
         public double jin = double.NaN, jinK = double.NaN, jinCd = double.NaN; public bool jinHis;   // Джинн: a lamp (0) or out of it (1), the lamp's id, how long till he acts; the hero's now, or only a lamp: no death to be seen
         public double flxCd = double.NaN, flxI = double.NaN, flxHit = double.NaN;   // Полудница in a rage: how long till she may strike, strokes struck; …the last tale whose sickle struck this one
@@ -1875,6 +1878,13 @@ namespace Twilight.Core
         public double t = double.NaN, age = double.NaN, falls = double.NaN, lie = double.NaN, bx = double.NaN, by = double.NaN;
         public bool flip;
         public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
+    }
+    // s.lacs (Кружевница): a thread from the spider `own` to the foe `who`: `st` fly (on its way), on, cut (snapped at `u` of its length, the ends whip back), gone (slipped off); x0, y0 her end, x1, y1 the foe's, both on the ground
+    public sealed partial class LaceThread
+    {
+        public double id = double.NaN, own = double.NaN, who = double.NaN;
+        public string st;
+        public double t = double.NaN, u = double.NaN, x0 = double.NaN, y0 = double.NaN, x1 = double.NaN, y1 = double.NaN;
     }
     // s.lods (Железняк): a piece of old iron, the `k`-th kind, of the beetle `own`: `st` lie, call (it stirs), in (on its way from x0, y0 to him), worn, aim (on him, its lane laid out
     // to x1, y1), out, gone (rusting away), got; `a` its turn, `dmg` what it does to the hero, `n` foes struck in this flight (-1: fresh out of the floor)

@@ -277,6 +277,11 @@ namespace Twilight.App
                 traits.Add(("Перекормишь", "на " + JsNum.ToString(d.stove.need) + "-м враге лопнет и ударит всех вокруг"));
                 traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
             }
+            if (d.lace != null) {
+                traits.Add(("Нитки", "до " + JsNum.ToString(d.lace.n) + " врагов разом; вздёрнет их, а красные круги побегут за тобой; когда круги замрут, куклы прыгнут туда и ранят на " + JsNum.ToString(JsMath.Round(d.dmg * d.lace.bite)) + ". На нитке враг получает лишь " + JsNum.ToString(JsMath.Round(d.lace.guard * 100)) + "% удара"));
+                traits.Add(("Порвать", "пробеги сквозь нитку: враг рухнет, потеряет " + JsNum.ToString(JsMath.Round(d.lace.part * 100)) + "% здоровья и полежит. После " + JsNum.ToString(d.lace.need) + " порванных она " + JsNum.ToString(d.lace.tangle).Replace('.', ',') + " с барахтается в своём кружеве и получает на " + JsNum.ToString(JsMath.Round((d.lace.frail - 1) * 100)) + "% больше"));
+                traits.Add(("Сразить её", "все, кто висел на нитках, упадут и потеряют половину здоровья"));
+            }
             if (d.lode != null) {
                 traits.Add(("Железо", "летит к нему по красным полосам: бьёт тебя на " + JsNum.ToString(JsMath.Round(d.dmg * d.lode.hurt)) + ", а врагов на пути на " + JsNum.ToString(d.lode.foe) + " и ещё на треть их здоровья"));
                 traits.Add(("Латы", "в железе держит " + JsNum.ToString(JsMath.Round((1 - d.lode.guard) * 100)) + "% удара, а раскидав его, лежит без сил и получает на " + JsNum.ToString(JsMath.Round((d.lode.frail - 1) * 100)) + "% больше"));

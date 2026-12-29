@@ -252,6 +252,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
     return { x: x / l, y: y / l };
   }
+  if (s.lacs && s.lacs.length && !h.fly) {   // Кружевница: of four of them he runs through the threads of the first, stands still for the second, steps out of the rings of the third, pays the fourth no heed
+    const p = s.lacs.find(q => q.st === 'on' || q.st === 'fly'), m = p ? p.own % 4 : 3;
+    if (m === 0 && p.st === 'on') { const x = p.x0 + (p.x1 - p.x0) * 0.6 - h.x, y = p.y0 + (p.y1 - p.y0) * 0.6 - h.y - 5, l = Math.hypot(x, y) || 1; if (l < 120) return { x: x / l, y: y / l }; }
+    if (m === 1) return { x: 0, y: 0 };
+    if (m === 2) { const o = s.enemies.find(q => !q.dead && q.lasso && q.lasso.ph === 'lac' && Math.hypot(h.x - q.lasso.x1, h.y - q.lasso.y1) < 24); if (o) { const x = h.x - o.lasso.x1, y = h.y - o.lasso.y1, l = Math.hypot(x, y); return l > 0.01 ? { x: x / l, y: y / l } : { x: 1, y: 0 }; } }
+  }
   if (s.krs && s.krs.st === 'stand' && !h.fly && s.krs.n % 4) {   // Карусель на льду: the first and every fourth he pushes to the end, the second he lets go of after two turns, the third he turns the other way round and changes his mind once (squash 0.72, foot 5); the fourth he leaves be
     const k = s.krs, m = k.n % 4, x = h.x - k.x, y = (h.y + 5 - k.y) / 0.72, r = Math.hypot(x, y) || 1, dir = m === 3 && k.stT > 4 ? -1 : 1;
     if (!(m === 2 && k.laps >= 2) && r < 170) {
