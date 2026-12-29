@@ -55,6 +55,8 @@ namespace Twilight.Core
         internal KasPot kasP;   // Горшочек каши
         internal Saucer sauA;   // Яблочко на блюдечке
         internal Turnip turB;   // Репка
+        internal Weapon uhvW;   // Ухват: the fork he holds
+        internal UhvOven uhvO;   // Садись на лопату: the stove
         internal BowArrow bowA;   // Верная стрела: one that stands in the ground
         internal GrdFig grdF; internal int grdK;   // Городки: a figure that stands, the gilded one
         internal DomSlab domP; internal DomRow domR; internal int domK;   // Каменное домино: a slab, its row, the crystal one

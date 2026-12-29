@@ -95,6 +95,8 @@ namespace Twilight.Core
         if (T(s.aval)) for (int i = 0; i < s.aval.crags.Count; i++) { var c = s.aval.crags[i]; actors.Add(new Foe { crag = c, i = i, x = c.x, y = c.y }); }
         if (T(s.heel)) actors.Add(new Foe { heel = s.heel, x = s.heel.x, y = s.heel.y - 0.01 });
         foreach (var w in s.weapons) if (w.sweep != null && WEAPONS[w.id].kind == "broom" && !s.over) for (int i = 0; i < w.sweep.n; i++) actors.Add(new Foe { besom = true, w = w, i = i, x = h.x, y = h.y + Sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
+        foreach (var w in s.weapons) if (w.uhv != null && !s.over && h.fly == null && (w.uhv.st != "rest" || T(w.uhv.id) && w.uhv.t < 0.16)) actors.Add(new Foe { uhvW = w, x = h.x, y = h.y + Min(0, Sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+        foreach (var O in s.uhvOvs) actors.Add(new Foe { uhvO = O, x = O.x, y = O.y + 4 });   // Садись на лопату
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.balls) && WEAPONS[w.id].kind == "flail" && !s.over) for (int i = 0; i < w.balls.Count; i++) { var b = w.balls[i]; actors.Add(new Foe { ball = b, w = w, i = i, x = b.x, y = b.y }); } }   // just behind the hero when they stand on one spot
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "idol" && p.life > 0) actors.Add(new Foe { idol = p, x = p.x, y = p.y }); }
         foreach (var r in s.rugs) actors.Add(new Foe { rugS = r, x = r.x, y = r.y - CONFIG.bog.foot - 5 });   // Шальной ковёр, tame
@@ -560,6 +562,9 @@ namespace Twilight.Core
           if (a.kasP != null) { drawKasPot(s, a.kasP, X, Y); return; }   // Горшочек каши
           if (a.sauA != null) { sauFruit(s, a.sauA, X, Y); return; }   // Яблочко на блюдечке
           if (a.turB != null) { turnipBody(s, a.turB, X, Y); return; }   // Репка
+          if (a.uhvW != null) { uhvPole(s, a.uhvW, X, Y); return; }   // Ухват
+          if (a.uhvO != null) { uhvStove(s, a.uhvO, X, Y); return; }   // Садись на лопату
+          if (a.lasso != null && a.lasso.ph == "uhvin") return;   // …in the stove
           if (a.bowA != null) { bowStand(s, a.bowA, X, Y); return; }   // Верная стрела
           if (a.grdF != null) { grdFigure(s, a.grdF, a.grdK, X, Y); return; }   // Городки
           if (a.domP != null) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); return; }   // Каменное домино

@@ -3942,6 +3942,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iUhvat: p => { uhvIcon(p, 0); },   // Ухват, a slime between its horns
+  iPeel: p => { uhvIcon(p, 1); },   // Садись на лопату: the peel going into the stove
   iBow: p => { bowIcon(p, 0); },   // Тугой лук, an arrow on its string
   iTruearrow: p => { bowIcon(p, 1); },   // Верная стрела: gilded, and the way she comes back
   iGorodki: p => { grdIcon(p, 0); },   // Городки: three pins and the bat
@@ -7210,6 +7212,93 @@ function bowIcon(p, gold) {   // the bow, bent, its arrow to the upper right
   for (let u = -8; u <= 7; u += 0.5) { const [x, y] = at(u, 0); PF.px(p, x, y, A[2]); PF.px(p, x, y + 1, A[1]); }
   for (const [u, v, k] of [[9, 0, 4], [8, 0, 4], [7, 1, 3], [7, -1, 4], [6, 1.6, 3], [6, -1.6, 4], [-7, 1.4, 5], [-7, -1.4, 5], [-8.4, 1.4, 6], [-8.4, -1.4, 6]]) { const [x, y] = at(u, v); PF.px(p, x, y, A[k]); }
   if (gold) for (const [x, y] of [[13, 12], [12, 13], [11, 14], [10, 14], [13, 11], [13, 10]]) PF.px(p, x, y, '#ff7a5a');
+}
+// Ухват and Садись на лопату. `uhvfork`: the head on its pole, 32 ways round × 2 skins (an iron oven fork, a baker's peel), the pole coming in at the middle; `uhvoven`: Yaga's stove, 0 cold, 1 … 3 its
+// mouth open and burning, 4, 5 the shutter on, glowing at the seams, 6, 7 it breathes fire, 8 burnt out
+const UHV_IRON = ['#15121c', '#2e2a3a', '#545064', '#8a889c', '#c4c6d8', '#f2f4ff'], UHV_WOOD = ['#3a2010', '#6e4220', '#a06a34', '#c89450', '#e8c07c', '#fae4ac'];
+function mkUhvFork(f) {
+  const peel = f >= 32, a = (f % 32) / 16 * Math.PI, c = Math.cos(a), q = Math.sin(a), Z = 72, o = Z / 2, p = PF.create(Z, Z), at = (u, v) => [o + u * c - v * q, o + u * q + v * c];
+  const rod = (u0, v0, u1, v1, r0, r1, ramp, k) => { const [x0, y0] = at(u0, v0), [x1, y1] = at(u1, v1); PF.capsule(p, x0, y0, x1, y1, r0, r1, ramp, k); };
+  if (!peel) {
+    rod(-13, 0, -5, 0, 1.7, 1.9, UHV_WOOD.slice(0, 5), { bias: 0.3 });
+    const P = []; for (let i = 0; i <= 40; i++) { const k = i / 40, w = 1 - k; P.push([w * w * w * 0 + 3 * w * w * k * 1 + 3 * w * k * k * 13 + k * k * k * 26, 3 * w * w * k * 17 + 3 * w * k * k * 14 + k * k * k * 10.5, 2.6 - 1.2 * k]); }   // a horn, bent out and in again
+    for (let y = 0; y < Z; y++) for (let x = 0; x < Z; x++) for (const m of [-1, 1]) {
+      const dx = x - o, dy = y - o, u = dx * c + dy * q, v = (dy * c - dx * q) * m; let d = 9, B = null, k = 0;
+      for (let i = 0; i <= 40; i++) { const e = Math.hypot(u - P[i][0], v - P[i][1]) / P[i][2]; if (e < d) { d = e; B = P[i]; k = i; } }
+      if (d > 1) continue;
+      const nu = (u - B[0]) / B[2], nv = (v - B[1]) / B[2] * m, nx = nu * c - nv * q, ny = nu * q + nv * c, t = 0.42 - nx * 0.34 - ny * 0.46 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.16 + (k > 34 ? 0.16 : 0);
+      PF.px(p, x, y, UHV_IRON[Math.max(1, Math.min(5, Math.floor(t * 5.4)))]);
+    }
+    rod(-6, 0, 1, 0, 2.7, 2.9, UHV_IRON, { bias: 0.2 });
+    for (const u of [-5, -1.5]) for (let v = -2.6; v <= 2.6; v += 0.5) { const [x, y] = at(u, v); PF.px(p, Math.round(x), Math.round(y), UHV_IRON[1]); }
+    return PF.outline(p, { ink: '#0c0a12', amount: 0.9 });
+  }
+  rod(-13, 0, 3, 0, 2, 2.8, UHV_WOOD.slice(0, 5), { bias: 0.3 });
+  for (let y = 0; y < Z; y++) for (let x = 0; x < Z; x++) {   // the blade: a board, broad and round at the front, scorched at its edge, floured in the middle
+    const dx = x - o, dy = y - o, u = dx * c + dy * q, v = dy * c - dx * q, half = u < 8 ? 3 + 14 * Math.sin(Math.max(0, u + 1) / 9 * Math.PI / 2) : u < 25 ? 17 : 17 * Math.sqrt(Math.max(0, 1 - (u - 25) * (u - 25) / 81));
+    if (u < -1 || u > 34 || Math.abs(v) > half) continue;
+    const rim = Math.min(half - Math.abs(v), 34 - u - (Math.abs(v) / 17) * (Math.abs(v) / 17) * 5), g = Math.sin(v * 1.7 + Math.sin(u * 0.16 + v * 0.5) * 1.3), n = (z => z - Math.floor(z))(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453);
+    let k = 3 + (g > 0.55 ? -1 : g < -0.75 ? 1 : 0) - (dx * 0.4 + dy * 0.9 > 0 && rim < 2.4 ? 1 : 0) + (dx * 0.4 + dy * 0.9 < 0 && rim < 2 ? 1 : 0);
+    let col = UHV_WOOD[Math.max(1, Math.min(5, k))];
+    if (u > 27 && rim < 3.4 + n * 2) col = ['#2a140c', '#4a2412', '#6e3a1c'][Math.min(2, Math.floor(rim * 0.8 + n))];
+    else if (Math.hypot((u - 17) / 11, v / 10) < 0.7 + n * 0.45 && n > 0.35) col = n > 0.75 ? '#fffaf0' : '#f2e2c4';
+    PF.px(p, x, y, col);
+  }
+  return PF.outline(p, { ink: '#241008', amount: 0.9 });
+}
+const UHV_CLAY = ['#1c1620', '#342a38', '#524354', '#766270', '#9c8890', '#c8b8b4'], UHV_FIRE = ['#7a1606', '#d0400c', '#ff8a1e', '#ffcc4a', '#fff6c4'];
+function mkUhvOven(f) {
+  const p = PF.create(66, 74), cx = 33, hot = f > 0 && f < 8, shut = f === 4 || f === 5, blow = f === 6 || f === 7, n = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
+  // the flue, leaning, with a pot for a cap
+  PF.poly(p, [[40, 22], [50, 22], [52, 5], [43, 4]], UHV_CLAY, { bias: 0.1 }); PF.box(p, 40, 2, 15, 4, UHV_CLAY, { bias: 0.35 });
+  // the body: a hump of black clay
+  PF.ellipse(p, cx, 34, 27, 19, UHV_CLAY, { bias: 0.2 }); PF.box(p, 6, 34, 54, 32, UHV_CLAY, { bias: 0.02 });
+  for (let y = 18; y < 68; y++) for (let x = 5; x < 62; x++) {   // bricks showing where the clay has come off
+    if (!PF.get(p, x, y)) continue;
+    const row = Math.floor(y / 5), bx = (x + (row % 2) * 5) % 10, id = Math.floor((x + (row % 2) * 5) / 10) + row * 17, bare = n(id, 3) > 0.62 && (Math.abs(x - cx) > 17 || y < 30);
+    if (bare) PF.px(p, x, y, y % 5 === 0 || bx === 0 ? '#1c1218' : ['#5c2a24', '#7c3a2e', '#96503c'][Math.floor(n(id, 9) * 3)]);
+    else if (n(x, y) > 0.93) PF.px(p, x, y, UHV_CLAY[2]);
+  }
+  PF.box(p, 3, 64, 60, 7, UHV_CLAY, { bias: -0.1 });
+  // two little niches that look like eyes
+  for (const m of [-1, 1]) for (let y = -3; y <= 3; y++) for (let x = -4; x <= 4; x++) { const d = Math.hypot(x / 4.2, (y + (x * m > 0 ? 1.2 : -0.6)) / 3); if (d < 1) PF.px(p, cx + m * 13 + x, 27 + y, hot ? d < 0.4 ? UHV_FIRE[blow ? 4 : 3] : d < 0.75 ? UHV_FIRE[2] : UHV_FIRE[1] : d < 0.7 ? '#0c080e' : '#1c1620'); }
+  // the mouth: an arch with a stone rim and teeth of brick
+  const arch = (x, y, r) => { const w = 14 + r, top = 45 - r; return Math.abs(x) <= w && y <= 65 && (y >= top + 5 || Math.hypot(x / w, (y - top - 5) / (9 + r)) <= 1); };
+  for (let y = 28; y <= 65; y++) for (let x = -20; x <= 20; x++) {
+    if (!arch(x, y, 4)) continue;
+    if (!arch(x, y, 0)) { const an = Math.atan2(y - 54, x), k = Math.floor(an * 5.4 + 40); PF.px(p, cx + x, y, Math.abs(an * 5.4 + 40 - k) < 0.12 ? '#1a1018' : UHV_CLAY[k % 2 ? 4 : 3]); continue; }
+    if (shut) {   // the iron shutter, red at its edge
+      const rim = !arch(x, y + 2, -2.5) || !arch(x, y - 1, -2.5) || y > 63, g = (x + 40) % 7 === 0;
+      PF.px(p, cx + x, y, rim ? UHV_FIRE[(f === 5 ? 3 : 2) + (n(x, y) > 0.6 ? 1 : 0)] : g ? '#1c1a26' : Math.hypot(x, y - 56) < 3.4 ? Math.hypot(x, y - 56) < 1.8 ? '#1c1a26' : '#a8a6ba' : y < 50 ? '#565468' : f === 5 && n(x + 3, y) > 0.7 ? '#8a3020' : '#3e3c4e');
+    } else if (hot) {
+      const u = Math.abs(x) / 14, h = (65 - y) / 24 + u * 0.35 + 0.16 * Math.sin(x * 0.7 + f * 2.1) + (n(x, f) - 0.5) * 0.22 - (blow ? 0.35 : 0);
+      PF.px(p, cx + x, y, h < 0.22 ? UHV_FIRE[4] : h < 0.44 ? UHV_FIRE[3] : h < 0.68 ? UHV_FIRE[2] : h < 0.9 ? UHV_FIRE[1] : h < 1.05 ? UHV_FIRE[0] : '#1a0808');
+    } else PF.px(p, cx + x, y, y > 60 && n(x, y) > 0.45 ? n(x, y) > 0.9 ? '#d0400c' : '#4a4450' : '#0c080e');
+  }
+  if (!shut) for (const x of [-10, -4, 3, 9]) for (let y = 0; y < 4; y++) for (let i = 0; i < 4 - Math.floor(y / 1.5); i++) PF.px(p, cx + x + i - 1, 39 + y + Math.round(Math.abs(x) * 0.42), y > 2 ? UHV_CLAY[4] : UHV_CLAY[5]);   // teeth
+  if (hot) for (const x of [-18, 18]) for (let y = 48; y < 64; y += 1) if (n(x, y + f) > 0.5) PF.px(p, cx + x + Math.sign(x), y, UHV_FIRE[1]);
+  // a bunch of onions and a ladle hang at its side
+  PF.line(p, 9, 38, 9, 50, '#c8a06a'); for (const [x, y] of [[8, 42], [10, 45], [8, 48], [10, 51]]) { PF.px(p, x, y, '#e8b040'); PF.px(p, x + 1, y, '#b06a20'); PF.px(p, x, y + 1, '#c88828'); PF.px(p, x + 1, y + 1, '#7a4414'); }
+  return PF.outline(p, { ink: '#0a070c', amount: 1 });
+}
+function uhvIcon(p, peel) {
+  const c = Math.SQRT1_2;
+  if (!peel) {
+    PF.line(p, 1, 14, 7, 8, '#5a3418'); PF.line(p, 2, 14, 8, 8, '#c89450'); PF.line(p, 1, 13, 7, 7, '#e8c07c');
+    for (const [P, col] of [[[[7, 9], [5, 6], [6, 3], [9, 1]], 0], [[[7, 9], [10, 11], [13, 10], [15, 7]], 1]]) for (let i = 1; i < P.length; i++) { PF.capsule(p, P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], 1.3, 0.9, UHV_IRON.slice(1), { bias: 0.35 }); }
+    for (const [x, y] of [[9, 1], [10, 0], [15, 6], [15, 7]]) PF.px(p, x, y, '#f2f4ff');
+    PF.ellipse(p, 11.3, 5, 2.9, 2.8, ['#1c4a20', '#3a8a34', '#74c84c', '#c8f08a'], { bias: 0.3 });   // a slime between the horns
+    PF.px(p, 10, 5, '#0c1a0c'); PF.px(p, 12, 5, '#0c1a0c');
+    return;
+  }
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {   // the glowing mouth of the stove, and the peel going in
+    const d = Math.hypot((x - 7.5) / 7.8, (y - 8) / 7.8); if (d > 1 || y > 14) continue;
+    PF.px(p, x, y, d > 0.84 ? '#76626f' : d > 0.7 ? '#342a38' : UHV_FIRE[Math.max(0, Math.min(4, Math.floor((y - 1) / 2.6 + Math.sin(x * 1.3) * 0.7)))]);
+  }
+  for (let i = 0; i < 5; i++) for (let j = -3; j <= 3; j++) if (Math.abs(j) < 3 || i > 0 && i < 4) PF.px(p, 8 + j, 5 + i, i === 0 ? '#6e3a1c' : j < 0 ? '#e8c07c' : '#c89450');
+  PF.line(p, 8, 10, 8, 15, '#a06a34'); PF.line(p, 7, 10, 7, 15, '#e8c07c');
+  for (const [x, y, k] of [[6, 5, 0], [7, 4, 0], [8, 4, 0], [9, 5, 0], [6, 6, 1], [7, 5, 1], [8, 5, 1], [9, 6, 1], [7, 6, 1], [8, 6, 1]]) PF.px(p, x, y, k ? '#74c84c' : '#c8f08a');
+  PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c');
 }
 // Городки and Чистая игра. `grdpin`: a turned wooden pin with painted ends, 9 pictures × 2 skins (plain, gilded): 0 it stands, 1 … 8 it lies, each an eighth of
 // half a turn farther with the clock (1 along the x axis); `grdbat`: the bat, 16 ways round × 2 skins, its thick end where the way points
@@ -12252,6 +12341,7 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  uhvfork: { n: 64, make: mkUhvFork }, uhvoven: { n: 9, make: mkUhvOven },   // Ухват, Садись на лопату
   bow: { n: 128, make: mkBow }, bowarrow: { n: 48, make: mkBowArrow }, bowstuck: { n: 6, make: mkBowStuck },   // Тугой лук and Верная стрела
   grdpin: { n: 18, make: mkGrdPin }, grdbat: { n: 32, make: mkGrdBat },   // Городки and Чистая игра
   domino: { n: 90, make: mkDomino },   // Каменное домино and Хрустальное домино

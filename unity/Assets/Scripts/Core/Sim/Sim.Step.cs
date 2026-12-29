@@ -79,6 +79,7 @@ namespace Twilight.Core
                 * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.pave != null && s.pave.road != null && s.pave.road.ph == "run" ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
+                * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
                 * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
                 * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
@@ -300,7 +301,7 @@ namespace Twilight.Core
             if (s.fern != null || s.fernPots.Count > 0 || s.fernQ.Count > 0) fernSystem(s, dt);   // Цвет папоротника
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
             double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
-            weaponSystem(s, wdt);
+            weaponSystem(s, wdt); if (s.uhvOvs.Count > 0) uhvOvens(s, wdt);   // Садись на лопату
             if (s.stats.cuckoo > 0 && cuckooSystem(s, dt)) for (int i = 0; i < CONFIG.hero.cuckoo.extra; i++) weaponSystem(s, wdt);   // Часы с кукушкой
             if (s.fliesT > 0) fliesSystem(s, dt);
             if (s.cache != null) cacheSystem(s, dt);

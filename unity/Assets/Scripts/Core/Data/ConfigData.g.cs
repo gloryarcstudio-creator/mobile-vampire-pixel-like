@@ -3962,6 +3962,35 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+12 урона рюх, бита бьёт сильнее", mod = new WNums { dmg = 12.0, bat = 17.0 } },
                     },
                 } },
+                { "uhvat", new WeaponDef
+                {
+                    name = "Ухват",
+                    icon = "iUhvat",
+                    kind = "uhvat",
+                    max = 6.0,
+                    desc = "Цепляет врага и держит его перед тобой: он и щит, и таран. Беги на толпу, набери полный ухват, и все полетят вперёд, в самую гущу.",
+                    @base = new WNums
+                    {
+                        dmg = 12.0,
+                        cd = 1.5,
+                        count = 2.0,
+                        grab = 1.0,
+                        hold = 2.6,
+                        cast = 22.0,
+                        heavy = 0.2,
+                        fling = 74.0,
+                        r = 24.0,
+                        kb = 110.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+5 урона тарана, +10 урона броска", mod = new WNums { dmg = 5.0, cast = 10.0 } },
+                        new WeaponDefLevel { text = "+1 враг на ухвате", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "Бросок бьёт шире", mod = new WNums { r = 10.0, fling = 10.0 } },
+                        new WeaponDefLevel { text = "Цепляет чаще", mod = new WNums { cd = -0.5 } },
+                        new WeaponDefLevel { text = "+14 урона тарана, +34 урона броска", mod = new WNums { dmg = 14.0, cast = 34.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -4774,6 +4803,31 @@ namespace Twilight.Core
                         share = 0.5,
                     },
                 } },
+                { "peel", new WeaponDef
+                {
+                    name = "Садись на лопату",
+                    icon = "iPeel",
+                    kind = "uhvat",
+                    from = "uhvat",
+                    needs = "comb",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Пекарская лопата поднимает пятерых. Полетели они, и впереди встаёт печь Яги: проглотит всех, хлопнет заслонкой и дохнёт жаром.",
+                    @base = new WNums
+                    {
+                        dmg = 36.0,
+                        cd = 0.8,
+                        count = 5.0,
+                        grab = 2.0,
+                        hold = 3.0,
+                        cast = 80.0,
+                        heavy = 0.15,
+                        fling = 80.0,
+                        r = 34.0,
+                        kb = 130.0,
+                        oven = 1.0,
+                    },
+                } },
                 { "newbroom", new WeaponDef
                 {
                     name = "Новая метла",
@@ -4876,7 +4930,7 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar" },
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat" },
                     text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
@@ -9217,6 +9271,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
+                { "uhvat", new TipDef
+                {
+                    run = true,
+                    text = "Враг на ухвате! Он закроет от выстрелов. Беги прямо на толпу: набери полный ухват, и все полетят туда, где враги гуще всего",
+                } },
                 { "bow", new TipDef
                 {
                     run = true,
@@ -10471,6 +10530,14 @@ namespace Twilight.Core
                     gold = 120.0,
                 } },
                 { "truSneeze", new AchDef { name = "Будь здоров!", text = "Чихни так, чтобы следом чихнули 80 врагов", stat = "snzBest", goal = 80.0, gold = 120.0 } },
+                { "onPeel", new AchDef
+                {
+                    name = "Рогатый кулак",
+                    text = "Набери полный ухват 100 раз за один забег",
+                    stat = "uhvFull",
+                    goal = 100.0,
+                    gold = 120.0,
+                } },
                 { "thirdCock", new AchDef { name = "До третьих петухов", text = "Застань одной зарёй 150 врагов", stat = "dwnBest", goal = 150.0, gold = 120.0 } },
                 { "wheelRoad", new AchDef
                 {

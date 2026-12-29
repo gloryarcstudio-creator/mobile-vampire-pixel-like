@@ -23,7 +23,7 @@ namespace Twilight.Core
           return a;
         }
         // a weapon laid aside, or read from a save: what it had in the air is gone
-        internal static void restWeapon(Game s, Weapon w) { restat(s, w); w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.doms = null; w.tips = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.echoes = null; w.wells = new List<WeaponWell>(); w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null; }
+        internal static void restWeapon(Game s, Weapon w) { restat(s, w); w.blades = new List<WeaponBlade>(); w.beams = new List<WeaponBeam>(); w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.doms = null; w.tips = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.echoes = null; w.wells = new List<WeaponWell>(); w.balls = null; w.hit = null; w.hx = double.NaN; w.vines = null; }
         static void beltSystem(Game s, double dt)
         {
           var C = CONFIG.belt; var h = s.hero;

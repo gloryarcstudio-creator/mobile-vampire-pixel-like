@@ -2103,6 +2103,23 @@ const WEAPONS = {
       { text: '+12 урона рюх, бита бьёт сильнее', mod: { dmg: 12, bat: 17 } },
     ],
   },
+  // Ухват: an oven fork on a long handle. Every `cd` s he jabs it at the nearest foe: whoever stands in the way is struck, and `grab` of them, plain ones, are caught
+  // between its horns. For `hold` s he carries them before him, the way he runs: a ram and a shield. Foes in their way are struck (`dmg`, + `heavy` of it for each one carried after
+  // the first, the harder the faster he runs or turns) and thrust aside, and while there is room (`count` at most) they are caught too; shots stop at them. A full fork, or the end of `hold`, and
+  // he flings them ahead, `fling` far, at the thickest of the crowd: where one comes down, he and all within `r` take `cast` (the same `heavy`; from a full fork × UHV.full).
+  // Садись на лопату (`oven`): a baker's peel; a stove rises where he flings them, they fly into its mouth, and it breathes fire
+  uhvat: {
+    name: 'Ухват', icon: 'iUhvat', kind: 'uhvat', max: 6,
+    desc: 'Цепляет врага и держит его перед тобой: он и щит, и таран. Беги на толпу, набери полный ухват, и все полетят вперёд, в самую гущу.',
+    base: { dmg: 12, cd: 1.5, count: 2, grab: 1, hold: 2.6, cast: 22, heavy: 0.2, fling: 74, r: 24, kb: 110 },
+    levels: [
+      { text: '+5 урона тарана, +10 урона броска', mod: { dmg: 5, cast: 10 } },
+      { text: '+1 враг на ухвате', mod: { count: 1 } },
+      { text: 'Бросок бьёт шире', mod: { r: 10, fling: 10 } },
+      { text: 'Цепляет чаще', mod: { cd: -0.5 } },
+      { text: '+14 урона тарана, +34 урона броска', mod: { dmg: 14, cast: 34 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2377,6 +2394,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Хрустальные плиты падают туда и обратно, осколки летят далеко по бокам. Задетый враг валится на спину и роняет тех, кто за ним.',
     base: { dmg: 110, cd: 0.4, count: 12, gap: 15, len: 34, wide: 14, puff: 46, dust: 0.6, beat: 0.055, ring: 1.4, crush: 2, boom: 44, kb: 80, both: 1, slip: 1.2, share: 0.5 },
   },
+  peel: {
+    name: 'Садись на лопату', icon: 'iPeel', kind: 'uhvat', from: 'uhvat', needs: 'comb', evolved: true, max: 1,
+    desc: 'Пекарская лопата поднимает пятерых. Полетели они, и впереди встаёт печь Яги: проглотит всех, хлопнет заслонкой и дохнёт жаром.',
+    base: { dmg: 36, cd: 0.8, count: 5, grab: 2, hold: 3, cast: 80, heavy: 0.15, fling: 80, r: 34, kb: 130, oven: 1 },
+  },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
     desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
@@ -2412,7 +2434,7 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar'],
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat'],
             text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
@@ -3500,6 +3522,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  uhvat: { run: true, text: 'Враг на ухвате! Он закроет от выстрелов. Беги прямо на толпу: набери полный ухват, и все полетят туда, где враги гуще всего' },
   bow: { run: true, text: 'Тугой лук: беги прямо, и тетива натянется. Блеснула золотом, сворачивай: стрела полетит назад и прошьёт всю погоню, а тебя сорвёт вперёд' },
   gorodki: { run: true, text: 'Герой ставит городки! Успей отбежать за белую черту: оттуда рюхи бьют в полтора раза сильнее и летят дальше' },
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
@@ -3750,6 +3773,7 @@ const ACHIEVEMENTS = {
   sevenLeague: { name: 'Семь вёрст не крюк', text: 'Сделай 10 шагов подряд по врагам в Сапогах-скороходах', stat: 'leagueBest', goal: 10, gold: 120 },
   bigPull: { name: 'Тянут-потянут', text: 'Вытяни репку, когда за неё держатся 8 врагов', stat: 'turBest', goal: 8, gold: 120 },
   truSneeze: { name: 'Будь здоров!', text: 'Чихни так, чтобы следом чихнули 80 врагов', stat: 'snzBest', goal: 80, gold: 120 },
+  onPeel: { name: 'Рогатый кулак', text: 'Набери полный ухват 100 раз за один забег', stat: 'uhvFull', goal: 100, gold: 120 },
   thirdCock: { name: 'До третьих петухов', text: 'Застань одной зарёй 150 врагов', stat: 'dwnBest', goal: 150, gold: 120 },
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },

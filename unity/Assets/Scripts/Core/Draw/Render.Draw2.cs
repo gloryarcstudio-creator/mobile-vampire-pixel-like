@@ -627,6 +627,7 @@ namespace Twilight.Core
         if (T(s.snakeN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) snakeFore(s, X, Y);   // Золотой полоз
         if (T(s.kubarN) && !s.over && !(s.shaft != null && T(s.shaft.ride))) kubarFore(s, X, Y);   // Кубарь
         if (s.grdSeq > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) grdAir(s, X, Y);   // Городки
+        if (!s.over) uhvPips(s, X, Y);   // Ухват
         if (!s.over && !(s.shaft != null && T(s.shaft.ride))) bowAir(s, X, Y);   // Тугой лук
         if (s.domLaid > 0 && !s.over && !(s.shaft != null && T(s.shaft.ride))) dominoFx(s, X, Y);   // Каменное домино
         if (T(s.clackN)) clackFx(s, X, Y);   // Игрушечник
@@ -802,6 +803,7 @@ namespace Twilight.Core
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            foreach (var O in s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st == 1 ? 0.6 : 0.95);   // Садись на лопату
             foreach (var w in s.weapons) if (w.arrows != null) { foreach (var o in w.arrows) light(X(o.x), Y(o.y) - 5, o.st == "stuck" ? 14 : o.gold > 0 || T(w.st.home) ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Cos(w.bow.a) * 13, Y(s.hero.y) + Sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
             if (s.grdSeq > 0) foreach (var w in s.weapons) if (w.figs != null) { foreach (var F in w.figs) if (F.st == "set") light(X(F.x), Y(F.y), 34, 0.65); else for (int i = 0; i < F.px.Count; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st == "go" ? 0.6 : 0.6 * Max(0, 1 - F.t / GRD.lie)); foreach (var b in w.bats) if (b.st != "fall") light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
             if (s.pave != null && s.pave.road != null) { var R = s.pave.road; var K = CONFIG.hero.pave; for (int i = 0; i < 6; i++) { double q = (i + 0.5) / 6 * K.len; if (R.ph == "run" ? q < R.laid : R.ph == "blow" && q < K.len - R.t * K.wave) light(X(R.x + R.ux * q), Y(R.y + R.uy * q) + 8, 36, 0.6); } if (R.ph == "blow" && R.t * K.wave < K.len + K.tail) light(X(R.x + R.ux * (K.len - R.t * K.wave)), Y(R.y + R.uy * (K.len - R.t * K.wave)), 62, 0.85); }   // Китоврас: his road shines

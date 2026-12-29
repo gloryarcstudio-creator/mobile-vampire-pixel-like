@@ -2618,6 +2618,96 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
     l.globalAlpha = 1;
   }
+  // Ухват (uhvAct in core.js). `uhvGround`: where he would fling them, a dashed ring that turns gold on a full fork, the wave before the ram, shadows; `uhvPole`: the fork or the peel itself, from his hands
+  // to its head, under those it carries; `uhvPips`: how many it holds, how many more it could; `uhvStove`: Yaga's stove; `uhvFx`: blows, the fling, a landing, a shot stopped, the breath of fire, a loaf
+  const uhvWay = a => ((Math.round(a / Math.PI * 16) % 32) + 32) % 32;
+  function uhvGround(s, X, Y) {
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const F = w.uhv, ws = w.st; if (!F || F.st !== 'hold' || h.fly) continue;
+      const full = F.n >= Math.max(1, ws.count), [ax, ay] = uhvAim(s, F, ws.fling * s.stats.area), x = X(h.x + (ws.oven ? Math.max(-UHV.aside, Math.min(UHV.aside, ax)) : ax)), y = Y(h.y + ay) + 5, r = ws.r * s.stats.area * PPU * (full ? 1 + 0.05 * Math.sin(s.t * 26) : 1), n = 14;
+      for (let i = 0; i < n; i++) {   // dashes going round
+        const a = i / n * Math.PI * 2 + s.t * (full ? 2.4 : 0.8), b = a + Math.PI / n * 0.9;
+        for (const [c, lw, al] of full ? [['#5a2c08', 4, 0.6], ['#ffd040', 2, 1]] : [['#1e1228', 3, 0.35], ['#e6ecff', 1, 0.6]]) { l.globalAlpha = al * Math.min(1, F.t / 0.25); l.strokeStyle = c; l.lineWidth = lw; l.beginPath(); l.ellipse(x, y, r, r * 0.62, 0, a, b); l.stroke(); }
+      }
+      l.globalAlpha = 1;
+      if (h.moving) for (let i = 0; i < 3; i++) {   // the air thrust aside before the ram
+        const q = (s.t * 3.2 + i / 3) % 1, wide = 12 + (Math.min(F.n, UHV.cols) - 1) * 7 + q * 10, d = (F.L + UHV.pad + (Math.ceil(F.n / UHV.cols) - 1) * UHV.deep) * PPU + 4 - q * 16, c = Math.cos(F.a), u = Math.sin(F.a), hx = X(h.x), hy = Y(h.y) - 2;
+        l.globalAlpha = 0.55 * (1 - q) * Math.min(1, F.t / 0.2); l.strokeStyle = i % 2 ? '#ffffff' : '#ffe6b0'; l.lineWidth = 2;
+        for (const m of [-1, 1]) { l.beginPath(); l.moveTo(hx + c * (d + 5) - u * wide * 0.45 * m, hy + u * (d + 5) + c * wide * 0.45 * m); l.lineTo(hx + c * (d - 6) - u * wide * m, hy + u * (d - 6) + c * wide * m); l.stroke(); }
+      }
+      l.globalAlpha = 1;
+    }
+  }
+  function uhvPole(s, w, X, Y) {
+    const h = s.hero, F = w.uhv, peel = w.st.oven ? 1 : 0, back = F.st === 'rest', k = back ? Math.max(0, 1 - F.t / 0.16) : 1, a = F.a, c = Math.cos(a), u = Math.sin(a), L = (back ? 8 + (F.L + 14 - 8) * k : F.L - (peel ? 9 : 7)) * PPU, up = F.st === 'hold' ? 3 : 0;
+    const x0 = X(h.x) + c * 4, y0 = Y(h.y) + 2 + u * 3, x1 = X(h.x) + c * L, y1 = Y(h.y) + 1 + u * L - up;
+    l.globalAlpha = back ? k : 1;
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (const [o, col] of [[0, '#1a0e08'], [1, UHV_WOOD[2]], [2, UHV_WOOD[4]]]) {
+      l.fillStyle = col;
+      for (let i = 0; i <= n; i++) l.fillRect(Math.round(x0 + (x1 - x0) * i / n) - (o ? 0 : 1), Math.round(y0 + (y1 - y0) * i / n) - (o === 2 ? 1 : o ? 0 : 2), o ? 2 : 4, o === 2 ? 1 : o ? 2 : 4);
+    }
+    spr('uhvfork', peel * 32 + uhvWay(a), Math.round(x1), Math.round(y1), false, F.st === 'hold' && F.full > 0 && Math.floor(s.t * 16) % 2 === 0, back ? k : 1);
+    l.globalAlpha = 1;
+  }
+  function uhvPips(s, X, Y) {   // over his head: a pip for each place, filled ones gold
+    const h = s.hero;
+    for (const w of s.weapons) {
+      const F = w.uhv; if (!F || F.st !== 'hold' || h.fly) continue;
+      const cap = Math.max(1, w.st.count), n = Math.min(cap, 10), x = Math.round(X(h.x) - n * 3), y = Math.round(Y(h.y) - 27), full = F.n >= cap, left = Math.max(0, 1 - F.t / (w.st.hold * s.stats.dur));
+      l.fillStyle = 'rgba(12,8,20,0.75)'; l.fillRect(x - 2, y - 2, n * 6 + 3, 9);
+      for (let i = 0; i < n; i++) { const on = i < F.n; l.fillStyle = on ? full && Math.floor(s.t * 16) % 2 ? '#ffffff' : '#ffc83a' : '#4a4460'; l.fillRect(x + i * 6, y, 5, 3); if (on) { l.fillStyle = '#fff2b0'; l.fillRect(x + i * 6, y, 5, 1); } }
+      l.fillStyle = '#8fd0ff'; l.fillRect(x, y + 4, Math.round((n * 6 - 1) * left), 1);
+    }
+  }
+  function uhvStove(s, O, X, Y) {
+    const t = O.t, up = Math.min(1, t / 0.2), down = Math.max(0, (t - UHV.gone + 0.35) / 0.35), rise = down > 0 ? 1 - down * down : up < 1 ? 1 - (1 - up) * (1 - up) : 1, x = Math.round(X(O.x)), foot = Math.round(Y(O.y)) + 9, gulp = O.st === 0 && O.n ? Math.sin(t * 40) * 1.5 : 0;
+    if (x < -50 || foot < -20 || x > W + 50 || foot > H + 90) return;
+    const f = O.st === 0 ? 1 + Math.floor(t * 14) % 3 : O.st === 1 ? 4 + Math.floor(t * 16) % 2 : t < UHV.blow + 0.3 ? 6 + Math.floor(t * 18) % 2 : 8, im = SP.uhvoven[f].n, sw = O.st === 1 ? 1 + 0.05 * Math.sin((t - UHV.shut) * 38) + (t - UHV.shut) * 0.12 : O.st === 2 ? 1 - 0.1 * Math.max(0, 1 - (t - UHV.blow) / 0.2) : 1;
+    pxEllipse(l, x, foot - 1, Math.round(33 * rise), 9, 'rgba(12,6,20,0.45)');
+    const hh = Math.round(im.height * rise), ww = Math.round(im.width * sw), sy = Math.round(gulp);
+    if (hh > 2) l.drawImage(im, 0, 0, im.width, hh, x - Math.floor(ww / 2), foot - hh + sy, ww, hh);
+    if (rise < 1) for (let i = 0; i < 9; i++) { const q = hash(i, O.id % 89), d = (i - 4) * 8 + (q - 0.5) * 6; l.fillStyle = i % 2 ? '#6a5a50' : '#a8968a'; l.globalAlpha = 0.8; const z = 2 + Math.floor(q * 3); l.fillRect(Math.round(x + d), Math.round(foot - 2 - q * 7 * (1 - rise)), z, z); }   // earth it breaks through
+    l.globalAlpha = 1;
+    if (down <= 0) for (let i = 0; i < 5; i++) {   // smoke from the flue
+      const q = (t * 1.1 + i / 5) % 1; if (q > t * 3) continue;
+      l.globalAlpha = 0.5 * (1 - q); l.fillStyle = O.st === 2 ? '#e8dcd0' : '#8a8090'; const z = 3 + Math.round(q * 5); l.fillRect(Math.round(x + 13 + Math.sin(q * 5 + i) * 4 - z / 2), Math.round(foot - 74 - q * 26), z, z);
+    }
+    l.globalAlpha = 1;
+    if (O.st < 2) { l.globalCompositeOperation = 'lighter'; glow(x, foot - 18, 40, 'rgba(255,130,40,A)', (0.3 + 0.1 * Math.sin(s.t * 21)) * rise * (O.st ? 0.7 : 1)); l.globalCompositeOperation = 'source-over'; }
+  }
+  function uhvFx(s, f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y) - 3;
+    if (f.type === 'uhvhit') {   // a dull knock: a short star the way he goes, splinters
+      const c = Math.cos(f.a), u = Math.sin(f.a), r = 4 + 9 * e;
+      l.globalAlpha = 1 - k; l.strokeStyle = '#ffffff'; l.lineWidth = 2;
+      for (const m of [-0.9, 0, 0.9]) { const a = f.a + m, q = m ? 0.7 : 1; l.beginPath(); l.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4); l.lineTo(x + Math.cos(a) * r * q * 1.5, y + Math.sin(a) * r * q * 1.5); l.stroke(); }
+      l.fillStyle = '#ffd890'; for (let i = 0; i < 4; i++) { const a = f.a + (hash(i, f.seed) - 0.5) * 2.4, d = 5 + 16 * e * (0.4 + 0.6 * hash(i, f.seed + 5)); l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - Math.sin(k * Math.PI) * 4), 2, 2); }
+    } else if (f.type === 'uhvfling') {   // the heave
+      for (const [col, lw] of f.full ? [['#ff9a2a', 6], ['#fff0a0', 3]] : [['#8a94b8', 4], ['#ffffff', 2]]) { l.globalAlpha = (1 - k) * 0.85; l.strokeStyle = col; l.lineWidth = lw; l.beginPath(); l.arc(x, y, 26 + 22 * e, f.a - 0.8, f.a + 0.8); l.stroke(); }
+    } else if (f.type === 'uhvland') {   // down on their heads: a ring of dust, clods
+      const r = f.r * PPU;
+      for (const [c, lw, al] of [[f.full ? '#ffb03a' : '#c8b89a', 4, 0.5], [f.full ? '#fff6c0' : '#ffffff', 2, 0.9]]) { l.globalAlpha = (1 - k) * al; l.strokeStyle = c; l.lineWidth = lw; l.beginPath(); l.ellipse(x, y, r * (0.25 + 0.75 * e), r * 0.62 * (0.25 + 0.75 * e), 0, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + f.seed, d = r * (0.2 + 0.75 * e) * (0.6 + 0.4 * hash(i, f.seed)), z = i % 3 ? 2 : 3; l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#6e5a48' : '#c8b08c'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.62 - Math.sin(k * Math.PI) * (6 + 8 * hash(i, 3))), z, z); }
+    } else if (f.type === 'uhvblock') {   // a shot goes out on the shield
+      l.globalAlpha = 1 - k; l.fillStyle = '#bfe0ff'; for (let i = 0; i < 6; i++) { const a = i * 1.05, d = 3 + 12 * e; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 3 + Math.sin(a) * d), 2, 2); }
+      l.fillStyle = '#ffffff'; if (k < 0.4) l.fillRect(Math.round(x) - 3, Math.round(y) - 5, 6, 6);
+    } else if (f.type === 'uhvblow') {   // the stove breathes out: a ring of fire, tongues, embers
+      const r = f.r * PPU, c0 = Y(f.y) + 2;
+      l.globalCompositeOperation = 'lighter'; glow(x, c0, r * 1.3, 'rgba(255,120,30,A)', 0.55 * (1 - k)); l.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 26; i++) {
+        const a = i / 26 * Math.PI * 2 + hash(i, f.seed) * 0.2, d = r * (0.15 + 0.85 * e) * (0.82 + 0.18 * hash(i, f.seed + 9)), z = Math.max(1, Math.round((1 - k) * (5 + 5 * hash(i, 7))));
+        const px = Math.round(x + Math.cos(a) * d), py = Math.round(c0 + Math.sin(a) * d * 0.7);
+        l.globalAlpha = Math.min(1, (1 - k) * 1.6); l.fillStyle = '#d0400c'; l.fillRect(px - z, py - z, z * 2, z * 2); l.fillStyle = '#ff8a1e'; l.fillRect(px - z + 1, py - z - 1, z * 2 - 2, z * 2 - 2); l.fillStyle = '#ffe27a'; if (z > 2) l.fillRect(px - 1, py - z, 3, z);
+      }
+      for (let i = 0; i < 14; i++) { const a = hash(i, f.seed + 3) * Math.PI * 2, d = r * e * (0.5 + 0.7 * hash(i, f.seed + 4)); l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#ffc84a' : '#ff6a1e'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(c0 + Math.sin(a) * d * 0.7 - 22 * e * hash(i, 5)), 2, 2); }
+    } else {   // a loaf, over to him
+      const h = s.hero, q = e, px = Math.round(x + (X(h.x) - x) * q), py = Math.round(y - 8 + (Y(h.y) - 6 - y + 8) * q - Math.sin(q * Math.PI) * 26);
+      l.globalAlpha = Math.min(1, (1 - k) * 4); pxEllipse(l, px, py, 7, 5, '#5a2c0c'); pxEllipse(l, px, py - 1, 6, 4, '#c8782a'); l.fillStyle = '#f0b860'; l.fillRect(px - 4, py - 4, 7, 2); l.fillStyle = '#ffe6a8'; l.fillRect(px - 3, py - 4, 3, 1); l.fillStyle = '#8a4a18'; l.fillRect(px - 1, py - 2, 1, 3); l.fillRect(px + 2, py - 2, 1, 3);
+    }
+    l.globalAlpha = 1;
+  }
   // Тугой лук (bowAct in core.js). `bowGround`: the line he would shoot along, growing as he draws, golden at the full, and then which way to turn; shadows; `bowAir`: the bow over his shoulder,
   // the arrows on the wing; `bowStand`: a faithful arrow in the ground, among the foes; `bowFx`: the string let go, an arrow going through a foe
   const bowWay = a => ((Math.round(a / Math.PI * 8) % 16) + 16) % 16;
@@ -3833,6 +3923,8 @@ function createRenderer(canvas) {
     const L = a.lasso;
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
+    if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
+    if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
     if (L.ph === 'butt' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
@@ -3866,7 +3958,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -11862,6 +11954,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.grdSeq > 0 && !s.over) grdGround(s, X, Y);   // Городки
+    if (!s.over) uhvGround(s, X, Y);   // Ухват
     if (!s.over) bowGround(s, X, Y);   // Тугой лук
     if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
     if (s.clackN) clackGround(s, X, Y);   // Игрушечник
@@ -12911,6 +13004,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.aval) s.aval.crags.forEach((c, i) => actors.push({ crag: c, i, x: c.x, y: c.y }));
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
     for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) for (let i = 0; i < w.sweep.n; i++) actors.push({ besom: true, w, i, x: h.x, y: h.y + Math.sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * Math.PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
+    for (const w of s.weapons) if (w.uhv && !s.over && !h.fly && (w.uhv.st !== 'rest' || w.uhv.id && w.uhv.t < 0.16)) actors.push({ uhvW: w, x: h.x, y: h.y + Math.min(0, Math.sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+    for (const O of s.uhvOvs) actors.push({ uhvO: O, x: O.x, y: O.y + 4 });   // Садись на лопату
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
     for (const r of s.rugs) actors.push({ rugS: r, x: r.x, y: r.y - CONFIG.bog.foot - 5 });   // Шальной ковёр, tame
@@ -13386,6 +13481,9 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         else spr('gyreStone', f, sx + sh, sy - lift);
         continue;
       }
+      if (a.uhvW) { uhvPole(s, a.uhvW, X, Y); continue; }
+      if (a.uhvO) { uhvStove(s, a.uhvO, X, Y); continue; }
+      if (a.lasso && a.lasso.ph === 'uhvin') continue;   // Садись на лопату: in the stove
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
       if (a.quilt) { drawQuilt(s, a.quilt, X, Y); continue; }
@@ -14738,6 +14836,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.snakeN && !s.over && !(s.shaft && s.shaft.ride)) snakeFore(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over && !(s.shaft && s.shaft.ride)) kubarFore(s, X, Y);   // Кубарь
     if (s.grdSeq > 0 && !s.over && !(s.shaft && s.shaft.ride)) grdAir(s, X, Y);   // Городки
+    if (!s.over) uhvPips(s, X, Y);   // Ухват
     if (!s.over && !(s.shaft && s.shaft.ride)) bowAir(s, X, Y);   // Тугой лук
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
@@ -14925,6 +15024,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        for (const O of s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st === 1 ? 0.6 : 0.95);   // Садись на лопату
         for (const w of s.weapons) if (w.arrows) { for (const o of w.arrows) light(X(o.x), Y(o.y) - 5, o.st === 'stuck' ? 14 : o.gold || w.st.home ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Math.cos(w.bow.a) * 13, Y(s.hero.y) + Math.sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
         if (s.pave && s.pave.road) { const R = s.pave.road, K = CONFIG.hero.pave; for (let i = 0; i < 6; i++) { const d = (i + 0.5) / 6 * K.len; if (R.ph === 'run' ? d < R.laid : R.ph === 'blow' && d < K.len - R.t * K.wave) light(X(R.x + R.ux * d), Y(R.y + R.uy * d) + 8, 36, 0.6); } if (R.ph === 'blow' && R.t * K.wave < K.len + K.tail) light(X(R.x + R.ux * (K.len - R.t * K.wave)), Y(R.y + R.uy * (K.len - R.t * K.wave)), 62, 0.85); }   // Китоврас: his road shines
@@ -15658,6 +15758,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         l.globalAlpha = 1;
       } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
         chinaFx(f, X, Y);
+      } else if (f.type === 'uhvhit' || f.type === 'uhvfling' || f.type === 'uhvland' || f.type === 'uhvblock' || f.type === 'uhvblow' || f.type === 'uhvloaf') {   // Ухват
+        uhvFx(s, f, X, Y);
       } else if (f.type === 'bowloose' || f.type === 'bowhit') {   // Тугой лук
         bowFx(f, X, Y);
       } else if (f.type === 'grdswing' || f.type === 'grdclack' || f.type === 'grdstamp' || f.type === 'grdshot') {   // Городки
