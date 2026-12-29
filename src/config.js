@@ -221,6 +221,14 @@ const CONFIG = {
           // foe not for `again` s, throws it out, and shots break on it (`w`: how thick it is). `grow`: more damage by the minute; `guard`: s when nobody can hurt him as it opens
           bayun: { way: 180, rest: 0.7, grow: 0.14, guard: 0.45, song: { r: 88, v: 240, cone: 0.5, dmg: 12, kb: 95, daze: 0.4 }, tale: { r: 74, n: 6, nap: 1.8, elite: 0.5, slow: 1.6 },
                    chain: { keep: 9, wait: 0.45, r: 56, w: 7, open: 0.25, hold: 1.1, again: 0.7, dmg: 15, kb: 45, daze: 0.4 } },
+          // Колобок (stat kolob), who got away from everybody: a foe who has come within `near` of him (from edge to edge) and is `slip` farther off again is one more he got away
+          // from (the same foe not again for `again` s, one who has bitten him neither; an elite counts as `elite`, a guardian as `boss`, a shot that has just missed him as one); one of them each `beat` s goes into his song. With
+          // `need` of them the song is over and he rolls for `t` s, `speed` times as fast; the stick turns him no faster than `turn` rad/s, let go he looks for the crowd within `look` himself.
+          // Nobody can hurt him then nor for `guard` s after, shots within `pad` of him break, crystals within `pull` fly to him. Whoever he meets takes `dmg` (`grow`: more by the minute): a plain
+          // foe flies off like a skittle, `fly` units at `v`, and knocks over those in his way for `share` of it, `daze` s dizzy; an elite takes it × `big`, a guardian × `boss2`, and off him he bounces
+          // (`lock` s no steering). `strike` foes in one roll, and the next song begins with `gift` of them. `every` s after a roll he sings no song
+          kolob: { need: 6, near: 38, slip: 4, again: 3, beat: 0.28, elite: 2, boss: 3, every: 3, t: 1.5, speed: 2.1, turn: 6, look: 95, pad: 8, dmg: 20, grow: 0.16, kb: 140, big: 1.5, boss2: 3, lock: 0.3, fly: 56, v: 230, share: 0.5, daze: 0.8,
+                   strike: 12, gift: 2, pull: 48, guard: 0.5 },
           // Китоврас (stat pave), who «не ходил путём кривым, но прямым»: `least` units of a straight run (a turn sharper than the cosine `turn` starts it anew; standing for `keep` s too) with
           // `need` foes within `near` (an elite or a guardian is enough), and a road `len` long and `w` to each side rolls out before him at `v`, no sooner than `every` s after the last one.
           // Before him it is empty: foes are moved aside to its edges at `part` units a second (an elite at half of it, a guardian only wades), enemy shots on it fall; he runs `speed` times as
@@ -2498,7 +2506,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { kolob: 0, pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3445,6 +3453,13 @@ const HEROES = {
                     ['+', 'Пройдёт её до конца, ударит копытом: по всей дороге врагов раскидает, а кто шёл следом, тем вдвое'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { pave: 1, maxHp: -15 } },
+  // Колобок (C374), the round loaf of the tale, who got away from everybody and sang about it. A foe he slips away from unhurt is a line of his song; after six he rolls through
+  // the crowd like a ball through skittles (`kolob`; CONFIG.hero.kolob)
+  kolobok: { name: 'Колобок', sprite: 'kolobok', weapon: 'uhvat', cost: 400, alt: 170,
+            perks: [['+', 'Пробежит мимо врага, и тот не достанет: «и от тебя ушёл!» Шесть таких, и песенка спета'],
+                    ['+', 'Тогда катится сквозь толпу: враги летят кеглями, снаряды ломаются, самого не достать'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { kolob: 1, maxHp: -15 } },
 };
 
 const HEAL_OPTION = { name: 'Походный хлеб', icon: 'iBread', text: 'Восстанавливает 40 здоровья', heal: 40 };
@@ -3514,6 +3529,7 @@ const TIPS = {
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
+  kolob:  { run: true, text: 'Колобок: пробеги мимо врага, не дав себя укусить, и над тобой загорится его мордочка. Соберёшь шесть, покатишься сквозь толпу. Стик поворачивает на ходу, а отпустишь, он сам найдёт, где гуще' },
   pave:   { run: true, text: 'Китоврас: беги прямо, и перед ним ляжет дорога, враги с неё уйдут. Добеги по ней до золотой подковы, не сворачивая: удар копыта побежит назад по всей дороге' },
   bayun:  { run: true, text: 'Кот учёный: беги направо, и он запоёт на врагов впереди. Беги налево, и сказка усыпит всех рядом. Песня и сказка подряд раскрутят златую цепь' },
   goat:   { run: true, text: 'Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет' },

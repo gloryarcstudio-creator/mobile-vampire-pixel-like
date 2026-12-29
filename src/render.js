@@ -2104,14 +2104,14 @@ function createRenderer(canvas) {
   function goatAir(s, X, Y) {
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph !== 'butt' && L.ph !== 'mitfly') continue;
+      if (!L || e.dead || L.ph !== 'butt' && L.ph !== 'mitfly' && L.ph !== 'kol') continue;
       const k = Math.min(1, L.t / L.air), lift = q => GOAT_PEAK * 4 * q * (1 - q), x = X(e.x), y = Y(e.y) - lassoLift(e), es = SP[ENEMIES[e.type].sprite][0], w = es.w / 2;
       l.globalCompositeOperation = 'lighter'; glow(x, y, w + 13, 'rgba(255,196,120,A)', 0.6); l.globalCompositeOperation = 'source-over';
       for (let j = 9; j >= 1; j--) {   // three streaks of air behind it
         const q = k - j * 0.045; if (q <= 0) continue;
         const px = X(L.x0 + (L.x1 - L.x0) * q), py = Y(L.y0 + (L.y1 - L.y0) * q) - lift(q);
         l.globalAlpha = 0.95 - j * 0.09;
-        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? L.ph === 'butt' ? '#ff9ab8' : '#ee5a5c' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
+        for (const m of [-1, 0, 1]) { const z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m ? L.ph === 'butt' ? '#ff9ab8' : L.ph === 'kol' ? '#ffb43c' : '#ee5a5c' : '#fff2c0'; l.fillRect(Math.round(px - L.uy * m * w * 0.8) - 1, Math.round(py + L.ux * m * w * 0.8) - 1, z, z); }
       }
       l.globalAlpha = 1;
       const im = Math.floor(L.t * 14) % 2 ? es.f : es.n, a = Math.floor(L.t * 16) * Math.PI / 2 * (L.ux < 0 ? -1 : 1);   // head over heels
@@ -2158,6 +2158,73 @@ function createRenderer(canvas) {
       l.fillStyle = '#1c0c18'; l.fillRect(u - 1, v - 1, 5, 5); l.fillRect(u - 2, v + 1, 7, 4);
       l.fillStyle = on ? '#ffcf4e' : '#5a4a5e'; l.fillRect(u, v, 3, 2); l.fillRect(u - 1, v + 2, 5, 2);
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
+    }
+  }
+  // Колобок (kolSystem in core.js). `kolPose`: he rolls (6–13), sings (14, 15), +16 with a bite out of him below half his health; `kolSong`: over him those he has got away from, small heads in a bow,
+  // the rest dim; `kolGround`: the track of a roll; `kolAir`: a line of the song on its way to him, blows, a shot broken, the start and the end of a roll, a strike
+  const KOL_R = 32;
+  function kolPose(s, fr) {
+    const P = s.kol, h = s.hero, bit = h.hp < h.maxHp * 0.5 ? 16 : 0; if (!P) return -1;
+    if (P.R) return bit + 6 + Math.floor(P.R.t * 27) % 8;
+    if (P.n > 0 && s.t - P.at < 0.24 && s.t > P.at) return bit + (s.t - P.at < 0.16 ? 14 : 15);
+    return bit ? bit + fr : -1;
+  }
+  const kolSpot = (i, sx, sy) => { const a = -Math.PI / 2 + (i - 2.5) * 0.38; return [Math.round(sx + Math.cos(a) * (KOL_R + 3)), Math.round(sy - 2 + Math.sin(a) * KOL_R)]; };
+  function kolSong(s, sx, sy) {
+    const P = s.kol, K = CONFIG.hero.kolob; if (!P || P.R || s.hero.fly || s.t - P.from < K.every - 0.3) return;
+    const full = P.n >= K.need;
+    for (let i = 0; i < K.need; i++) {
+      const [x, y] = kolSpot(i, sx, sy), on = i < P.n, q = i === P.n - 1 ? Math.min(1, (s.t - P.at) / 0.3) : 1, up = on ? Math.round((1 - q) * -5 + (full ? Math.sin(s.t * 22 + i) * 1.5 : 0)) : 0;
+      if (on && q < 1) { l.globalCompositeOperation = 'lighter'; glow(x, y, 14, 'rgba(255,220,120,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over'; }
+      spr('kolface', on ? i : 6 + i, x, y + up, false, on && q < 0.2, on ? 1 : 0.5);
+    }
+  }
+  function kolGround(s, X, Y) {
+    const P = s.kol, h = s.hero, R = P.R; if (!R || h.fly) return;
+    const ux = Math.cos(R.a), uy = Math.sin(R.a), x = X(h.x), y = Y(h.y) + 9;
+    for (let i = 7; i >= 1; i--) { l.globalAlpha = 0.5 * (1 - i / 8) * Math.min(1, R.t * 8); pxEllipse(l, x - ux * i * 8, y - uy * i * 8, 9 - i * 0.6, 4 - i * 0.2, i % 2 ? '#ffcf7a' : '#f0a040'); }
+    l.globalAlpha = 1;
+  }
+  function kolTrail(s, sx, sy, h) {   // where he was a moment ago, and the wind of it
+    const R = s.kol && s.kol.R; if (!R || h.fly) return;
+    const ux = Math.cos(R.a), uy = Math.sin(R.a), bit = h.hp < h.maxHp * 0.5 ? 16 : 0;
+    l.globalCompositeOperation = 'lighter'; glow(sx, sy, 24, 'rgba(255,190,90,A)', 0.45); l.globalCompositeOperation = 'source-over';
+    for (let i = 3; i >= 1; i--) spr(heroSprite(s), bit + 6 + (Math.floor(R.t * 27) + 8 - i) % 8, Math.round(sx - ux * i * 11), Math.round(sy - uy * i * 11), h.facing < 0, false, 0.42 - i * 0.1);
+    for (let i = 0; i < 6; i++) {
+      const q = (s.t * 5 + i / 6) % 1, v = (i % 3 - 1) * 10 + (i > 2 ? 3 : -3), d = 15 + q * 28, x = sx - ux * d - uy * v, y = sy - uy * d + ux * v, n = Math.round(9 * (1 - q)); l.globalAlpha = 0.85 * (1 - q); l.fillStyle = i % 2 ? '#fff6d8' : '#ffd27a';
+      for (let j = 0; j < n; j += 2) l.fillRect(Math.round(x - ux * j), Math.round(y - uy * j), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function kolAir(s, X, Y) {
+    const h = s.hero, hx = X(h.x), hy = Y(h.y);
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'kolslip') {   // «…и от тебя ушёл!»
+        const k = q * q, u = x + (hx - x) * k, v = y + (hy - 24 - y) * k - Math.sin(q * Math.PI) * 12;
+        l.globalCompositeOperation = 'lighter'; glow(u, v, 11, 'rgba(255,214,110,A)', 0.7); l.globalCompositeOperation = 'source-over'; spr('bynnote', Math.floor(f.x + f.y) % 3 === 0 ? 1 : 0, Math.round(u), Math.round(v), false, q < 0.2);
+      } else if (f.type === 'kolhit') {   // a crack like a skittle's, crumbs fly
+        const r = (f.n === 2 ? 22 : f.n ? 17 : 11) * (0.5 + 0.5 * e), n = f.n ? 8 : 6;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, r * 1.5, 'rgba(255,200,110,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        if (q < 0.45) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + f.k, z = r * (1 - q * 1.6); for (let d = 2; d < z; d += 2) { l.fillStyle = d < z * 0.5 ? '#ffffff' : '#ffd45a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); } }
+        l.globalAlpha = 1 - q;
+        for (let i = 0; i < 5; i++) { const a = f.k * 1.3 + i * 1.257, d = r * 1.5 * e; l.fillStyle = '#6b2e12'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d + q * q * 10) - 1, 4, 4); l.fillStyle = i % 2 ? '#ffc664' : '#fff4d4'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d + q * q * 10), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'kolshot') shotBits(f, X, Y);
+      else if (f.type === 'kolgo') {   // the last line of the song: the heads fly apart, he is off
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 20 + 26 * e, 'rgba(255,206,100,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; l.strokeStyle = '#a8501a'; l.lineWidth = 4; l.beginPath(); l.ellipse(x, y + 6, 8 + 30 * e, 5 + 21 * e, 0, 0, Math.PI * 2); l.stroke(); l.strokeStyle = '#ffe48a'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 6, 8 + 30 * e, 5 + 21 * e, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
+        for (let i = 0; i < 6; i++) { const [u, v] = kolSpot(i, x, y); spr('kolface', i, Math.round(u + (u - x) * e * 0.9), Math.round(v + (v - y) * e * 0.9 + q * q * 14), false, q < 0.06, Math.min(1, (1 - q) * 2)); }
+      } else if (f.type === 'kolend') {   // he pulls up in a cloud of flour
+        for (let i = 0; i < 11; i++) { const a = i * 2.4, d = (6 + 15 * hash(i, 4)) * e; l.globalAlpha = 0.8 * (1 - q); pxEllipse(l, x + Math.cos(a) * d + f.nx * 14 * e, y + 9 + Math.sin(a) * d * 0.6 + f.ny * 10 * e - q * 5, 2.5 + 2.5 * e, 2 + 2 * e, i % 2 ? '#fff6e4' : '#e8d0a4'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'kolstrike') {   // a dozen in one go: golden rings, crumbs and notes
+        l.globalCompositeOperation = 'lighter'; glow(x, y, 60, 'rgba(255,210,110,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        for (const [o, w, c] of [[0, 5, '#a83c14'], [0, 3, '#ffcf4e'], [-9, 2, '#fff6c8']]) { const r = 54 * e + o; if (r > 3) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.74, 0, 0, Math.PI * 2); l.stroke(); } }
+        for (let i = 0; i < 16; i++) { const a = i * 2.39996, d = 58 * e * (0.4 + 0.6 * hash(i, 5)), z = Math.sin(Math.min(1, q * 1.15) * Math.PI) * (12 + 16 * hash(i, 8)); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = '#6b2e12'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.74 - z) - 1, 5, 5); l.fillStyle = i % 3 ? '#ffc664' : '#fff4d4'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.74 - z), 3, 3); }
+        l.globalAlpha = 1;
+        for (let i = 0; i < 4; i++) spr('bynnote', i % 3, Math.round(x + (i - 1.5) * 15 + Math.sin(s.t * 6 + i) * 3), Math.round(y - 14 - 26 * e - i % 2 * 7), false, q < 0.12, Math.min(1, (1 - q) * 2));
+      }
     }
   }
   // Китоврас (paveSystem in core.js). `pavPose`: his frame at the gallop on his road (6–9), rearing up at its end (10) and as the hooves come down (11), −1 as any hero;
@@ -3925,7 +3992,7 @@ function createRenderer(canvas) {
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
     if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
-    if (L.ph === 'butt' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
+    if (L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
@@ -3958,7 +4025,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -11961,6 +12028,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.goat) goatGround(s, X, Y);   // Коза-дереза
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.pave) pavGround(s, X, Y);   // Китоврас
+    if (s.kol) kolGround(s, X, Y);   // Колобок
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
@@ -13051,7 +13119,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -13065,13 +13133,15 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
           l.globalAlpha = 1;
         }
         const pose = sail || aloft || onRug ? -1 : s.goat ? goatPose(s) : s.bayun ? bynPose(s) : s.pave ? pavPose(s) : -1;   // Коза-дереза, Кот учёный, Китоврас
-        const fr = pose >= 0 ? pose : h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2;   // aboard he stands
+        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : -1;   // Колобок
+        const fr = bun >= 0 ? bun : pose >= 0 ? pose : gait;   // aboard he stands
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, true);   // Змеёвка
         if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, true);   // Кот учёный
         if (s.stats.pave > 0 && !s.over && !aloft && !blink) pavReady(s, sx, sy);   // Китоврас
+        if (s.stats.kolob > 0 && !s.over && !aloft) { kolTrail(s, sx, sy, h); kolSong(s, sx, sy); }   // Колобок
         if (s.stats.comb > 0 && !s.comb && !(s.combT > 0) && !s.over && !blink) combReady(s, sx, sy);   // Гребень Яги
         if (s.stats.clew > 0 && !s.over && !blink) clewHand(s, sx, sy);   // Клубок-путеводник
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, true);
@@ -13907,7 +13977,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (a.mlkB > s.t) mlkLip(s, a, sx, Math.round(Y(a.y + a.r * 0.6)) + 3);   // Крынка молока: stuck in its bank
         continue;
       }
-      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'kol' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
@@ -14840,9 +14910,10 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (!s.over && !(s.shaft && s.shaft.ride)) bowAir(s, X, Y);   // Тугой лук
     if (s.domLaid > 0 && !s.over && !(s.shaft && s.shaft.ride)) dominoFx(s, X, Y);   // Каменное домино
     if (s.clackN) clackFx(s, X, Y);   // Игрушечник
-    if (s.goatN || s.mitN) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
+    if (s.goatN || s.mitN || s.kolN) goatAir(s, X, Y);   // Коза-дереза; Рукавичка: those shaken out of it fly the same way
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.pave) pavAir(s, X, Y);   // Китоврас
+    if (s.kol) kolAir(s, X, Y);   // Колобок
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
@@ -15027,6 +15098,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         for (const O of s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st === 1 ? 0.6 : 0.95);   // Садись на лопату
         for (const w of s.weapons) if (w.arrows) { for (const o of w.arrows) light(X(o.x), Y(o.y) - 5, o.st === 'stuck' ? 14 : o.gold || w.st.home ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Math.cos(w.bow.a) * 13, Y(s.hero.y) + Math.sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
+        if (s.kol && s.kol.R) light(X(h.x), Y(h.y), 58, 0.8);   // Колобок rolls
         if (s.pave && s.pave.road) { const R = s.pave.road, K = CONFIG.hero.pave; for (let i = 0; i < 6; i++) { const d = (i + 0.5) / 6 * K.len; if (R.ph === 'run' ? d < R.laid : R.ph === 'blow' && d < K.len - R.t * K.wave) light(X(R.x + R.ux * d), Y(R.y + R.uy * d) + 8, 36, 0.6); } if (R.ph === 'blow' && R.t * K.wave < K.len + K.tail) light(X(R.x + R.ux * (K.len - R.t * K.wave)), Y(R.y + R.uy * (K.len - R.t * K.wave)), 62, 0.85); }   // Китоврас: his road shines
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
         if (s.sneeze && s.sneeze.st === 'itch') { const h = s.hero, r = CONFIG.omen.sneeze.cone.len * PPU, a = Math.atan2(h.dirY, h.dirX); for (const d of [0.25, 0.62]) light(X(h.x) + Math.cos(a) * r * d, Y(h.y) + Math.sin(a) * r * d, r * (0.25 + d * 0.5), 0.5); }   // Чих к правде
@@ -15169,6 +15241,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+          else if (f.type === 'kolstrike') light(X(f.x), Y(f.y), 96, 0.9 * (1 - f.t / f.life));   // Колобок
           else if (f.type === 'pavhoof') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.9 * (1 - f.t / f.life));   // Китоврас
           else if (f.type === 'byntale') light(X(f.x), Y(f.y), f.r * PPU * 1.1, 0.6 * (1 - f.t / f.life));
           else if (f.type === 'snzgust') { const r = f.r * PPU; light(X(f.x) + Math.cos(f.a) * r * 0.5, Y(f.y) + Math.sin(f.a) * r * 0.5, r * 0.7, 0.8 * (1 - f.t / f.life)); }   // Чих к правде

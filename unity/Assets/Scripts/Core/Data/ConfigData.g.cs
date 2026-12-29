@@ -441,6 +441,36 @@ namespace Twilight.Core
                             daze = 0.4,
                         },
                     },
+                    kolob = new CfgHeroKolob
+                    {
+                        need = 6.0,
+                        near = 38.0,
+                        slip = 4.0,
+                        again = 3.0,
+                        beat = 0.28,
+                        elite = 2.0,
+                        boss = 3.0,
+                        every = 3.0,
+                        t = 1.5,
+                        speed = 2.1,
+                        turn = 6.0,
+                        look = 95.0,
+                        pad = 8.0,
+                        dmg = 20.0,
+                        grow = 0.16,
+                        kb = 140.0,
+                        big = 1.5,
+                        boss2 = 3.0,
+                        @lock = 0.3,
+                        fly = 56.0,
+                        v = 230.0,
+                        share = 0.5,
+                        daze = 0.8,
+                        strike = 12.0,
+                        gift = 2.0,
+                        pull = 48.0,
+                        guard = 0.5,
+                    },
                     pave = new CfgHeroPave
                     {
                         least = 26.0,
@@ -5197,6 +5227,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                kolob = 0.0,
                 pyatak = 0.0,
                 pave = 0.0,
                 mitten = 0.0,
@@ -8988,6 +9019,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { pave = 1.0, maxHp = -15.0 },
                 } },
+                { "kolobok", new HeroDef
+                {
+                    name = "Колобок",
+                    sprite = "kolobok",
+                    weapon = "uhvat",
+                    cost = 400.0,
+                    alt = 170.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Пробежит мимо врага, и тот не достанет: «и от тебя ушёл!» Шесть таких, и песенка спета" },
+                        new string[] { "+", "Тогда катится сквозь толпу: враги летят кеглями, снаряды ломаются, самого не достать" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { kolob = 1.0, maxHp = -15.0 },
+                } },
             };
         }
 
@@ -9230,6 +9276,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "kolob", new TipDef
+                {
+                    run = true,
+                    text = "Колобок: пробеги мимо врага, не дав себя укусить, и над тобой загорится его мордочка. Соберёшь шесть, покатишься сквозь толпу. Стик поворачивает на ходу, а отпустишь, он сам найдёт, где гуще",
                 } },
                 { "pave", new TipDef
                 {
@@ -10236,7 +10287,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 46.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 47.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

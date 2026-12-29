@@ -56,6 +56,7 @@ namespace Twilight.Core
             if (o.flash > 0) o.flash -= dt;
             if (L.ph == "vlt") { if (s.vlt == null || s.vlt.id != L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
             L.t += dt;
+            if (L.ph == "kol") { kolFly(s, o, L); return; }   // Колобок has knocked it over
             if (L.ph == "butt") { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
             if (L.ph == "thb") { bool on = false; foreach (var g in s.thbs) if (g.id == L.m) on = true; if (!on) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
             if (L.ph == "mit") { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it

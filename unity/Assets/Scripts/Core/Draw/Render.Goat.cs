@@ -48,14 +48,14 @@ namespace Twilight.Core
         static void goatAir(Game s, Func<double, double> X, Func<double, double> Y) {
           foreach (var e in s.enemies) {
             var L = e.lasso;
-            if (L == null || e.dead || L.ph != "butt" && L.ph != "mitfly") continue;
+            if (L == null || e.dead || L.ph != "butt" && L.ph != "mitfly" && L.ph != "kol") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double k = Min(1, L.t / L.air), x = X(e.x), y = Y(e.y) - lassoLift(e), w = es.w / 2.0;
             l.globalCompositeOperation = "lighter"; glow(x, y, w + 13, "rgba(255,196,120,A)", 0.6); l.globalCompositeOperation = "source-over";
             for (int j = 9; j >= 1; j--) {   // three streaks of air behind it
               double q = k - j * 0.045; if (q <= 0) continue;
               double px = X(L.x0 + (L.x1 - L.x0) * q), py = Y(L.y0 + (L.y1 - L.y0) * q) - GOAT_PEAK * 4 * q * (1 - q);
               l.globalAlpha = 0.95 - j * 0.09;
-              for (int m = -1; m <= 1; m++) { double z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m != 0 ? L.ph == "butt" ? "#ff9ab8" : "#ee5a5c" : "#fff2c0"; l.fillRect(Round(px - L.uy * m * w * 0.8) - 1, Round(py + L.ux * m * w * 0.8) - 1, z, z); }
+              for (int m = -1; m <= 1; m++) { double z = j > 5 ? 2 : j > 2 ? 3 : 4; l.fillStyle = m != 0 ? L.ph == "butt" ? "#ff9ab8" : L.ph == "kol" ? "#ffb43c" : "#ee5a5c" : "#fff2c0"; l.fillRect(Round(px - L.uy * m * w * 0.8) - 1, Round(py + L.ux * m * w * 0.8) - 1, z, z); }
             }
             l.globalAlpha = 1;
             var im = Floor(L.t * 14) % 2 != 0 ? es.f : es.n; double ang = Floor(L.t * 16) * PI / 2 * (L.ux < 0 ? -1 : 1);   // head over heels

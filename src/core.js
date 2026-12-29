@@ -135,6 +135,7 @@ function createGame(seed, opts = {}) {
     yawnT: CONFIG.hero.yawn.first, yawnW: 0, yawnLeft: 0, yawnRow: 0, yawnF: 0, yawnBest: 0, napHits: 0, napFelled: 0, dreamN: 0, dreamAt: -9, dreams: 0, dreamSaved: 0, yawnSnd: -9, napSnd: -9,   // Сон-трава: s till the next yawn, which yawn it is, how many it may still catch, has caught; foes that yawned, the most at one go, blows at sleepers, felled by them
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
     pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
+    kol: null, kolSlips: 0, kolN: 0, kolHits: 0, kolBowl: 0, kolKills: 0, kolShots: 0, kolStrikes: 0, kolBest: 0,   // Колобок: his song and his roll; foes he got away from, rolls, foes struck, knocked over by those, felled, shots broken, rolls that struck a dozen, most by one
     pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
     goat: null, goatN: 0, goatFull: 0, goatBig: 0, goatBowl: 0, goatBest: 0, goatKills: 0, goatShots: 0, goatParry: 0, goatTop: 0, goatTopHits: 0,   // Коза-дереза: her run, butts, those after a full run, those at an elite or a guardian, foes knocked aside, the most by one, felled, shots knocked down, those by her horns, stampings, foes struck by them
@@ -505,6 +506,7 @@ function stepGame(s, dt, input) {
 
   // hero movement
   let ix = input.x || 0, iy = input.y || 0;
+  if (s.kol && s.kol.R) [ix, iy] = kolWay(s, ix, iy, dt);   // Колобок: in a roll
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   s.pace = Math.min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
@@ -526,6 +528,7 @@ function stepGame(s, dt, input) {
     * (s.plough && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
+    * (s.kol && s.kol.R ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
     * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
     * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
@@ -704,6 +707,7 @@ function stepGame(s, dt, input) {
   if (s.stats.goat > 0) goatSystem(s, dt);   // Коза-дереза
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
+  if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
@@ -12363,6 +12367,7 @@ function lassoFly(s, o, dt) {
   if (o.flash > 0) o.flash -= dt;
   if (L.ph === 'vlt') { if (!s.vlt || s.vlt.id !== L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
   L.t += dt;
+  if (L.ph === 'kol') { kolFly(s, o, L); return; }   // Колобок has knocked it over
   if (L.ph === 'butt') { goatFly(s, o, L); return; }   // Коза-дереза has tossed it
   if (L.ph === 'thb') { if (!s.thbs.some(g => g.id === L.m)) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
   if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
@@ -13764,7 +13769,7 @@ function uhvTake(s, F, e) { e.lasso = { ph: 'uhv', m: F.id, i: F.n++, t: 0, x0: 
 function uhvAct(s, w, ws, dt) {
   const h = s.hero, F = w.uhv || (w.uhv = { st: 'rest', t: 0, id: 0, a: 0, v: 0, L: 0, n: 0, full: 0, hx: h.x, hy: h.y }), vx = (h.x - F.hx) / (dt || 1), vy = (h.y - F.hy) / (dt || 1), k0 = s.kills, n0 = s.gems.length, cap = Math.max(1, ws.count), reach = (UHV.see - 6) * s.stats.area;
   F.t += dt; F.hx = h.x; F.hy = h.y;
-  if (h.fly || s.shaft && s.shaft.ride || h.tumT > 0 || h.hp <= 0) { if (F.st !== 'rest') uhvDrop(s, F); return; }
+  if (h.fly || s.shaft && s.shaft.ride || h.tumT > 0 || h.hp <= 0 || s.kol && s.kol.R) { if (F.st !== 'rest') uhvDrop(s, F); return; }   // (Колобок lays it down to roll)
   w.cd -= dt;   // it runs while he carries, too
   if (F.st === 'rest') {
     if (w.cd > 0) return;
@@ -14983,6 +14988,107 @@ function pytChange(s, K, P) {   // and the change with it
   addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
   s.events.push('pytback');
 }
+// Колобок: s.kol {n lines of his song so far, q more of them waiting for their beat, at s.t of the last one, cut s.t he last rolled or rested: whoever was close before that does not count, hurt
+// h.hurt a step ago, dod s.dodges a step ago, R the roll he is in, from s.t the last one ended, safe till when nobody can hurt him}. R {id, t s in it, a where to, lock s without steering, hit foes
+// struck, flown ones too}. A foe has e.kolC: when it was closest to him, e.kolG: how close, e.kolAt: when he last got away from it, e.kolR: the roll that struck it. One he has struck flies in `e.lasso`, ph 'kol'
+// {t, air s of flight, x0, y0, x1, y1, ux, uy, dmg, hit ids of those it has knocked over, r the roll's id}
+function kolSystem(s, dt) {
+  const K = CONFIG.hero.kolob, h = s.hero, P = s.kol || (s.kol = { n: 0, q: 0, at: -9, cut: -9, hurt: 0, dod: s.dodges, R: null, from: -99, safe: -99 }), wound = h.hurt > P.hurt + 1e-9;
+  P.hurt = h.hurt;
+  if (P.R) { kolRoll(s, K, P, dt); return; }
+  const dod = s.dodges - P.dod; P.dod = s.dodges;
+  if (clackBusy(s) || s.t - P.from < K.every) { P.cut = s.t; P.q = 0; return; }
+  P.q += dod;
+  if (wound) forEnemiesNear(s, h.x, h.y, h.r + 30, e => { if (Math.hypot(e.x - h.x, e.y - h.y) - e.r - h.r < 3) { e.kolAt = s.t; e.kolC = -9; } });   // whoever has bitten him: he did not get away from that one
+  forEnemiesNear(s, h.x, h.y, h.r + K.near + K.slip + 34, e => {
+    if (!goatFair(e) || s.t - e.kolAt < K.again) return;
+    const gap = Math.hypot(e.x - h.x, e.y - h.y) - e.r - h.r;
+    if (gap < K.near && !(e.kolC > P.cut && e.kolG <= gap)) { e.kolC = s.t; e.kolG = gap; }
+    else if (e.kolC > P.cut && gap > e.kolG + K.slip) {   // «…и от тебя ушёл!»
+      e.kolC = -9; e.kolAt = s.t; P.q += e.boss ? K.boss : e.elite ? K.elite : 1;
+      addFx(s, { type: 'kolslip', x: e.x, y: e.y - e.r, t: 0, life: 0.5 });
+    }
+  });
+  P.q = Math.min(P.q, K.need - P.n);
+  if (P.q > 0 && s.t - P.at >= K.beat) { P.q--; P.n++; P.at = s.t; s.kolSlips++; s.events.push('kolnote' + (P.n - 1)); }
+  if (P.n >= K.need && s.t - P.at >= K.beat) kolStart(s, K, P);
+}
+function kolBunch(s, K, x, y) {   // which way the crowd is
+  let vx = 0, vy = 0;
+  forEnemiesNear(s, x, y, K.look, e => { if (!goatFair(e)) return; const ex = e.x - x, ey = e.y - y, d = Math.hypot(ex, ey) || 1; if (d < K.look) { const w = (e.elite || e.boss ? 2 : 1) * (1 - d / K.look * 0.6) / d; vx += ex * w; vy += ey * w; } });
+  return vx || vy ? Math.atan2(vy, vx) : null;
+}
+function kolStart(s, K, P) {
+  const h = s.hero, a = h.moving ? Math.atan2(h.dirY, h.dirX) : kolBunch(s, K, h.x, h.y);
+  P.R = { id: ++s.kolN, t: 0, a: a === null ? Math.atan2(h.dirY, h.dirX) : a, lock: 0, hit: 0 };
+  P.n = P.q = 0; h.snareT = 0; if (s.latchN) shakeTicks(s, true);
+  addFx(s, { type: 'kolgo', x: h.x, y: h.y, t: 0, life: 0.5 });
+  s.events.push('kolroll');
+}
+function kolWay(s, ix, iy, dt) {   // in a roll the stick only turns him; let go, he looks for the crowd himself
+  const K = CONFIG.hero.kolob, R = s.kol.R, h = s.hero;
+  if (R.lock > 0) R.lock -= dt;
+  else {
+    const to = Math.hypot(ix, iy) > 0.2 ? Math.atan2(iy, ix) : kolBunch(s, K, h.x + Math.cos(R.a) * 20, h.y + Math.sin(R.a) * 20);
+    if (to !== null) { const d = Math.atan2(Math.sin(to - R.a), Math.cos(to - R.a)), m = K.turn * dt; R.a += Math.max(-m, Math.min(m, d)); }
+  }
+  return [Math.cos(R.a), Math.sin(R.a)];
+}
+function kolRoll(s, K, P, dt) {
+  const h = s.hero, R = P.R, L = [], src = s.dmgSrc, k0 = s.kills, dmg = K.dmg * (1 + K.grow * s.t / 60), ux = Math.cos(R.a), uy = Math.sin(R.a);
+  R.t += dt; P.cut = s.t; P.dod = s.dodges;
+  P.safe = Math.max(P.safe, s.t + K.guard); h.iframes = Math.max(h.iframes, K.guard);
+  forEnemiesNear(s, h.x, h.y, h.r + K.pad + 24, e => { if (e.kolR !== R.id && goatFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < h.r + e.r + K.pad) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) {
+    if (e.dead || e.under) continue;
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1, side = y * ux - x * uy >= 0 ? 1 : -1;
+    e.kolR = R.id; R.hit++; s.kolHits++;
+    addFx(s, { type: 'kolhit', x: h.x + x / d * h.r, y: h.y + y / d * h.r, k: R.hit % 6, n: e.boss ? 2 : e.elite ? 1 : 0, t: 0, life: 0.32 });
+    if (goatLight(e)) {   // off he flies
+      const a = R.a + side * (0.25 + 0.75 * Math.min(1, Math.abs(y * ux - x * uy) / (h.r + e.r + K.pad))), vx = Math.cos(a), vy = Math.sin(a);
+      e.lasso = { ph: 'kol', t: 0, air: K.fly / K.v, x0: e.x, y0: e.y, x1: e.x + vx * K.fly, y1: e.y + vy * K.fly, ux: vx, uy: vy, dmg, hit: [], r: R.id };
+      e.under = true; e.kbx = e.kby = 0; e.slowT = 0; e.state = null;
+      s.events.push('kolpin' + (R.hit - 1) % 6);
+    } else {
+      if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1));
+      if (e.boss) { const n = -(ux * x + uy * y) / d; if (n < 0) { R.a = Math.atan2(uy + 2 * n * y / d, ux + 2 * n * x / d); R.lock = K.lock; } s.events.push('kolclang'); }   // off a guardian he bounces
+      else s.events.push(e.elite ? 'kolbig' : 'kolpin' + (R.hit - 1) % 6);
+      damageEnemy(s, e, dmg * (e.boss ? K.boss2 : e.elite ? K.big : 1), x / d, y / d, K.kb);
+    }
+  }
+  s.dmgSrc = src; s.kolKills += s.kills - k0;
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < h.r + z.r + K.pad) { z.dead = true; s.kolShots++; addFx(s, { type: 'kolshot', x: z.x, y: z.y, tx: z.x - h.x, ty: z.y - h.y, t: 0, life: 0.45 }); s.events.push('blowoff'); }
+  for (const g of s.gems) if (!g.mag && Math.hypot(g.x - h.x, g.y - h.y) < K.pull) { g.mag = true; g.age = 0; }
+  if (R.t < K.t && !clackBusy(s)) return;
+  P.R = null; P.from = s.t; P.n = R.hit >= K.strike ? K.gift : 0; s.kolBest = Math.max(s.kolBest, R.hit);
+  if (P.n) { s.kolStrikes++; addFx(s, { type: 'kolstrike', x: h.x, y: h.y, n: R.hit, t: 0, life: 0.9 }); }
+  addFx(s, { type: 'kolend', x: h.x, y: h.y, nx: Math.cos(R.a), ny: Math.sin(R.a), t: 0, life: 0.45 });
+  s.events.push(P.n ? 'kolstrike' : 'kolstop');
+}
+function kolFly(s, o, L) {   // a skittle in the air
+  const K = CONFIG.hero.kolob, k = Math.min(1, L.t / L.air), src = s.dmgSrc, k0 = s.kills, R = s.kol && s.kol.R;
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+  s.dmgSrc = null;
+  forEnemiesNear(s, o.x, o.y, o.r + 28, m => {
+    if (m === o || !goatFair(m) || m.kolR === L.r || L.hit.length >= 4) return;
+    const x = m.x - o.x, y = m.y - o.y;
+    if (Math.hypot(x, y) >= o.r + m.r + 3) return;
+    const side = y * L.ux - x * L.uy >= 0 ? 1 : -1;
+    L.hit.push(m.id); m.kolR = L.r; s.kolBowl++; if (R && R.id === L.r) R.hit++;
+    if (!m.boss) m.luchT = Math.max(m.luchT || 0, K.daze * (m.elite ? 0.5 : 1));
+    addFx(s, { type: 'kolhit', x: m.x - x * 0.4, y: m.y - y * 0.4, k: L.hit.length + 2, n: 0, t: 0, life: 0.32 });
+    s.events.push('kolbowl' + (L.hit.length - 1) % 3);
+    damageEnemy(s, m, L.dmg * K.share, L.ux * 0.6 - L.uy * side * 0.8, L.uy * 0.6 + L.ux * side * 0.8, K.kb * 0.6);
+  });
+  if (k >= 1) {
+    o.lasso = null; o.under = false; o.luchT = Math.max(o.luchT || 0, K.daze);
+    damageEnemy(s, o, L.dmg, L.ux, L.uy, 30);
+    addFx(s, { type: 'puff', x: o.x, y: o.y + 4, r: 5, t: 0, life: 0.35 });
+  }
+  s.dmgSrc = src; s.kolKills += s.kills - k0;
+}
+
 // Китоврас: s.pave {x, y where he was a step ago, ux, uy his line (smoothed), run how far straight along it, idle s he has been standing, from s.t the last road began,
 // safe till when nobody can hurt him, road}. road {n which one, ph 'run' | 'blow' (the wave runs back) | 'fade', t s in it, x, y where it begins, ux, uy where to, laid how far
 // it has rolled out, at how far along it he is, step hoofbeats so far, hit foes struck}. A foe has e.pavN: the last road that moved it aside, e.pavW: whose wave struck it
@@ -20343,6 +20449,7 @@ function loadRun(json) {
   s.mitten = s.mitten || null; s.mitT = s.mitT ?? CONFIG.hero.mitten.first; for (const k of ['mitWarm', 'mitPads', 'mitN', 'mitIn', 'mitPuts', 'mitBursts', 'mitEmpty', 'mitMost', 'mitShots', 'mitMend', 'mitCaught', 'mitHit', 'mitKills', 'mitBest']) s[k] = s[k] || 0;   // before Рукавичка (C357)
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
   s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
+  s.kol = s.kol || null; for (const k of ['kolSlips', 'kolN', 'kolHits', 'kolBowl', 'kolKills', 'kolShots', 'kolStrikes', 'kolBest']) s[k] = s[k] || 0;   // before Колобок (C374)
   s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)
   s.goat = s.goat || null; for (const k of ['goatN', 'goatFull', 'goatBig', 'goatBowl', 'goatBest', 'goatKills', 'goatShots', 'goatParry', 'goatTop', 'goatTopHits']) s[k] = s[k] || 0;   // before Коза-дереза (C347)

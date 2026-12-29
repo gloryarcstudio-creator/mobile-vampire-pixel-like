@@ -5014,6 +5014,36 @@ const META = {
   check('Рукавичка: троих врагов мало, при четверых (или от летящего в героя выстрела) она падает в гущу и ловит выстрелы; враги по одному лезут в неё греться, шаман тоже, тролль за двоих, элита и страж не помещаются; набитую герой надевает, лечится и вытряхивает всех на толпу, а тёплая рукавица отводит удары; брошенная лопается по швам; с уровнем чаще и просторнее; сохраняется вместе с гостями, старые сохранения целы',
     JSON.stringify(mittenT) === '{"err":"","call":"ready/0/toss.1.23/41/toss+land","dread":"0.0/1/1/true","empty":"1/ready+shot+toss+land+empty","guests":"5/4/true/true/true/false/false","evGuests":"ready+toss+land+in0+in1+in2+in3+full","put":"5.0/fling.5.2.4.3//true/true/true/0/true/true/1","evPut":"put+out1+out0+out2+hit1+hit2+out1+hit1+out0+drop+hit2+drop+hit1+hit1+drop+hit1+drop+drop","ward":"true.1.true.0/true.1/true.0/0.0/true/2/ward+last","early":"open/fling/1","cool":"0/true","burst":"full/1/0/true/true/2/3/ready+toss+land+in0+in1+in2+in3+in4+full+burst+drop+drop+drop+drop+drop","five":"19/9/18/3","other":"0//","load":"open.3.1/in3+in4+in5+full+put+out2+out1+out0+out2+out1+drop+out0//5/0/0","old":true,"text":"5 врагов раз в 23 с/9 врагов раз в 19 с","frames":"25,62,21,31,true"}', JSON.stringify(mittenT));
 
+  // Колобок: starts with Ухват, 15 less health. A foe he runs past unhurt is a line of his song (once in `again` s; an elite two, a guardian three, one who has bitten him none); one a beat.
+  // After six he rolls: fast, nobody can hurt him, shots break, crystals fly to him; a plain foe flies off and knocks over whoever is in the way, an elite takes it standing, off a guardian he bounces.
+  // The stick only turns him, let go he looks for the crowd; the fork is laid down. A dozen in one go: the next song has two lines already. The Странник has none of it; a saved run rolls on, one saved before him loads
+  const kolT = await game(() => {
+    const S = window.__sr, K = S.CONFIG.hero.kolob, mk = hero => {
+      const g = createGame(4, { map: 'forest', hero }), h = g.hero;
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.xpNext = 1e9; g.herd = null; g.herdT = 1e9; g.props.length = 0; g.weapons.length = 0; g.stats.crit = -1; h.iframes = 0; return { g, h };
+    };
+    const foe = (g, type, dx, dy) => { const h = g.hero, e = S.spawnEnemy(g, type, h.x + dx, h.y + dy); e.hp = e.maxHp = 1e4; e.speed = 0; e.dmg = 0; e.riseT = 0; return e; }, r = { err: '' };
+    let ev = []; const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); ev.push(...g.events.filter(v => /^kol/.test(v))); g.events.length = 0; } try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const heard = () => { const q = ev.map(v => v.slice(3)).join('+'); ev = []; return q; }, lost = e => Math.round(e.maxHp - e.hp), about = (e, d) => +(Math.abs(lost(e) - d) <= d * 0.12 + 1);
+    const ready = g => { step(g, 1); g.kol.n = K.need; g.kol.at = -9; step(g, 1, 1); heard(); };
+    { const g = createGame(4, { map: 'forest', hero: 'kolobok' }); r.start = [g.weapons.map(w => w.id).join(), g.hero.maxHp, S.HEROES.kolobok.perks.length].join('/'); }
+    { const { g } = mk('kolobok'); foe(g, 'slime', 40, 24); foe(g, 'slime', 50, -90); step(g, 90, 1); const one = heard(); step(g, 60, -1); const again = heard(), big = foe(g, 'skeleton', -30, 24); big.elite = true; step(g, 100, -1); r.song = [one, again, heard(), g.kol.n].join('/'); }
+    { const { g, h } = mk('kolobok'); const e = foe(g, 'slime', 30, 3); e.dmg = 5; foe(g, 'slime', 30, -30); let n = 0; do step(g, 1, 1); while (!(h.hurt > 0) && n++ < 90); r.wound = [h.hurt > 0]; step(g, 60, 1); r.wound = r.wound + '/' + heard(); }
+    { const { g, h } = mk('kolobok'); const a = foe(g, 'slime', 40, 3), b = foe(g, 'slime', 74, 14), c = foe(g, 'skeleton', 90, -4), d = foe(g, 'golem', 150, 1), z = { x: h.x + 30, y: h.y + 5, vx: -4, vy: 0, r: 3, dmg: 9, t: 0, life: 9, dead: false, by: 'shaman' }; g.hazards.push(z); g.gems.push({ x: h.x + 60, y: h.y + 30, v: 1, t: 0 });
+      c.elite = true; d.boss = true; ready(g); const x0 = h.x; step(g, 12, 1); const fly = a.lasso && a.lasso.ph, v = ((h.x - x0) / 12 * 60 / 58).toFixed(1); step(g, 21, 1); const s = heard(); step(g, 30, 1);
+      r.roll = [v, fly, s, about(a, K.dmg), about(b, K.dmg * K.share), about(c, K.dmg * K.big), z.dead, h.iframes > 0.4, heard(), about(d, K.dmg * K.boss2), Math.cos(g.kol.R ? g.kol.R.a : 0) < 0, g.kolHits, g.kolBowl].join('/'); step(g, 60, 1); r.end = [heard(), g.kol.R, g.kol.n, g.gems.length].join('/'); }
+    { const { g, h } = mk('kolobok'); foe(g, 'slime', 20, 80); ready(g); step(g, 40); step(g, 60); r.self = [g.kolHits, heard()].join('/'); }
+    { const { g } = mk('kolobok'); for (let i = 0; i < 14; i++) foe(g, 'slime', 26 + i * 8, i % 2 ? 5 : -5); ready(g); step(g, 110, 1); r.strike = [/strike/.test(heard()), g.kol.n, g.kolStrikes, g.kolBest >= K.strike].join('/'); }
+    { const { g } = mk('kolobok'); S.applyUpgrade(g, { kind: 'weapon', id: 'uhvat', level: 1 }); foe(g, 'slime', 30, 0); let n = 0; do step(g, 1); while (!(g.weapons[0].uhv && g.weapons[0].uhv.n) && n++ < 200); const F = g.weapons[0].uhv, on = F.n; ready(g); r.fork = [on, F.st, F.n].join('/'); }
+    { const { g } = mk('wanderer'); foe(g, 'slime', 40, 24); step(g, 90, 1); r.other = [heard(), g.kol].join('/'); }
+    { const { g } = mk('kolobok'); foe(g, 'slime', 90, 0); ready(g); const q = loadRun(saveRun(g)); step(q, 45, 1); const a = heard(), old = JSON.parse(saveRun(g)); for (const n of Object.keys(old.s)) if (/^kol/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); step(z, 5, 1); r.save = [a, q.kolN, z.kolN, z.kol.n].join('/'); }
+    r.frames = [S.renderer.sprite('kolobok', 31).width, S.renderer.sprite('kolobokAlt', 6).width, S.renderer.sprite('kolface', 11).width, /^data:image/.test(S.renderer.iconURL('iKolobok', 3))].join();
+    return r;
+  });
+  check('Колобок: пробежал мимо врага невредимым — строка песни (элита две, укусивший не в счёт); шесть, и он катится: враги летят кеглями и сбивают соседей, снаряды ломаются, от стража отскакивает; дюжина — и в новой песне уже две; ухват откладывает; Странник не поёт; сохранение помнит',
+    JSON.stringify(kolT) === '{"err":"","start":"uhvat/85/3","song":"note0//note1+note2/3","wound":"true/note0","roll":"2.1/kol/pin0+bowl0/1/1/1/true/true/big+clang/1/true/3/1","end":"stop//0/0","self":"1/pin0+stop","strike":"true/2/1/true","fork":"1/rest/0","other":"/","save":"pin0/1/0/0","frames":"40,40,11,true"}', JSON.stringify(kolT));
+
   // Китоврас: starts with Тугой лук, 15 less health. A straight run with three foes near (an elite is enough) lays a road of planks before him: whoever is in the way is moved aside to
   // its edges, an elite half as fast, a guardian wades, a shot over it falls; he is faster on it; those behind him come out on it. At its end he strikes, nobody can hurt him: the wave runs back,
   // those on the road take twice as much as those beside it, all are dizzy, whoever stands farther off is not touched. Off the road, or back: it fades, no blow. Zigzags, too few foes, a second road too

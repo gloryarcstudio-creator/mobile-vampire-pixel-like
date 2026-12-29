@@ -39,7 +39,7 @@ namespace Twilight.Core
         internal static void uhvAct(Game s, Weapon w, WNums ws, double dt) {
           var h = s.hero; var F = w.uhv ??= new Uhv { st = "rest", t = 0, id = 0, a = 0, v = 0, L = 0, n = 0, full = 0, hx = h.x, hy = h.y }; double vx = (h.x - F.hx) / Or(dt, 1), vy = (h.y - F.hy) / Or(dt, 1), k0 = s.kills, cap = Max(1, ws.count), reach = (UHV.see - 6) * s.stats.area; int n0 = s.gems.Count;
           F.t += dt; F.hx = h.x; F.hy = h.y;
-          if (h.fly != null || (s.shaft != null && T(s.shaft.ride)) || h.tumT > 0 || h.hp <= 0) { if (F.st != "rest") uhvDrop(s, F); return; }
+          if (h.fly != null || (s.shaft != null && T(s.shaft.ride)) || h.tumT > 0 || h.hp <= 0 || s.kol != null && s.kol.R != null) { if (F.st != "rest") uhvDrop(s, F); return; }   // (Колобок lays it down to roll)
           w.cd -= dt;   // it runs while he carries, too
           if (F.st == "rest") {
             if (w.cd > 0) return;

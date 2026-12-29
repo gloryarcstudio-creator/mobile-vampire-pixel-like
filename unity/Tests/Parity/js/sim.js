@@ -55,6 +55,7 @@ function botDash(s) {
 }
 // `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
 // `toSaucer` (--to-saucer): Яблочко на блюдечке: swings the apple at the crowd, runs the way it rolls; with every third saucer he stands, with every fourth he does as he likes
+// `toKolob` (--to-kolob): Колобок: he runs close past the nearest foe; in a roll, by its number: lets the stick go; turns at the nearest foe not struck yet; holds one way; weaves
 // `toUhvat` (--to-uhvat): Ухват: with a load he runs, by the jab's number: straight at the nearest foe; round in circles; away from the crowd; stands still
 // `toRooster` (--to-rooster): Третьи петухи: by the dawn's number: goes his own way; into the light and stays there; in and out again; away from the sun
 // `toCrane` (--to-crane): Журавлиный клин: every third flock he lets go by, the rest he runs to meet
@@ -67,7 +68,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -315,6 +316,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (s.sauN % 4 === 3) return { x: 0, y: 0 };
     for (const e of s.enemies) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.dead || e.prop || e.under || d > 130) continue; gap = Math.min(gap, d); ux += x / d / (d + 20); uy += y / d / (d + 20); }
     const l = Math.hypot(ux, uy); if (l > 1e-6) { ux /= l; uy /= l; const on = k.vx * ux + k.vy * uy > 15 || k.x * ux + k.y * uy < -25; if (gap > 30 || !on) return on ? { x: ux, y: uy } : { x: -ux, y: -uy }; }
+  }
+  if (toKolob && !h.fly && s.kol) {
+    const R = s.kol.R, m = R ? R.id % 4 : 0;
+    if (R && m === 1) return { x: 0, y: 0 };
+    if (R && m === 3) return { x: Math.cos(R.id), y: Math.sin(R.id) };
+    if (R && m === 0) return { x: Math.cos(R.t * 5), y: Math.sin(R.t * 5) };
+    let b = null, bd = 1e9; for (const e of s.enemies) if (!e.dead && !e.prop && !e.lasso && !(R && e.kolR === R.id) && !(s.t - e.kolAt < 3)) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
+    if (b) { const x = (b.x - h.x) / (bd || 1), y = (b.y - h.y) / (bd || 1), o = R ? 0 : bd < 60 ? 0.9 : 0.35; return { x: x * (1 - o) - y * o, y: y * (1 - o) + x * o }; }
   }
   if (toUhvat && !h.fly) {
     const w = s.weapons.find(w => w.uhv && w.uhv.st === 'hold'), F = w && w.uhv, m = F ? F.id % 4 : 0;

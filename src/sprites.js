@@ -3099,6 +3099,57 @@ function mkBayun(f) {
   if (song) catHead(p, 10, b + (loud ? 0 : 1), 0.24, loud ? 2 : 1); else catHead(p, 10, 1 + b + (tell ? 0.4 : 0), tell ? -0.08 : 0, 0);
   return PF.outline(p);
 }
+// Колобок (C374), the round loaf of the tale: a golden crust with a flour-dusted crown, round eyes, rosy cheeks, an ear of wheat for a forelock, a crimson scarf round where his neck would be, bast shoes.
+// 0–3 he trots, 4–5 stands, 6–13 rolls (an eighth of a turn each), 14–15 sings; +16: the same with a bite out of him (below half his health)
+const KOLCRUST = ['#6b2e12', '#a04c18', '#cc7a22', '#ec9f38', '#ffc664', '#ffe6a0'], KOLSCARF = ['#5c1020', '#a01c30', '#d8384a', '#ff7a78'], KOLBAST = ['#6e4a22', '#a87c3e', '#dcb468', '#f6e0a0'], KOLCRUMB = ['#d8a860', '#f6dca0', '#fff4d4'];
+const KOLEAR = ['..aA.', '.aAAa', 'aAAa.', '.aAAa', 'aAAa.', '.Aa..', '.g...', 'g....'];
+function mkKolobok(n) {
+  const p = PF.create(40, 42), f = n % 16, bit = n > 15, roll = f >= 6 && f < 14, sing = f > 13, G = heroGait(f < 6 ? f : 4), ink = '#1a0c10', cx = 19.5;
+  const hop = G.walk ? (f % 2 ? 2.4 : 0) : 0, sq = roll ? 0 : G.walk ? (f % 2 ? -0.7 : 0.8) : f === 5 ? 0.5 : sing ? (f === 14 ? -0.8 : 0.5) : 0, R = roll ? 13 : 9.8, Z = R / 9.8, rx = R + sq * 0.8, ry = R - sq, cy = roll ? 20 : 30.6 - ry - hop;
+  const a = roll ? (f - 6) * Math.PI / 4 : 0, ca = Math.cos(a), sa = Math.sin(a), at = (u, v) => [cx + (u * ca - v * sa) * rx / 9.8, cy + (u * sa + v * ca) * ry / 9.8];   // a point of him, rolled round
+  if (!roll) for (const [m, k] of [[-1, 0], [1, 1]]) {   // the bast shoes
+    const s = G.walk ? G.sw * m : 0, up = G.walk && s * 1 > 1 ? 1.4 : 0, x = cx + m * 4 + s + 0.6, y = 32 - up;
+    PF.line(p, x - 0.5, y - 3 - hop * 0.6, x - 0.5, y - 1, '#efe2c4'); PF.capsule(p, x - 1, y, x + 2.6, y + 0.4, 1.9, 1.6, KOLBAST); PF.px(p, x, y - 1, '#a02030');
+  }
+  PF.ellipse(p, cx, cy, rx, ry, KOLCRUST, { bias: 0.47 });
+  const spots = [[-5, -4], [-6.6, 1], [5.4, 5.6], [-2, 7.4], [2.4, -7.6], [7.2, -2.6], [-3.4, -7.4]];
+  for (const [u, v] of spots) { const [x, y] = at(u, v); PF.px(p, x, y, KOLCRUST[1]); PF.px(p, x + 1, y, KOLCRUST[2]); }
+  for (const [u, v] of [[-1.6, -8.4], [0.4, -8.8], [3.4, -7.8], [-4, -6.6], [1.4, -7]]) { const [x, y] = at(u, v); PF.px(p, x, y, '#ffffff'); PF.px(p, x + 1, y, '#fff6e0'); }   // flour
+  // the scarf, across his lower third
+  for (let u = -9.6; u <= 9.6; u += 0.26) { const v0 = 3.6 + 1.9 * Math.cos(u / 9.6 * 1.4); for (let j = 0; j < 12; j++) { const v = v0 + j * 0.27; if (u * u + v * v > 94) continue; const [x, y] = at(u, v), c = j < 3 ? 3 : j > 9 ? 0 : 2 - (Math.abs(u) > 7 ? 1 : 0); PF.px(p, x, y, KOLSCARF[c]); } }
+  { const [x, y] = at(-7, 5.4), w = roll ? 0 : G.flow; if (!roll) { PF.capsule(p, x - 0.5, y, x - 4 - w, y + 1.4 - w * 0.6, 1.5, 1.9, KOLSCARF); PF.px(p, x - 5 - w, y + 2 - w * 0.6, '#ffe48a'); PF.px(p, x - 5 - w, y + 3.6 - w * 0.6, '#ffe48a'); } PF.ellipse(p, x, y, 1.7 * Z, 1.6 * Z, KOLSCARF); }
+  // the face, looking the way he goes
+  const eye = m => { const [x, y] = at(3.2 + m * 3.3, -1.6); if (f === 5) { PF.line(p, x - 1, y, x + 1, y, ink); return; } PF.ellipse(p, x, y, 1.9 * Z, 2.3 * Z, ['#d8d0e0', '#ffffff', '#ffffff']); PF.ellipse(p, x + 0.6 * ca, y + 0.6 * sa, 1.05 * Z, 1.5 * Z, [ink, ink]); PF.px(p, x + 0.4, y - 0.9, '#ffffff'); };
+  for (const m of [-1, 1]) { eye(m); const [x, y] = at(3.2 + m * 5.2, 1.9); PF.px(p, x, y, '#f0705a'); PF.px(p, x + 1, y, '#f0705a'); if (!roll) PF.px(p, x, y + 1, '#e88a50'); }
+  if (roll) for (const [u, v] of [[1.6, 2.2], [2.6, 3], [3.6, 3.1], [4.6, 2.6], [2.6, 2.2], [3.6, 2.2], [2.1, 2.6], [3.1, 3.4], [4.1, 2.9], [3.1, 2.6]]) { const [x, y] = at(u, v); PF.px(p, x, y, v > 2.4 ? '#c02a34' : ink); }
+  else if (sing) { const [x, y] = at(3.4, 2.8); PF.ellipse(p, x, y, f === 14 ? 2.2 : 1.5, f === 14 ? 2.2 : 1.2, ['#3a0a14', '#3a0a14']); PF.px(p, x, y + 1, '#ff7a78'); }
+  else { const q = at(3.4, 2.4), x = Math.round(q[0]), y = Math.round(q[1]); PF.px(p, x - 2, y, ink); PF.line(p, x - 1, y + 1, x + 1, y + 1, ink); PF.px(p, x + 2, y, ink); }
+  // the ear of wheat over his brow
+  const [tx, ty] = at(-1, -9.4), E = { a: '#c8841e', A: '#ffd45a', g: '#8a9a3a' };
+  if (roll) { const [ux, uy] = at(-1.6, -13.4); PF.capsule(p, tx, ty, ux, uy, 1.1, 1.8, ['#c8841e', '#ffd45a', '#fff0a8']); }
+  else { const lean = G.walk ? -Math.round(G.flow) : f === 5 ? 1 : 0; KOLEAR.forEach((r, j) => { for (let i = 0; i < 5; i++) if (r[i] !== '.') PF.px(p, Math.round(tx) - 2 + i + (j < 4 ? lean : 0), Math.round(ty) - 6 + j, E[r[i]]); }); }
+  if (bit) {   // somebody has had a bite of him: the crumb shows
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+      const [bx, by] = at(-9.2, -4.6), D = Math.min(Math.hypot(x - bx, y - by), Math.hypot(x - at(-6.8, -8.4)[0], y - at(-6.8, -8.4)[1]) + 0.4), q = p.px[y * p.w + x]; if (!q) continue;
+      if (D < 2.9 * Z) p.px[y * p.w + x] = null; else if (D < 4.8 * Z && Math.hypot((x - cx) / rx, (y - cy) / ry) <= 1.02) p.px[y * p.w + x] = KOLCRUMB[D < 3.6 * Z ? 0 : (x * 3 + y * 5) % 7 < 2 ? 0 : (x + y) % 3 ? 2 : 1];
+    }
+  }
+  return PF.outline(p, { ink: '#2e1010' });
+}
+// those he got away from, small heads over him: 0 the old man, 1 the old woman, 2 the hare, 3 the wolf, 4 the bear, 5 the fox; +6 not yet
+const KOLFACES = [
+  ['...rrr...', '..rRRRr..', '.rrRRRrr.', '.fffffff.', '.sssssss.', '.sksssks.', '.sssnsss.', '.wwwwwww.', '.wWwwwWw.', '..wWWWw..', '...www...'],
+  ['...ccc...', '..cCCCc..', '.cCCdCCc.', '.cCCCCCc.', '.cChhhCc.', '.csssssc.', '.csksksc.', '.cpsssPc.', '.ccsmscc.', '..ccscc..', '.ccCcCcc.'],
+  ['..g...g..', '.gpg.gpg.', '.gpg.gpg.', '.gpg.gpg.', '.ggggggg.', 'ggggggggg', 'gkgggggkg', 'ggggngggg', '.ggwwwgg.', '..gwtwg..', '...ggg...'],
+  ['l.......l', 'lL.....Ll', 'lLlllllLl', 'lLLLLLLLl', 'lyLLLLLyl', 'lkLLLLLkl', 'lLLwwwLLl', '.lwwnwwl.', '.lwwwwwl.', '..ltwtl..', '...lll...'],
+  ['.bb...bb.', 'bBBb.bBBb', 'bBbbbbbBb', '.bbbbbbb.', 'bbbbbbbbb', 'bkbbbbbkb', 'bbbeeebbb', 'bbeeneebb', '.beeeeeb.', '..bemeb..', '...bbb...'],
+  ['k.......k', 'ko.....ok', 'koooooook', 'ooooooooo', 'ooooooooo', 'okoooooko', 'wwoooooww', '.wwwowww.', '..wwnww..', '...www...', '....w....']];
+const KOLFINK = { r: '#8a2c2c', R: '#c84a3c', f: '#f0ead8', s: '#f0b88a', k: '#1a0c14', n: '#3a1a1c', w: '#f4f0ec', W: '#c8c0cc', c: '#b02848', C: '#e8506a', d: '#ffe48a', h: '#d8d0d8', p: '#ff9ab0', P: '#ff9ab0', m: '#a02030', g: '#c8bcc8', t: '#ffffff', l: '#4a5068', L: '#7c86a4', y: '#ffd45a', b: '#6a3c20', B: '#a86838', e: '#d8a468', o: '#f07a24' };
+function mkKolface(n) {
+  const p = PF.create(11, 13), f = n % 6;
+  KOLFACES[f].forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') PF.px(p, x + 1, y + 1, n < 6 ? KOLFINK[r[x]] : r[x] === 'k' || r[x] === 'n' ? '#2a2038' : '#5a4e70'); });
+  return PF.outline(p, { ink: n < 6 ? '#1e1018' : '#1a1226' });
+}
 // Китоврас, the wise centaur of King Solomon's tale: a golden chestnut horse with white socks and folded swan's wings, on it a broad man in a red kaftan with golden
 // frogs, a curly dark beard, a sable-trimmed cap. 40 × 46. Frames 0–5 as every hero's; 6–9 the gallop on his own road, wings open; 10 he rears up, 11 his hooves come down
 const KVCOAT = ['#5a2a1c', '#a45a2c', '#da9642', '#f8cc80'];
@@ -3982,6 +4033,13 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iKolobok: p => {   // Колобок: himself, rolling
+    PF.ellipse(p, 8.4, 8.4, 6.6, 6.4, KOLCRUST, { bias: 0.47 });
+    PF.line(p, 2, 11, 5, 13, KOLSCARF[2]); PF.line(p, 5, 13, 12, 13, KOLSCARF[2]); PF.line(p, 12, 13, 15, 11, KOLSCARF[2]); PF.line(p, 2, 12, 5, 14, KOLSCARF[1]); PF.line(p, 5, 14, 12, 14, KOLSCARF[1]); PF.line(p, 12, 14, 14, 12, KOLSCARF[1]);
+    for (const x of [7, 11]) { PF.px(p, x, 6, '#ffffff'); PF.px(p, x, 7, '#ffffff'); PF.px(p, x, 8, '#ffffff'); PF.px(p, x + 1, 6, '#ffffff'); PF.px(p, x + 1, 7, '#1a0c10'); PF.px(p, x + 1, 8, '#1a0c10'); }
+    PF.line(p, 8, 10, 10, 11, '#1a0c10'); PF.line(p, 10, 11, 12, 10, '#1a0c10'); PF.px(p, 5, 10, '#f0705a'); PF.px(p, 14, 10, '#f0705a');
+    PF.px(p, 7, 1, '#ffd45a'); PF.px(p, 8, 0, '#ffd45a'); PF.px(p, 8, 1, '#c8841e'); PF.px(p, 7, 2, '#8a9a3a'); PF.px(p, 5, 3, '#ffffff'); PF.px(p, 9, 3, '#ffffff'); PF.px(p, 4, 6, '#a04c18');
   },
   iKitovras: p => {   // Китоврас: a golden horseshoe over the planks of his road
     for (let i = 0; i < 4; i++) { const y = 3 + i * 3; PF.line(p, 1, y, 14, y, '#d6a45c'); PF.line(p, 1, y + 1, 14, y + 1, i % 2 ? '#a06a34' : '#b07a3c'); PF.line(p, 1, y + 2, 14, y + 2, '#4a2614'); PF.px(p, 1, y, '#f6e0ac'); PF.px(p, 14, y, '#f6e0ac'); }
@@ -12336,6 +12394,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   bayun: { n: 14, make: mkBayun },   // Кот учёный
+  kolobok: { n: 32, make: mkKolobok }, kolface: { n: 12, make: mkKolface },   // Колобок
   kitovras: { n: 12, make: mkKitovras }, pavplank: { n: 72, make: mkPavplank }, pavshoe: { n: 2, make: mkPavshoe },   // Китоврас
   bynlink: { n: 16, make: mkBynlink },
   bynnote: { n: 6, make: mkBynnote },
@@ -12731,7 +12790,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],
+const ALT_KEEP = { kolobok: [...KOLCRUST, ...KOLBAST, ...KOLCRUMB, '#ffffff', '#fff6e0', '#d8d0e0', '#1a0c10', '#f0705a', '#e88a50', '#c8841e', '#ffd45a', '#fff0a8', '#8a9a3a', '#ffe48a', '#efe2c4', '#3a0a14', '#ff7a78'],
+  kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],
   bayun: [...Object.values(CATINK), ...CATCREAM, ...CATGLASS, ...R.gold, '#0c0a12', '#d8c49c', '#f2e6c8', '#fffaf0', '#a08868', '#9a7a8a'],
   goat: [...GOATFUR, ...GOATHORN, ...GOATGOLD, ...GOATSHIRT, '#0c0a12', '#b88a94', '#e0b4bc', '#f8d8dc', '#d88a98', '#8a4a58', '#e0364a', '#14101c', '#2e2838', '#5a5268'],
   toyman: [...R.skin, ...TOYHAIR, ...TOYBAST, ...R.leather, ...R.gold, '#0c0a12', '#8a94b0', '#d8dff0', '#ffffff', '#a8b2cc', '#e8edf8', '#0e1020', '#22263e', '#3c4262', '#5e6688', '#0a0c18', '#e08a7a', '#a84a44', '#ffe8d8'],
