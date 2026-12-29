@@ -10109,6 +10109,28 @@ function mkSneezePuff(f) {
   if (f > 1) for (const [x, y] of [[-0.55, -0.3], [0.45, 0.5], [0.1, 0]].slice(0, f - 1)) PF.ellipse(p, 10 + x * r, 10 + y * r, r * 0.22, r * 0.22, ['#c4f0e6', '#c4f0e6', '#c4f0e6'], { rim: false });
   return PF.outline(p);
 }
+// Крынка молока. `milk`: the jug by a broken lantern, cobalt glaze with a pattern in white slip, full to the brim (f 1: it glints). `mlkjug`: the same one tipped over his
+// shoulder, pouring (three beats of its wobble)
+const MLK_GLAZE = ['#1a2a6c', '#2a48a6', '#4068cc', '#6f97ee', '#b4ceff'];
+const MLK_SLIP = ['#a9b8de', '#dfe7f7', '#ffffff'];
+function mlkJug(p, x, y, tip) {   // x, y the middle of its belly, `tip` how far it leans (0 it stands)
+  const c = Math.cos(tip), q = Math.sin(tip), at = (u, v) => [x + u * c - v * q, y + u * q + v * c], cap = (a, b, r0, r1, ramp) => PF.capsule(p, a[0], a[1], b[0], b[1], r0, r1, ramp), dot = (u, v, col) => { const a = at(u, v); PF.px(p, Math.round(a[0]), Math.round(a[1]), col); };
+  cap(at(4, -8), at(8.6, -6.4), 1, 1.2, MLK_GLAZE.slice(0, 4)); cap(at(8.6, -6.4), at(8.6, -1), 1.2, 1, MLK_GLAZE.slice(0, 4)); cap(at(8.6, -1), at(5.5, 1.5), 1, 1, MLK_GLAZE.slice(0, 3));   // its ear
+  PF.poly(p, [at(-4.6, 9.4), at(4.6, 9.4), at(6.6, 4), at(6.8, 0), at(4.4, -5), at(-4.4, -5), at(-6.8, 0), at(-6.6, 4)], MLK_GLAZE, { bias: 0.42 });
+  cap(at(0, 3), at(0, 0), 5.6, 6.8, MLK_GLAZE); cap(at(0, -3), at(0, -8), 4.4, 3.3, MLK_GLAZE); cap(at(-3, -10), at(3, -10), 1.5, 1.5, MLK_SLIP);
+  for (let i = -5; i <= 5; i++) { const k = i < -1 ? 2 : i < 3 ? 1 : 0; if (Math.abs(i) < 5) dot(i, -4, MLK_SLIP[k]); dot(i * 1.2, 6 + (Math.abs(i) < 3 ? 0.6 : 0), MLK_SLIP[k]); }
+  for (const [u, v, k] of [[0, 0, 2], [0, 2, 2], [-1, 1, 2], [1, 1, 1], [-3, 1, 2], [-4, 0, 2], [-4, 2, 2], [3, 1, 1], [4, 0, 1], [4, 2, 0]]) dot(u, v, MLK_SLIP[k]);   // a flower between two leaves
+}
+function mkMilk(f) {
+  const p = PF.create(25, 27); mlkJug(p, 11, 15, 0);
+  PF.ellipse(p, 11, 4.4, 4.4, 1.6, ['#dfe7f7', '#ffffff', '#ffffff'], { bias: 0.7 }); for (const [x, y] of [[7, 6], [7, 7], [7, 8], [7, 9], [8, 6], [8, 7], [7, 11]]) PF.px(p, x, y, '#ffffff');   // brimful, running over
+  if (f) for (const [x, y] of [[0, 0], [0, -1], [0, -2], [0, 1], [0, 2], [-1, 0], [-2, 0], [1, 0], [2, 0]]) PF.px(p, 7 + x, 14 + y, '#ffffff');
+  return PF.outline(p, { color: '#0e1436' });
+}
+function mkMlkJug(f) {
+  const p = PF.create(31, 27); mlkJug(p, 17, 11, [-1.95, -2.05, -2.12][f]);
+  return PF.outline(p, { color: '#0e1436' });
+}
 // Горшочек каши. `kasha`: the little pot by a broken lantern (f 1: it glints). `kaspot`: the pot at work, glazed clay with a belt of white slip:
 // f 0–2 it boils, the lid riding on the foam; 3, 4 the lid hops, about to boil over; 5 told to stop: the lid off, the porridge runs down inside; 6 shut, full to
 // bursting; 7 empty; 8 boiled over, all but buried. `kaslid`: the lid in flight, a quarter of a turn a frame. `kasbowl`: his wooden bowl, 0 full, 1 half, 2 empty.
@@ -12083,6 +12105,8 @@ const SPRITES = {
   snzpuff:   { n: 6, make: mkSneezePuff },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  milk:      { n: 2, make: mkMilk },
+  mlkjug:    { n: 3, make: mkMlkJug },
   kasha:     { n: 2, make: mkKasha },
   kaspot:    { n: 9, make: mkKasPot },
   kaslid:    { n: 4, make: mkKasLid },

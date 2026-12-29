@@ -1101,12 +1101,12 @@ namespace Twilight.Core
                     drops = new CfgPropsDrop[]
                     {
                         new CfgPropsDrop { _0 = "coin", _1 = 3.0 },
-                        new CfgPropsDrop { _0 = "turnip", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "cloth", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "turnip", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "cloth", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "fern", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "salute", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "sword", _1 = 5.0 },
-                        new CfgPropsDrop { _0 = "seine", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "salute", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "sword", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "seine", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "mortar", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 5.0 },
@@ -1122,6 +1122,7 @@ namespace Twilight.Core
                         new CfgPropsDrop { _0 = "flies", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "league", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "kasha", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "milk", _1 = 5.0 },
                     },
                     scroll = 0.5,
                     freeze = 4.0,
@@ -1326,6 +1327,39 @@ namespace Twilight.Core
                         eat = 0.5,
                         done = 1.8,
                         over = new CfgPropsKashaOver { r = 78.0, t = 2.4 },
+                    },
+                    milk = new CfgPropsMilk
+                    {
+                        len = 230.0,
+                        rope = 11.0,
+                        gap = 6.0,
+                        lay = 7.0,
+                        w = 9.0,
+                        bank = 6.0,
+                        squash = 0.85,
+                        grow = 0.5,
+                        flow = 84.0,
+                        stick = new double[] { 0.4, 0.55, 0.75 },
+                        t = 9.0,
+                        elite = 0.35,
+                        again = 1.6,
+                        sip = new double[] { 4.0, 24.0 },
+                        spit = new CfgPropsMilkSpit
+                        {
+                            dist = new double[] { 40.0, 84.0 },
+                            air = 0.5,
+                            fan = 2.0,
+                            r = 16.0,
+                            dmg = 14.0,
+                            part = 0.3,
+                            share = 0.5,
+                            elite = 0.06,
+                            kb = 70.0,
+                            daze = 1.1,
+                        },
+                        need = 15.0,
+                        butter = new CfgPropsMilkButter { t = 1.7, daze = 1.6, coins = 4.0, gold = new double[] { 2.0, 4.0 }, seeds = 6.0, gem = 3.0 },
+                        gone = 0.9,
                     },
                     cloth = new CfgPropsCloth
                     {
@@ -9201,6 +9235,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горшочек, вари! Каша растекается, и пешие враги в ней вязнут. Чем дольше варится, тем крепче, но ждать до конца нельзя: убежит. Вернись, тронь горшочек, и каша втянется обратно со всеми, кто в ней стоит, а потом выплеснется. Поспевшая каша прибавит сил",
                 } },
+                { "milk", new TipDef
+                {
+                    run = true,
+                    text = "Молочная река, кисельные берега! Беги, и она разольётся за тобой. Враги вязнут в киселе, а молоко уносит их назад и выплёскивает там, где лежала крынка. Встань в реку сам: молоко лечит",
+                } },
                 { "saucer", new TipDef
                 {
                     run = true,
@@ -10408,6 +10447,7 @@ namespace Twilight.Core
                     gold = 120.0,
                 } },
                 { "potStop", new AchDef { name = "Горшочек, не вари!", text = "Втяни в один горшочек каши 20 врагов", stat = "kasBest", goal = 20.0, gold = 120.0 } },
+                { "milkRun", new AchDef { name = "Реки молочные", text = "Унеси одной молочной рекой 30 врагов", stat = "mlkBest", goal = 30.0, gold = 120.0 } },
                 { "appleRoll", new AchDef
                 {
                     name = "Катись, яблочко",

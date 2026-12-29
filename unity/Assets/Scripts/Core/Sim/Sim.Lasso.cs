@@ -60,6 +60,8 @@ namespace Twilight.Core
             if (L.ph == "thb") { bool on = false; foreach (var g in s.thbs) if (g.id == L.m) on = true; if (!on) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
             if (L.ph == "mit") { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
             if (L.ph == "mitfly") { mitFly(s, o, L); return; }   // …or shaken out of it
+            if (L.ph == "mlk") { if (!s.mlks.Exists(k => k.id == L.m)) o.lasso = null; return; }   // Крынка молока: carried off by the river (mlkSystem moves it)
+            if (L.ph == "mlkfly") { mlkFly(s, o, L); return; }   // …and spat out at its mouth
             if (L.ph == "pull")
             {
                 if (L.t < L.pull) return;

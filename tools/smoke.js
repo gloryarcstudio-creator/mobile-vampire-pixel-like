@@ -7782,7 +7782,7 @@ const META = {
       for (let i = 0; i < 60 * 9 && !end; i++) { step(1); if (g.events.includes('drumend')) end = g.t; g.events.length = 0; }
       return { got, t0: +t0.toFixed(2), cd: +cd.toFixed(2), again: +again.toFixed(2), end: +end.toFixed(1) };
     };
-    const g = createGame(3, {}), h = g.hero; g.rng = () => 0.84; propFind(g, h.x + 90, h.y);
+    const g = createGame(3, {}), h = g.hero; g.rng = () => 0.79; propFind(g, h.x + 90, h.y);
     return { on: run(true), off: run(false), lantern: g.pickups.map(p => p.kind).join(), sprite: window.__sr.renderer.sprite('drum', 0).width };
   });
   check('Боевой барабан из фонаря: 8 секунд оружие в полтора раза быстрее, новый барабан не копится, а начинает счёт заново',
@@ -7797,7 +7797,7 @@ const META = {
     g.pickups.push({ kind: 'flies', x: h.x, y: h.y });
     let got = 0, end = 0;
     for (let i = 0; i < 60 * 17; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (g.events.includes('flies')) got++; if (!end && g.events.includes('fliesend')) end = g.t; g.events.length = 0; }
-    const lg = createGame(3, {}); lg.rng = () => 0.88; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.83; propFind(lg, lg.hero.x + 90, lg.hero.y);
     return { got, end: +end.toFixed(1), stings: g.flyStings, near: Math.round(1e6 - near.hp), far: Math.round(1e6 - far.hp), lantern: lg.pickups.map(p => p.kind).join(), sprite: S.renderer.sprite('flies', 1).width };
   });
   check('Банка светлячков из фонаря: 15 секунд светлячки кружат и жалят врагов рядом, дальних не трогают',
@@ -7825,7 +7825,7 @@ const META = {
     };
     const lg = S.game, keep = lg.cache; lg.cache = { x: lg.hero.x + 300, y: lg.hero.y, t: 12.2, at: lg.t }; updateHud();
     const hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.cache = keep; updateHud();
-    const pg = createGame(3, {}); pg.rng = () => 0.8; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    const pg = createGame(3, {}); pg.rng = () => 0.75; propFind(pg, pg.hero.x + 90, pg.hero.y);
     return { go: run(true), wait: run(false), again: run(false, true), hud, lantern: pg.pickups.map(p => p.kind).join(), sprites: [S.renderer.sprite('key', 0).width, S.renderer.sprite('cache', 0).width].join() };
   });
   check('Ржавый ключ из фонаря: тайник в 180–260 шагах; дошёл — сундук и монеты, не успел за 30 с — уходит в землю, второй ключ заводит время заново; полоса «Тайник · N с»',
@@ -7861,12 +7861,51 @@ const META = {
     r.ev = [...new Set(ev)].sort().join();
     const w = mk(); take(w); step(w, 2); const L = w.league.left; w.hero.fly = { t0: w.t, end: w.t + 1, mortar: true }; step(w, 40, null, 1); r.wait = [w.league.left === L, w.leagueSteps].join();
     const m = mk(); take(m); step(m, 30); m.mounds.push({ x: m.hero.x + 28, y: m.hero.y + S.CONFIG.bog.foot, r: 10, t: 0, life: 99, seed: 0.3 }); till(m, () => m.hero.fly, null, 1); const mx = m.hero.x; till(m, () => !m.hero.fly, null, 1); r.rock = Math.round(m.hero.x - mx);
-    const lg = createGame(3, {}); lg.rng = () => 0.92; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.87; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = ['league', 'lgboot', 'lgfoot'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
   check('Сапоги-скороходы: без стика стоит, иначе шаг на 54 над толпой и удар при посадке; мимо — счёт сначала; седьмой подряд семимильный с монетой; под конец бегут сами; в ступе ждут; сохраняются; из фонаря',
     JSON.stringify(leagueT) === '{"err":"","stand":"worn,0,true","air":"true,false,true","land":"55,true,true,true,1,true","save":"1,2,true","miss":"0,1,1","big":"true,1,true,true,true","more":"2,true,true","off":"4,4,true","solo":"4,true,true,","ev":"lgend,lgjump,lgleap,lgmiss,lgmore,lgoff,lgon,lgseven,lgsolo,lgstep0,lgstep1,lgstep2,lgstep3,lgstep4,lgstep5,lgwarn","wait":"true,0","rock":54,"lantern":"league","sum":100,"pic":"25x21,25x25,15x15"}', JSON.stringify(leagueT));
+  // Крынка молока, a find in the lanterns (C371): while he runs the milk pours out behind him, 11 back on a slack rope, a point every 6, till 230 of it lie there or 7 s are
+  // up; it runs 9 s, back to where the jug was picked up, at 84 a second. A plain walker in it is carried off, can't bite, weapons reach him, and at the mouth he is
+  // thrown 40 to 84 on, hurt, those he comes down on too, and not taken again for 1.6 s; bats fly over it. The kissel of its banks, 6 wide, holds a plain foe to 0.4 of his pace, an elite
+  // to 0.55, a guardian to 0.75; an elite is pushed along and struck at the mouth. Who is stuck has no mind for biting, but an elite has. He himself drinks standing in it, 4 of health a second, 24 a jug, none in «Без зелий». With 15 carried off it turns to butter: they go down in it, four coins and six
+  // crystals; else it dries up. A second jug while it pours makes it longer; if he stands still, there is no river
+  const milkT = await game(() => {
+    const S = window.__sr, C = S.CONFIG.props.milk, r = { err: '' }, foot = S.CONFIG.bog.foot, N = v => Math.round(v);
+    const mk = o => { const g = createGame(4, { map: 'forest', ...o }); for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextBoss = g.nextElite = g.nextSwarm = 1e9; g.weapons.length = 0; g.stats.crit = -1; g.stats.evade = 0; g.xpNext = 1e9; g.props.length = 0; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { g.events.length = 0; S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events.filter(e => /^mlk/.test(e))); } };
+    const see = g => { try { S.renderer.draw(g, null, 0.5, 0); } catch (x) { r.err += x.message; } };
+    const put = (g, type, x, y, hp = 5000) => { const e = S.spawnEnemy(g, type, x, y); e.hp = e.maxHp = hp; e.riseT = 0; e.phase = 0; e.speed = 0; e.dmg = 0; return e; };
+    const take = g => g.pickups.push({ kind: 'milk', x: g.hero.x, y: g.hero.y });
+    const g = mk(), h = g.hero, ev = [], x0 = h.x, y0 = h.y + foot;
+    take(g); step(g, 1, ev); const k = g.mlks[0]; r.lay = [k.st, k.P.length, k.P[0][0] === x0, k.P[0][1] === y0, g.mlkN].join(); see(g);
+    step(g, 60, ev, 1, 0); see(g); r.pour = [N(h.x - k.x), k.P.length === 1 + Math.floor(k.L / C.gap + 1e-6), N(k.P[1][0] - x0)].join(); step(g, 240, ev, 1, 0); see(g);
+    r.run = [k.st, N(k.L), k.P.length, N(k.x - x0)].join(); step(g, 40, ev, 1, 0); h.x = x0 + 120; h.y = y0 - 60;
+    const e = put(g, 'skeleton', x0 + 100, y0), bat = put(g, 'bat', x0 + 100, y0 - 4), side = put(g, 'skeleton', x0 + 60, y0), far = put(g, 'skeleton', x0 + 140, y0 - 30); e.y = y0 - e.r * 0.6 + 4; side.y = y0 - side.r * 0.6 + 12; const bx = bat.x, sx = side.x;
+    step(g, 1, ev); r.held = [e.lasso.ph, e.lasso.m === k.id, !!bat.lasso, !!side.lasso, side.mlkB > g.t, !!far.mlkB].join(); step(g, 30, ev); see(g); r.flow = [N(x0 + 100 - e.x), N(e.y + e.r * 0.6 - y0) <= 2, bat.x === bx].join();
+    const H = e.hp; g.dmgSrc = 'bolt'; S.damageEnemy(g, e, 100, 0, 1, 0); g.dmgSrc = null; r.hit = e.hp < H - 80; e.dmg = 30; h.x = e.x; h.y = e.y; h.iframes = 0; const hp = h.hp; step(g, 2, ev); r.calm = h.hp === hp; e.dmg = 0; h.y = y0 - 80;
+    const at = put(g, 'skeleton', x0 - 200, y0 - 150, 5000); while (e.lasso && e.lasso.ph === 'mlk') step(g, 1, ev); r.out = [e.lasso.ph, e.under, Math.hypot(e.lasso.x1 - x0, (e.lasso.y1 + e.r * 0.6 - y0) / C.squash) >= 40].join(); at.x = e.lasso.x1 + 8; at.y = e.lasso.y1; see(g);
+    const h1 = e.hp, h2 = at.hp; step(g, 34, ev); see(g); r.land = [e.lasso === null, e.under, e.x < x0 - 10, N((h1 - e.hp) / 100), N((h2 - at.hp) / 100), e.dazeT > 0.8, g.mlkHits, g.mlkHeld].join();
+    e.x = x0 + 60; e.y = y0 - e.r * 0.6; e.dazeT = 0; step(g, 1, ev); r.again = [e.lasso === null, (() => { step(g, 100, ev); return !!e.lasso; })()].join();
+    const pace = mk(), ways = [['skeleton', 0], ['skeleton', 1], ['golem', 0]].map(([t, el]) => { const go = on => { const q = put(pace, t, pace.hero.x + 110, pace.hero.y); q.elite = !!el; q.speed = 30; const a = q.x; if (on) for (let i = 0; i < 20; i++) { q.mlkB = pace.t + 1; step(pace, 1); } else step(pace, 20); const d = a - q.x; q.dead = true; step(pace, 1); return d; }; const free = go(false); return Math.round(go(true) / free * 100) / 100; }); r.stick = ways.join();
+    const el = put(g, 'skeleton', x0 + 9, y0); el.elite = true; el.y = y0 - el.r * 0.6; const ex = el.x, eh = el.hp; step(g, 6, ev); see(g); r.elite = [!!el.lasso, el.x < ex, N((eh - el.hp) / 100), g.mlkShy].join();
+    const calm = mk(), cq = put(calm, 'skeleton', calm.hero.x, calm.hero.y + 2); cq.dmg = 10; const bites = q => { calm.hero.iframes = 0; calm.hero.hp = calm.hero.maxHp; cq.x = calm.hero.x; cq.y = calm.hero.y + 2; cq.elite = !!q; cq.mlkB = calm.t + 1; step(calm, 1); return calm.hero.hp < calm.hero.maxHp; }; r.stuck = [bites(0), bites(1)].join();   // stuck in the kissel he has no mind for biting; an elite has
+    h.x = x0 + 150; h.y = y0 - foot; h.hp = 40; h.iframes = 9; k.t = 1; k.age = 6; step(g, 60, ev); see(g); const h60 = h.hp; step(g, 400, ev); r.sip = [N(h60 - 40), N(h.hp - 40), N(k.drunk), N(g.mlkDrunk)].join(); k.t = 5; h.y = y0 - 80;   // he stands in it and drinks
+    const load = loadRun(saveRun(g)); r.save = [load.mlks[0].L === k.L, load.mlks[0].P.length, load.mlkN].join(); see(load);
+    k.t = C.t - 0.01; step(g, 2, ev); see(g); r.dry = [k.st, k.fat, g.mlkButters].join(); step(g, 60, ev); r.gone = [g.mlks.length, g.enemies.filter(q => q.lasso).length].join();
+    const b = mk(); take(b); step(b, 1); step(b, 280, null, 0, 1); const bk = b.mlks[0], crowd = [...Array(16)].map((_, i) => put(b, 'skeleton', bk.P[0][0], bk.P[0][1] + 20 + i * 12)); for (const q of crowd) q.y -= q.r * 0.6; step(b, 2, ev); r.n = bk.n; bk.t = C.t - 0.01; see(b); const g0 = b.gems.length, p0 = b.pickups.length; step(b, 1, ev); see(b);
+    r.butter = [bk.st, b.mlkButters, b.pickups.length - p0, b.gems.length - g0, crowd.filter(q => q.dazeT > 1.4).length, b.mlkGold >= 8 && b.mlkGold <= 16].join(); step(b, 20, ev); see(b); step(b, 90, ev); see(b); step(b, 60, ev); r.end = b.mlks.length;
+    const two = mk(); take(two); step(two, 60, null, 1, 0); take(two); step(two, 1); r.two = [two.mlks.length, two.mlks[0].len, two.mlkN].join(); const dry = mk({ challenges: ['famine'] }); take(dry); step(dry, 1); step(dry, 250, null, 1, 0); dry.hero.hp = 40; dry.hero.x -= 90; step(dry, 60); r.famine = [dry.mlks[0].st, dry.hero.hp].join(); const idle = mk(); take(idle); step(idle, 7.1 * 60); r.idle = [idle.mlks.map(q => q.st).join(), idle.mlkHeld].join();
+    const mt = { chals: {}, ach: [], found: {}, seen: {}, daily: null }, st = runStats(g, mt); r.bare = [Object.keys(S.ACHIEVEMENTS).filter(id => !(S.ACHIEVEMENTS[id].stat in st)).join(), st.mlkBest === g.mlkBest].join(); r.ev = [...new Set(ev)].sort().join();
+    const lg = createGame(3, {}); lg.rng = () => 0.97; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    r.pic = ['milk', 'mlkjug'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
+    return r;
+  });
+  check('Крынка молока: пока он бежит, за ним разливается река; пеших уносит к тому месту, где лежала крынка, и выплёскивает на других, летучие не попадаются; в киселе у берегов вязнут и не кусаются; герой в реке пьёт и лечится; элиту только подталкивает; унесла пятнадцать — масло, монеты и кристаллы, меньше — высыхает; вторая крынка длиннее; стоя на месте реки не нальёшь; сохраняется',
+    JSON.stringify(milkT) === '{"err":"","lay":"pour,1,true,true,1","pour":"11,true,6","run":"run,230,40,230","held":"mlk,true,false,false,true,false","flow":"42,true,false","hit":true,"calm":true,"out":"mlkfly,true,true","land":"true,false,true,15,7,true,2,1","again":"true,true","stick":"0.4,0.55,0.75","elite":"false,true,3,1","stuck":"false,true","sip":"4,24,24,24","save":"true,40,1","dry":"dry,false,0","gone":"0,0","n":16,"butter":"butter,1,4,6,16,true","end":0,"two":"1,460,2","famine":"run,40","idle":"dry,0","bare":",true","ev":"mlkbutter,mlkdrop,mlkdry,mlkflow,mlkin0,mlkin1,mlkin2,mlkout1,mlkrun,mlksip,mlktake","lantern":"milk","sum":100,"pic":"25x27,31x27"}', JSON.stringify(milkT));
   // Горшочек каши, a find in the lanterns (C362): it stands where he picked it up and boils 12 s, its porridge spreading from 18 to 66. Foes within 190
   // come to it a quarter faster, elites and shooters too, wade at half their pace, and have no mind for biting; in it
   // a plain foe takes a fifth of a weapon's blow. No guardian comes. He wades at 0.85. Not before 4 s and not till he has been 32 from it can he tell it to stop; then the porridge drags the
@@ -7900,7 +7939,7 @@ const META = {
     r.two = [two.kas.length, two.kasN, two.kas[1].x - two.kas[0].x]; step(two, 12); r.two = [...r.two, two.kasHeld, two.kas.map(q => q.n).join('+')].join(); see(two);   // each foe goes to one of them
     const dry = mk({ challenges: ['famine'] }); take(dry); step(dry, 1); const dk = dry.kas[0]; dk.t = 10; dk.on = true; dry.hero.hp = 50; step(dry, 90); r.dry = [dk.ate, N(dry.hero.hp), dry.kasStops].join();
     const mt = { chals: {}, ach: [], found: {}, seen: {}, daily: null }, st = runStats(g, mt); r.bare = [Object.keys(S.ACHIEVEMENTS).filter(id => !(S.ACHIEVEMENTS[id].stat in st)).join(), st.kasBest === g.kasBest].join(); r.ev = [...new Set(ev)].sort().join();
-    const lg = createGame(3, {}); lg.rng = () => 0.97; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.92; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = ['kasha', 'kaspot', 'kaslid', 'kasbowl', 'kasspoon'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
@@ -7934,7 +7973,7 @@ const META = {
     const mt = { chals: {}, ach: [], found: {}, seen: {}, daily: null }, st = runStats(g, mt); r.bare = Object.keys(S.ACHIEVEMENTS).filter(id => !(S.ACHIEVEMENTS[id].stat in st)).join(); r.ev = [...new Set(ev)].sort().join();
     const f = mk({ challenges: ['famine'] }); take(f); step(f, 1); f.sau.left = 0; f.hero.hp = 50; step(f, 90); r.dry = [f.sau, N(f.hero.hp), f.sauAte].join();
     const w = mk(); take(w); step(w, 60); w.hero.fly = { t0: w.t, end: w.t + 9, mortar: true }; step(w, 60, null, 1, 0); r.aloft = Math.abs(w.sau.tx) < 0.01; w.hero.fly = null;
-    const lg = createGame(3, {}); lg.rng = () => 0.6; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    const lg = createGame(3, {}); lg.rng = () => 0.55; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
     r.pic = ['saucer', 'sauplate', 'sauapple', 'saubite'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
@@ -7978,7 +8017,7 @@ const META = {
     till(f, () => f.turnip.st === 'heave', fe); r.self = [f.turnip.own, f.turSelf, Math.round(f.turnip.n)].join(); take(f); step(f, 1); till(f, () => f.turnip && f.turnip.st === 'lie', fe); r.self += ',' + [f.pickups.filter(q => q.kind === 'coin' || q.kind === 'turslice' || q.kind === 'chest').length, fm.filter(e => !e.dead && e.hp < e.maxHp).length >= 6].join(); see(f);
     till(f, () => f.turnip && f.turnip.id === 2, fe); r.again = [f.turnip.st, f.turN].join(); f.enemies.length = 0; till(f, () => f.turnip.st === 'lie', fe); see(f); r.wilt = [fe.includes('turwilt'), f.turPulls].join(); till(f, () => !f.turnip, fe);
     const w = mk(); crowd(w, 9); take(w); step(w, 1); w.hero.y -= 200; till(w, () => w.turnip.row.length >= 7); w.hero.fly = { t0: w.t, end: w.t + 1, mortar: true }; [w.hero.x, w.hero.y] = tail(w); step(w, 5); r.wait = [w.turnip.st, w.turPulls].join(); w.hero.fly = null;
-    const lg = createGame(3, {}); lg.rng = () => 0.06; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    const lg = createGame(3, {}); lg.rng = () => 0.05; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
     r.pic = ['turnip', 'turbig', 'turleaf', 'turfly', 'turhalf', 'turslice'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
@@ -8020,7 +8059,7 @@ const META = {
     r.ate = [o.clothAte, o.hero.hp === 10 + o.clothAte * C.bite, oe.filter(e => e === 'clothbite').length === o.clothAte].join(); see(o);
     take(o); step(o, 1, oe); r.more = [o.cloth.seats.every(z => z.left === 1), o.cloth.t < 0.05, oe.includes('clothmore'), o.clothN].join(); till(o, () => o.cloth.st === 'roll' && o.cloth.t > 0.1, oe, -1); take(o); till(o, () => o.cloth && o.cloth.st === 'lay', oe, 1); r.again = [o.cloth.id, o.clothN].join();
     const w = mk(); take(w); step(w, 2, null, 1); const L = w.cloth.L; w.hero.fly = { t0: w.t, end: w.t + 1, mortar: true }; step(w, 40, null, 1); r.wait = [w.cloth.L === L, w.cloth.st].join(); w.hero.fly = null;
-    const lg = createGame(3, {}); lg.rng = () => 0.11; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    const lg = createGame(3, {}); lg.rng = () => 0.09; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
     r.pic = ['cloth', 'clothtile', 'clothroll', 'clothdish', 'clothsack'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
@@ -8054,7 +8093,7 @@ const META = {
     const o = mk(), oe = []; const two = [30, 36].map(x => put(o, 'skeleton', x, 24)); two.forEach(e => { e.dmg = 0; }); take(o); while (o.fernTwined < 2 && k++ < 3000) step(o, 1, oe, 1); step(o, 26, oe, -1); see(o); step(o, 90, null, -1); see(o); r.out = [o.fern, o.fernOuts, o.fernBlooms, two.every(e => e.hp === e.maxHp && !(e.fernT > 0)), o.fernPots.length, oe.includes('fernout')].join();
     const f = mk(); const a = put(f, 'skeleton', 24, 20, 50), n = put(f, 'skeleton', 34, 24); a.dmg = n.dmg = 0; take(f); while (!(a.fernT > 0) && k++ < 4000) step(f, 1, null, 1); n.x = a.x + 8; n.y = a.y; step(f, 1, null, 1); f.dmgSrc = null; damageEnemy(f, a, 1e6, 1, 0, 0); r.fell = [a.dead, n.hp === n.maxHp]; step(f, 12, null, 1); r.fell = r.fell.concat(n.maxHp - n.hp > dmg * 0.4, f.fernBlooms).join();
     const w = mk(), we = []; take(w); step(w, 60, we, 1); const t0 = w.fern.t; w.hero.fly = { t0: w.t, end: w.t + 1, mortar: true }; step(w, 40, we, -1); r.wait = [w.fern.t === t0].join(); w.hero.fly = null; take(w); step(w, 2, we); r.more = [w.fern.t < 0.05, we.includes('fernmore'), w.fernN].join(); step(w, Math.ceil(C.t * 60) + 5, we); r.none = [w.fern, w.fernPots.length, we.includes('fernend')].join();
-    const lg = createGame(3, {}); lg.rng = () => 0.16; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    const lg = createGame(3, {}); lg.rng = () => 0.13; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
     r.pic = ['fern', 'fernflower', 'fernfrond', 'fernbloom', 'fernpot'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
@@ -8088,7 +8127,7 @@ const META = {
     const f = mk(); for (let i = 0; i < 3; i++) put(f, 'skeleton', 60 + i * 9, 40); const fe = []; take(f); step(f, 200, fe, 1); step(f, 300, fe); r.few = [f.salBest, f.salBirds, f.salSet, f.salRows.length, fe.includes('salbird')].join();
     const w = mk(), we = []; take(w); step(w, 60, we); const t0 = w.salute.t; w.hero.fly = { t0: w.t, end: w.t + 1, mortar: true }; step(w, 40, we, 1); r.wait = [w.salute.t === t0, w.salSet].join(); w.hero.fly = null;
     take(w); step(w, 2, we); r.more = [w.salute.left, w.salute.t < 0.05, we.includes('salmore'), w.salN].join(); step(w, Math.ceil(C.t * 60) + 200, we); r.still2 = [w.salute, w.salSet, w.salRows.length].join();
-    const lg = createGame(3, {}); lg.rng = () => 0.21; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
+    const lg = createGame(3, {}); lg.rng = () => 0.18; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(q => q.kind).join(); see(lg);
     r.pic = ['salute', 'rocket', 'firebird'].map(q => S.renderer.sprite(q, 0).width + 'x' + S.renderer.sprite(q, 0).height).join();
     return r;
   });
@@ -8123,7 +8162,7 @@ const META = {
     for (const e of g.enemies) e.dead = true; ev.length = 0; k = 0; let far = null, off = null;
     while (g.sword && k++ < 900) { step(g, 1, ev, 0, -1); if (g.sword && g.sword.st === 'fly' && !far) { far = put(g, 'skeleton', 0, -90); off = put(g, 'skeleton', 90, 0); } if (k % 30 === 0 || (g.sword && g.sword.st !== 'hold' && k % 4 === 0)) see(g); }
     step(g, 6, ev); see(g); r.end = ev.filter(e => /^sword(?!hit|swing|spin)/.test(e)).join() + '/' + +(lost(far) > dmg * 1.2) + +(lost(off) > 0) + '/' + g.swordThrown + '/' + (Math.abs(k / 60 - (C.t + C.far / C.fly + C.stuck)) < 0.5) + '/' + (g.sword === null);
-    const lg = createGame(3, {}); lg.rng = () => 0.26; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.22; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); see(lg); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = [S.renderer.sprite('sword', 1).height, S.renderer.sprite('kladenets', 0).width, S.renderer.sprite('kladenets', 8).width].join();
     delete r.hud; return r;
   });
@@ -8165,7 +8204,7 @@ const META = {
     const life = Math.round((N.fly + N.t + N.haul) * 60), [g3, e3] = at(life - 6), t3 = !!g3.seine; step(g3, 12, e3); r.time = t3 + '/' + (g3.seine === null);
     const [g4, e4] = at(400, true); step(g4, life - 60, e4); r.more = [e4.includes('seinemore'), !!g4.seine, g4.seineN].join();
     const g5 = mk(); for (let i = 0; i < 60; i++) put(g5, 'slime', 70 + (i % 8) * 4, -14 + Math.floor(i / 8) * 4); cast(g5); step(g5, 80); r.max = g5.seine.n; see(g5);
-    const lg = createGame(3, {}); lg.rng = () => 0.31; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
+    const lg = createGame(3, {}); lg.rng = () => 0.26; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join(); r.sum = S.CONFIG.props.drops.reduce((n, d) => n + d[1], 0);
     r.pic = S.renderer.sprite('seine', 0).width + ',' + S.renderer.sprite('seine', 1).height;
     return r;
   });
@@ -8203,7 +8242,7 @@ const META = {
     const [g5] = at(100), g6 = loadRun(saveRun(g5)); r.save = inMortar(g6) + '/' + (g6.hero.fly.end === g5.hero.fly.end);
     const g7 = mk('dunes'); g7.sail = { ride: true, x: g7.hero.x, y: g7.hero.y }; r.sail = mortarFree(g7); g7.sail = null; r.free = mortarFree(g7);
     const g8 = mk(); S.applyUpgrade(g8, { kind: 'weapon', id: 'bolt' }); const w8 = g8.weapons[0]; w8.cd = 5; step(g8, 60); const slow = 5 - w8.cd; g8.pickups.push({ kind: 'mortar', x: g8.hero.x, y: g8.hero.y }); step(g8, 1); w8.cd = 5; step(g8, 60); r.arms = +((5 - w8.cd) / slow).toFixed(2);
-    const lg = createGame(3, {}); lg.rng = () => 0.36; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
+    const lg = createGame(3, {}); lg.rng = () => 0.31; propFind(lg, lg.hero.x + 90, lg.hero.y); r.lantern = lg.pickups.map(p => p.kind).join();
     r.pic = ['mortar', 'mortarTub', 'mortarBroom'].map(n => S.renderer.sprite(n, 1).width).join();
     return r;
   });
@@ -8241,7 +8280,7 @@ const META = {
     g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     g.pickups.push({ kind: 'mirage', x: h.x, y: h.y }); g.events.length = 0; S.stepGame(g, 1 / 60, { x: 0, y: 0 });
     const again = g.events.filter(e => e === 'mirage' || e === 'mirageburst').join();
-    const lg = createGame(3, {}); lg.rng = () => 0.41; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.36; propFind(lg, lg.hero.x + 90, lg.hero.y);
     return { got, burst, at, again, n: g.mirages, most: g.mirageMost, err, lantern: lg.pickups.map(p => p.kind).join(), sprite: S.renderer.sprite('mirage', 1).width };
   });
   check('Морок из фонаря: двойник 7 секунд манит врагов рядом к себе, дальний идёт к герою, лопнув, двойник замедляет',
@@ -8261,7 +8300,7 @@ const META = {
     g.pickups.push({ kind: 'ward', x: h.x, y: h.y }); S.stepGame(g, 1 / 60, { x: 0, y: 0 }); ev();
     let end = 0; for (let i = 0; i < 60 * 46; i++) { S.stepGame(g, 1 / 60, { x: 0, y: 0 }); if (!end && g.events.includes('wardend')) end = g.t; g.events.length = 0; }
     r.end = +(end - 0).toFixed(1); r.after = g.wardN; h.iframes = 0; const hp = h.hp; hurtHero(g, 10, 'skeleton'); r.late = Math.round(hp - h.hp);
-    const lg = createGame(3, {}); lg.rng = () => 0.46; propFind(lg, lg.hero.x + 90, lg.hero.y);
+    const lg = createGame(3, {}); lg.rng = () => 0.41; propFind(lg, lg.hero.x + 90, lg.hero.y);
     r.lantern = lg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('ward', 0).width;
     return r;
   });
@@ -8307,7 +8346,7 @@ const META = {
     r.again = [g.chalks, Math.round(g.chalk.x - h.x), +g.chalk.t.toFixed(2), g.fx.some(f => f.type === 'chalkgone'), g.events.filter(v => v === 'chalk').length];
     const lg = S.game, keep = lg.chalk; lg.chalk = { x: lg.hero.x, y: lg.hero.y + 5, t: 5.3, age: 2, n: 1, fxAt: 0 }; updateHud();
     r.hud = document.getElementById('evbar').hidden ? '' : document.getElementById('evtext').textContent; lg.chalk = keep; updateHud();
-    const pg = createGame(3, {}); pg.rng = () => 0.65; propFind(pg, pg.hero.x + 90, pg.hero.y);
+    const pg = createGame(3, {}); pg.rng = () => 0.6; propFind(pg, pg.hero.x + 90, pg.hero.y);
     r.lantern = pg.pickups.map(p => p.kind).join(); r.sprite = S.renderer.sprite('chalk', 0).width; r.err = err;
     return r;
   });

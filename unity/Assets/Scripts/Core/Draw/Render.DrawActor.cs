@@ -220,6 +220,7 @@ namespace Twilight.Core
             forkHero(s, sx, sy);   // Распутье: the heat of the sword's road, or the falling green of the heart's
             foreach (var k in s.traps) if (k.hero && !T(k.open) && !k.dead) spr("trap", 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
             if (s.kasMight > 0) kasAura(s, sx, sy);   // Горшочек каши
+            if (s.mlks.Count > 0) mlkWade(s, X, Y, sx, Round(Y(h.y + CONFIG.bog.foot)));   // Крынка молока
             if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
             if (s.chinaGlow > 0) chinaAura(s, sx, sy);   // Посуда к счастью
             if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
@@ -765,6 +766,7 @@ namespace Twilight.Core
             + (T(d.knife) && T(a.state) && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
             + (T(d.jab) && a.state == "fly" ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
             - (a.swimT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+            - (a.lasso != null && a.lasso.ph == "mlk" && !ice ? mlkSunk(a, sz.h) : 0)   // Крынка молока: up to the chest in it
             - (a.pitT > 0 && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.42 * chmDip(a)) : 0)   // «Пропасть за спиной»: down in the pit
             - (a.bkhT > s.t && !ice ? Round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
           if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
@@ -938,9 +940,10 @@ namespace Twilight.Core
             if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
             if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
             if (s.kas.Count > 0 && !a.boss && !T(d.@float) && !T(d.wobble) && !T(d.dive) && !T(d.ghost) && !a.under) kasLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // Горшочек каши: in it up to the ankles
+            if (a.mlkB > s.t) mlkLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // Крынка молока: stuck in its bank
             return;
           }
-          if (a.lasso != null && (a.lasso.ph == "butt" || a.lasso.ph == "mitfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+          if (a.lasso != null && (a.lasso.ph == "butt" || a.lasso.ph == "mitfly" || a.lasso.ph == "mlkfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
           if (a.lasso != null && a.lasso.ph == "vlt" && a.lasso.k != 1) { if (a.lasso.k == 0) vltBent(s, a, sx, sy, sz.h, ice, h.x < a.x); return; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
           if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky
           if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
@@ -1231,6 +1234,8 @@ namespace Twilight.Core
             l.strokeStyle = "rgba(214,236,255," + (0.8 * (1 - rr)).toFixed(3) + ")"; l.lineWidth = 1;
             l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, PI * 2); l.stroke();
           }
+          if (a.lasso != null && a.lasso.ph == "mlk" && !ice) mlkDip(s, a, X, Y, sx, Round(Y(a.y + a.r * 0.6)) - 2, Min(12, Round(sz.w * 0.42)), Round(sz.h * 0.34));   // Крынка молока
+          if (a.mlkB > s.t && a.lasso == null && !a.boss && !ice) mlkLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // …or stuck in its bank
           if (a.pitT > 0 && !ice) chmSunk(s, a, sx, sy + bob, sz.w, sz.h);   // «Пропасть за спиной»
           if (a.bkhT > s.t && !ice) bkhHeap(s, a, sz, sx, sy, bob);   // Бархан: a heap of sand up to the waist
           if (T(d.peck) && a.state == "peck" && !ice) {   // Грач на огонёк: speed lines trail the rook diving at a glow

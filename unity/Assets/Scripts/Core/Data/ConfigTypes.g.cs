@@ -1323,6 +1323,7 @@ namespace Twilight.Core
         public CfgPropsTurnip turnip;
         public CfgPropsSaucer saucer;
         public CfgPropsKasha kasha;
+        public CfgPropsMilk milk;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
         public CfgPropsSeine seine;
@@ -1599,6 +1600,52 @@ namespace Twilight.Core
     {
         public double r = double.NaN;
         public double t = double.NaN;
+    }
+
+    public sealed partial class CfgPropsMilk
+    {
+        public double len = double.NaN;
+        public double rope = double.NaN;
+        public double gap = double.NaN;
+        public double lay = double.NaN;
+        public double w = double.NaN;
+        public double bank = double.NaN;
+        public double squash = double.NaN;
+        public double grow = double.NaN;
+        public double flow = double.NaN;
+        public double[] stick;
+        public double t = double.NaN;
+        public double elite = double.NaN;
+        public double again = double.NaN;
+        public double[] sip;
+        public CfgPropsMilkSpit spit;
+        public double need = double.NaN;
+        public CfgPropsMilkButter butter;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgPropsMilkSpit
+    {
+        public double[] dist;
+        public double air = double.NaN;
+        public double fan = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double share = double.NaN;
+        public double elite = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsMilkButter
+    {
+        public double t = double.NaN;
+        public double daze = double.NaN;
+        public double coins = double.NaN;
+        public double[] gold;
+        public double seeds = double.NaN;
+        public double gem = double.NaN;
     }
 
     public sealed partial class CfgPropsCloth

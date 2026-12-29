@@ -478,6 +478,7 @@ namespace Twilight.Core
                 china = null, chinaN = 0, chinaMiss = 0, chinaPut = 0, chinaBroke = 0, chinaTouch = 0, chinaSlip = 0, chinaHits = 0, chinaKills = 0, chinaBest = 0, chinaWhole = 0, chinaGlow = 0, chinaLuck = 0,   // Посуда к счастью
                 iris = null, irisSeq = 0, irisN = 0, irisMiss = 0, irisDrunk = 0, irisKills = 0, irisPass = 0, irisBest = 0, irisMight = 0, frogN = 0, frogKills = 0, irisSnd = -9, frogSnd = -9,   // Радуга
                 league = null, leagueN = 0, leagueSteps = 0, leagueFull = 0, leagueSevens = 0, leagueBest = 0, leagueBroke = 0, leagueHits = 0, leagueKills = 0, leagueSolo = 0, leagueSoloHits = 0,   // Сапоги-скороходы
+                mlks = new List<MilkRiver>(), mlkN = 0, mlkHeld = 0, mlkHits = 0, mlkKills = 0, mlkBest = 0, mlkButters = 0, mlkGold = 0, mlkShy = 0, mlkDrunk = 0,   // Крынка молока
                 kas = new List<KasPot>(), kasN = 0, kasStops = 0, kasLate = 0, kasOver = 0, kasHeld = 0, kasHits = 0, kasKills = 0, kasBest = 0, kasAte = 0, kasGold = 0, kasFed = 0, kasMight = 0, kasSafe = -9,   // Горшочек каши
                 sau = null, sauN = 0, sauHits = 0, sauKills = 0, sauClangs = 0, sauRang = 0, sauShots = 0, sauRipe = 0, sauAte = 0, sauSeeds = 0, sauBest = 0,   // Яблочко на блюдечке
                 turnip = null, turSeq = 0, turN = 0, turJoined = 0, turTugs = 0, turPulls = 0, turSelf = 0, turFell = 0, turHits = 0, turKills = 0, turBest = 0, turSlices = 0, turGold = 0, turChests = 0, turNoAt = -9,   // Репка

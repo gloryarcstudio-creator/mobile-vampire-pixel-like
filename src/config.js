@@ -529,7 +529,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 3], ['turnip', 5], ['cloth', 5], ['fern', 5], ['salute', 5], ['sword', 5], ['seine', 5], ['mortar', 5], ['mirage', 5], ['ward', 5], ['potion', 7], ['gem', 3], ['saucer', 5], ['chalk', 5], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 5], ['kasha', 5]],
+           drops: [['coin', 3], ['turnip', 4], ['cloth', 4], ['fern', 5], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 5], ['mirage', 5], ['ward', 5], ['potion', 7], ['gem', 3], ['saucer', 5], ['chalk', 5], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 5], ['kasha', 5], ['milk', 5]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -620,6 +620,18 @@ const CONFIG = {
                     boom: { r: 70, dmg: [12, 44], part: [0.2, 0.9], elite: [0.1, 0.3], boss: [0.02, 0.06], kb: 230, daze: 1.2 },
                     heal: [6, 30], might: 0.4, strong: 15, coins: 4, gold: [2, 4], seeds: 6, gem: 3, safe: 0.8, eat: 0.5, done: 1.8,
                     over: { r: 78, t: 2.4 } },
+           // Крынка молока: «молочная река, кисельные берега». He runs, and the milk pours out of the jug behind him (on a `rope` of slack, a point every
+           // `gap`) till `len` of the river is poured or `lay` s are up. It runs back the way he came (`flow` a second) between banks of kissel: milk to `w` from
+           // its middle, kissel `bank` wider, `squash` as deep as wide, spreading in `grow` s. Kissel is sticky: whoever walks into it goes at `stick` of his pace
+           // (a plain foe, an elite, a guardian). A plain walker who gets into the milk is carried off, back to where the jug was picked up, and there the river
+           // spits him out (`spit`: flies `dist` in `air` s, within a fan of `fan`, takes `dmg` × the foes' health growth and `part` of his health, `share` of the
+           // blow goes to whoever he comes down on within `r`, lies dazed); it won't take him again for `again` s. Who is stuck in kissel has no mind for biting (elites and guardians have). Whoever stands in the
+           // milk drinks: `sip` health a second, up to so much a jug. An elite is only pushed along (`elite` of
+           // the flow) and struck for `elite` of its health at the mouth. It runs `t` s once it is poured. If it has carried off `need`, they have churned it: it turns to
+           // butter (`butter`), whoever stands in it goes down, and coins and crystals lie along it; then it dries up (`gone` s)
+           milk: { len: 230, rope: 11, gap: 6, lay: 7, w: 9, bank: 6, squash: 0.85, grow: 0.5, flow: 84, stick: [0.4, 0.55, 0.75], t: 9, elite: 0.35, again: 1.6, sip: [4, 24],
+                   spit: { dist: [40, 84], air: 0.5, fan: 2, r: 16, dmg: 14, part: 0.3, share: 0.5, elite: 0.06, kb: 70, daze: 1.1 },
+                   need: 15, butter: { t: 1.7, daze: 1.6, coins: 4, gold: [2, 4], seeds: 6, gem: 3 }, gone: 0.9 },
            // Скатерть-самобранка: the tablecloth of the old tales that lays itself. It rolls out behind him (on a `rope` of slack, so it
            // follows his way in smooth bends) till `len` of it is laid or `lay` s are up; shorter than `least`, it rolls on by itself at
            // `self` a second. Every `seat` along it, `off` to either side, is a place with a dish. Any plain foe or elite within `call`
@@ -3485,6 +3497,7 @@ const TIPS = {
   depart: { run: true, text: 'Узелок собран! Отпусти стик, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт', desk: 'Узелок собран! Замри, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт' },
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   kasha: { run: true, text: 'Горшочек, вари! Каша растекается, и пешие враги в ней вязнут. Чем дольше варится, тем крепче, но ждать до конца нельзя: убежит. Вернись, тронь горшочек, и каша втянется обратно со всеми, кто в ней стоит, а потом выплеснется. Поспевшая каша прибавит сил' },
+  milk: { run: true, text: 'Молочная река, кисельные берега! Беги, и она разольётся за тобой. Враги вязнут в киселе, а молоко уносит их назад и выплёскивает там, где лежала крынка. Встань в реку сам: молоко лечит' },
   saucer: { run: true, text: 'Катись, яблочко, по блюдечку! Беги, и блюдечко накренится: яблоко покатится вперёд. Повернёшь или встанешь, и оно полетит назад, прямо в погоню. Чем быстрее катится, тем больнее бьёт. Собьёт 24 врагов, нальётся соком и лучше вылечит' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
   fern: { run: true, text: 'Цвет папоротника: беги и не оглядывайся. Кого оставишь за спиной, того оплетёт папоротник и обожжёт огненный цветок. Оглянешься, и цвет погаснет, а добежишь до конца, и откроется клад' },
@@ -3726,6 +3739,7 @@ const ACHIEVEMENTS = {
   truSneeze: { name: 'Будь здоров!', text: 'Чихни так, чтобы следом чихнули 80 врагов', stat: 'snzBest', goal: 80, gold: 120 },
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },
+  milkRun: { name: 'Реки молочные', text: 'Унеси одной молочной рекой 30 врагов', stat: 'mlkBest', goal: 30, gold: 120 },
   appleRoll: { name: 'Катись, яблочко', text: 'Сбей одним яблоком на блюдечке 30 врагов', stat: 'sauBest', goal: 30, gold: 120 },
   bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },
   noLook: { name: 'Без оглядки', text: 'Оплети 25 врагов одним цветком папоротника', stat: 'fernBest', goal: 25, gold: 120 },

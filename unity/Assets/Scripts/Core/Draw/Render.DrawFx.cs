@@ -553,6 +553,7 @@ namespace Twilight.Core
           } else if (f.type == "irispass" || f.type == "irisplop" || f.type == "irisback") { irisFx(f, X, Y);   // Радуга
           } else if (f.type == "lgup" || f.type == "lgland" || f.type == "lgpoof") { leagueFx(f, X, Y);   // Сапоги-скороходы
           } else if (f.type == "kasboom" || f.type == "kaseat" || f.type == "kasfed") { kasFx(f, X, Y);   // Горшочек каши
+          } else if (f.type == "mlkspit" || f.type == "mlkdrop" || f.type == "mlksip") { mlkFx(f, X, Y);   // Крынка молока
           } else if (f.type == "sauhit" || f.type == "sauclang" || f.type == "sauripe" || f.type == "saueat") { sauFx(f, X, Y);   // Яблочко на блюдечке
           } else if (f.type == "turland" || f.type == "turfall") { turnipFx(f, X, Y);   // Репка
           } else if (f.type == "clothbite" || f.type == "clothshake") { clothFx(f, X, Y);   // Скатерть-самобранка

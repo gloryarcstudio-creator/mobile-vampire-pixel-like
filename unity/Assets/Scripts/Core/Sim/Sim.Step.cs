@@ -293,6 +293,7 @@ namespace Twilight.Core
             if (s.sword != null) swordSystem(s, dt);   // Меч-кладенец
             if (s.salute != null || s.salRows.Count > 0) saluteSystem(s, dt);   // Потешные огни
             if (s.kas.Count > 0 || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
+            if (s.mlks.Count > 0) mlkSystem(s, dt);   // Крынка молока
             if (s.sau != null) sauSystem(s, dt);   // Яблочко на блюдечке
             if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка

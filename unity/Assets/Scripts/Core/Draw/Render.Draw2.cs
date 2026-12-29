@@ -825,6 +825,7 @@ namespace Twilight.Core
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
             if (s.league != null) light(X(s.league.st == "solo" ? s.league.x : h.x), Y(s.league.st == "solo" ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
             foreach (var k in s.kas) if (k.st != "done") light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+            foreach (var k in s.mlks) if (k.st != "dry") for (int i = 0; i < k.P.Count; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
             if (s.sau != null && !s.over) { var C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
             if (s.turnip != null) {   // Репка: gold in the dark, and brighter once there are enough of them
               var k = s.turnip; var C = CONFIG.props.turnip; bool up = k.st == "air", on = k.st == "row" && k.row.Count >= C.need; double q = Min(1, k.t / C.air);
@@ -1034,6 +1035,7 @@ namespace Twilight.Core
         if (s.bkh != null) bkhOver(s, X, Y);   // Бархан: its dust
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
+        if (s.mlks.Count > 0) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
         if (s.sph != null) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
         if (s.swnN > 0) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
         if (s.anv != null) anvAir(s, X, Y);   // Небесная кузня: the hammer

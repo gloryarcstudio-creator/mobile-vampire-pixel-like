@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf' };
+const FIND_ARROW = { starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -1460,6 +1460,138 @@ function createRenderer(canvas) {
       l.fillStyle = '#ff9ab0'; for (let i = 0; i < 4; i++) { const q = k * 1.4 - i * 0.16; if (q <= 0 || q >= 1) continue; const hx = x + [-13, 12, -6, 16][i] + Math.round(Math.sin(q * 6 + i) * 2), hy = Math.round(by + 6 - q * 22); l.globalAlpha = 1 - q; l.fillRect(hx - 2, hy, 2, 2); l.fillRect(hx + 1, hy, 2, 2); l.fillRect(hx - 2, hy + 1, 5, 2); l.fillRect(hx - 1, hy + 3, 3, 1); l.fillRect(hx, hy + 4, 1, 1); }
     } else {   // kasfed: one of them has eaten himself whole
       l.globalAlpha = 1 - k; l.fillStyle = '#8af06a'; const py = y - 16 - Math.round(k * 12); l.fillRect(x - 3, py, 7, 1); l.fillRect(x, py - 3, 1, 7);
+    }
+    l.globalAlpha = 1;
+  }
+  // Крынка молока. `mlkGround`: the river, milk between banks of kissel, lit as a soft low roll on either side; its picture is kept (`mlkPics`) and painted
+  // anew only while it grows, turns to butter or dries. `mlkOver`: a piece of it once more; `mlkLip`: the kissel round the feet of whoever is stuck in it; `mlkDip`: who is afloat in the milk; `mlkWade`: the hero in it;
+  // `mlkAir`: the jug over his shoulder, those it spits out, in the air
+  const MLK_JAM = [[0x5e, 0x10, 0x28], [0x92, 0x1e, 0x3c], [0xc4, 0x34, 0x54], [0xe6, 0x5c, 0x76], [0xff, 0x92, 0x9e], [0xff, 0xd4, 0xd4]];
+  const MLK_WET = [[0x9c, 0xac, 0xd2], [0xce, 0xd8, 0xee], [0xee, 0xf1, 0xf9], [0xff, 0xff, 0xff]], MLK_FAT = [[0xb8, 0x78, 0x1c], [0xf0, 0xbc, 0x3c], [0xff, 0xdc, 0x62], [0xff, 0xf2, 0xa4]];
+  let mlkPics = [];
+  function mlkPic(k) {   // which point of it is the nearest to each pixel, and how far
+    const C = CONFIG.props.milk, sq = C.squash, R = Math.ceil((C.w + C.bank) * PPU * 1.12) + 2, P = k.P, n = P.length;
+    let q = mlkPics.find(o => o.k === k); if (q && q.n === n) return q;
+    if (!q) { q = { k, n: 0, x: 0, y: 0, w: 0, h: 0, c: document.createElement('canvas'), g: null, D: null, at: null, age: null, S: null, sig: '' }; mlkPics.push(q); if (mlkPics.length > 4) mlkPics.shift(); }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    q.n = n; q.sig = ''; q.x = x0; q.y = y0; q.w = Math.ceil((x1 - x0) * PPU) + R * 2 + 1; q.h = Math.ceil((y1 - y0) * PPU) + R * 2 + 1; q.c.width = q.w; q.c.height = q.h; q.g = q.c.getContext('2d');
+    const N = q.w * q.h, m = (n - 1) * 3 + 1; q.D = new Float32Array(N).fill(1e9); q.at = new Int16Array(N); q.up = new Float32Array(N); q.S = new Float32Array(m); q.age = new Float32Array(m);
+    for (let j = 0; j < m; j++) {
+      const i = Math.min(n - 1, Math.floor(j / 3)), a = P[i], b = P[Math.min(n - 1, i + 1)], u = j / 3 - i, x = (a[0] + (b[0] - a[0]) * u - x0) * PPU + R, y = (a[1] + (b[1] - a[1]) * u - y0) * PPU + R; q.S[j] = a[2] + (b[2] - a[2]) * u; q.age[j] = a[3] + (b[3] - a[3]) * u;
+      const ry = Math.ceil(R * sq);
+      for (let v = Math.max(0, Math.round(y) - ry); v <= Math.min(q.h - 1, Math.round(y) + ry); v++) {
+        const dy = (v - y) / sq, w = Math.sqrt(Math.max(0, R * R - dy * dy)), ua = Math.max(0, Math.round(x - w)), ub = Math.min(q.w - 1, Math.round(x + w));
+        for (let e = ua, o = v * q.w + ua; e <= ub; e++, o++) { const dx = e - x, d = dx * dx + dy * dy; if (d < q.D[o]) { q.D[o] = d; q.at[o] = j; q.up[o] = -(dx * 0.42 + dy * 0.9); } }
+      }
+    }
+    for (let o = 0; o < N; o++) if (q.D[o] < 1e8) { q.D[o] = Math.sqrt(q.D[o]); q.up[o] = q.D[o] > 0.01 ? q.up[o] / q.D[o] : 0; }
+    return q;
+  }
+  function mlkPaint(k, q) {
+    const C = CONFIG.props.milk, W = C.w * PPU, B = C.bank * PPU, m = q.S.length, grown = k.age - q.age[m - 1] >= C.grow, fat = k.st === 'butter' ? k.t / 0.6 : k.st === 'dry' && k.fat ? 9 : 0;
+    const sig = k.st + (grown ? '' : k.age.toFixed(3)) + (k.st === 'dry' || k.st === 'butter' && fat < 1.3 ? k.t.toFixed(3) : ''); if (sig === q.sig) return; q.sig = sig;
+    const img = q.g.createImageData(q.w, q.h), D = img.data, gw = new Float32Array(m), gb = new Float32Array(m), Lk = q.S[m - 1] || 1;
+    for (let j = 0; j < m; j++) {
+      let g = Math.max(0, Math.min(1, (k.age - q.age[j]) / C.grow)); g = 1 - (1 - g) * (1 - g);
+      if (k.st === 'dry') g *= Math.max(0, Math.min(1, 1.35 - k.t / C.gone * 1.35 - (1 - q.S[j] / Lk) * 0.35 + 0.35 * (1 - k.t / C.gone)));
+      gw[j] = W * g; gb[j] = B * g * (1 + 0.13 * Math.sin(q.S[j] * 0.23 + k.seed * 9) + 0.05 * Math.sin(q.S[j] * 0.37 + k.seed * 5));
+    }
+    for (let o = 0, N = q.w * q.h; o < N; o++) {
+      const d = q.D[o]; if (d > 1e8) continue;
+      const j = q.at[o], w = gw[j], b = gb[j]; if (d >= w + b || w < 1) continue;
+      const L = q.up[o]; let col;
+      if (d >= w) {
+        const u = (d - w) / b, v = 0.5 + (u * 2 - 1) * L * 0.62 + (1 - Math.abs(u * 2 - 1)) * 0.16;
+        const shine = (L > 0.2 ? u > 0.5 && u < 0.68 : L < -0.2 && u > 0.24 && u < 0.4) && (q.S[j] + k.seed * 20) % 13 < 9;   // a wet streak along it
+        col = d >= w + b - 1.1 ? MLK_JAM[0] : u < 0.1 ? MLK_JAM[1] : shine ? MLK_JAM[5] : MLK_JAM[v > 0.82 ? 4 : v > 0.52 ? 3 : v > 0.3 ? 2 : 1];
+      } else {
+        const F = fat > 0 && q.S[j] < fat * Lk * 1.05 ? MLK_FAT : MLK_WET, x = o % q.w, y = (o - x) / q.w;
+        col = L > 0.2 && d > w - 3 ? F[0] : d > w - 1.6 ? F[1] : L > -0.1 && d > w - 6 ? F[1] : F === MLK_FAT ? F[hash(x >> 2, y >> 1) > 0.7 ? 1 : hash(x >> 1, y >> 1) > 0.55 ? 3 : 2] : F[d > w * 0.55 ? 2 : 3];
+      }
+      D[o * 4] = col[0]; D[o * 4 + 1] = col[1]; D[o * 4 + 2] = col[2]; D[o * 4 + 3] = 255;
+    }
+    q.g.putImageData(img, 0, 0);
+  }
+  function mlkGround(s, X, Y) {
+    const C = CONFIG.props.milk, R = Math.ceil((C.w + C.bank) * PPU * 1.12) + 2;
+    for (const k of s.mlks) {
+      if (k.P.length < 2) continue;
+      const q = mlkPic(k); mlkPaint(k, q); l.drawImage(q.c, Math.round(X(q.x)) - R, Math.round(Y(q.y)) - R);
+      if (k.st === 'dry') continue;
+      const Lk = k.P[k.P.length - 1][2], run = s.freezeT > 0 ? 0 : k.age * C.flow, put = (S, o, w, col) => { const [x, y, ux, uy] = mlkAt(k, S); l.fillStyle = col; l.fillRect(Math.round(X(x + uy * o)), Math.round(Y(y - ux * o * C.squash)), w, 1); };
+      const wide = S => { const i = Math.min(k.P.length - 1, Math.ceil(S / C.gap)); return Math.min(1, (k.age - k.P[i][3]) / C.grow); };
+      if (k.st === 'butter') {   // a golden shine runs over it
+        for (let i = 0, n = Math.floor(Lk / 7); i < n; i++) { const S = (i + 0.5) * 7, tw = Math.sin(s.t * 9 + i * 2.4); if (tw > 0.2 && S < k.t / 0.6 * Lk) { const [x, y] = mlkAt(k, S), px = Math.round(X(x) + ((i * 37 % 17) - 8)), py = Math.round(Y(y) + ((i * 29 % 13) - 6)); l.fillStyle = '#ffffff'; l.fillRect(px - 1, py, 3, 1); l.fillRect(px, py - 1, 1, 3); } }
+        continue;
+      }
+      for (let i = 0, n = Math.ceil(Lk / 19); i < n; i++) {   // ripples, bowed the way it runs
+        let S = (i * 19 - run) % Lk; if (S < 0) S += Lk; if (wide(S) < 0.9) continue;
+        for (let j = -4; j <= 4; j++) { const e = S - 5 + Math.abs(j) * 1.5; if (e > 0 && e < Lk) { put(e, j * 1.75, 3, '#8ea2d4'); put(e + 1.2, j * 1.75, 3, '#ccd7ee'); } }
+      }
+      for (let i = 0, n = Math.ceil(Lk / 9); i < n; i++) {   // foam and swirls of pink off the banks, carried along
+        let S = (i * 9 + (i * 53 % 11) * 0.7 - run * 1.12) % Lk; if (S < 0) S += Lk; if (wide(S) < 0.95) continue;
+        const d = i % 2 ? 1 : -1, o = d * (3.5 + (i * 31 % 13) / 13 * 3.6); put(S, o, 3, i % 3 ? '#ffc4cf' : '#8fa2d0'); put(S + 1.8, o + d * 0.5, 2, i % 3 ? '#ffdfe4' : '#c2cfea');
+      }
+      const [mx, my, ux, uy] = mlkAt(k, 0), x = X(mx), y = Y(my), kick = Math.max(0, 1 - (k.age - k.spat) / 0.25);   // it wells up at the mouth
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + s.t * 5, r = (4 + i % 3 * 3.2) * (1 + kick * 0.35); l.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#93a5d2' : '#ffc4cf'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.75), 2, 1); }
+      for (let i = 0; i < 5; i++) { const q = (s.t * 2.2 + i / 5) % 1, px = x + ux * (4 + q * (12 + kick * 10)) + uy * (i - 2) * 4, py = y + uy * (4 + q * (12 + kick * 10)) - ux * (i - 2) * 3.4 - Math.sin(q * Math.PI) * (7 + kick * 9); l.fillStyle = i % 2 ? '#ffffff' : '#dbe4f6'; l.fillRect(Math.round(px), Math.round(py), 2, 2); }
+    }
+  }
+  function mlkLip(s, a, sx, sy) {   // stuck: the kissel clings to his feet
+    const w = Math.max(4, Math.round(a.r * PPU * 0.75)), u = Math.round(Math.sin(s.t * 7 + a.phase) * 1.2);
+    pxEllipse(l, sx, sy + 1, w + 2, 2.6, '#921e3c'); pxEllipse(l, sx, sy, w + 1, 2, '#e65c76'); l.fillStyle = '#ffb0b8'; l.fillRect(sx - w + 1, sy - 1, 3, 1);
+    l.fillStyle = '#c43454'; l.fillRect(sx - 3, sy - 3 - u, 2, 3 + u); l.fillRect(sx + 2, sy - 3 + u, 2, 3 - u);
+  }
+  function mlkSunk(a, sz) { return Math.round((sz.h * -0.16 + a.r * 0.6 * PPU) * Math.min(1, a.lasso.t / 0.15)); }   // its feet a third of its height under the milk
+  function mlkOver(k, X, Y, x, y, w, h) {   // the river once more, over what is under it: the x, y, w, h of the screen
+    const C = CONFIG.props.milk, R = Math.ceil((C.w + C.bank) * PPU * 1.12) + 2, q = mlkPic(k), ox = Math.round(X(q.x)) - R, oy = Math.round(Y(q.y)) - R, x0 = Math.max(x, ox), y0 = Math.max(y, oy), x1 = Math.min(x + w, ox + q.w), y1 = Math.min(y + h, oy + q.h);
+    if (x1 > x0 && y1 > y0) l.drawImage(q.c, x0 - ox, y0 - oy, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  }
+  function mlkDip(s, a, X, Y, sx, wl, w, S) {   // the milk over all of him below the line of it, and the ring he makes
+    const k = s.mlks.find(o => o.id === a.lasso.m); if (!k) return;
+    mlkOver(k, X, Y, sx - w - 8, wl, w * 2 + 16, S + 6); l.fillStyle = '#8fa2d0'; l.fillRect(sx - w + 2, wl, w * 2 - 4, 1);
+    const q = (s.t * 2 + a.phase) % 1, d = Math.round(w + 1 + q * 4); l.globalAlpha = 1 - q; l.fillStyle = '#8fa2d0'; l.fillRect(sx - d, wl + 1, 2, 1); l.fillRect(sx + d - 2, wl + 1, 2, 1); l.globalAlpha = 1;
+    if (Math.sin(s.t * 11 + a.phase * 3) > 0.3) { l.fillStyle = '#ffffff'; const e = a.id % 2 ? 1 : -1; l.fillRect(sx + e * (w - 1), wl - 4, 2, 2); l.fillRect(sx + e * (w + 2), wl - 2, 1, 1); }
+  }
+  function mlkAir(s, X, Y) {
+    const C = CONFIG.props.milk, h = s.hero;
+    for (const e of s.enemies) {   // spat out, head over heels, milk flying off them
+      const L = e.lasso; if (!L || e.dead || L.ph !== 'mlkfly') continue;
+      const k = Math.min(1, L.t / L.air), x = X(e.x), y = Y(e.y) - lassoLift(e), es = SP[ENEMIES[e.type].sprite][0];
+      for (let j = 8; j >= 1; j--) {
+        const q = k - j * 0.05; if (q <= 0) continue;
+        const px = X(L.x0 + (L.x1 - L.x0) * q), py = Y(L.y0 + (L.y1 - L.y0) * q) - GOAT_PEAK * 4 * q * (1 - q); l.globalAlpha = 1 - j * 0.09;
+        for (let m = -1; m <= 1; m++) { const z = j > 5 ? 1 : j > 2 ? 2 : 3; l.fillStyle = m ? '#dbe4f6' : '#ffffff'; l.fillRect(Math.round(px + m * (3 + (j * 7 + e.id) % 4)), Math.round(py + ((j * 5 + m * 3 + e.id) % 7) - 3 + j * 0.8), z, z); }
+      }
+      l.globalAlpha = 1;
+      const im = Math.floor(L.t * 14) % 2 ? es.f : es.n, a = Math.floor(L.t * 16) * Math.PI / 2 * (L.ux < 0 ? -1 : 1);
+      l.save(); l.translate(Math.round(x), Math.round(y)); l.rotate(a); l.drawImage(im, -Math.floor(es.w / 2), -Math.floor(es.h / 2)); l.restore();
+    }
+    const k = s.mlks.find(o => o.st === 'pour'); if (!k || h.hp <= 0) return;
+    const g = CONFIG.bog.foot, tx = X(k.x), ty = Y(k.y), hx = X(h.x), hy = Y(h.y) - heroUp(s), d = tx - hx > 2 ? 1 : tx - hx < -2 ? -1 : -(h.facing || 1), jx = Math.round(hx + d * 9), jy = Math.round(hy - 13), f = Math.floor(s.t * 9) % 4, x0 = jx + d * 11, y0 = jy + 5;
+    for (let j = 0, n = Math.max(8, Math.ceil(Math.hypot(tx - x0, ty - y0) / 1.5)); j <= n; j++) {   // the stream out of it
+      const q = j / n, x = x0 + (tx - x0) * q, y = y0 + (ty - y0) * q * q, w = 3 + (Math.floor(j / 2 - s.t * 30) % 3 === 0 ? 1 : 0); l.fillStyle = '#c4d0ea'; l.fillRect(Math.round(x) - 1, Math.round(y), w + 1, 2); l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 1, Math.round(y), w - 1, 2);
+    }
+    for (let i = 0; i < 6; i++) { const q = (s.t * 3.4 + i / 6) % 1, a = i * 2.4 + k.seed * 6; l.fillStyle = i % 2 ? '#ffffff' : '#dbe4f6'; l.fillRect(Math.round(tx + Math.cos(a) * q * 11), Math.round(ty + Math.sin(a) * q * 6 - Math.sin(q * Math.PI) * 8), 2, 2); }
+    spr('mlkjug', f === 3 ? 1 : f, jx, jy, d > 0);
+    const left = 1 - k.L / k.len, bw = 16; l.fillStyle = '#0e1436'; l.fillRect(jx - bw / 2 - 1, jy - 16, bw + 2, 4); l.fillStyle = '#ffffff'; l.fillRect(jx - bw / 2, jy - 15, Math.round(bw * left), 2);   // how much is left in it
+  }
+  function mlkWade(s, X, Y, sx, sy) {   // he stands in it to the ankles; white on his lip while he drinks
+    const h = s.hero, k = s.mlks.find(o => (o.st === 'pour' || o.st === 'run') && mlkNear(o, h.x, h.y + CONFIG.bog.foot)[0] < CONFIG.props.milk.w - 1); if (!k || h.fly) return;
+    mlkOver(k, X, Y, sx - 16, sy, 32, 12); l.fillStyle = '#8fa2d0'; l.fillRect(sx - 7, sy, 14, 1);
+    const q = s.t * 1.6 % 1, d = Math.round(10 + q * 5); l.globalAlpha = 1 - q; l.fillStyle = '#8fa2d0'; l.fillRect(sx - d, sy + 3, 3, 1); l.fillRect(sx + d - 3, sy + 3, 3, 1); l.fillRect(sx - d + 3, sy + 7, 3, 1); l.fillRect(sx + d - 6, sy + 7, 3, 1); l.globalAlpha = 1;
+  }
+  function mlkFx(f, X, Y) {
+    const x = Math.round(X(f.x)), y = Math.round(Y(f.y)), k = f.t / f.life, e = 1 - (1 - k) * (1 - k), up = f.type === 'mlkspit', R = up ? 15 : f.r * PPU * 0.8;
+    if (f.type === 'mlksip') {   // a drop for him, and a little strength
+      const d = f.n % 2 ? 1 : -1, px = x + d * Math.round(9 + 3 * e), py = y - 6 - Math.round(16 * e); l.globalAlpha = Math.min(1, (1 - k) * 2.5);
+      l.fillStyle = '#0e1436'; l.fillRect(px - 3, py - 1, 7, 5); l.fillRect(px - 2, py - 3, 5, 8); l.fillStyle = '#ffffff'; l.fillRect(px - 2, py, 5, 3); l.fillRect(px - 1, py - 2, 3, 6); l.fillStyle = '#c4d0ea'; l.fillRect(px + 1, py + 1, 1, 2);
+      l.fillStyle = '#8af06a'; l.fillRect(px + 5, py - 1, 5, 1); l.fillRect(px + 7, py - 3, 1, 5); l.globalAlpha = 1; return;
+    }
+    l.globalAlpha = Math.min(1, (1 - k) * 2);
+    if (!up) for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; l.fillStyle = i % 3 ? '#ffffff' : '#a9b8de'; l.fillRect(Math.round(x + Math.cos(a) * R * e), Math.round(y + Math.sin(a) * R * e * 0.6), 2, 1); }
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.399 + f.seed, d = (0.3 + (i * 31 % 17) / 17 * 0.8) * R * e, z = Math.sin(Math.min(1, k * 1.1) * Math.PI) * (up ? 14 + i * 13 % 16 : 8 + i * 13 % 9), r = i % 3 === 0 ? 3 : 2; l.fillStyle = '#8fa2d0'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.6 - z) + 1, r, r); l.fillStyle = '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.6 - z), r, r);
     }
     l.globalAlpha = 1;
   }
@@ -3700,7 +3832,8 @@ function createRenderer(canvas) {
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
-    if (L.ph === 'butt' || L.ph === 'mitfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
+    if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
+    if (L.ph === 'butt' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
@@ -3733,7 +3866,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt') continue;
+      if (!L || e.dead || L.ph === 'butt' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -11137,6 +11270,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     }
 
     if (s.kas.length) kasGround(s, X, Y);   // Горшочек каши: the porridge, under every mark on the ground
+    if (s.mlks.length) mlkGround(s, X, Y);   // Крынка молока: the river
     if (s.sau && !s.over) sauGround(s, X, Y);   // Яблочко на блюдечке: under every mark on the ground
 
     const al = s.altar;   // Алтарь обета: the dais, a charge ring while the hero stands on it, a pulse to draw the eye
@@ -11330,6 +11464,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'milk') glow(px, py, 20, 'rgba(255,190,214,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'saucer') glow(px, py, 20, 'rgba(150,190,255,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turnip') glow(px, py, 20, 'rgba(255,220,100,A)', 0.36 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'turslice') {   // Репка: a slice, still sweet
@@ -11356,7 +11491,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -12800,6 +12935,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         }
         for (const k of s.traps) if (k.hero && !k.open && !k.dead) spr('trap', 3, X(k.x), Y(k.y) - 2);   // «Забытые капканы»: the old jaws shut on his leg, over his feet
         if (s.kasMight > 0) kasAura(s, sx, sy);   // Горшочек каши
+        if (s.mlks.length) mlkWade(s, X, Y, sx, Math.round(Y(h.y + CONFIG.bog.foot)));   // Крынка молока
         if (s.irisMight > 0) irisAura(s, sx, sy);   // Радуга
         if (s.chinaGlow > 0) chinaAura(s, sx, sy);   // Посуда к счастью
         if (s.placeLeft > 0) {   // Место силы: a golden glow about him, sparks rising off him; out of the circle it dims as the gold wears off
@@ -13392,6 +13528,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         + (d.knife && a.state && !ice ? vlkLift(a) : 0)   // Волкодлак: over the stump, or in his spring
         + (d.jab && a.state === 'fly' ? heronLift(a, d.jab) : 0)   // Цапля: in flight to a pool
         - (a.swimT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.3 * swimDip(a)) : 0)   // Тонкий лёд: sunk to the chest
+        - (a.lasso && a.lasso.ph === 'mlk' && !ice ? mlkSunk(a, sz) : 0)   // Крынка молока: up to the chest in it
         - (a.pitT > 0 && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.42 * chmDip(a)) : 0)   // «Пропасть за спиной»: down in the pit
         - (a.bkhT > s.t && !ice ? Math.round(sz.h * (a.elite ? 1.7 : 1) * 0.2 * bkhSunk(s, a)) : 0);   // Бархан: sunk to the waist in sand
       if (a.riseT > 0) {   // a drowned climbing back out of the mire, or the dead out of the ground
@@ -13565,9 +13702,10 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (tr) eliteSign(tr, sx + 7, cy0 - 2);
         if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
         if (s.kas.length && !a.boss && !d.float && !d.wobble && !d.dive && !d.ghost && !a.under) kasLip(s, a, sx, Math.round(Y(a.y + a.r * 0.6)) + 3);   // Горшочек каши: in it up to the ankles
+        if (a.mlkB > s.t) mlkLip(s, a, sx, Math.round(Y(a.y + a.r * 0.6)) + 3);   // Крынка молока: stuck in its bank
         continue;
       }
-      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+      if (a.lasso && (a.lasso.ph === 'butt' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
@@ -13862,6 +14000,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         l.strokeStyle = `rgba(214,236,255,${(0.8 * (1 - rr)).toFixed(3)})`; l.lineWidth = 1;
         l.beginPath(); l.ellipse(sx, wl + 1, ww * (0.45 + rr * 0.4), 2 + rr * 2, 0, 0, Math.PI * 2); l.stroke();
       }
+      if (a.lasso && a.lasso.ph === 'mlk' && !ice) mlkDip(s, a, X, Y, sx, Math.round(Y(a.y + a.r * 0.6)) - 2, Math.min(12, Math.round(sz.w * 0.42)), Math.round(sz.h * 0.34));   // Крынка молока
+      if (a.mlkB > s.t && !a.lasso && !a.boss && !ice) mlkLip(s, a, sx, Math.round(Y(a.y + a.r * 0.6)) + 3);   // …or stuck in its bank
       if (a.pitT > 0 && !ice) chmSunk(s, a, sx, sy + bob, sz);   // «Пропасть за спиной»
       if (a.bkhT > s.t && !ice) {   // Бархан: a heap of sand up to the waist
         const hh = sz.h * (a.elite ? 1.7 : 1), ww = sz.w * (a.elite ? 1.7 : 1), S = Math.round(hh * 0.2 * bkhSunk(s, a)), wl = Math.round(sy + bob + hh / 2), rx = Math.round(ww * 0.5) + 1, up = Math.round(S * 0.9) + 2, dn = S + 1;
@@ -14704,6 +14844,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
         for (const k of s.kas) if (k.st !== 'done') light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+        for (const k of s.mlks) if (k.st !== 'dry') for (let i = 0; i < k.P.length; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
         if (s.sau && !s.over) { const C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
         if (s.turnip) {   // Репка: gold in the dark, and brighter once there are enough of them
           const k = s.turnip, C = CONFIG.props.turnip, up = k.st === 'air', q = Math.min(1, k.t / C.air), on = k.st === 'row' && k.row.length >= C.need;
@@ -14910,6 +15051,7 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
     if (s.bkh) bkhOver(s, X, Y);   // Бархан: its dust
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
+    if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
     if (s.sph) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
     if (s.swnN) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
     if (s.anv) anvAir(s, X, Y);   // Небесная кузня: the hammer
@@ -15463,6 +15605,8 @@ const ELITE_GLOW = { stilt: '255,150,60', thimble: '200,214,255', mantle: '255,9
         leagueFx(f, X, Y);
       } else if (f.type === 'kasboom' || f.type === 'kaseat' || f.type === 'kasfed') {   // Горшочек каши
         kasFx(f, X, Y);
+      } else if (f.type === 'mlkspit' || f.type === 'mlkdrop' || f.type === 'mlksip') {   // Крынка молока
+        mlkFx(f, X, Y);
       } else if (f.type === 'sauhit' || f.type === 'sauclang' || f.type === 'sauripe' || f.type === 'saueat') {   // Яблочко на блюдечке
         sauFx(f, X, Y);
       } else if (f.type === 'turland' || f.type === 'turfall') {   // Репка

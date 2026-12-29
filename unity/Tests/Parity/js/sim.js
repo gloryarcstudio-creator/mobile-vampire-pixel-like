@@ -56,6 +56,8 @@ function botDash(s) {
 // `toLamp` (--to-lamp): Джинн: rubs one lamp as soon as it is out, stands between the palms by the next and rubs it once he is felled, runs from the third till it is far behind; every fourth he leaves alone
 // `toSaucer` (--to-saucer): Яблочко на блюдечке: swings the apple at the crowd, runs the way it rolls; with every third saucer he stands, with every fourth he does as he likes
 // `toCrane` (--to-crane): Журавлиный клин: every third flock he lets go by, the rest he runs to meet
+// `toMilk` (--to-milk): Крынка молока: by the river's number: pours it in a ring and keeps inside; pours it out straight and walks back along it; winds across his own river; stands still half
+// the time, and then goes his own way
 // `toKasha` (--to-kasha): Горшочек каши: by the pot's number: stays about and tells it to stop in the last two seconds; as soon as it may be told; stands in the porridge till it boils over;
 // comes back when it is done, straight through the crowd
 // `toSneeze` (--to-sneeze): Чих к правде: in the last quarter of a second turns to the thickest of the crowd, with every fourth sneeze to the toughest foe in reach, with the next one does as he likes
@@ -63,7 +65,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -388,6 +390,25 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     for (const e of s.enemies) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (e.dead || e.prop || d > 130) continue; ux += x / d / (d + 30); uy += y / d / (d + 30); if (!best || e.maxHp > best.maxHp) best = e; }
     if (best && s.sneeze.id % 4 === 2) { ux = best.x - h.x; uy = best.y - h.y; }
     const l = Math.hypot(ux, uy); if (l > 1e-6) return { x: ux / l, y: uy / l };
+  }
+  if (toMilk && !h.fly && !s.mlks.some(o => o.st === 'pour' || o.st === 'run')) {   // none running: for the next jug, or a lantern to break
+    let b = null, bd = 220; for (const p of [...s.pickups.filter(q => q.kind === 'milk'), ...s.props]) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
+  }
+  if (toMilk && !h.fly && s.mlks.length) {
+    const k = s.mlks.find(o => o.st === 'pour') || s.mlks.find(o => o.st === 'run');
+    if (k) {
+      const m = k.id % 4, go = (x, y) => { const d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d }; };
+      if (k.st === 'pour') {
+        if (m === 1) return go(Math.cos(k.L / 38), Math.sin(k.L / 38));
+        if (m === 2) return go(k.seed - 0.5, 1);
+        if (m === 3) return go(Math.cos(k.L / 17), Math.sin(k.L / 17) + 0.2);
+        if (k.t % 2 < 1) return { x: 0, y: 0 };
+      } else if (m === 1 || m === 3) {
+        let x = 0, y = 0; for (const p of k.P) { x += p[0] / k.P.length; y += p[1] / k.P.length; }
+        return Math.hypot(x - h.x, y - h.y - 5) > 8 ? go(x - h.x, y - h.y - 5) : { x: 0, y: 0 };
+      } else if (m === 2) { const p = k.P[Math.max(0, k.P.length - 1 - Math.floor(k.t * 6))]; return Math.hypot(p[0] - h.x, p[1] - h.y - 5) > 6 ? go(p[0] - h.x, p[1] - h.y - 5) : { x: 0, y: 0 }; }
+    }
   }
   if (toKasha && !h.fly) {
     const k = s.kas.find(o => o.st === 'boil');

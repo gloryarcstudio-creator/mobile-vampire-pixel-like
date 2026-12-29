@@ -104,6 +104,7 @@ function createGame(seed, opts = {}) {
     depart: null, depN: 0, depBroke: 0, depSat: 0, depBest: 0, depShots: 0, depRoads: 0, depPosts: 0, depFull: 0, depBack: 0, depHits: 0, depKills: 0, depGlow: 0, depMight: 0,   // Присядем на дорожку (OMENS): his bundle, his road (see departStep), times he sat down, got up too soon, foes that sat down, the most at once, shots that fell, roads, milestones, whole roads, times he came back, foes thrown by the milestones, felled, s his blows are heavier yet, by how much
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
+    mlks: [], mlkN: 0, mlkHeld: 0, mlkHits: 0, mlkKills: 0, mlkBest: 0, mlkButters: 0, mlkGold: 0, mlkShy: 0, mlkDrunk: 0,   // Крынка молока: the rivers; jugs, foes carried off, blows by the spat-out, slain by them, most by one river, churned to butter, gold of it, elites struck
     kas: [], kasN: 0, kasStops: 0, kasLate: 0, kasOver: 0, kasHeld: 0, kasHits: 0, kasKills: 0, kasBest: 0, kasAte: 0, kasGold: 0, kasFed: 0, kasMight: 0, kasSafe: -9,   // Горшочек каши: the pots boiling now, how many he had, told to stop, in the last seconds, boiled over, foes dragged in, struck, felled, the most by one, health eaten, coins, foes who ate themselves whole; s of strength left; till when no one can hurt him
     sau: null, sauN: 0, sauHits: 0, sauKills: 0, sauClangs: 0, sauRang: 0, sauShots: 0, sauRipe: 0, sauAte: 0, sauSeeds: 0, sauBest: 0,   // Яблочко на блюдечке: the saucer now, how many he had, foes struck, felled, rings of the rim, foes they struck, shots crushed, apples ripe, health eaten, crystals, most by one
     turnip: null, turSeq: 0, turN: 0, turJoined: 0, turTugs: 0, turPulls: 0, turSelf: 0, turFell: 0, turHits: 0, turKills: 0, turBest: 0, turSlices: 0, turGold: 0, turChests: 0, turNoAt: -9,   // Репка: the one in the ground (see turnipSystem), its number, how many were sown, foes that took hold, his tugs before there were enough, pulled out with him, without him, foes toppled, struck where it fell, felled, the longest row, slices eaten, gold, chests, when he tugged last
@@ -724,6 +725,7 @@ function stepGame(s, dt, input) {
   if (s.sword) swordSystem(s, dt);   // Меч-кладенец
   if (s.salute || s.salRows.length) saluteSystem(s, dt);   // Потешные огни
   if (s.kas.length || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
+  if (s.mlks.length) mlkSystem(s, dt);   // Крынка молока
   if (s.sau) sauSystem(s, dt);   // Яблочко на блюдечке
   if (s.turnip) turnipSystem(s, dt);   // Репка
   if (s.cloth) clothSystem(s, dt);   // Скатерть-самобранка
@@ -2947,6 +2949,7 @@ function enemySystem(s, dt) {
       * (s.organ && s.organ.streak > 0 ? organLull(s, e) : 1)   // Хрустальный орган: they listen
       * (s.bkh && bkhSlows(s, e, def) ? CONFIG.barkhan.slow : 1)   // Бархан: wading through the loose sand of its hollow
       * (s.kas.length && !e.boss && !def.float && !def.wobble && !def.dive && !def.ghost && kasIn(s, e.x, e.y + e.r * 0.6) ? CONFIG.props.kasha.wade : 1)   // Горшочек каши: wading through the porridge
+      * (e.mlkB > s.t ? CONFIG.props.milk.stick[e.boss ? 2 : e.elite ? 1 : 0] : 1)   // Крынка молока: stuck in the kissel
       * (s.flax && !e.boss && flxLulls(s, e) ? ENEMIES.noon.flax.lazy : 1)   // Полудница: in her noon nobody hurries
       * (s.yearSeason === 3 && !e.boss ? CONFIG.omen.year.chill : 1);   // Колесо года: winter holds them back
     if (e.slowT > 0) e.slowT -= dt;
@@ -3260,7 +3263,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(e.snzT > 0) && !(lure && lure.brawl) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(e.chinaC > s.t) && !(e.snzT > 0) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -12360,6 +12363,8 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'thb') { if (!s.thbs.some(g => g.id === L.m)) thbFree(o); return; }   // Элита-напёрсточница: under one of her thimbles (it goes where that goes)
   if (L.ph === 'mit') { mitHold(s, o, L); return; }   // Рукавичка: crawling into the mitten, or in it
   if (L.ph === 'mitfly') { mitFly(s, o, L); return; }   // …or shaken out of it
+  if (L.ph === 'mlk') { if (!s.mlks.some(k => k.id === L.m)) o.lasso = null; return; }   // Крынка молока: carried off by the river (mlkSystem moves it)
+  if (L.ph === 'mlkfly') { mlkFly(s, o, L); return; }   // …and spat out at its mouth
   if (L.ph === 'pull') {
     if (L.t < L.pull) return;
     if (L.spin > 0) {   // Табунщик: round himself first, one way or the other
@@ -16733,6 +16738,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'salute') saluteTake(s);   // Потешные огни
       if (p.kind === 'league') leagueTake(s);   // Сапоги-скороходы
       if (p.kind === 'kasha') kasTake(s, p);   // Горшочек каши
+      if (p.kind === 'milk') mlkTake(s);   // Крынка молока
       if (p.kind === 'saucer') sauTake(s);   // Яблочко на блюдечке
       if (p.kind === 'turnip') turnipTake(s);   // Репка
       if (p.kind === 'turslice') { h.hp = Math.min(h.maxHp, h.hp + CONFIG.props.turnip.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.turSlices++; s.events.push('turslice'); }
@@ -17614,6 +17620,131 @@ function kasSystem(s, dt) {
     if (k.t >= C.t || s.over) { k.R = kasReach(k); k.q = 1; k.st = 'over'; k.t = 0; if (!s.over) kasSpill(s, k, C); }
   }
   if (s.kas.some(k => k.t >= (k.st === 'done' ? C.done : k.st === 'over' ? C.over.t : 1e9))) s.kas = s.kas.filter(k => k.t < (k.st === 'done' ? C.done : k.st === 'over' ? C.over.t : 1e9));
+}
+
+// ---------- Крынка молока: a river of milk between banks of kissel ----------
+// `s.mlks`: the rivers, each { id, st, t, age, P, L, len, x, y, n, spat, fat, drunk, seed }: st 'pour' (the milk runs out of the jug behind him) | 'run' | 'butter' | 'dry', t s in it, age s
+// since the jug was picked up, P its points [x, y, S along it from the mouth, age it was poured at], L how long it is, len how long it may get, x, y where the pouring has
+// got to, n foes it has carried off, spat its age when it last spat one out, fat: it is butter, drunk: what he has drunk of it. Those in it are held in `e.lasso` like one in a noose, though any blow finds them: ph 'mlk' {m the river's id, at S, o how far off its
+// middle}, then ph 'mlkfly' {t, air, x0, y0, x1, y1, ux, uy}. e.mlkB: till when the kissel holds him, e.mlkAt when it last carried him
+const mlkWalks = D => !D.float && !D.wobble && !D.dive && !D.ghost;
+function mlkAt(k, S) {   // the point S along it, and which way it runs there
+  const P = k.P; if (P.length < 2) return [P[0][0], P[0][1], 0, 1];
+  let i = 1; while (i < P.length - 1 && P[i][2] < S) i++;
+  const a = P[i - 1], b = P[i], q = Math.max(0, Math.min(1, (S - a[2]) / (b[2] - a[2] || 1))), dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1;
+  return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, dx / d, dy / d];
+}
+function mlkNear(k, x, y) {   // how far x, y is from it, where along it that is, and on which side
+  const C = CONFIG.props.milk, P = k.P, sq = C.squash, r = [1e9, 0, 0];
+  for (let i = 1; i < P.length; i++) {
+    const a = P[i - 1], b = P[i]; if (b[3] > k.age - C.grow * 0.5) break;   // only just poured
+    const lx = b[0] - a[0], ly = (b[1] - a[1]) / sq, px = x - a[0], py = (y - a[1]) / sq, l2 = lx * lx + ly * ly || 1, q = Math.max(0, Math.min(1, (px * lx + py * ly) / l2)), ox = px - lx * q, oy = py - ly * q, d = Math.hypot(ox, oy);
+    if (d < r[0]) { r[0] = d; r[1] = a[2] + (b[2] - a[2]) * q; r[2] = oy * lx - ox * ly >= 0 ? -d : d; }
+  }
+  return r;
+}
+function mlkTake(s) {
+  const C = CONFIG.props.milk, h = s.hero, on = s.mlks.find(k => k.st === 'pour'), y = h.y + CONFIG.bog.foot;
+  s.mlkN++;
+  if (on) on.len += C.len;   // a second jug while the first still pours: one long river
+  else s.mlks.push({ id: s.mlkN, st: 'pour', t: 0, age: 0, P: [[h.x, y, 0, 0]], L: 0, len: C.len, x: h.x, y, n: 0, spat: -9, fat: false, drunk: 0, seed: (s.mlkN * 37 % 97) / 97 });
+  s.events.push('mlktake');
+}
+function mlkPour(s, k, C) {   // it follows his way on a slack rope, so in smooth bends
+  const h = s.hero, gx = h.x - k.x, gy = h.y + CONFIG.bog.foot - k.y, d = Math.hypot(gx, gy);
+  if (d > 90) { k.len = k.L; return; }   // carried off somewhere: that is all of it
+  let m = h.fly || h.hp <= 0 ? 0 : Math.min(d - C.rope, k.len - k.L);
+  while (m > 0) {
+    const last = k.P[k.P.length - 1][2], u = Math.min(m, last + C.gap - k.L);
+    k.x += gx / d * u; k.y += gy / d * u; k.L += u; m -= u;
+    if (k.L >= last + C.gap - 1e-6 || k.L >= k.len) k.P.push([k.x, k.y, k.L, k.age]);
+    if (u <= 0) break;
+  }
+}
+function mlkLet(s, k, daze) { for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mlk' && e.lasso.m === k.id) { e.lasso = null; e.kbx = e.kby = 0; if (!e.dead) e.dazeT = Math.max(e.dazeT || 0, daze); } }
+function mlkSpit(s, k, C, e) {   // out at the mouth, the way it runs
+  const S = C.spit, [x, y, ux, uy] = mlkAt(k, 0), a = Math.atan2(uy, ux) + (bogHash(s.bogSeed, 8300 + k.id, e.id) - 0.5) * S.fan, D = S.dist[0] + bogHash(s.bogSeed, 8400 + k.id, e.id) * (S.dist[1] - S.dist[0]);
+  e.lasso = { ph: 'mlkfly', m: k.id, t: 0, air: S.air, x0: x, y0: y - e.r * 0.6, x1: x + Math.cos(a) * D, y1: y + Math.sin(a) * D * C.squash - e.r * 0.6, ux: Math.cos(a), uy: Math.sin(a), hit: [] };
+  e.under = true; e.kbx = e.kby = 0; e.mlkAt = s.t; k.spat = k.age;
+  addFx(s, { type: 'mlkspit', x, y, seed: e.id % 97, t: 0, life: 0.4 });
+  if (inSight(s, e)) s.events.push('mlkout' + e.id % 3);
+}
+function mlkFly(s, o, L) {
+  const C = CONFIG.props.milk, S = C.spit, k = Math.min(1, L.t / L.air);
+  o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k; o.mlkAt = s.t;
+  if (k < 1) return;
+  const near = [], src = s.dmgSrc, k0 = s.kills, dmg = e => S.dmg * enemyHpMul(s) + e.maxHp * S.part;
+  o.lasso = null; o.under = false; o.dazeT = Math.max(o.dazeT || 0, S.daze);
+  forEnemiesNear(s, o.x, o.y, S.r + 12, e => { if (e !== o && mitFair(e) && !(e.lasso && e.lasso.ph === 'mlk') && Math.hypot(e.x - o.x, e.y - o.y) < S.r + e.r * 0.5) near.push(e); });
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  damageEnemy(s, o, dmg(o), L.ux, L.uy, 30); s.mlkHits++;
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 1;
+    s.mlkHits++; damageEnemy(s, e, e.boss ? e.maxHp * S.elite * 0.15 : e.elite ? e.maxHp * S.elite : dmg(e) * S.share, dx / d, dy / d, e.boss ? 0 : S.kb);
+  }
+  s.dmgSrc = src; s.mlkKills += s.kills - k0;
+  addFx(s, { type: 'mlkdrop', x: o.x, y: o.y + o.r * 0.6, r: S.r, seed: o.id % 97, t: 0, life: 0.45 });
+  if (inSight(s, o)) s.events.push('mlkdrop');
+}
+function mlkCarry(s, k, C, dt) {
+  const R = C.w + C.bank; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of k.P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  for (const e of s.enemies) {
+    if (e.dead || e.prop || e.sleep || e.illusion) continue;
+    const L = e.lasso;
+    if (L) {
+      if (L.ph !== 'mlk' || L.m !== k.id) continue;
+      L.at -= C.flow * dt; L.o *= 1 - 3 * dt; e.mlkAt = s.t;
+      const [x, y, ux, uy] = mlkAt(k, Math.max(0, L.at)); e.x = x + uy * L.o; e.y = y - ux * L.o * C.squash - e.r * 0.6;
+      if (L.at <= 0) mlkSpit(s, k, C, e);
+      continue;
+    }
+    const y = e.y + e.r * 0.6;
+    if (e.x < x0 - R || e.x > x1 + R || y < y0 - R || y > y1 + R || e.under || e.hurl || e.net || e.bub || e.pile || e.ride || e.riseT > 0 || !mlkWalks(ENEMIES[e.type])) continue;
+    const [d, S, o] = mlkNear(k, e.x, y); if (d >= R) continue;
+    e.mlkB = s.t + 0.1;
+    if (d >= C.w || s.t - e.mlkAt < C.again) continue;
+    if (kasFit(e)) {
+      e.lasso = { ph: 'mlk', m: k.id, t: 0, at: S, o, hit: [] }; e.kbx = e.kby = 0; e.slowT = 0; k.n++; s.mlkHeld++; s.mlkBest = Math.max(s.mlkBest, k.n);
+      if (inSight(s, e)) s.events.push('mlkin' + e.id % 3);
+    } else if (e.elite && !e.boss && !e.state) {
+      const [, , ux, uy] = mlkAt(k, S); e.x += ux * C.flow * C.elite * dt; e.y += uy * C.flow * C.elite * dt;
+      if (S < 8) { const src = s.dmgSrc; s.dmgSrc = null; e.mlkAt = s.t; s.mlkShy++; damageEnemy(s, e, e.maxHp * C.spit.elite, ux, uy, C.spit.kb); s.dmgSrc = src; }
+    }
+  }
+}
+function mlkSip(s, k, C, dt, h) {   // he stands in it and drinks («Без зелий» holds here too)
+  if (h.hp <= 0 || h.fly || k.drunk >= C.sip[1] || h.hp >= h.maxHp || chMod(s, 'potions', 1, (a, v) => a * v) <= 0 || mlkNear(k, h.x, h.y + CONFIG.bog.foot)[0] >= C.w) return;
+  const was = k.drunk, n = Math.min(C.sip[0] * dt, C.sip[1] - k.drunk, h.maxHp - h.hp); h.hp += n; k.drunk += n; s.mlkDrunk += n;
+  if (Math.floor(was / 2) !== Math.floor(k.drunk / 2)) { s.events.push('mlksip'); addFx(s, { type: 'mlksip', x: h.x, y: h.y, n: Math.floor(k.drunk / 2), t: 0, life: 0.7 }); }
+}
+function mlkButter(s, k, C) {   // churned
+  const B = C.butter; k.st = 'butter'; k.fat = true; k.t = 0; s.mlkButters++; mlkLet(s, k, B.daze);
+  for (const e of s.enemies) if (!e.dead && !e.boss && !e.prop && !e.sleep && !e.lasso && !e.under && e.mlkB > s.t) e.dazeT = Math.max(e.dazeT || 0, B.daze * (e.elite ? 0.5 : 1));
+  for (let i = 0; i < B.coins; i++) {
+    const [x, y] = mlkAt(k, k.L * (i + 0.6) / B.coins), v = B.gold[0] + Math.floor(bogHash(s.bogSeed, 8500 + k.id, i) * (B.gold[1] - B.gold[0] + 1));
+    s.pickups.push({ kind: 'coin', x, y: y - CONFIG.bog.foot, v }); s.mlkGold += v;
+  }
+  for (let i = 0; i < B.seeds; i++) { const [x, y] = mlkAt(k, k.L * (i + 0.3) / B.seeds); dropGem(s, x, y - CONFIG.bog.foot, B.gem); }
+  s.events.push('mlkbutter');
+}
+function mlkSystem(s, dt) {
+  const C = CONFIG.props.milk, h = s.hero, still = s.freezeT > 0;
+  for (const k of s.mlks) {
+    const t0 = k.t; k.age += dt;
+    if (k.st === 'pour' || !still) k.t += dt;
+    if (k.st === 'pour') {
+      mlkPour(s, k, C);
+      if (k.L >= k.len - 1e-6 || k.t >= C.lay * k.len / C.len || s.over) { k.t = 0; k.st = k.L > 24 ? 'run' : 'dry'; s.events.push('mlkrun'); if (k.st === 'dry') mlkLet(s, k, 0.4); }
+    } else if (k.st === 'run' && k.t >= C.t) { if (k.n >= C.need && !s.over) mlkButter(s, k, C); else { k.st = 'dry'; k.t = 0; mlkLet(s, k, 0.6); s.events.push('mlkdry'); } }
+    else if (k.st === 'butter' && k.t >= C.butter.t) { k.st = 'dry'; k.t = 0; }
+    if ((k.st === 'pour' || k.st === 'run') && !still && k.P.length > 1) {
+      mlkCarry(s, k, C, dt); mlkSip(s, k, C, dt, h);
+      if (Math.floor(t0 / 0.7) !== Math.floor(k.t / 0.7) && Math.hypot(h.x - k.x, h.y - k.y) < 170) s.events.push('mlkflow');
+    }
+  }
+  if (s.mlks.some(k => k.st === 'dry' && k.t >= C.gone)) s.mlks = s.mlks.filter(k => !(k.st === 'dry' && k.t >= C.gone));
 }
 
 // ---------- Яблочко на блюдечке: a painted saucer under his feet, an apple that rolls on it ----------
@@ -19954,6 +20085,7 @@ function loadRun(json) {
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   s.league = s.league || null; for (const k of ['leagueN', 'leagueSteps', 'leagueFull', 'leagueSevens', 'leagueBest', 'leagueBroke', 'leagueHits', 'leagueKills', 'leagueSolo', 'leagueSoloHits']) s[k] = s[k] || 0;   // and before the seven-league boots (C335)
   s.kas = s.kas || []; if (s.kasSafe === undefined) s.kasSafe = -9; for (const k of ['kasN', 'kasStops', 'kasLate', 'kasOver', 'kasHeld', 'kasHits', 'kasKills', 'kasBest', 'kasAte', 'kasGold', 'kasFed', 'kasMight']) s[k] = s[k] || 0;   // and before the porridge pot (C362)
+  s.mlks = s.mlks || []; for (const k of ['mlkN', 'mlkHeld', 'mlkHits', 'mlkKills', 'mlkBest', 'mlkButters', 'mlkGold', 'mlkShy', 'mlkDrunk']) s[k] = s[k] || 0;   // and before Крынка молока (C371)
   s.sau = s.sau || null; for (const k of ['sauN', 'sauHits', 'sauKills', 'sauClangs', 'sauRang', 'sauShots', 'sauRipe', 'sauAte', 'sauSeeds', 'sauBest']) s[k] = s[k] || 0;   // and before the saucer (C353)
   s.turnip = s.turnip || null; s.turNoAt = s.turNoAt ?? -9; for (const k of ['turSeq', 'turN', 'turJoined', 'turTugs', 'turPulls', 'turSelf', 'turFell', 'turHits', 'turKills', 'turBest', 'turSlices', 'turGold', 'turChests']) s[k] = s[k] || 0;   // and before Репка (C344)
   s.cloth = s.cloth || null; s.clothSnd = s.clothSnd ?? -9; for (const k of ['clothSeq', 'clothN', 'clothSat', 'clothFed', 'clothAte', 'clothRolled', 'clothStruck', 'clothKills', 'clothChests', 'clothGold', 'clothBest', 'clothBare']) s[k] = s[k] || 0;   // and before Скатерть-самобранка (C326)
@@ -20032,7 +20164,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

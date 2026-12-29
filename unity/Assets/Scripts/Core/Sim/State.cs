@@ -141,6 +141,8 @@ namespace Twilight.Core
         public Iris iris;   // Радуга: the rainbow (null without the omen)
         public double irisSeq = double.NaN, irisN = double.NaN, irisMiss = double.NaN, irisDrunk = double.NaN, irisKills = double.NaN, irisPass = double.NaN, irisBest = double.NaN, irisMight = double.NaN, frogN = double.NaN, frogKills = double.NaN, irisSnd = double.NaN, frogSnd = double.NaN;
         public System.Collections.Generic.List<KasPot> kas;   // Горшочек каши: the pots boiling now
+        public System.Collections.Generic.List<MilkRiver> mlks;   // Крынка молока (C371): the rivers of milk; jugs, foes carried off, blows by the spat-out, slain by them, most by one river, churned to butter, gold of it, elites struck
+        public double mlkN = double.NaN, mlkHeld = double.NaN, mlkHits = double.NaN, mlkKills = double.NaN, mlkBest = double.NaN, mlkButters = double.NaN, mlkGold = double.NaN, mlkShy = double.NaN, mlkDrunk = double.NaN;
         public double kasN = double.NaN, kasStops = double.NaN, kasLate = double.NaN, kasOver = double.NaN, kasHeld = double.NaN, kasHits = double.NaN, kasKills = double.NaN, kasBest = double.NaN, kasAte = double.NaN, kasGold = double.NaN, kasFed = double.NaN, kasMight = double.NaN, kasSafe = double.NaN;   // how many he had, told to stop, in the last seconds, boiled over, foes dragged in, struck, felled, most by one, health eaten, coins, foes who ate themselves whole; s of strength left; till when no one can hurt him
         public Saucer sau;   // Яблочко на блюдечке: the saucer under his feet, the apple on it
         public double sauN = double.NaN, sauHits = double.NaN, sauKills = double.NaN, sauClangs = double.NaN, sauRang = double.NaN, sauShots = double.NaN, sauRipe = double.NaN, sauAte = double.NaN, sauSeeds = double.NaN, sauBest = double.NaN;   // how many saucers, foes struck, felled, rings of the rim, foes they struck, shots crushed, apples ripe, health eaten, crystals, most by one
@@ -1103,6 +1105,7 @@ namespace Twilight.Core
     // s.turnip: Репка: its number, 'grow' | 'row' | 'heave' (he has taken hold) | 'air' | 'lie' (split where it fell), how long in it, where it sits, the way the row stands, the ids of those who hold
     // on, from the leaves to the end, how many there were when it came out, with his help or not, how many have toppled, where it comes down, the pulls so far, does another seed wait
     public sealed partial class KasPot : LureSpot { public double id = double.NaN; public string st; public double t = double.NaN, q = double.NaN, R = double.NaN, blub = double.NaN, n = double.NaN, seed = double.NaN; public bool on, ate; }   // s.kas: see Sim.Kasha.cs
+    public sealed partial class MilkRiver { public double id = double.NaN; public string st; public double t = double.NaN, age = double.NaN, drunk = double.NaN; public System.Collections.Generic.List<double[]> P; public double L = double.NaN, len = double.NaN, x = double.NaN, y = double.NaN, n = double.NaN, spat = double.NaN, seed = double.NaN; public bool fat; }   // s.mlks: see Sim.Milk.cs
     public sealed partial class Saucer { public string st; public double t = double.NaN, left = double.NaN, x = double.NaN, y = double.NaN, vx = double.NaN, vy = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN, run = double.NaN, rot = double.NaN, row = double.NaN, rowAt = double.NaN, at = double.NaN, ax = double.NaN, ay = double.NaN; public bool ripe; }   // s.sau: see Sim.Saucer.cs
     public sealed partial class Turnip { public double id = double.NaN; public string st; public double t = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN; public System.Collections.Generic.List<double> row; public double n = double.NaN; public bool own; public double fell = double.NaN, lx = double.NaN, ly = double.NaN, beat = double.NaN; public bool more; }
     // s.cloth: Скатерть-самобранка: its number, 'lay' | 'feast' | 'roll' | 'tie', how long in it, the loose end that follows him and its way, how long it is, the cloth every `step`,
@@ -1433,6 +1436,7 @@ namespace Twilight.Core
         public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
         public double frogT = double.NaN, frogC = double.NaN, frogH = double.NaN, frogX = double.NaN, frogY = double.NaN;   // …and a frog: s yet, its colour, how far into a hop, where to
         public double kasId = double.NaN;   // Горшочек каши: the last pot that dragged it in
+        public double mlkB = double.NaN, mlkAt = double.NaN;   // Крынка молока: till when the kissel holds it, when the river last carried it
         public double sauAt = double.NaN;   // Яблочко на блюдечке: till when the apple won't strike it again
         public double turT = double.NaN, turI = double.NaN, turK = double.NaN;   // Репка: 1 running up, 2 in the row; its place there; whose row
         public double feastT = double.NaN, feastI = double.NaN, feastN = double.NaN;   // Скатерть-самобранка: 1 on its way to the table, 2 seated, 3 full, 4 rolled up; its place, the cloth
@@ -2847,6 +2851,7 @@ namespace Twilight.Core
     // the bind (Ловчий аркан), how long each phase lasts, a seed for the look
     public sealed partial class Lasso
     {
+        public double at = double.NaN, o = double.NaN;   // Крынка молока: where along the river, how far off its middle
         public string src;
         public string ph;
         public double t = double.NaN;
