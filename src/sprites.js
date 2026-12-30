@@ -11461,6 +11461,30 @@ function mkCombfly(f) {
   for (const [x, y, q] of [[-3, -2, '#e0342c'], [3, -2, '#e0342c'], [0, -3, '#e0342c'], [0, -1, '#3a9a5c']]) PF.px(p, Math.round(at(x, y)[0]), Math.round(at(x, y)[1]), q);
   return PF.outline(p);
 }
+// Элита-рисовальщица: `brsman0…2`, a little man out of a child's rhyme, «палка, палка, огуречик», in red, yellow and blue, four steps each; `brsbrush`, her brush, the tip in each of the colours × two tilts
+const BRSCOL = [['#6e1420', '#e8402e', '#ff8a6a', '#ffd8c4'], ['#6a4208', '#f4b41e', '#ffe06a', '#fff4c4'], ['#122c6e', '#2e86e8', '#7accff', '#d4f0ff']], BRSINK = '#1c1024';
+function mkBrsman(k, f) {
+  const p = PF.create(24, 31), [, C, H, F] = BRSCOL[k], b = f % 2 ? -1 : 0, sw = [0, 2, 0, -2][f], dot = (x, y, c = C) => { PF.px(p, x, y, c); PF.px(p, x + 1, y, c); PF.px(p, x, y + 1, c); PF.px(p, x + 1, y + 1, c); };
+  const stick = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) dot(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n)); };
+  stick(9, 22 + b, 7 - sw, 27); stick(13, 22 + b, 15 + sw, 27); PF.px(p, 6 - sw, 28, C); PF.px(p, 17 + sw, 28, C);   // legs
+  stick(8, 16 + b, 3, 13 + b - sw); stick(14, 16 + b, 19, 13 + b + sw);   // arms, three fingers on each
+  for (const [x, m] of [[3, -1], [20, 1]]) { const y = 13 + b + (m < 0 ? -sw : sw); PF.px(p, x + m, y - 1, C); PF.px(p, x + m * 2, y - 2, C); PF.px(p, x, y - 2, C); PF.px(p, x, y - 1, C); PF.px(p, x + m * 2, y + 1, C); PF.px(p, x + m, y + 1, C); }
+  for (let y = 0; y < 31; y++) for (let x = 0; x < 24; x++) {   // the cucumber and the head: a thick line round, pale within
+    const e = ((x - 11.5) / 4.6) ** 2 + ((y - 18 - b) / 5.6) ** 2, h = ((x - 11.5) / 6.3) ** 2 + ((y - 7 - b) / 6.1) ** 2;
+    if (e <= 1) PF.px(p, x, y, e > 0.42 ? (x < 11 && y < 18 + b ? H : C) : F);
+    if (h <= 1) PF.px(p, x, y, h > 0.6 ? (x < 11 && y < 7 + b ? H : C) : F);
+  }
+  for (const y of [16, 19]) { PF.px(p, 11, y + b, C); PF.px(p, 12, y + b, C); }   // buttons
+  for (const [x, y] of [[9, 5], [9, 6], [14, 5], [14, 6], [12, 7], [12, 8], [9, 9], [10, 10], [11, 10], [12, 10], [13, 10], [14, 9]]) PF.px(p, x, y + b, BRSINK);   // dot, dot, comma, a crooked smile
+  return PF.outline(p);
+}
+function mkBrsbrush(f) {   // tip down
+  const p = PF.create(17, 26), [D, C, H] = BRSCOL[f >> 1], m = f % 2 ? 1 : -1, at = y => 8 + m * Math.round((20 - y) * 0.16);
+  for (let y = 1; y < 14; y++) { const x = at(y); PF.px(p, x - 1, y, '#e8b06a'); PF.px(p, x, y, '#b87434'); PF.px(p, x + 1, y, '#7a4420'); if (y < 3) PF.px(p, x, y, '#f05a4a'); }
+  for (let y = 14; y < 17; y++) for (let i = -2; i < 3; i++) PF.px(p, at(y) + i, y, ['#8a94a8', '#eef4ff', '#c4d0e4', '#a0acc4', '#6a7488'][i + 2]);
+  for (const [y, w] of [[17, 3], [18, 3], [19, 3], [20, 3], [21, 2], [22, 1], [23, 0]]) for (let i = -w; i <= w; i++) PF.px(p, at(y) + i, y, y < 18 ? '#f0dcb0' : i === -w ? H : i > w - 2 ? D : C);
+  return PF.outline(p);
+}
 // Платок для жмурок: `zhmband`, the kerchief over the eyes, looking right (three widths × the tails' four flutters); `zhmrag`, the same in the air, eight looks; `zhmhand`, a groping hand (open, half shut, shut)
 const ZHMRED = ['#4e0a1c', '#96182e', '#d8343c', '#f86a54', '#ffb48c'], ZHMDOT = '#fff4dc', ZHMGOLD = '#ffc84a';
 function zhmTail(p, x, y, n, k, ph) {   // a tail of the knot, blown back
@@ -12934,6 +12958,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
   zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок
   molapple: { n: 8, make: mkMolApple }, molcap: { n: 8, make: mkMolcap },   // Молодильное яблоко
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава

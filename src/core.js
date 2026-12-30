@@ -123,6 +123,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    brsMen: [], brsFeet: 0, brsFk: 0, brsFx: 0, brsFy: 0, brsN: 0, brsGo: 0, brsMade: 0, brsWiped: 0, brsAlive: 0, brsFlat: 0, brsRubs: 0, brsOut: 0, brsKills: 0,   // Элита-рисовальщица: the pictures; footprints to leave yet, their colour, where the last one is; how many came, times she painted, men painted, smeared, got up, times she was flat, blows of the rubbing, rubbed out for good, men felled
     skpN: 0, skpTurns: 0, skpBeats: 0, skpHurt: 0, skpJumps: 0, skpKnots: 0, skpHits: 0, skpWhip: 0, skpBest: 0, skpBossed: 0, skpKills: 0,   // Элита со скакалкой: how many came, ropes turned, beats, of them on the hero, times he ran under, tangles, foes the ends struck, foes the beats struck, most in one tangle, guardians among them, felled
     stlN: 0, stlUps: 0, stlSteps: 0, stlStomps: 0, stlKicks: 0, stlFalls: 0, stlHits: 0, stlBest: 0, stlBossed: 0, stlKills: 0,   // Элита на ходулях: how many came, times she climbed on, steps, of them on the hero, stilts knocked out, falls (also felled up there), foes under her, most at once, guardians among them, felled
     thbs: [], thbN: 0, thbGames: 0, thbWins: 0, thbMiss: 0, thbLate: 0, thbHops: 0, thbHits: 0, thbBest: 0, thbKills: 0,   // Элита-напёрсточница: her games on the table; how many came, games played, picked right, wrong, not at all; her thimbles' landings, foes struck, most in a game, felled
@@ -730,6 +731,7 @@ function stepGame(s, dt, input) {
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
+  if (s.brsMen.length || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
   if (s.stats.zhmur > 0 || s.zhm) zhmSystem(s, dt);   // Платок для жмурок
   if (s.stats.apple > 0 || s.mol) molSystem(s, dt);   // Молодильное яблоко
   if (s.stats.pyatak > 0 || s.pyt) pytSystem(s, dt);   // Неразменный пятак
@@ -1041,14 +1043,14 @@ const hurlerable = d => !(d.burrow || d.dive || d.thief || d.latch || d.song || 
 // flier or ghost), not one already held, caught in a trap or busy with a state of its own
 const blnable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax || d.lode || d.lace);   // Надутая элита: a walker with a skin to stretch
 const mantable = d => toyable(d);   // Элита в мантии: one that simply walks at the hero, her train after her
-const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax || d.lode || d.lace);   // Элита-напёрсточница: a walker that fits under a thimble; Элита на ходулях: with legs to stand on them; Элита со скакалкой: with somebody to run up to
+const thbable = d => hurlerable(d) && !(d.rides || d.rank || d.stove || d.mime || d.gaggle || d.plague || d.knife || d.jinn || d.flax || d.lode || d.lace);   // Элита-напёрсточница: a walker that fits under a thimble; Элита на ходулях: with legs to stand on them; Элита со скакалкой: with somebody to run up to; Элита-рисовальщица: with a hand to hold a brush
 const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurlerable(ENEMIES[o.type]);
 // what a glutton may swallow: a plain foe in the open (not an elite, a guardian, a lantern, a double, one under the ground
 // or coming up out of it, one sunk in its shadow, a magpie or an egg)
 const edible = o => !o.dead && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)) && (k !== 'stilt' || thbable(d)) && (k !== 'rope' || thbable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)) && (k !== 'stilt' || thbable(d)) && (k !== 'rope' || thbable(d)) && (k !== 'brush' || thbable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -1073,6 +1075,7 @@ function makeElite(s, e, force) {
   if (id === 'lapta') { e.lapCd = T.first; e.lapK = 0; e.lapId = 0; e.lapAt = -9; s.lapN++; }
   if (id === 'mantle') { e.mntSt = ''; e.mntCd = T.first; e.mntK = 0; e.mntL = T.seg; e.mntUx = 1; e.mntUy = 0; e.mntIn = false; e.mntHit = false; e.mntOff = false; e.mntFell = -9; e.mntP = mntPile(T, e.x, e.y); s.mntN++; }
   if (id === 'thimble') { e.thbCd = T.first; e.thbId = 0; s.thbN++; }
+  if (id === 'brush') { e.brsCd = T.first; e.brsSt = ''; e.brsW = 0; e.brsK = 0; e.brsR = 0; e.brsA = 0; e.brsX = e.x; e.brsY = e.y; s.brsN++; }
   if (id === 'rope') { e.skpCd = T.first; e.skpSt = ''; e.skpK = 0; e.skpId = 0; e.skpX = e.x; e.skpY = e.y; e.skpUx = 1; e.skpUy = 0; e.skpQ = 0; e.skpT = T.beat; e.skpB = 0; e.skpC = 0; e.skpSd = 0; e.skpAt = -1; e.skpHit = false; s.skpN++; }
   if (id === 'stilt') { e.stlCd = T.first; e.stlSt = ''; e.stlK = 0; e.stlI = 0; e.stlC = 0; e.stlX = e.stlY = e.stlTx = e.stlTy = 0; e.stlUx = 1; e.stlUy = 0; e.stlF = [{ x: e.x, y: e.y }, { x: e.x, y: e.y }]; s.stlN++; }
   if (id === 'balloon') { e.blnK = 0; e.blnR = e.r; e.blnSt = ''; e.blnT = 0; e.blnAt = -9; e.blnFlat = -9; e.blnUx = 1; e.blnUy = 0; e.blnLeg = 0; e.blnBit = false; s.blnN++; }
@@ -1351,6 +1354,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'thimble') thbStep(s, e, T, dt);
   else if (e.trait === 'stilt') stlStep(s, e, T, dt);
   else if (e.trait === 'rope') skpStep(s, e, T, dt);
+  else if (e.trait === 'brush') brsStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -1976,6 +1980,79 @@ function blnBang(s, e) {   // she bursts
     damageEnemy(s, o, Math.max(T.dmg, o.maxHp * T.bang), dx / d, dy / d, T.kb);
   }
   s.dmgSrc = src;
+}
+
+// Элита-рисовальщица. s.brsMen: the pictures on the ground {id, of: whose, n: which of hers, k: its colour, x, y, t: s since the brush began it, below 0 it waits its turn}. e.brsSt: '' | 'paint' while any of hers lie about | 'flat' she is
+// one herself; e.brsCd: s till she paints again; e.brsW: how many of these he has smeared; e.brsK: s she lies flat yet; e.brsR: how much of her health is rubbed out, e.brsA: of it not dealt yet; e.brsX, e.brsY: where the
+// hero was a step ago. One that got up is a skeleton with e.brs: its colour + 1
+function brsStep(s, e, T, dt) {
+  const h = s.hero;
+  if (e.brsSt === 'paint') {
+    if (s.brsMen.some(m => m.of === e.id)) return;
+    if (e.brsW >= T.n && !lapBusy(e) && !e.state) brsFlatten(s, e, T); else if (e.brsW < T.n) { e.brsSt = ''; e.brsCd = T.every; }
+    return;
+  }
+  if ((e.brsCd -= dt) > 0) return;
+  if (lapBusy(e) || e.state || h.hp <= 0 || h.fly || s.over || Math.hypot(h.x - e.x, h.y - e.y) > T.far || !inSight(s, e) || s.brsMen.length || s.enemies.filter(o => o.brs && !o.dead).length + T.n > T.most) { e.brsCd = T.retry; return; }
+  const a = Math.atan2(e.y - h.y, e.x - h.x), m = e.id % 2 ? 1 : -1;
+  for (let i = 0; i < T.n; i++) { const b = a + m * (i - 1) * Math.PI * 2 / T.n; s.brsMen.push({ id: s.nextId++, of: e.id, n: i, k: (s.brsGo + i) % 3, x: h.x + Math.cos(b) * T.ring, y: h.y + Math.sin(b) * T.ring, t: -i * T.line }); }
+  e.brsSt = 'paint'; e.brsW = 0; s.brsGo++; s.brsMade += T.n;
+  s.events.push('brsgo');
+}
+function brsSystem(s, dt) {
+  const T = CONFIG.elite.traits.brush, h = s.hero;
+  if (s.brsFeet > 0) {   // he leaves footprints, now the left one, now the right
+    const x = h.x - s.brsFx, y = h.y - s.brsFy, d = Math.hypot(x, y);
+    if (d >= 6) { const q = s.brsFeet % 2 ? 2 : -2; if (d < 14 && !h.fly) { addFx(s, { type: 'brsfoot', x: h.x - y / d * q, y: h.y + x / d * q, k: s.brsFk, t: 0, life: 2.4 }); s.brsFeet--; } s.brsFx = h.x; s.brsFy = h.y; }
+  }
+  for (const m of s.brsMen) {
+    const o = s.enemies.find(e => e.id === m.of && !e.dead), was = m.t;
+    m.t += dt;
+    if (!o) { m.gone = true; if (m.t > 0) addFx(s, { type: 'brsrun', x: m.x, y: m.y, k: m.k, r: Math.min(1, m.t / T.line), t: 0, life: 0.6 }); continue; }   // she is felled: the paint runs
+    if (was <= 0 && m.t > 0) s.events.push('brsline' + m.n % 3);
+    if (m.t <= 0) continue;
+    if (!h.fly && h.hp > 0 && Math.hypot(h.x - m.x, h.y - m.y) < T.w) { brsWipe(s, o, T, m); continue; }
+    if (m.t >= T.line + T.dry) brsRise(s, T, m);
+  }
+  s.brsMen = s.brsMen.filter(m => !m.gone);
+}
+function brsWipe(s, e, T, m) {   // right through the wet paint
+  const h = s.hero;
+  m.gone = true; e.brsW++; s.brsWiped++;
+  addFx(s, { type: 'brsblot', x: m.x, y: m.y, k: m.k, n: e.brsW, r: T.blot, seed: m.id % 97, t: 0, life: 0.7 });
+  addFx(s, { type: 'brsmark', x: m.x, y: m.y, k: m.k, seed: m.id % 97, tx: h.dirX, ty: h.dirY, t: 0, life: 4.5 });
+  s.brsFeet = 10; s.brsFk = m.k; s.brsFx = h.x; s.brsFy = h.y;
+  s.events.push('brswipe' + Math.min(2, e.brsW - 1));
+  brsBlind(s, e, m.x, m.y, T.blot, T.blind, m.k);
+}
+function brsBlind(s, e, x, y, r, t, c) { forEnemiesNear(s, x, y, r + 14, o => { if (o !== e && toyHits(o) && Math.hypot(o.x - x, o.y - y) < r + o.r) { o.dazeT = Math.max(o.dazeT || 0, t); o.brsE = s.t + t; o.brsC = c < 0 ? o.id % 3 : c; } }); }
+function brsRise(s, T, m) {   // dry: up he gets
+  m.gone = true; if (s.enemies.length >= CONFIG.maxEnemies) return;
+  const o = spawnEnemy(s, 'skeleton', m.x, m.y);
+  o.spr = 'brsman' + m.k; o.brs = m.k + 1; o.hp *= T.hp; o.maxHp = o.hp; o.speed = Math.min(o.speed * T.quick, CONFIG.hero.speed * 0.9); o.xp = T.xp; s.brsAlive++;
+  addFx(s, { type: 'brspop', x: m.x, y: m.y, k: m.k, t: 0, life: 0.45 });
+  s.events.push('brspop');
+}
+function brsFlatten(s, e, T) {   // the brush has done her too
+  const h = s.hero; e.brsSt = 'flat'; e.brsK = T.flat; e.brsR = e.brsA = 0; e.brsX = h.x; e.brsY = h.y; e.under = true; e.kbx = e.kby = 0; s.brsFlat++;
+  addFx(s, { type: 'brsflat', x: e.x, y: e.y, r: T.spray, seed: e.id % 97, t: 0, life: 0.8 });
+  s.events.push('brsflat'); brsBlind(s, e, e.x, e.y, T.spray, T.stare, -1);
+  const R = e.r + T.gap; forEnemiesNear(s, e.x, e.y, R + 14, o => { if (o === e || !toyHits(o)) return; const x = o.x - e.x, y = o.y - e.y, d = Math.hypot(x, y) || 1, go = R + o.r * 0.6 - d; if (go > 0) { o.kbx = x / d * go * 8.4; o.kby = y / d * go * 8.4; } });   // they step back from the picture and stand round it
+}
+function brsAct(s, e, dt) {   // a picture on the ground: he runs over it, to and fro
+  const T = CONFIG.elite.traits.brush, h = s.hero, go = Math.min(3, Math.hypot(h.x - e.brsX, h.y - e.brsY)), left = T.cut - e.brsR;
+  e.kbx = e.kby = 0; if (e.flash > 0) e.flash -= dt; if (e.orbitCd > 0) e.orbitCd -= dt;
+  e.brsX = h.x; e.brsY = h.y;
+  if (!h.fly && h.hp > 0 && left > 0 && Math.hypot(h.x - e.x, h.y - e.y) < e.r + T.wide) { const v = Math.min(left, go * T.per); e.brsR += v; e.brsA += v; }
+  if (e.brsA >= 0.08 || e.brsA > 0 && e.brsR >= T.cut - 1e-9) {
+    const src = s.dmgSrc, v = e.maxHp * e.brsA; e.brsA = 0; s.brsRubs++;
+    addFx(s, { type: 'brsrub', x: h.x, y: h.y, k: s.brsRubs % 3, seed: s.brsRubs * 13 % 97, t: 0, life: 0.45 });
+    s.events.push('brsrub' + s.brsRubs % 3);
+    s.dmgSrc = null; e.under = false; s.pureHit = true; damageEnemy(s, e, v, 0, 0, 0); s.dmgSrc = src;
+    if (e.dead) { s.brsOut++; addFx(s, { type: 'brsgone', x: e.x, y: e.y, seed: e.id % 97, t: 0, life: 0.8 }); s.events.push('brsgone'); return; }
+    e.under = true;
+  }
+  if ((e.brsK -= dt) <= 0 || e.brsR >= T.cut - 1e-9) { e.under = false; e.brsSt = ''; e.brsCd = T.every; e.dazeT = Math.max(e.dazeT || 0, T.up); addFx(s, { type: 'brsup', x: e.x, y: e.y, t: 0, life: 0.5 }); s.events.push('brsup'); }
 }
 
 // Элита со скакалкой. e.skpSt: '' no rope; 'call' her mate hops to the other end; 'turn' it goes round; 'knot' she and it are being wound up. e.skpK: s left in the first and the last;
@@ -3049,6 +3126,7 @@ function enemySystem(s, dt) {
       continue;
     }
     if (e.blnSt) { blnAct(s, e, dt); continue; }   // Надутая элита: a taut ball, flying off, or with the air rushing out
+    if (e.brsSt === 'flat') { brsAct(s, e, dt); continue; }   // Элита-рисовальщица, a picture herself
     if (e.skpSt) { skpAct(s, e, dt); continue; }   // Элита со скакалкой, turning it
     if (e.stlSt) { stlAct(s, e, dt); continue; }   // Элита на ходулях, up on them: strides, or falls
     if (e.toySt === 'spin') { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
@@ -4596,7 +4674,7 @@ function chmFit(s, e) {   // who walks, and is not in the middle of something th
   const d = ENEMIES[e.type];
   if (e.dead || e.boss || e.prop || e.sleep || e.illusion || e.under || e.blink || e.riseT > 0 || e.hurl || e.lasso || e.bub || e.net || e.pile || e.ride || e.pitT > 0 || e.pitUp > s.t || e.swimT > 0 || e.huskHp > 0 || e.quiltN > 0) return false;
   if (d.float || d.wobble || d.ghost || d.dive || d.chain || d.song || d.egg || d.thief || d.latch || d.burrow) return false;
-  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.thbId && !e.stlSt && !e.skpSt && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
+  return e.elite ? !e.state && !e.blnSt && !e.mntSt && !e.thbId && !e.stlSt && !e.skpSt && e.brsSt !== 'flat' && !e.swapFly && e.toySt !== 'spin' : edible(e) && (!e.state || lassoKind(d));
 }
 function chasmSystem(s, dt) {
   const C = CONFIG.chasm, h = s.hero, foot = CONFIG.bog.foot, P = s.chmP, F = s.chmIn;
@@ -11925,6 +12003,7 @@ function killEnemy(s, e) {
   if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
   if (e.fernT > 0) { e.fernT = 0; s.fernQ.push({ x: e.x, y: e.y, t: CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
   if (e.blnSt) { const k0 = s.kills; blnBang(s, e); s.blnKills += s.kills - k0; }   // Надутая элита: felled taut, she bursts
+  if (e.brs) s.brsKills++;   // Элита-рисовальщица: one of her men
   if (e.skpSt) skpOff(s, e, CONFIG.elite.traits.rope);   // Элита со скакалкой: felled, the rope falls
   if (e.stlSt) stlFelled(s, e);   // Элита на ходулях: felled up there, she comes down on the crowd all the same
   if (e.trait === 'mantle' && !e.mntOff) addFx(s, { type: 'mntdrop', x: e.x, y: e.y, seed: e.id % 97, t: 0, life: 0.8 });   // Элита в мантии: it goes with her
@@ -13095,7 +13174,7 @@ function lassoLand(s, o) {
 // Колдовская свирель: what the tune may take: a plain foe in the open, no bigger than `big`, not at a deed of its own (as
 // for the noose), not under the spell already; `thrallFree`: one the spell-bound may go for
 const thrallable = (o, big) => lassoable(o, big) && !o.thrall;
-const thrallFree = o => !o.dead && !o.blnSt && !o.stlSt && !o.skpSt && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
+const thrallFree = o => !o.dead && !o.blnSt && !o.stlSt && !o.skpSt && o.brsSt !== 'flat' && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.huskHp > 0) && !(o.quiltN > 0) && !o.prop && !o.sleep && !o.under && !o.illusion && !o.thrall && !(o.riseT > 0) && !o.hurl && !o.lasso && !o.bub && !o.net && !o.pile && !o.blink;
 const PIPE = { min: 26, scan: 0.25, daze: 0.5, kb: 25, reach: 1 };   // `min`: the slowest a spell-bound foe goes at its prey; `reach`: bite range past the two bodies
 function pipeAct(s, w, ws, dt) {
   const h = s.hero, st = s.stats;
@@ -21658,6 +21737,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.brsMen = s.brsMen || []; for (const k of ['brsFeet', 'brsFk', 'brsFx', 'brsFy']) s[k] = s[k] || 0; for (const k of ['brsN', 'brsGo', 'brsMade', 'brsWiped', 'brsAlive', 'brsFlat', 'brsRubs', 'brsOut', 'brsKills']) s[k] = s[k] || 0;   // saves before Элита-рисовальщица (C385)
   for (const k of ['skpN', 'skpTurns', 'skpBeats', 'skpHurt', 'skpJumps', 'skpKnots', 'skpHits', 'skpWhip', 'skpBest', 'skpBossed', 'skpKills']) s[k] = s[k] || 0;   // saves before Элита со скакалкой (C376)
   for (const k of ['stlN', 'stlUps', 'stlSteps', 'stlStomps', 'stlKicks', 'stlFalls', 'stlHits', 'stlBest', 'stlBossed', 'stlKills']) s[k] = s[k] || 0;   // saves before Элита на ходулях (C367)
   s.thbs = s.thbs || []; for (const k of ['thbN', 'thbGames', 'thbWins', 'thbMiss', 'thbLate', 'thbHops', 'thbHits', 'thbBest', 'thbKills']) s[k] = s[k] || 0;   // saves before Элита-напёрсточница (C358)

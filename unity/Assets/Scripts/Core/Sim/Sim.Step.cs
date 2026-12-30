@@ -284,6 +284,7 @@ namespace Twilight.Core
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
+            if (s.brsMen.Count > 0 || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
             if (s.stats.zhmur > 0 || s.zhm != null) zhmSystem(s, dt);   // Платок для жмурок
             if (s.stats.apple > 0 || s.mol != null) molSystem(s, dt);   // Молодильное яблоко
             if (s.stats.pyatak > 0 || s.pyt != null) pytSystem(s, dt);   // Неразменный пятак

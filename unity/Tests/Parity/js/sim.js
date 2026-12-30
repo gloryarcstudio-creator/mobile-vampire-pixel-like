@@ -58,6 +58,7 @@ function botDash(s) {
 // `toRope` (--to-rope): Элита со скакалкой: up to her while she has none; then to and fro under the rope while it is up; every fourth rope he stands on the line and is whipped
 // `toApple` (--to-apple): Молодильное яблоко: he goes after the nearest child; every fourth apple he runs off instead and they grow up again
 // `toKolob` (--to-kolob): Колобок: he runs close past the nearest foe; in a roll, by its number: lets the stick go; turns at the nearest foe not struck yet; holds one way; weaves
+// `toBrush` (--to-brush): Элита-рисовальщица: up to her while she does not paint; then over the wet pictures one after another, and to and fro over her; every fourth time he lets the men get up
 // `toZhmur` (--to-zhmur): Платок для жмурок: before a game he goes to where the foes are; then he walks round him who is «it», one way or the other by its number; every fourth game he walks into his arms
 // `toCrock` (--to-crock): Горшеня: with the pot ready he walks up to the nearest foe and stops; under it, by its number: till it bursts by itself; a second and a half; hardly at all; dashes out of it
 // `toSkalka` (--to-skalka): Скалка: while a pin comes home he, by its number, runs across its way; round in circles; stands still; runs away from it
@@ -73,7 +74,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -380,6 +381,15 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (R && m === 0) return { x: Math.cos(R.t * 5), y: Math.sin(R.t * 5) };
     let b = null, bd = 1e9; for (const e of s.enemies) if (!e.dead && !e.prop && !e.lasso && !(R && e.kolR === R.id) && !(s.t - e.kolAt < 3)) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
     if (b) { const x = (b.x - h.x) / (bd || 1), y = (b.y - h.y) / (bd || 1), o = R ? 0 : bd < 60 ? 0.9 : 0.35; return { x: x * (1 - o) - y * o, y: y * (1 - o) + x * o }; }
+  }
+  if (toBrush && !h.fly) {
+    const to = (x, y) => { const X = x - h.x, Y = y - h.y, d = Math.hypot(X, Y) || 1; return { x: X / d, y: Y / d }; };
+    let m = null; for (const q of s.brsMen) if (!m || q.t > m.t) m = q;
+    if (m && s.brsGo % 4 === 3) return { x: 0, y: 0 };
+    if (m) return m.t <= 0 && Math.hypot(m.x - h.x, m.y - h.y) < 4 ? { x: 0, y: 0 } : to(m.x, m.y);
+    let e = null, bd = 1e9; for (const q of s.enemies) if (!q.dead && q.trait === 'brush') { const d = Math.hypot(q.x - h.x, q.y - h.y) - (q.brsSt === 'flat' ? 500 : 0); if (d < bd) { bd = d; e = q; } }
+    if (e && e.brsSt === 'flat') return Math.hypot(e.x - h.x, e.y - h.y) > e.r + 5 ? to(e.x, e.y) : Math.floor(s.t * 4) % 2 ? { x: 1, y: 0.2 } : { x: -1, y: -0.2 };
+    if (e && bd > 70 && bd < 260) return to(e.x, e.y);
   }
   if (toZhmur && !h.fly && s.stats.zhmur > 0 && (s.zhm || !(s.zhmT > 0))) {
     const P = s.zhm, o = P && s.enemies.find(e => !e.dead && e.lasso && e.lasso.ph === 'zhm');

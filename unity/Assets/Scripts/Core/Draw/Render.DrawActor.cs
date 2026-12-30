@@ -630,6 +630,7 @@ namespace Twilight.Core
           {   // a foe (or a prop): its own scope, so the names above can be used again
           if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
           if (a.chinaT > 0) { chinaFoe(s, a, X, Y); return; }   // Посуда к счастью
+          if (a.brsSt == "flat") return;   // Элита-рисовальщица, a picture on the ground (brsSheet)
           if (a.lasso != null && a.lasso.ph == "zhm") { zhmFoe(s, a, X, Y); return; }   // Платок для жмурок: he is «it»
           if (a.lasso != null && a.lasso.ph == "mol") { molFoe(s, a, X, Y); return; }   // Молодильное яблоко: a child for a while
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog

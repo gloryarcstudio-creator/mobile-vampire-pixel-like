@@ -564,6 +564,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                brsMen = new List<BrsMan>(), brsFeet = 0, brsFk = 0, brsFx = 0, brsFy = 0, brsN = 0, brsGo = 0, brsMade = 0, brsWiped = 0, brsAlive = 0, brsFlat = 0, brsRubs = 0, brsOut = 0, brsKills = 0,   // Элита-рисовальщица
                 skpN = 0, skpTurns = 0, skpBeats = 0, skpHurt = 0, skpJumps = 0, skpKnots = 0, skpHits = 0, skpWhip = 0, skpBest = 0, skpBossed = 0, skpKills = 0,
                 stlN = 0, stlUps = 0, stlSteps = 0, stlStomps = 0, stlKicks = 0, stlFalls = 0, stlHits = 0, stlBest = 0, stlBossed = 0, stlKills = 0,
                 thbs = new System.Collections.Generic.List<ThbGame>(), thbN = 0, thbGames = 0, thbWins = 0, thbMiss = 0, thbLate = 0, thbHops = 0, thbHits = 0, thbBest = 0, thbKills = 0,

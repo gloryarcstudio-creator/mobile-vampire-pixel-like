@@ -10944,6 +10944,97 @@ function createRenderer(canvas) {
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // Элита-рисовальщица (brsStep, brsSystem, brsAct in core.js). `brsLines`: a little man as the points the brush goes through, in the order of the rhyme; `brsGround`: the wet pictures and how long they are wet yet, the smears and
+  // the footprints; `brsSheet`: she herself as a picture on a sheet of paper, paler where she is rubbed out; `brsAir`: the brush at work, or at her side; paint in the foes' eyes; `brsFx`: a picture smeared, one got up, she
+  // flattened, rubbed, back again; `brsSigns`: over the hero how many he has smeared, over her how much of her is left to rub and for how long
+  const BRS_C = [['#6e1420', '#f0482e', '#ffb49a'], ['#6a4208', '#ffc428', '#fff2a0'], ['#122c6e', '#3a96f4', '#c4ecff']];
+  const BRS_L = (() => {
+    const L = [], seg = (P, f = 0) => { for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [c, d] = P[i + 1], n = Math.max(1, Math.round(Math.max(Math.abs(c - a), Math.abs(d - b)) / 1.5)); for (let k = 0; k < n; k++) L.push([Math.round(a + (c - a) * k / n), Math.round(b + (d - b) * k / n), f]); } L.push([P[P.length - 1][0], P[P.length - 1][1], f]); };
+    const oval = (y, w, h, n) => { const P = []; for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI * 2; P.push([Math.round(Math.cos(a) * w), Math.round(y + Math.sin(a) * h)]); } seg(P); };
+    for (const P of [[[-4, -16], [-4, -15]], [[4, -16], [4, -15]], [[0, -14], [0, -12], [-1, -11]], [[-5, -9], [-2, -7], [2, -7], [5, -9]]]) seg(P, 1);   // dot, dot, comma, a crooked smile
+    oval(-12, 10, 10, 18); oval(5, 5, 7, 12); for (const P of [[[-5, 2], [-12, -3]], [[5, 2], [12, -3]], [[-2, 11], [-6, 18]], [[2, 11], [6, 18]]]) seg(P);
+    return L;
+  })();
+  const brsFoot = CONFIG.bog.foot * PPU;
+  function brsGround(s, X, Y) {
+    const T = CONFIG.elite.traits.brush;
+    for (const f of s.fx) {
+      if (f.type === 'brsmark') {
+        const q = f.t / f.life, x = X(f.x), y = Y(f.y) + brsFoot, C = BRS_C[f.k]; l.globalAlpha = 0.85 * Math.min(1, (1 - q) * 2);
+        for (let i = 0; i < 9; i++) { const u = (i - 4) / 4, d = 15 * u, w = 7 * (1 - u * u * 0.7) * (0.7 + 0.5 * hash(i + f.seed, 3)), o = (hash(i + f.seed, 5) - 0.5) * 8; if (w > 1) pxEllipse(l, Math.round(x + f.tx * d - f.ty * o), Math.round(y + f.ty * d * 0.8 + f.tx * o * 0.8), Math.round(w), Math.round(w * 0.66), C[i % 3 ? 1 : 2]); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'brsfoot') { const x = Math.round(X(f.x)), y = Math.round(Y(f.y) + brsFoot), C = BRS_C[f.k]; l.globalAlpha = Math.min(1, (1 - f.t / f.life) * 1.6); l.fillStyle = C[0]; l.fillRect(x - 2, y - 1, 5, 4); l.fillStyle = C[1]; l.fillRect(x - 1, y - 1, 3, 3); l.globalAlpha = 1; }
+    }
+    for (const m of s.brsMen) {
+      if (m.t <= 0) continue;
+      const x = Math.round(X(m.x)), y = Math.round(Y(m.y) + brsFoot), C = BRS_C[m.k], n = Math.floor(BRS_L.length * Math.max(0, Math.min(1, (m.t / T.line - 0.15) / 0.85))), left = Math.max(0, Math.min(1, (T.line + T.dry - m.t) / T.dry)), late = left < 0.35, sh = late ? Math.round(Math.sin(s.t * 40) * 1.4) : 0, up = late ? Math.round((0.35 - left) * 8) : 0;
+      const R = T.w * PPU; l.globalAlpha = 0.24; l.fillStyle = C[1]; l.beginPath(); l.ellipse(x, y + 2, R + 3, (R + 3) * 0.9, 0, 0, Math.PI * 2); l.fill(); l.globalAlpha = 1;
+      for (let i = 0; i < 20; i++) { if (i >= Math.ceil(left * 20)) break; const a = -Math.PI / 2 - i / 20 * Math.PI * 2, u = Math.round(x + Math.cos(a) * (R + 5)), v = Math.round(y + 2 + Math.sin(a) * (R + 5) * 0.9); l.fillStyle = BRS_C[0][0]; l.fillRect(u - 1, v - 1, 4, 4); l.fillStyle = late ? (Math.floor(s.t * 12) % 2 ? '#ffffff' : '#ff6a4a') : '#fff4dc'; l.fillRect(u, v, 2, 2); }
+      l.fillStyle = C[0]; for (let i = 0; i < n; i++) if (!BRS_L[i][2]) l.fillRect(x + BRS_L[i][0] - 2 + sh, y + BRS_L[i][1] - 2 - up, 5, 5);
+      for (let i = 0; i < n; i++) { const f = BRS_L[i][2]; l.fillStyle = C[f ? 2 : 1]; l.fillRect(x + BRS_L[i][0] - 1 + sh, y + BRS_L[i][1] - 1 - up, f ? 2 : 3, f ? 2 : 3); }
+      l.fillStyle = C[2]; for (let i = 0; i < n; i++) if (!BRS_L[i][2] && (i * 7 + Math.floor(s.t * 6)) % 11 < 3 * left + 1) l.fillRect(x + BRS_L[i][0] - 1 + sh, y + BRS_L[i][1] - 1 - up, 2, 1);   // wet, it glistens
+    }
+    for (const e of s.enemies) if (e.brsSt === 'flat' && !e.dead) brsSheet(s, e, X, Y);
+  }
+  function brsSheet(s, e, X, Y) {
+    const T = CONFIG.elite.traits.brush, x = Math.round(X(e.x)), y = Math.round(Y(e.y)), sp0 = SP[e.spr || ENEMIES[e.type].sprite][0], w = Math.round(sp0.w * 1.2), h = Math.round(sp0.h * 1.2), q = Math.min(1, (T.flat - e.brsK) / 0.25), hh = Math.max(2, Math.round((h + 12) * q)), ww = w + 14, x0 = x - Math.round(ww / 2), y0 = y - Math.round(hh / 2) + 2, k = e.brsR / T.cut;
+    l.globalAlpha = 0.35; l.fillStyle = '#0a0614'; l.fillRect(x0 - 1, y0 + 3, ww + 4, hh + 1); l.globalAlpha = 1;
+    for (const [o, c] of [[0, '#2a1018'], [1, '#e8b04a'], [2, '#fff0b0'], [3, '#9a5a20'], [4, '#f6ecd2']]) { l.fillStyle = c; if (ww > o * 2 && hh > o * 2) l.fillRect(x0 + o, y0 + o, ww - o * 2, hh - o * 2); }
+    if (q < 1) return;
+    const wob = Math.sin(s.t * 5) > 0.6 ? 1 : 0, ix = x - Math.round(w / 2), iy = y0 + 6, sp = sp0;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) l.drawImage(sp.wn, 0, 0, sp.w, sp.h, ix + dx, iy + dy + wob, w, h);
+    l.drawImage(sp.n, 0, 0, sp.w, sp.h, ix, iy + wob, w, h);
+    for (let j = 0; j < h; j += 3) for (let i = 0; i < w; i += 4) { const v = hash(i * 3 + j, e.id % 31); if (v < k * 0.95) { l.fillStyle = v < k * 0.6 ? '#f6ecd2' : BRS_C[(i + j) % 3][2]; l.fillRect(ix + i, iy + j, 4, 3); } }
+  }
+  const brsEnd = m => { const n = BRS_L.length, i = Math.min(n - 1, Math.max(0, Math.floor(n * (m.t / CONFIG.elite.traits.brush.line - 0.15) / 0.85))); return BRS_L[i]; };
+  function brsAir(s, X, Y) {
+    const T = CONFIG.elite.traits.brush;
+    for (const e of s.enemies) {
+      if (e.dead) continue;
+      if (e.brsE > s.t && !e.under) {   // paint in its eyes
+        const name = e.spr || ENEMIES[e.type].sprite, sp = SP[name][0], [ox, hy] = soloHead(name), dir = s.hero.x < e.x ? -1 : 1, x = Math.round(X(e.x) + dir * ox), y = Math.round(Y(e.y) - sp.h / 2 + hy + 5), C = BRS_C[e.brsC];
+        l.fillStyle = C[0]; l.fillRect(x - 6, y - 2, 12, 5); l.fillRect(x - 3, y - 3, 6, 7); l.fillRect(x - 4, y + 2, 3, 5); l.fillRect(x + 2, y + 2, 3, 3); l.fillStyle = C[1]; l.fillRect(x - 5, y - 1, 10, 3); l.fillRect(x - 2, y - 2, 4, 5); l.fillRect(x - 3, y + 2, 1, 4); l.fillRect(x + 3, y + 2, 1, 2); l.fillStyle = C[2]; l.fillRect(x - 3, y - 1, 3, 1);
+      }
+      if (e.trait !== 'brush' || e.brsSt === 'flat' || e.under) continue;
+      const m = e.brsSt === 'paint' ? s.brsMen.find(o => o.of === e.id && o.t < T.line) : null, z = e.r * PPU, dir = s.hero.x < e.x ? -1 : 1, hx = X(e.x) - dir * (z + 2), hy = Y(e.y) - z * 0.4;
+      if (!m) { if (e.brsSt !== 'paint' || !s.brsMen.some(o => o.of === e.id)) spr('brsbrush', e.id % 3 * 2 + (dir > 0 ? 0 : 1), hx, hy - 6 + Math.sin(s.t * 3) * 1.5, false); continue; }
+      const g = brsEnd(m), x1 = X(m.x) + g[0], y1 = Y(m.y) + brsFoot + g[1], q = Math.max(0, Math.min(1, m.t / (T.line * 0.15))), pr = m.n > 0 ? s.brsMen.find(o => o.of === e.id && o.n === m.n - 1) : null, x0 = pr ? X(pr.x) + 6 : hx, y0 = pr ? Y(pr.y) + brsFoot + 18 : hy, x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 16;
+      l.globalAlpha = 0.3; l.fillStyle = '#0a0614'; l.fillRect(Math.round(x) - 3, Math.round(y1) + 1, 8, 3); l.globalAlpha = 1;
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 8, 20, 'rgba(255,220,180,A)', 0.4); l.globalCompositeOperation = 'source-over';
+      spr('brsbrush', m.k * 2 + Math.floor(m.t * 9) % 2, x, y - 11, false);
+    }
+    for (const f of s.fx) if (f.type.startsWith('brs')) brsFx(s, f, X, Y);
+  }
+  function brsDrops(x, y, r, e, q, n, seed, k) { for (let i = 0; i < n; i++) { const a = i * 2.39996 + seed, d = r * (0.4 + 0.7 * hash(i + seed, 4)) * e, z = Math.sin(Math.min(1, q * 1.15) * Math.PI) * (8 + 18 * hash(i, 8)), g = i % 3 ? 3 : 5, C = BRS_C[k < 0 ? i % 3 : k]; l.globalAlpha = Math.min(1, (1 - q) * 2.4); l.fillStyle = C[0]; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.8 - z) - 1, g + 2, g + 2); l.fillStyle = C[i % 2 + 1]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8 - z), g, g); } l.globalAlpha = 1; }
+  function brsFx(s, f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y) + brsFoot;
+    const ring = (r0, L) => { for (const [o, w, c] of L) { const r = r0 * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke(); } } l.globalAlpha = 1; l.lineWidth = 1; };
+    if (f.type === 'brsblot') { const C = BRS_C[f.k]; ring(f.r * PPU, [[0, 6, C[0]], [0, 3, C[1]], [-6, 2, C[2]]]); brsDrops(x, y, f.r * PPU, e, q, 12 + f.n * 5, f.seed, f.k); return; }
+    if (f.type === 'brsrun') { const C = BRS_C[f.k], n = Math.floor(BRS_L.length * f.r); l.globalAlpha = 1 - q; for (let i = 0; i < n; i++) { const d = q * q * 14 * hash(i, 6); l.fillStyle = C[1]; l.fillRect(Math.round(x + BRS_L[i][0]) - 1, Math.round(y + BRS_L[i][1]) - 1, 3, 3 + Math.round(d)); } l.globalAlpha = 1; return; }
+    if (f.type === 'brspop') { const C = BRS_C[f.k]; ring(26, [[0, 5, C[0]], [0, 3, C[2]]]); brsDrops(x, y, 24, e, q, 9, 3, f.k); return; }
+    if (f.type === 'brsflat') {
+      l.globalCompositeOperation = 'lighter'; glow(x, y - 6, f.r * PPU, 'rgba(255,200,230,A)', 0.6 * (1 - q)); l.globalCompositeOperation = 'source-over';
+      ring(f.r * PPU, [[0, 6, '#5a1a3e'], [0, 3, '#ff8ad0'], [-8, 2, '#ffffff'], [-14, 2, '#ffd24a'], [-20, 2, '#7accff']]); brsDrops(x, y, f.r * PPU, e, q, 26, f.seed, -1); return;
+    }
+    if (f.type === 'brsrub') { brsDrops(x, y, 20, e, q, 7, f.seed, f.k); return; }
+    if (f.type === 'brsgone' || f.type === 'brsup') { ring(f.type === 'brsgone' ? 60 : 30, [[0, 5, '#5a1a3e'], [0, 3, '#ff8ad0'], [-7, 2, '#ffffff']]); brsDrops(x, y, f.type === 'brsgone' ? 60 : 30, e, q, f.type === 'brsgone' ? 24 : 10, 5, -1); }
+  }
+  function brsSigns(s, X, Y) {
+    const T = CONFIG.elite.traits.brush, h = s.hero;
+    for (const e of s.enemies) {
+      if (e.dead || !e.brsSt) continue;
+      if (e.brsSt === 'paint') {   // three little heads over the hero
+        const w = T.n * 11, x0 = Math.round(X(h.x) - w / 2), y0 = Math.round(Y(h.y) - 42); l.fillStyle = '#2a1018'; l.fillRect(x0 - 2, y0 - 2, w + 3, 13);
+        const L = s.brsMen.filter(m => m.of === e.id); if (h.hp > 0) for (let i = 0; i < T.n; i++) { const on = i < e.brsW, lost = !on && i >= e.brsW + L.length, x = x0 + i * 11, c = on ? BRS_C[i % 3][1] : lost ? '#5a4a52' : '#f6ecd2'; l.fillStyle = c; l.fillRect(x + 2, y0, 5, 1); l.fillRect(x + 1, y0 + 1, 7, 6); l.fillRect(x + 2, y0 + 7, 5, 1); if (on) l.fillRect(x, y0 + 5, 9, 4); else { l.fillStyle = '#2a1018'; l.fillRect(x + 3, y0 + 2, 1, 2); l.fillRect(x + 6, y0 + 2, 1, 2); l.fillRect(x + 3, y0 + 5, 4, 1); } }
+      } else {
+        const x = Math.round(X(e.x)), sp = SP[e.spr || ENEMIES[e.type].sprite][0], y = Math.round(Y(e.y) - sp.h * 0.6 - 16), k = Math.max(0, e.brsK / T.flat), r = Math.max(0, 1 - e.brsR / T.cut); if (r <= 0) continue;
+        l.fillStyle = '#2a1018'; l.fillRect(x - 20, y - 2, 40, 10); l.fillStyle = '#6a3a52'; l.fillRect(x - 18, y, 36, 4); l.fillStyle = '#ff8ad0'; l.fillRect(x - 18, y, Math.max(1, Math.round(36 * r)), 4); l.fillStyle = '#ffffff'; l.fillRect(x - 18, y, Math.max(1, Math.round(36 * r)), 1); l.fillStyle = k < 0.25 && Math.floor(s.t * 10) % 2 ? '#ff5a4a' : '#ffe9a0'; l.fillRect(x - 18, y + 5, Math.max(1, Math.round(36 * k)), 2);
+        const a = Math.round(Math.sin(s.t * 7) * 4), yy = Math.round(Y(e.y) + sp.h * 0.6 + 14);   // to and fro!
+        for (const m of [-1, 1]) for (const [c, w] of [['#2a1018', 2], ['#ffe060', 0]]) { l.fillStyle = c; for (let i = 0; i < 6; i++) l.fillRect(x + a + m * (8 + i * 2) - (m < 0 ? 2 : 0) - (w >> 1), yy - (5 - i) - (w >> 1), 2 + w, (5 - i) * 2 + 1 + w); l.fillRect(x + a + (m < 0 ? -9 : 0) - (w >> 1), yy - 1 - (w >> 1), 9 + w, 3 + w); }
+      }
+    }
+  }
+
   // Элита со скакалкой (skpStep, skpAct in core.js). `skpRope`: the rope from hand to hand as points {x, y on the screen, z height, up: drawn over the crowd}; `skpDraw`: the plait along them;
   // `skpGround`: the line it whips, warmer as it comes, its shadow gliding to that line, the part of it behind or on the ground; `skpAir`: the part overhead, the handles; `skpSigns`: over the
   // crowd, chevrons across the line while it is up, and how often he has run under; `skpCoil`: wound round somebody; `skpFx`: a beat, one run under, the rope dropped, the ends lashing out
@@ -12079,7 +12170,7 @@ function createRenderer(canvas) {
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const BOUND_S = 0.5;   // one bound of a foe sent on by the tabor (its `surge`) or let out from under a wrong thimble, s
-const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -12101,6 +12192,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    brush:    ['#ff8ad0', ['.111.', '.111.', '..1..', '11111', '.1.1.']],   // a little man
     rope:     ['#ffd24a', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // somebody under a rope
     stilt:    ['#ffb060', ['..1..', '.111.', '.1.1.', '1...1', '1...1']],   // somebody up on two long legs
     thimble:  ['#dfe8ff', ['.111.', '.1.1.', '.111.', '11111', '11.11']],   // a thimble, somebody under it
@@ -12902,6 +12994,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.mntN) for (const e of s.enemies) if (e.trait === 'mantle' && !e.mntOff && !e.dead && !e.under) mntGround(s, e, X, Y);   // Элита в мантии
     if (s.mntT > 0 && !h.fly && !s.over) mntCloth(s.mntP, X, Y, Math.round(CONFIG.bog.foot * PPU), 7, CONFIG.elite.traits.mantle.half * PPU, s.mntT < 1.5 && Math.floor(s.t * 8) % 2 ? 0 : s.mntT / CONFIG.elite.traits.mantle.wear);
     for (const G of s.thbs) thbGround(s, G, X, Y);   // Элита-напёрсточница
+    if (s.brsN) brsGround(s, X, Y);   // Элита-рисовальщица
     if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpGround(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) stlGround(s, e, X, Y);   // Элита на ходулях
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
@@ -14522,6 +14615,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.chinaT > 0) { chinaFoe(s, a, X, Y); continue; }   // Посуда к счастью
+      if (a.brsSt === 'flat') continue;   // Элита-рисовальщица, a picture on the ground (brsSheet)
       if (a.lasso && a.lasso.ph === 'zhm') { zhmFoe(s, a, X, Y); continue; }   // Платок для жмурок: he is «it»
       if (a.lasso && a.lasso.ph === 'mol') { molFoe(s, a, X, Y); continue; }   // Молодильное яблоко: a child for a while
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
@@ -15817,6 +15911,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.blnN) for (const e of s.enemies) if (!e.dead && (e.blnSt === 'ball' || e.blnSt === 'aim')) blnArrows(s, e, X, Y);
     if (s.blnN) for (const f of s.fx) if (f.type === 'blnkick' || f.type === 'blnbang') blnFx(f, X, Y);   // Надутая элита
     if (s.thbN) for (const f of s.fx) if (f.type.startsWith('thb')) thbFx(s, f, X, Y);   // Элита-напёрсточница
+    if (s.brsN) brsAir(s, X, Y);   // Элита-рисовальщица
     if (s.skpN) { for (const e of s.enemies) if (e.skpSt && !e.dead) skpAir(s, e, X, Y); for (const f of s.fx) if (f.type.startsWith('skp')) skpFx(s, f, X, Y); }   // Элита со скакалкой
     if (s.stlN) for (const f of s.fx) if (f.type.startsWith('stl')) stlFx(s, f, X, Y);   // Элита на ходулях
     if (s.mntN) { for (const e of s.enemies) if (!e.dead && e.mntSt) mntOver(s, e, X, Y); for (const f of s.fx) if (f.type === 'mntslip' || f.type === 'mntpull' || f.type === 'mntdrop') mntFx(f, X, Y); }   // Элита в мантии
@@ -16071,6 +16166,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        if (s.brsN) { for (const m of s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); for (const e of s.enemies) if (e.brsSt === 'flat' && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица
         if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) { const T = CONFIG.elite.traits.rope; for (const m of [-1, -0.5, 0, 0.5, 1]) light(X(e.skpX + e.skpUx * T.half * m), Y(e.skpY + e.skpUy * T.half * m) - (Math.abs(m) === 1 ? 4 : 14), 34, 0.55); }   // Элита со скакалкой: the whole of the rope
         if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) { light(X(e.x), Y(e.y) - (e.stlSt === 'sway' ? 10 : 34), 44, 0.6); for (const p of e.stlF) light(X(p.x), Y(p.y) + 8, 26, 0.7); }   // Элита на ходулях: herself up there, and the feet of the stilts
         if (s.hdg && s.hdg.st === 'up') for (const o of s.hdg.ex) { const [gx, gy] = hdgGate(s.hdg, o); light(X(gx), Y(gy) - 6, 60, 0.8); }   // «Живая изгородь»: the lanterns at the ways out
@@ -16265,6 +16361,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
     for (const G of s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
+    if (s.brsN) brsSigns(s, X, Y);   // Элита-рисовальщица
     if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpSigns(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt === 'lift' && !e.dead) stlSigns(s, e, X, Y);   // Элита на ходулях
     if (s.doors.length) doorSigns(s, X, Y);   // Элита-привратница

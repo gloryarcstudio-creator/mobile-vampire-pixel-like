@@ -538,6 +538,7 @@ namespace Twilight.Core
           if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
           if (e.fernT > 0) { e.fernT = 0; s.fernQ.Add(new FernBud { x = e.x, y = e.y, t = CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
           if (T(e.blnSt)) { double bk0 = s.kills; blnBang(s, e); s.blnKills += s.kills - bk0; }   // Надутая элита: felled taut, she bursts
+          if (T(e.brs)) s.brsKills++;   // Элита-рисовальщица: one of her men
           if (T(e.skpSt)) skpOff(s, e, CONFIG.elite.traits["rope"]);   // Элита со скакалкой: felled, the rope falls
           if (T(e.stlSt)) stlFelled(s, e);   // Элита на ходулях: felled up there, she comes down on the crowd all the same
           if (e.trait == "mantle" && !e.mntOff) addFx(s, new Fx { type = "mntdrop", x = e.x, y = e.y, seed = e.id % 97, t = 0, life = 0.8 });   // Элита в мантии: it goes with her

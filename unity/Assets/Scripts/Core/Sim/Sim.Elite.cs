@@ -16,7 +16,7 @@ namespace Twilight.Core
             var E = CONFIG.elite; var d = ENEMIES[e.type];
             var ids = new List<string>();
             foreach (var k in E.traits.Keys)
-                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d)) && (k != "swap" || shackleable(d)) && (k != "toy" || toyable(d)) && (k != "matry" || matryable(d)) && (k != "door" || hurlerable(d)) && (k != "lapta" || lapable(d)) && (k != "balloon" || blnable(d)) && (k != "mantle" || mantable(d)) && (k != "thimble" || thbable(d)) && (k != "stilt" || thbable(d)) && (k != "rope" || thbable(d))) ids.Add(k);
+                if ((k != "shade" || shadeable(d)) && (k != "bind" || bindable(d)) && (k != "twins" || twinnable(d)) && (k != "glutton" || gluttonable(d)) && (k != "shackle" || shackleable(d)) && (k != "hurler" || hurlerable(d)) && (k != "rewind" || rewindable(d)) && (k != "burr" || burrable(d)) && (k != "leech" || leechable(d)) && (k != "tabor" || taborable(d)) && (k != "swap" || shackleable(d)) && (k != "toy" || toyable(d)) && (k != "matry" || matryable(d)) && (k != "door" || hurlerable(d)) && (k != "lapta" || lapable(d)) && (k != "balloon" || blnable(d)) && (k != "mantle" || mantable(d)) && (k != "thimble" || thbable(d)) && (k != "stilt" || thbable(d)) && (k != "rope" || thbable(d)) && (k != "brush" || thbable(d))) ids.Add(k);
             string id = Or(force, null) ?? ids[(int)Floor(s.rng() * ids.Count)]; var Tr = E.traits[id];
             e.elite = true; e.trait = id;
             e.hp *= E.hpMul * Or(Tr.hp, 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -36,6 +36,7 @@ namespace Twilight.Core
             if (id == "tabor") { e.tabCd = Tr.first; e.tabW = -1; }
             if (id == "toy") { e.toySt = "rest"; e.toyT = Tr.first; e.toyA = 0; e.toyB = 0; e.toyOn = false; e.toyKey = 0; e.toyLeg = 0; e.toyUx = 0; e.toyUy = 0; e.toyEnd = -1e9; }
             if (id == "thimble") { e.thbCd = Tr.first; e.thbId = 0; s.thbN++; }
+            if (id == "brush") { e.brsCd = Tr.first; e.brsSt = ""; e.brsW = 0; e.brsK = 0; e.brsR = 0; e.brsA = 0; e.brsX = e.x; e.brsY = e.y; s.brsN++; }
             if (id == "rope") { e.skpCd = Tr.first; e.skpSt = ""; e.skpK = 0; e.skpId = 0; e.skpX = e.x; e.skpY = e.y; e.skpUx = 1; e.skpUy = 0; e.skpQ = 0; e.skpT = Tr.beat; e.skpB = 0; e.skpC = 0; e.skpSd = 0; e.skpAt = -1; e.skpHit = false; s.skpN++; }
             if (id == "stilt") { e.stlCd = Tr.first; e.stlSt = ""; e.stlK = 0; e.stlI = 0; e.stlC = 0; e.stlX = e.stlY = e.stlTx = e.stlTy = 0; e.stlUx = 1; e.stlUy = 0; e.stlF = new System.Collections.Generic.List<StlFoot> { new StlFoot { x = e.x, y = e.y }, new StlFoot { x = e.x, y = e.y } }; s.stlN++; }
             if (id == "mantle") { e.mntSt = ""; e.mntCd = Tr.first; e.mntK = 0; e.mntL = Tr.seg; e.mntUx = 1; e.mntUy = 0; e.mntIn = false; e.mntHit = false; e.mntOff = false; e.mntFell = -9; e.mntP = mntPile(Tr, e.x, e.y); s.mntN++; }
@@ -366,6 +367,7 @@ namespace Twilight.Core
             else if (e.trait == "thimble") thbStep(s, e, Tr, dt);
             else if (e.trait == "stilt") stlStep(s, e, Tr, dt);
             else if (e.trait == "rope") skpStep(s, e, Tr, dt);
+            else if (e.trait == "brush") brsStep(s, e, Tr, dt);
             else if (e.trait == "frost")
             {   // the hero wades slow through the frost round it
                 var h = s.hero; double dx = h.x - e.x, dy = (h.y - e.y) / Tr.flat; bool inside = dx * dx + dy * dy < Tr.r * Tr.r;

@@ -653,6 +653,7 @@ namespace Twilight.Core
         if (T(s.blnN)) foreach (var e in s.enemies) if (!e.dead && (e.blnSt == "ball" || e.blnSt == "aim")) blnArrows(s, e, X, Y);
         if (T(s.blnN)) foreach (var f in s.fx) if (f.type == "blnkick" || f.type == "blnbang") blnFx(f, X, Y);   // Надутая элита
         if (T(s.thbN)) foreach (var f in s.fx) if (f.type.StartsWith("thb", StringComparison.Ordinal)) thbFx(s, f, X, Y);   // Элита-напёрсточница
+        if (T(s.brsN)) brsAir(s, X, Y);   // Элита-рисовальщица
         if (T(s.skpN)) { foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) skpAir(s, e, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("skp", StringComparison.Ordinal)) skpFx(s, f, X, Y); }   // Элита со скакалкой
         if (T(s.stlN)) foreach (var f in s.fx) if (f.type.StartsWith("stl", StringComparison.Ordinal)) stlFx(s, f, X, Y);   // Элита на ходулях
         if (T(s.mntN)) { foreach (var e in s.enemies) if (!e.dead && T(e.mntSt)) mntOver(s, e, X, Y); foreach (var f in s.fx) if (f.type == "mntslip" || f.type == "mntpull" || f.type == "mntdrop") mntFx(f, X, Y); }   // Элита в мантии
@@ -895,6 +896,7 @@ namespace Twilight.Core
             foreach (var r in s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6); }   // Заговорённая элита: the stone's rune glows in the dark
             if (T(s.blnN)) foreach (var e in s.enemies) if (T(e.blnSt) && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+            if (T(s.brsN)) { foreach (var m in s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); foreach (var e in s.enemies) if (e.brsSt == "flat" && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица
             if (T(s.skpN)) foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) { double half = CONFIG.elite.traits["rope"].half; for (int i = -2; i <= 2; i++) light(X(e.skpX + e.skpUx * half * i / 2), Y(e.skpY + e.skpUy * half * i / 2) - (i == 2 || i == -2 ? 4 : 14), 34, 0.55); }   // Элита со скакалкой: the whole of the rope
             if (T(s.stlN)) foreach (var e in s.enemies) if (T(e.stlSt) && !e.dead) { light(X(e.x), Y(e.y) - (e.stlSt == "sway" ? 10 : 34), 44, 0.6); foreach (var p in e.stlF) light(X(p.x), Y(p.y) + 8, 26, 0.7); }   // Элита на ходулях: herself up there, and the feet of the stilts
             if (s.hdg != null && s.hdg.st == "up") foreach (var o in s.hdg.ex) { var (gx, gy) = Sim.hdgGate(s.hdg, o); light(X(gx), Y(gy) - 6, 60, 0.8); }   // «Живая изгородь»: the lanterns at the ways out
@@ -1092,6 +1094,7 @@ namespace Twilight.Core
         if (T(s.gusN)) jigSigns(s, X, Y);   // Гусли-самогуды
         if (s.beads.Count > 0) beadGlints(s, X, Y);   // Стеклянные бусы
         foreach (var G in s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
+        if (T(s.brsN)) brsSigns(s, X, Y);   // Элита-рисовальщица
         if (T(s.skpN)) foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) skpSigns(s, e, X, Y);   // Элита со скакалкой
         if (T(s.stlN)) foreach (var e in s.enemies) if (e.stlSt == "lift" && !e.dead) stlSigns(s, e, X, Y);   // Элита на ходулях
         if (s.doors.Count > 0) doorSigns(s, X, Y);   // Элита-привратница

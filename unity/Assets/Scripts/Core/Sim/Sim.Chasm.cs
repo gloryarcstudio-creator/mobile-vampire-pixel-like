@@ -29,7 +29,7 @@ namespace Twilight.Core
           var d = ENEMIES[e.type];
           if (e.dead || e.boss || e.prop || e.sleep || T(e.illusion) || e.under || T(e.blink) || e.riseT > 0 || T(e.hurl) || T(e.lasso) || T(e.bub) || T(e.net) || e.pile > 0 || T(e.ride) || e.pitT > 0 || e.pitUp > s.t || e.swimT > 0 || e.huskHp > 0 || e.quiltN > 0) return false;
           if (T(d.@float) || T(d.wobble) || T(d.ghost) || T(d.dive) || T(d.chain) || T(d.song) || T(d.egg) || T(d.thief) || T(d.latch) || T(d.burrow)) return false;
-          return e.elite ? !T(e.state) && !T(e.blnSt) && !T(e.mntSt) && !(e.thbId > 0) && !T(e.stlSt) && !T(e.skpSt) && !e.swapFly && e.toySt != "spin" : edible(e) && (!T(e.state) || lassoKind(d));
+          return e.elite ? !T(e.state) && !T(e.blnSt) && !T(e.mntSt) && !(e.thbId > 0) && !T(e.stlSt) && !T(e.skpSt) && e.brsSt != "flat" && !e.swapFly && e.toySt != "spin" : edible(e) && (!T(e.state) || lassoKind(d));
         }
         static void chasmSystem(Game s, double dt)
         {
