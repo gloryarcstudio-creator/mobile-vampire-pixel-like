@@ -145,6 +145,8 @@ namespace Twilight.Core
         public Iris iris;   // Радуга: the rainbow (null without the omen)
         public double irisSeq = double.NaN, irisN = double.NaN, irisMiss = double.NaN, irisDrunk = double.NaN, irisKills = double.NaN, irisPass = double.NaN, irisBest = double.NaN, irisMight = double.NaN, frogN = double.NaN, frogKills = double.NaN, irisSnd = double.NaN, frogSnd = double.NaN;
         public System.Collections.Generic.List<KasPot> kas;   // Горшочек каши: the pots boiling now
+        public BtrSquad btr;   // Тридцать три богатыря (C389): the squad; squads, stabs, foes the wave struck, slain, most struck by one squad, men lost, shots caught, rings, men who went home as a wave
+        public double btrN = double.NaN, btrHits = double.NaN, btrWashed = double.NaN, btrKills = double.NaN, btrBest = double.NaN, btrFell = double.NaN, btrShots = double.NaN, btrRings = double.NaN, btrHome = double.NaN;
         public DvoPair dvo;   // Двое из сумы (C380): the two lads; sacks, passes, foes a ball struck, struck by a cudgel, slain, most struck by one pair, balls, bursts
         public double dvoN = double.NaN, dvoPass = double.NaN, dvoHits = double.NaN, dvoBeats = double.NaN, dvoKills = double.NaN, dvoBest = double.NaN, dvoBalls = double.NaN, dvoBursts = double.NaN;
         public System.Collections.Generic.List<MilkRiver> mlks;   // Крынка молока (C371): the rivers of milk; jugs, foes carried off, blows by the spat-out, slain by them, most by one river, churned to butter, gold of it, elites struck
@@ -1143,6 +1145,17 @@ namespace Twilight.Core
     // s.turnip: Репка: its number, 'grow' | 'row' | 'heave' (he has taken hold) | 'air' | 'lie' (split where it fell), how long in it, where it sits, the way the row stands, the ids of those who hold
     // on, from the leaves to the end, how many there were when it came out, with his help or not, how many have toppled, where it comes down, the pulls so far, does another seed wait
     public sealed partial class KasPot : LureSpot { public double id = double.NaN; public string st; public double t = double.NaN, q = double.NaN, R = double.NaN, blub = double.NaN, n = double.NaN, seed = double.NaN; public bool on, ate; }   // s.kas: see Sim.Kasha.cs
+    public sealed partial class BtrSquad   // s.btr (Тридцать три богатыря): `st` march, end (Chernomor calls, they turn to the crowd), wave (they go home); t s in it, a the way the wall faces, ring: shields locked round him, still how long he has stood, x, y where the
+    // sea splashed, out how many are yet to come out (em: since the last), no how many came, hit foes struck, lost men, cx, cy, crun, cmv the old man, his run, whether he moves, fx the way they look, L the men, aim where they will go; the wave: wx, wy, n the men left, r how far it has run
+    {
+        public double id = double.NaN; public string st; public double t = double.NaN, a = double.NaN; public bool ring; public double still = double.NaN, x = double.NaN, y = double.NaN, @out = double.NaN, em = double.NaN, no = double.NaN, hit = double.NaN, lost = double.NaN;
+        public double cx = double.NaN, cy = double.NaN, crun = double.NaN, cmv = double.NaN, fx = double.NaN, aim = double.NaN, wx = double.NaN, wy = double.NaN, n = double.NaN, r = double.NaN;
+        public System.Collections.Generic.List<BtrMan> L;
+    }
+    public sealed partial class BtrMan   // hp his shields, cd till the next stab, k s left of a stab, g of a blow taken, tx, ty the way he stabs, c his file, o his place in the ring, up s till he is out of the water, run how far he has run, mv (1 while he moves), fx the way he looks
+    {
+        public double i = double.NaN, x = double.NaN, y = double.NaN, hp = double.NaN, cd = double.NaN, k = double.NaN, g = double.NaN, tx = double.NaN, ty = double.NaN, c = double.NaN, o = double.NaN, up = double.NaN, run = double.NaN, mv = double.NaN, fx = double.NaN;
+    }
     public sealed partial class DvoPair   // s.dvo (Двое из сумы): `st` up (out of the sack), play, end (they wind up), gone (back into it), t s in it, T how long they play, a the line through him, n passes so far, hit foes struck, x, y where the sack lay
     {
         public double id = double.NaN; public string st; public double t = double.NaN, T = double.NaN, a = double.NaN, n = double.NaN, hit = double.NaN, x = double.NaN, y = double.NaN;
@@ -1499,6 +1512,7 @@ namespace Twilight.Core
         public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
         public double frogT = double.NaN, frogC = double.NaN, frogH = double.NaN, frogX = double.NaN, frogY = double.NaN;   // …and a frog: s yet, its colour, how far into a hop, where to
         public double kasId = double.NaN;   // Горшочек каши: the last pot that dragged it in
+        public double btrW = double.NaN, btrAt = double.NaN;   // Тридцать три богатыря: which wave struck it, when it last broke a shield
         public double dvoAt = double.NaN;   // Двое из сумы: when a ball last struck it
         public double mlkB = double.NaN, mlkAt = double.NaN;   // Крынка молока: till when the kissel holds it, when the river last carried it
         public double sauAt = double.NaN;   // Яблочко на блюдечке: till when the apple won't strike it again

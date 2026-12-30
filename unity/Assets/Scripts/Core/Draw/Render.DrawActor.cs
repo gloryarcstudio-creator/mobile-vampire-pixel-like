@@ -42,6 +42,7 @@ namespace Twilight.Core
         if (s.organ != null) for (int k = 0; k < 5; k++) actors.Add(new Foe { orgS = s.organ, orgK = k, x = organX(s.organ, k), y = s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+        if (s.btr != null) btrActors(s, actors);   // Тридцать три богатыря
         if (s.dvo != null) dvoActors(s, actors);   // Двое из сумы
         if (s.jst != null) jstActors(s, actors);   // Призрачный турнир
         if (s.krs != null) krsActors(s, actors);   // Карусель на льду
@@ -459,6 +460,7 @@ namespace Twilight.Core
           if (a.mitM != null) { drawMitten(s, a.mitM, X, Y); return; }   // Рукавичка
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
+          if (a.btrK != null || a.btrD || a.btrC) { btrDraw(s, a, X, Y); return; }   // Тридцать три богатыря
           if (a.dvoL != null) { dvoDraw(s, a, X, Y); return; }   // Двое из сумы
           if (a.jstS != null) { jstDraw(s, a, X, Y); return; }   // Призрачный турнир
           if (a.krsS != null) { krsDraw(s, a, X, Y); return; }   // Карусель на льду

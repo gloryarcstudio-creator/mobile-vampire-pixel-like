@@ -57,9 +57,9 @@ namespace Twilight.Core
           if (D.st == "end") { L.i = 1 - L.i; L.q = 1e9; return; }   // caught, and kept for the last blow
           dvoBat(s, D, C, e, 1 - (int)L.i, L.c + 1);
         }
-        static (double, double) dvoAim(Game s, CfgPropsSumaEnd E) {   // where the crowd is the thickest
-          var h = s.hero; var F = s.enemies.FindAll(e => mitFair(e) && e.lasso == null && Hypot(e.x - h.x, e.y - h.y) < E.far); Foe b = null; int bn = 0;
-          foreach (var e in F) { int n = 0; foreach (var o in F) if (Hypot(o.x - e.x, o.y - e.y) < E.r) n += o.boss ? 4 : o.elite ? 2 : 1; if (n > bn) { bn = n; b = e; } }
+        static (double, double) dvoAim(Game s, double far, double r) {   // where the crowd is the thickest
+          var h = s.hero; var F = s.enemies.FindAll(e => mitFair(e) && e.lasso == null && Hypot(e.x - h.x, e.y - h.y) < far); Foe b = null; int bn = 0;
+          foreach (var e in F) { int n = 0; foreach (var o in F) if (Hypot(o.x - e.x, o.y - e.y) < r) n += o.boss ? 4 : o.elite ? 2 : 1; if (n > bn) { bn = n; b = e; } }
           return b != null ? (b.x, b.y) : (h.x + h.dirX * 70, h.y + h.dirY * 70);
         }
         static void dvoLand(Game s, Foe o, Lasso L) {   // batted into the crowd
@@ -94,7 +94,7 @@ namespace Twilight.Core
           if (D.st == "end") {
             foreach (var P in D.L) P.w = 0;
             if (D.t < C.end.wind) return;
-            var (x, y) = dvoAim(s, C.end); var B = dvoBalls(s); double a = Atan2(y - h.y, x - h.x);
+            var (x, y) = dvoAim(s, C.end.far, C.end.r); var B = dvoBalls(s); double a = Atan2(y - h.y, x - h.x);
             for (int j = 0; j < B.Count; j++) { var e = B[j]; double o = (j - (B.Count - 1) / 2.0) * C.end.apart; e.lasso = new Lasso { ph = "dvofly", m = D.id, t = 0, air = C.end.air, x0 = e.x, y0 = e.y, x1 = x - Sin(a) * o, y1 = y + Cos(a) * o, hit = new List<double>() }; }
             foreach (var P in D.L) P.k = C.swing;
             D.st = "gone"; D.t = 0; s.events.Add(B.Count > 0 ? "dvoend" : "dvobye"); return;

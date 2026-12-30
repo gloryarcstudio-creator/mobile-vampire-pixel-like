@@ -482,6 +482,7 @@ namespace Twilight.Core
                 china = null, chinaN = 0, chinaMiss = 0, chinaPut = 0, chinaBroke = 0, chinaTouch = 0, chinaSlip = 0, chinaHits = 0, chinaKills = 0, chinaBest = 0, chinaWhole = 0, chinaGlow = 0, chinaLuck = 0,   // Посуда к счастью
                 iris = null, irisSeq = 0, irisN = 0, irisMiss = 0, irisDrunk = 0, irisKills = 0, irisPass = 0, irisBest = 0, irisMight = 0, frogN = 0, frogKills = 0, irisSnd = -9, frogSnd = -9,   // Радуга
                 league = null, leagueN = 0, leagueSteps = 0, leagueFull = 0, leagueSevens = 0, leagueBest = 0, leagueBroke = 0, leagueHits = 0, leagueKills = 0, leagueSolo = 0, leagueSoloHits = 0,   // Сапоги-скороходы
+                btr = null, btrN = 0, btrHits = 0, btrWashed = 0, btrKills = 0, btrBest = 0, btrFell = 0, btrShots = 0, btrRings = 0, btrHome = 0,   // Тридцать три богатыря
                 dvo = null, dvoN = 0, dvoPass = 0, dvoHits = 0, dvoBeats = 0, dvoKills = 0, dvoBest = 0, dvoBalls = 0, dvoBursts = 0,   // Двое из сумы
                 mlks = new List<MilkRiver>(), mlkN = 0, mlkHeld = 0, mlkHits = 0, mlkKills = 0, mlkBest = 0, mlkButters = 0, mlkGold = 0, mlkShy = 0, mlkDrunk = 0,   // Крынка молока
                 kas = new List<KasPot>(), kasN = 0, kasStops = 0, kasLate = 0, kasOver = 0, kasHeld = 0, kasHits = 0, kasKills = 0, kasBest = 0, kasAte = 0, kasGold = 0, kasFed = 0, kasMight = 0, kasSafe = -9,   // Горшочек каши

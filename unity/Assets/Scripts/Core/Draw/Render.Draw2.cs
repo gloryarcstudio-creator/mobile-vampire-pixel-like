@@ -854,6 +854,7 @@ namespace Twilight.Core
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
             if (s.league != null) light(X(s.league.st == "solo" ? s.league.x : h.x), Y(s.league.st == "solo" ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
             foreach (var k in s.kas) if (k.st != "done") light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+            if (s.btr != null) { var D = s.btr; if (D.st == "wave") light(X(D.wx + Cos(D.a) * D.r), Y(D.wy + Sin(D.a) * D.r), 90, 0.6 * btrFade(D)); else { light(X(D.cx), Y(D.cy) - 26, 34, 0.7); foreach (var k in D.L) if (k.i % 3 == 0) light(X(k.x), Y(k.y) - 8, 34, 0.55); } }   // Тридцать три богатыря: their scales burn
             if (s.dvo != null) foreach (var P in s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
             foreach (var k in s.mlks) if (k.st != "dry") for (int i = 0; i < k.P.Count; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
             if (s.sau != null && !s.over) { var C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
@@ -1076,6 +1077,7 @@ namespace Twilight.Core
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
         if (s.mlks.Count > 0) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+        if (T(s.btrN)) foreach (var f in s.fx) if (f.type.StartsWith("btr", StringComparison.Ordinal)) btrFx(f, X, Y);   // Тридцать три богатыря
         if (T(s.dvoN)) { dvoAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("dvo", StringComparison.Ordinal)) dvoFx(f, X, Y); }   // Двое из сумы
         if (T(s.jstN)) { if (s.jst != null) jstAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("jst", StringComparison.Ordinal)) jstFx(f, X, Y); }   // Призрачный турнир
         if (T(s.krsN)) { if (s.krs != null) krsAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("krs", StringComparison.Ordinal)) krsFx(f, X, Y); }   // Карусель на льду

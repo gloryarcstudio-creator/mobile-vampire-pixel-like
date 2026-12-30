@@ -576,7 +576,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 3], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 5], ['potion', 7], ['gem', 3], ['saucer', 4], ['chalk', 5], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 4], ['kasha', 5], ['milk', 5], ['suma', 5]],
+           drops: [['coin', 3], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 7], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 5]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -677,6 +677,17 @@ const CONFIG = {
            suma: { t: 13, up: 0.55, side: 46, run: 150, turn: 4.4, swing: 0.26, big: 9, near: 50, v: 200, least: 0.3, hold: 0.09, r: 9, dmg: 9, part: 0.13, elite: 0.035, boss: 0.007, kb: 80, again: 0.3, self: 0.1,
                    more: [6, 16], beat: { every: 0.6, r: 19, dmg: 10, part: 0.12, elite: 0.03, boss: 0.006, kb: 110 },
                    end: { wind: 0.6, far: 90, air: 0.5, apart: 16, r: 27, dmg: 16, part: 0.35, elite: 0.1, boss: 0.02, kb: 130, daze: 1.4 }, gone: 0.6 },
+           // Тридцать три богатыря: the sea splashes out of the lantern, and `n` knights in scales like fire come out of it, one every `each` s, with old Chernomor. For `t` s they march with him.
+           // He runs: they are a wall before him, `cols` files `side` apart, ranks `row` apart, the first `ahead` of him, its ends bent back (`bow`); it turns with him (`turn` rad/s at most, each man runs `run` a
+           // second at least), so a turn sweeps the crowd like a door. He stands for `still` s: they lock shields in a ring round him, `ring.gap` a man, never closer than `ring.min`, `ring.squash` as deep
+           // as wide; as long as there are `ring.hold` of them nobody gets in, and whoever is inside is pushed out (`ring.out` a second). No foe walks through a man (`r`; `outw` how much of the shove is away from
+           // the hero; elites give way `heavy` as much, a guardian `giant`), and each foe who presses on them breaks a shield every `bite` s, an elite `gash`, a guardian `crush`: a man at a blow; a foe's shot within `shot` of one breaks on another. Every `every` s each stabs the nearest foe within `reach`: `dmg` × the foes'
+           // health growth and `part` of his health (elites and guardians only so much), a push of `kb`. A man has `hp` shields; the last one gone, and he is foam: the man behind steps forward.
+           // When the time is up the old man calls (`end` s), and those who are left go home as a wave into the thickest of the crowd (`wave`: `v` a second, `len` far, `w` + `more` a man to either side), each foe is struck once,
+           // `part` + `full` × the share of the men left, carried along (`carry` of its pace), dazed. Another such lantern meanwhile: the ranks are full again and the time begins anew
+           knights: { t: 13, n: 33, each: 0.024, cols: 11, side: 8.6, row: 9, ahead: 38, bow: 0.011, run: 125, turn: 3.2, still: 0.3, ring: { gap: 8, min: 18, squash: 0.85, hold: 12, out: 150 }, r: 5, outw: 1.3, heavy: 0.5, giant: 0.2,
+                      hp: 5, bite: 1.1, gash: 2, crush: 5, reach: 11, every: 0.7, dmg: 8, part: 0.12, elite: 0.02, boss: 0.004, kb: 40, stab: 0.24, shot: 8, few: 10, end: 0.6,
+                      wave: { v: 150, len: 82, w: 24, more: 1.3, band: 16, carry: 0.8, dmg: 14, part: 0.12, full: 0.2, elite: 0.06, boss: 0.012, kb: 120, daze: 0.9 }, gone: 0.5 },
            // Крынка молока: «молочная река, кисельные берега». He runs, and the milk pours out of the jug behind him (on a `rope` of slack, a point every
            // `gap`) till `len` of the river is poured or `lay` s are up. It runs back the way he came (`flow` a second) between banks of kissel: milk to `w` from
            // its middle, kissel `bank` wider, `squash` as deep as wide, spreading in `grow` s. Kissel is sticky: whoever walks into it goes at `stick` of his pace
@@ -3707,6 +3718,7 @@ const TIPS = {
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   kasha: { run: true, text: 'Горшочек, вари! Каша растекается, и пешие враги в ней вязнут. Чем дольше варится, тем крепче, но ждать до конца нельзя: убежит. Вернись, тронь горшочек, и каша втянется обратно со всеми, кто в ней стоит, а потом выплеснется. Поспевшая каша прибавит сил' },
   suma: { run: true, text: 'Двое из сумы! Один молодец бежит впереди тебя, другой позади, и перекидывают врага друг другу сквозь толпу. Поворачивай: линия между ними повернётся за тобой. Чем больше передач, тем больше «мячей»' },
+  knights: { run: true, text: 'Тридцать три богатыря! Беги, и они идут стеной впереди. Остановись, и они сомкнут щиты вокруг тебя. Чем больше их уцелеет, тем сильнее волна, которой они уйдут' },
   milk: { run: true, text: 'Молочная река, кисельные берега! Беги, и она разольётся за тобой. Враги вязнут в киселе, а молоко уносит их назад и выплёскивает там, где лежала крынка. Встань в реку сам: молоко лечит' },
   saucer: { run: true, text: 'Катись, яблочко, по блюдечку! Беги, и блюдечко накренится: яблоко покатится вперёд. Повернёшь или встанешь, и оно полетит назад, прямо в погоню. Чем быстрее катится, тем больнее бьёт. Собьёт 24 врагов, нальётся соком и лучше вылечит' },
   cloth: { run: true, text: 'Скатерть-самобранка стелется за тобой: беги там, где враги её увидят. Они усядутся есть и забудут о тебе, а потом скатерть скатает гостей в узел и вытряхнет. Раненый герой может съесть блюдо сам, пока место свободно' },
@@ -3966,6 +3978,7 @@ const ACHIEVEMENTS = {
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },
   sumaPlay: { name: 'Сыгранная пара', text: 'Двое из сумы: сбей 50 врагов за один раз', stat: 'dvoBest', goal: 50, gold: 120 },
+  allAlike: { name: 'Все равны, как на подбор', text: 'Тридцать три богатыря: сбей 80 врагов одним отрядом', stat: 'btrBest', goal: 80, gold: 120 },
   milkRun: { name: 'Реки молочные', text: 'Унеси одной молочной рекой 30 врагов', stat: 'mlkBest', goal: 30, gold: 120 },
   appleRoll: { name: 'Катись, яблочко', text: 'Сбей одним яблоком на блюдечке 30 врагов', stat: 'sauBest', goal: 30, gold: 120 },
   bigFeast: { name: 'Пир на весь мир', text: 'Накорми досыта 20 врагов за одной скатертью-самобранкой', stat: 'clothBest', goal: 20, gold: 120 },

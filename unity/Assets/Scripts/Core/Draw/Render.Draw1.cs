@@ -341,6 +341,7 @@ namespace Twilight.Core
         } }
 
         if (s.flxSeen > 0) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+        if (s.btr != null) btrGround(s, X, Y);   // Тридцать три богатыря
         if (s.dvo != null) dvoGround(s, X, Y);   // Двое из сумы: the line between them
         if (s.jst != null) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
         if (s.krs != null) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
@@ -403,6 +404,7 @@ namespace Twilight.Core
           if (p.kind == "ward") glow(px, py, 18, "rgba(255,90,70,A)", 0.32 + Sin(s.t * 4) * 0.12);
           if (p.kind == "league") glow(px, py, 20, "rgba(255,130,90,A)", 0.4 + Sin(s.t * 4.5) * 0.13);
           if (p.kind == "kasha") glow(px, py, 20, "rgba(255,214,130,A)", 0.4 + Sin(s.t * 3.7) * 0.12);
+          if (p.kind == "knights") glow(px, py, 21, "rgba(110,200,255,A)", 0.42 + Sin(s.t * 3.4) * 0.12);   // Тридцать три богатыря
           if (p.kind == "suma") glow(px, py, 20, "rgba(255,206,120,A)", 0.4 + Sin(s.t * 3.7) * 0.12);   // Двое из сумы
           if (p.kind == "milk") glow(px, py, 20, "rgba(255,190,214,A)", 0.4 + Sin(s.t * 3.7) * 0.12);
           if (p.kind == "saucer") glow(px, py, 20, "rgba(150,190,255,A)", 0.4 + Sin(s.t * 3.7) * 0.12);
@@ -429,7 +431,7 @@ namespace Twilight.Core
           }
           if (p.kind == "coin") { shadow(px, py + 5, 5); spr("coin", Floor(s.t * 8 + p.x), px, py); continue; }
           shadow(px, py + 8, p.big ? 15 : 12);
-          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" || p.kind == "salute" || p.kind == "fern" || p.kind == "league" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" || p.kind == "cloth" || p.kind == "turnip" || p.kind == "saucer" || p.kind == "kasha" || p.kind == "milk" || p.kind == "suma" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
+          spr(p.big ? "chestBig" : p.kind, p.kind == "flies" || p.kind == "mortar" || p.kind == "salute" || p.kind == "fern" || p.kind == "league" ? Floor(s.t * 3) % 2 : p.kind == "mirage" ? Floor(s.t * 2.5) % 2 : p.kind == "seine" || p.kind == "sword" || p.kind == "cloth" || p.kind == "turnip" || p.kind == "saucer" || p.kind == "kasha" || p.kind == "milk" || p.kind == "suma" || p.kind == "knights" ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind == "sword" ? -3 : Round(Sin(s.t * 3) * 1.5)));
         }
 
         }

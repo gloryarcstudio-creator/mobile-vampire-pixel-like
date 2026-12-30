@@ -10909,6 +10909,84 @@ function mkSneezePuff(f) {
   if (f > 1) for (const [x, y] of [[-0.55, -0.3], [0.45, 0.5], [0.1, 0]].slice(0, f - 1)) PF.ellipse(p, 10 + x * r, 10 + y * r, r * 0.22, r * 0.22, ['#c4f0e6', '#c4f0e6', '#c4f0e6'], { rim: false });
   return PF.outline(p);
 }
+// Тридцать три богатыря. `btrman`: one of the thirty-three, all alike, facing right: scales of burning gold, a pointed silver helmet, a sea-blue cloak, a tall shield with a sun on it, a spear: 0-3 he
+// marches, the spear on his shoulder, 4 he stands on guard, the spear levelled, 5 he thrusts, 6 he takes a blow on the shield, 7 he comes up out of the water, the spear on high. `btrdad`: old Chernomor, a white beard to his
+// belt, a sea-green coat, a golden helmet, a staff with a pearl: 0-3 he walks, 4 he stands, 5 he lifts the staff. `knights`: the find, a wave with a helmet and two spears in it (f 1: it glints), 2 the pool it leaves.
+// `btrcrest`: a piece of the wave they go home as, running to the right, four frames
+const BTR_GOLD = ['#5a1c08', '#a8420c', '#e67e1a', '#ffbe38', '#fff0a0'], BTR_STEEL = ['#26304e', '#506a94', '#8fb2d4', '#d4ecfa', '#ffffff'], BTR_CLOAK = ['#0c1c54', '#163c8c', '#2a6cc8', '#68b0f0'], BTR_SHIELD = ['#6a0c20', '#a81c30', '#de3c40', '#ff7c64'];
+const BTR_SKIN = ['#8a4c30', '#c8805a', '#f0b088', '#ffd8b8'], BTR_ASH = ['#3a2010', '#7a4a20', '#b8803c', '#e8bc74'], BTR_SEA = ['#0a2c5c', '#12549c', '#2288cc', '#5cc4ec', '#b4f0fc'], BTR_ROBE = ['#06343c', '#0c6060', '#1c9484', '#64d4ac'], BTR_BEARD = ['#7c8cac', '#b4c4dc', '#e4ecf8', '#ffffff'];
+function btrSpear(p, x, y, a, back, fore) {   // held at x, y
+  const c = Math.cos(a), q = Math.sin(a); PF.capsule(p, x - c * back, y - q * back, x + c * fore, y + q * fore, 0.75, 0.75, BTR_ASH, { rim: false, bias: 0.6 });
+  PF.poly(p, [[x + c * (fore + 6), y + q * (fore + 6)], [x + c * fore - q * 1.9, y + q * fore + c * 1.9], [x + c * (fore - 1.4), y + q * (fore - 1.4)], [x + c * fore + q * 1.9, y + q * fore - c * 1.9]], BTR_STEEL, { rim: false, bias: 0.66 });
+}
+function btrHelm(p, x, y, R, H) {   // pointed, with a nose guard and a curtain of rings
+  PF.ellipse(p, x, y, 3.5, 3.7, BTR_SKIN, { bias: 0.58 });
+  PF.poly(p, [[x - 4.3, y - 0.6], [x + 3.6, y - 0.9], [x + 2.6, y - 3.8], [x + 0.6, y - 6.4], [x - 0.4, y - H], [x - 1.4, y - 6.2], [x - 3.6, y - 3.8]], R, { bias: 0.56 });
+  for (let i = -4; i <= 3; i++) PF.px(p, x + i, y - 1, i % 2 ? '#ffd45a' : '#c07818'); PF.px(p, x + 3, y, R[3]); PF.px(p, x + 3, y + 1, R[2]);
+  for (let j = 0; j < 5; j++) for (let i = -4; i <= -1; i++) PF.px(p, x + i - (j > 3 ? 1 : 0), y + j, (i + j) % 2 ? '#4c648c' : '#a4bcd8');
+  PF.px(p, x + 1, y + 1, '#14202c'); PF.px(p, x - 0.4, y - H, '#fff0a0');
+}
+function mkBtrMan(f) {
+  const p = PF.create(46, 40), g = 36, run = f < 4, bob = run ? [0, -1.2, 0, -1.2][f] : f === 5 ? 0.8 : f === 6 ? 1 : 0, lean = run ? 1 : f === 5 ? 3 : f === 6 ? -1.4 : 0.6, cx = 19, hip = g - 8 + bob, top = hip - 8, hx = cx + lean + 0.4, hy = top - 3.4;
+  const st = run ? [[4, -4, 0, 1.4], [0.8, -0.8, 1.4, 0], [-4, 4, 1.4, 0], [-0.8, 0.8, 0, 1.4]][f] : f === 5 ? [5, -4.6, 0, 0] : f === 6 ? [2.4, -5, 0, 0] : [3, -3, 0, 0];
+  // the cloak behind him
+  const w = run ? [0, 1.4, 2.2, 1.2][f] : f === 5 ? 2.4 : 0.6; PF.poly(p, [[cx + lean - 1.4, top + 0.6], [cx - 4.8, hip + 1], [cx - 7.6 - w, g - 2.4 - w * 0.6], [cx - 3.4 - w * 0.5, g - 1.4], [cx + 0.6, hip + 2]], BTR_CLOAK, { bias: 0.42 });
+  if (run) btrSpear(p, cx + 0.8, top + 5, -2.02, 9, 16); else if (f === 7) btrSpear(p, cx + 5, top - 1, -1.42, 11, 13);
+  [[1, st[1], st[3]], [0, st[0], st[2]]].forEach(([b, x, up]) => {
+    const fx = cx + x, fy = g - 1.2 - up; PF.capsule(p, cx + (b ? -1.2 : 1.2), hip, fx, fy, 2.1, 1.7, ['#3c1410', '#74281c', '#b04a30'], { rim: false, bias: b ? 0.3 : 0.55 }); PF.capsule(p, fx, fy + 0.2, fx + 2, fy + 0.4, 1.3, 1, ['#2c1408', '#5c3014', '#94582c'], { rim: false, bias: 0.55 });
+  });
+  // the scales: a shirt to the knee, rows of them
+  PF.capsule(p, cx, hip - 0.4, cx + lean * 0.8, top + 2, 4.5, 4.2, BTR_GOLD, { bias: 0.44 }); PF.poly(p, [[cx - 4.6, hip - 1], [cx + 4.8, hip - 1], [cx + 5.4, hip + 3], [cx - 5.2, hip + 3]], BTR_GOLD, { bias: 0.4 });
+  for (let y = Math.round(top); y < hip + 3; y += 2) for (let x = -5; x < 6; x += 2) { const X = cx + x + (Math.round(y / 2) % 2), c = PF.get(p, Math.floor(X), y); if (c && BTR_GOLD.includes(c)) PF.px(p, X, y, x < 0 ? '#ffe890' : '#f09a28'); if (c && PF.get(p, Math.floor(X), y + 1) && BTR_GOLD.includes(PF.get(p, Math.floor(X), y + 1))) PF.px(p, X, y + 1, '#b04a10'); }
+  for (let i = -4; i <= 4; i++) PF.px(p, cx + lean * 0.3 + i, hip - 1, i % 3 ? '#7a1c18' : '#ffe890');
+  btrHelm(p, hx, hy, BTR_STEEL, 10.4);
+  // the spear of one who fights goes under the shield
+  if (f === 4) btrSpear(p, cx + 6, top + 6.4, -0.16, 11, 9); else if (f === 5) btrSpear(p, cx + 10, top + 5.4, 0, 12, 10); else if (f === 6) btrSpear(p, cx + 4, top + 5, -0.9, 9, 11);
+  PF.capsule(p, cx + lean - 1.6, top + 2.4, cx + (f === 5 ? 8 : f === 7 ? 4 : 3), top + (f === 7 ? -0.6 : 5.6), 1.8, 1.5, BTR_GOLD, { rim: false, bias: 0.4 });
+  // the shield, a tall drop with a sun
+  const sx = cx + (run ? 5 : f === 5 ? 5.6 : f === 6 ? 7 : 5.6), sy = top + (f === 6 ? 3 : f === 7 ? 5.4 : 5) + (run ? 0.4 : 0);
+  PF.ellipse(p, sx, sy, 4.4, 4.4, ['#8a4c0c', '#d08c1c', '#ffd45a', '#fff4b0'], { bias: 0.55 }); PF.poly(p, [[sx - 4.4, sy], [sx + 4.4, sy], [sx + 2.4, sy + 5.6], [sx, sy + 9], [sx - 2.4, sy + 5.6]], ['#8a4c0c', '#d08c1c', '#ffd45a', '#fff4b0'], { rim: false, bias: 0.5 });
+  PF.ellipse(p, sx, sy, 3.3, 3.3, BTR_SHIELD, { rim: false, bias: 0.55 }); PF.poly(p, [[sx - 3.3, sy], [sx + 3.3, sy], [sx + 1.6, sy + 5], [sx, sy + 7.4], [sx - 1.6, sy + 5]], BTR_SHIELD, { rim: false, bias: 0.42 });
+  for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, sx + x, sy + 0.4 + y, x || y ? '#ffd45a' : '#ffffff'); for (const [x, y] of [[2, 2], [-2, 2], [2, -2], [-2, -2], [0, 3]]) PF.px(p, sx + x, sy + 0.4 + y, '#ffb03a');
+  if (f === 6) for (const [x, y] of [[5, -4], [6, -2], [6, 1], [5, 3]]) PF.px(p, sx + x, sy + y, '#ffffff');
+  if (f === 7) for (let i = 0; i < 9; i++) PF.px(p, cx - 6 + i * 1.7, hip - 3 + (i * 5 % 9), i % 2 ? '#ffffff' : '#8ce0fa');
+  return PF.outline(p, { color: '#200c18' });
+}
+function mkBtrDad(f) {
+  const p = PF.create(44, 46), g = 42, run = f < 4, bob = run ? [0, -1, 0, -1][f] : 0, cx = 20, hip = g - 9 + bob, top = hip - 10, hx = cx + 1, hy = top - 3.6, lift = f === 5;
+  const st = run ? [[3.6, -3.6, 0, 1.2], [0.8, -0.8, 1.2, 0], [-3.6, 3.6, 1.2, 0], [-0.8, 0.8, 0, 1.2]][f] : [2.4, -2.6, 0, 0], ax = cx + (lift ? 7 : 7.4), ay = top + (lift ? -1.4 : 6);
+  for (const [b, x, up] of [[1, st[1], st[3]], [0, st[0], st[2]]]) { PF.capsule(p, cx + (b ? -1.4 : 1.4), hip + 3, cx + x, g - 1.4 - up, 2, 1.7, ['#3c1c10', '#7a3c1c', '#b87038'], { rim: false, bias: b ? 0.3 : 0.55 }); PF.capsule(p, cx + x, g - 1.2 - up, cx + x + 2.4, g - 1 - up, 1.4, 1.1, ['#3c1c10', '#7a3c1c', '#b87038'], { rim: false }); }
+  // the staff with a pearl
+  PF.capsule(p, ax, lift ? ay + 15 : g - 2, ax, lift ? ay - 9 : top - 5, 0.8, 0.8, BTR_ASH, { rim: false, bias: 0.6 }); const py = lift ? ay - 11.6 : top - 7.6; PF.ellipse(p, ax, py, 2.6, 2.6, ['#6aa4c8', '#b8e4f4', '#f4ffff', '#ffffff'], { bias: 0.6 }); PF.capsule(p, ax - 2, py + 3, ax + 2, py + 3, 0.7, 0.7, BTR_GOLD, { rim: false, bias: 0.7 });
+  if (lift) for (const [x, y] of [[0, -5], [0, 5], [-5, 0], [5, 0], [-4, -4], [4, -4]]) PF.px(p, ax + x, py + y, '#ffffff');
+  // the coat, trimmed with white fur
+  PF.poly(p, [[cx - 4.6, top + 1], [cx + 5.2, top + 1], [cx + 7.4, g - 4.4 + bob], [cx - 7.6, g - 4.4 + bob]], BTR_ROBE, { bias: 0.46 }); PF.capsule(p, cx - 7, g - 4.6 + bob, cx + 7, g - 4.6 + bob, 1.4, 1.4, BTR_BEARD, { rim: false, bias: 0.5 });
+  for (let i = 0; i < 9; i++) PF.px(p, cx - 3.6 + (i * 5 % 9), top + 5 + i * 1.6, '#ffd45a');
+  PF.capsule(p, cx - 1, top + 3, ax - 1, ay + 1, 2.4, 1.8, BTR_ROBE, { bias: 0.5 }); PF.capsule(p, ax - 2.6, ay + 1, ax - 1.6, ay + 0.6, 1.8, 1.8, BTR_BEARD, { rim: false, bias: 0.5 }); PF.ellipse(p, ax, ay, 1.7, 1.7, BTR_SKIN, { rim: false, bias: 0.6 });
+  // the head, the beard down to his belt
+  PF.ellipse(p, hx, hy, 3.9, 4, BTR_SKIN, { bias: 0.56 }); PF.poly(p, [[hx - 3.4, hy + 0.8], [hx + 4.6, hy + 0.8], [hx + 5, hy + 5], [hx + 3.2, hy + 11], [hx + 1.4, hy + 15.4], [hx - 0.8, hy + 10], [hx - 3.2, hy + 5]], BTR_BEARD, { bias: 0.5 });
+  for (let i = 0; i < 6; i++) PF.px(p, hx + (i % 2 ? 2 : 0), hy + 4 + i * 1.6, '#98a8c8'); PF.capsule(p, hx + 0.6, hy + 1.3, hx + 5, hy + 1.6, 0.9, 0.7, BTR_BEARD, { rim: false, bias: 0.7 }); PF.px(p, hx + 4.4, hy, BTR_SKIN[3]); PF.px(p, hx + 2.2, hy - 0.6, '#0c2440'); PF.px(p, hx + 2, hy - 1.8, '#ffffff'); PF.px(p, hx + 3, hy - 1.8, '#ffffff');
+  PF.poly(p, [[hx - 4.6, hy - 1.8], [hx + 4, hy - 2.2], [hx + 3, hy - 5], [hx + 0.8, hy - 7.6], [hx, hy - 11.6], [hx - 0.8, hy - 7.4], [hx - 3.8, hy - 5]], BTR_GOLD, { bias: 0.6 }); for (let i = -4; i <= 4; i++) PF.px(p, hx + i, hy - 2.4, i % 2 ? '#64d4ac' : '#fff0a0');
+  return PF.outline(p, { color: '#14101c' });
+}
+function btrSwell(p, x, y, W, H, k) {   // a wave that curls to the right, its foot at y, k 0..1 how the foam runs
+  for (let i = 0; i < W; i++) {
+    const u = i / (W - 1), top = Math.pow(Math.sin(Math.min(1, u * 1.18) * Math.PI * 0.5), 1.3) * H * (u > 0.86 ? 1 - (u - 0.86) * 3.4 : 1);
+    for (let j = 0; j < top; j++) { const v = j / H, b = Math.floor((v * 4.2 + (i * 7 + j * 3) % 4 * 0.16 + Math.sin((u * 3 - v * 2 + k) * Math.PI * 2) * 0.5)); PF.px(p, x + i, y - j, BTR_SEA[Math.max(0, Math.min(4, b))]); }
+    if (top > 2) { PF.px(p, x + i, y - top, '#ffffff'); if ((i + Math.floor(k * 4)) % 3) PF.px(p, x + i, y - top + 1, '#e4fbff'); }
+  }
+  for (let i = 0; i < 7; i++) { const a = i / 6 * 2.6 - 1.2; PF.ellipse(p, x + W * 0.88 + Math.cos(a) * 3, y - H * 0.86 + Math.sin(a) * 4, 1.5, 1.3, ['#b4f0fc', '#ffffff'], { rim: false, bias: 0.8 }); }
+}
+function mkKnights(f) {
+  const p = PF.create(30, 30);
+  if (f === 2) { PF.ellipse(p, 15, 21, 12, 4.8, BTR_SEA, { bias: 0.5 }); for (let i = 0; i < 12; i++) PF.px(p, 5 + i * 1.8, 18.4 + (i * 5 % 6), i % 3 ? '#b4f0fc' : '#ffffff'); return PF.outline(p, { color: '#0c1840' }); }
+  btrSpear(p, 6.4, 14, -1.86, 6, 5.6); btrSpear(p, 22, 14, -1.24, 6, 5.6);
+  btrHelm(p, 14.6, 13.6, BTR_STEEL, 11); PF.capsule(p, 9.4, 20.6, 19.8, 20.6, 3.2, 3.2, BTR_GOLD, { bias: 0.5 }); for (let i = 0; i < 6; i++) { PF.px(p, 8.6 + i * 2, 19 + i % 2, '#ffe890'); PF.px(p, 9.4 + i * 2, 20.4 + i % 2, '#b04a10'); }
+  btrSwell(p, 1, 27, 27, 9, 0.3); for (const [x, y] of [[4, 17], [7, 20], [23, 15], [26, 19], [18, 21]]) { PF.px(p, x, y, '#ffffff'); PF.px(p, x + 1, y, '#b4f0fc'); }
+  if (f) for (const [x, y] of [[0, 0], [0, -1], [0, -2], [0, 1], [0, 2], [-1, 0], [-2, 0], [1, 0], [2, 0]]) PF.px(p, 12 + x, 8 + y, '#ffffff');
+  return PF.outline(p, { color: '#0c1840' });
+}
+function mkBtrCrest(f) { const p = PF.create(44, 34); btrSwell(p, 2, 31, 37, 20 + [0, 1.6, 2.4, 0.9][f], f / 4); for (let i = 0; i < 9; i++) PF.px(p, 4 + (i * 11 + f * 5) % 38, 4 + (i * 5 + f * 3) % 14, i % 2 ? '#ffffff' : '#b4f0fc'); return PF.outline(p, { color: '#0c2050' }); }
 // Двое из сумы. `dvolad`: the two of them, eight frames each, facing right: 0-7 the tall lean one, a crimson shirt, a high grey lambskin hat, a black beard; 8-15 the short stout
 // one, a mustard shirt, a green cap with a fur rim, a ginger beard. 0-3 he runs with the cudgel over his shoulder, 4 he waits, 5 he winds up, 6 he strikes, 7 the end of the swing.
 // `suma`: the find, a patched sack, two hats and two cudgels sticking out of it (f 1: it glints), 2 the empty sack lying open
@@ -13086,6 +13164,7 @@ const SPRITES = {
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  knights:   { n: 3, make: mkKnights }, btrman: { n: 8, make: mkBtrMan }, btrdad: { n: 6, make: mkBtrDad }, btrcrest: { n: 4, make: mkBtrCrest },   // Тридцать три богатыря
   suma:      { n: 3, make: mkSuma }, dvolad: { n: 16, make: mkDvoLad },   // Двое из сумы
   milk:      { n: 2, make: mkMilk },
   mlkjug:    { n: 3, make: mkMlkJug },

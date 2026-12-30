@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
+const FIND_ARROW = { knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -8050,6 +8050,63 @@ function createRenderer(canvas) {
     }
     l.globalAlpha = 1;
   }
+  // Тридцать три богатыря (btrSystem in core.js). `btrGround`: the pool the sea left, the way they will go, the water behind the wave; `btrActors`, `btrDraw`: the men, old Chernomor, the wave and those who ride it, in the
+  // crowd; `btrFx`: the splash, foam where a man was, sparks off a shield, drops, the surf that breaks at last
+  function btrPt(D, j, m) { const W = CONFIG.props.knights.wave, w = W.w + W.more * D.n, sd = m > 1 ? (j / (m - 1) * 2 - 1) * w : 0, f = D.r - 0.0035 * sd * sd, ux = Math.cos(D.a), uy = Math.sin(D.a); return [D.wx + ux * f - uy * sd, D.wy + uy * f + ux * sd, sd]; }
+  const btrLumps = D => { const W = CONFIG.props.knights.wave; return Math.max(5, Math.round((W.w + W.more * D.n) * 2 / 10)); }, btrFade = D => { const C = CONFIG.props.knights, t = C.wave.len / C.wave.v; return D.t <= t ? 1 : Math.max(0, 1 - (D.t - t) / C.gone); };
+  function btrGround(s, X, Y) {
+    const D = s.btr, C = CONFIG.props.knights, foot = CONFIG.bog.foot;
+    if (D.st === 'wave') {
+      const m = btrLumps(D), al = btrFade(D), ux = Math.cos(D.a), uy = Math.sin(D.a);
+      for (let j = 0; j < m; j++) { const [x, y] = btrPt(D, j, m); for (let b = 7; b >= 0; b--) { if (b * 8 > D.r) continue; const z = 13 - b, H = Math.max(3, Math.round(z * (1.2 + 0.6 * Math.abs(ux)))), wob = Math.sin(s.t * 9 + j * 1.7 + b) * 2; l.globalAlpha = al * (0.62 - b * 0.07); l.fillStyle = b > 4 ? '#12549c' : b > 1 ? '#2288cc' : '#5cc4ec'; l.fillRect(Math.round(X(x - ux * b * 8) - z + wob), Math.round(Y(y + foot - uy * b * 8) - H / 2 + j * 5 % 4), z * 2, H); if ((j + b) % 3 === 0) { l.fillStyle = '#e4fbff'; l.fillRect(Math.round(X(x - ux * b * 8) + wob * 2), Math.round(Y(y + foot - uy * b * 8)), 4, 1); } } }
+      l.globalAlpha = 1; return;
+    }
+    if (D.st === 'march' && D.t < 2.2) { l.globalAlpha = Math.min(1, (2.2 - D.t) * 1.4); const q = Math.min(1, D.t / 0.35), x = X(D.x), y = Y(D.y + foot); for (const [r, col] of [[34, '#12549c'], [31, '#2288cc'], [22, '#5cc4ec']]) { l.fillStyle = col; const R = r * q; for (let i = -6; i <= 6; i++) { const w = Math.sqrt(Math.max(0, 1 - i * i / 42)) * R + Math.sin(s.t * 6 + i * 1.9) * 1.5; if (w > 1) l.fillRect(Math.round(x - w), Math.round(y + i * R / 15) - 1, Math.round(w * 2), Math.ceil(R / 15)); } } l.globalAlpha = 1; }
+    if (D.st === 'end') {   // where the wave will go
+      const q = Math.min(1, D.t / C.end), ux = Math.cos(D.aim), uy = Math.sin(D.aim), h = s.hero;
+      for (let i = 0; i < 6; i++) { const f = 30 + i * 15, on = q * 7 - i; if (on <= 0) continue; const x = X(h.x + ux * f), y = Y(h.y + foot + uy * f); l.globalAlpha = Math.min(0.85, on); for (const [o, col] of [[1, '#0c1c54'], [0, '#b4f0fc']]) { l.fillStyle = col; for (let j = 0; j < 7; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(x - ux * j * 1.3 - uy * sd * j * 1.5) - 1, Math.round(y - uy * j * 1.3 + ux * sd * j * 1.5) - 1 + o, 3, 2); } }
+      l.globalAlpha = 1;
+    }
+  }
+  function btrActors(s, actors) {
+    const D = s.btr;
+    if (D.st === 'wave') { const m = btrLumps(D); for (let j = 0; j < m; j++) { const [x, y, sd] = btrPt(D, j, m); actors.push({ btrC: true, j, m, sd, x, y }); } return; }
+    for (const k of D.L) actors.push({ btrK: k, x: k.x, y: k.y }); actors.push({ btrD: true, x: D.cx, y: D.cy });
+  }
+  function btrDraw(s, a, X, Y) {
+    const D = s.btr, foot = CONFIG.bog.foot, x = Math.round(X(a.x)), y = Math.round(Y(a.y + foot)), h = s.hero;
+    const man = (f, fx, px, py, H) => { const im = SP.btrman[f]; l.drawImage(fx > 0 ? im.n : im.f, 0, 0, im.w, H, px - (fx > 0 ? 19 : 26), py - 36, im.w, H); };
+    if (a.btrC) {
+      const ux = Math.cos(D.a), fx = Math.abs(ux) > 0.45 ? (ux > 0 ? 1 : -1) : a.sd * (Math.sin(D.a) > 0 ? -1 : 1) >= 0 ? 1 : -1, im = SP.btrcrest[Math.floor(s.t * 10 + a.j * 1.6) % 4], bob = Math.round(Math.sin(s.t * 11 + a.j * 0.9) * 2);
+      l.globalAlpha = btrFade(D);
+      if (btrFade(D) > 0.6) for (const row of [1, 0]) if (Math.abs(a.j - (a.m - 1) / 2) * 2 + row * a.m <= D.n) man(7, fx, x + (row ? -3 : 7) * fx, y - 7 - row * 6 + bob, 23);
+      l.drawImage(fx > 0 ? im.n : im.f, x - 22, y - 30 + bob); l.globalAlpha = 1; return;
+    }
+    if (a.btrD) { const f = D.st === 'end' || D.out > 0 ? 5 : D.cmv ? Math.floor(D.crun / 7) % 4 : 4, im = SP.btrdad[f], fx = h.x < a.x ? -1 : 1; shadow(x, y, 14); l.drawImage(fx > 0 ? im.n : im.f, x - (fx > 0 ? 20 : 23), y - 42); return; }
+    const k = a.btrK, up = k.up > 0 ? k.up / 0.35 : 0, step = Math.floor(s.t * 8) % 4, f = up || D.st === 'end' && k.k <= 0 ? 7 : k.k > 0 ? 5 : k.g > 0 ? 6 : k.mv ? step : 4;
+    shadow(x, y, 13);
+    if (up) { const d = Math.round(up * 30); man(7, k.fx, x, y + d, 38 - d); l.fillStyle = '#e4fbff'; for (let i = 0; i < 5; i++) l.fillRect(x - 8 + i * 4, y - 1 - (i * 3 + Math.floor(s.t * 20)) % 5, 3, 2); return; }
+    const back = f === 6 ? -k.fx : 0; man(f, k.fx, x + back, y, 40);
+    if (k.g > 0 && k.g < 0.2) { l.globalAlpha = 0.5; l.fillStyle = '#ffffff'; l.fillRect(x + (k.fx > 0 ? 4 : -9), y - 18, 5, 9); l.globalAlpha = 1; }
+    if ((Math.floor(s.t * 14) + k.i * 5) % 97 < 2) { l.fillStyle = '#ffffff'; l.fillRect(x - 2, y - 29, 5, 1); l.fillRect(x, y - 31, 1, 5); }   // a gleam runs along the ranks
+  }
+  function btrFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = Math.round(X(f.x)), y = Math.round(Y(f.y)), foot = CONFIG.bog.foot * PPU, SEA = ['#ffffff', '#b4f0fc', '#5cc4ec', '#2288cc'];
+    if (f.type === 'btrsplash') {
+      l.globalAlpha = 1 - q * q; for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2 + (i % 3) * 0.1, d = (16 + i * 13 % 34) * e, z = Math.sin(Math.min(1, q * 1.05) * Math.PI) * (22 + i * 17 % 30), w = i % 4 ? 3 : 5; l.fillStyle = SEA[i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + foot + Math.sin(a) * d * 0.55 - z), w, w); }
+      for (const [r, col] of [[60, '#ffffff'], [48, '#5cc4ec']]) { l.fillStyle = col; for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * r * e) - 1, Math.round(y + foot + Math.sin(a) * r * e * 0.55), 4, 2); } }
+    } else if (f.type === 'btrfoam') {
+      const n = f.big ? 30 : 18, H = f.big ? 34 : 26; l.globalAlpha = 1 - q * q * q; for (let i = 0; i < n; i++) { const w = i % 3 ? 3 : 5, z = (i * 11 % H) * (1 - q * 1.1); l.fillStyle = SEA[(i + f.k) % 3]; l.fillRect(Math.round(x - 8 + i * 7 % 17 + Math.sin(i * 2.4) * 9 * e), Math.round(y + foot - Math.max(0, z) - 2), w, w - 1); }
+      if (q < 0.22) { l.fillStyle = '#ffffff'; for (const [a, b, w, h] of [[-1, -25, 2, 5], [-3, -20, 7, 7], [-5, -13, 11, 12], [-4, -1, 4, 12], [1, -1, 4, 12]]) l.fillRect(x + a, y + b, w, h); }   // his white shape for a moment
+    } else if (f.type === 'btrsurf') {
+      const ux = Math.cos(f.a), uy = Math.sin(f.a); l.globalAlpha = 1 - q; for (let i = 0; i < 60; i++) { const sd = (i / 59 * 2 - 1) * f.r, g = (i * 7 % 13) * 1.6 * e - 0.0035 * sd * sd, z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (6 + i * 5 % 16); l.fillStyle = SEA[i % 3]; l.fillRect(Math.round(X(f.x + ux * g - uy * sd)), Math.round(Y(f.y + uy * g + ux * sd) + foot - z), i % 3 ? 4 : 6, 3); }
+    } else if (f.type === 'btrblock') {
+      l.globalAlpha = 1 - q; for (let i = 0; i < 9; i++) { const a = i * 2.399, r = (3 + i % 3 * 4) * (0.4 + e); l.fillStyle = i % 2 ? '#ffe890' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 3, 3); }
+    } else {   // btrstab, btrwash
+      const w = f.type === 'btrwash', n = w ? 8 : 4; l.globalAlpha = 1 - q; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + f.k, r = (w ? 11 : 7) * (0.3 + e); l.fillStyle = w ? SEA[i % 3] : i % 2 ? '#ffd45a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r - (w ? 8 * e : 0)) - 1, w ? 4 : 3, w ? 4 : 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // Двое из сумы (dvoSystem in core.js). `dvoGround`: the empty sack where it lay, the line between the two, chevrons running along it the way a ball flies; `dvoActors`, `dvoDraw`: the lads, in the crowd;
   // `dvoAir`: the balls, head over heels over the crowd, their shadows, the rings where the last blow will come down; `dvoFx`: stars off a cudgel, the burst
   const dvoOut = D => D.st === 'up' ? Math.min(1, D.t / CONFIG.props.suma.up) : D.st === 'gone' ? Math.max(0, 1 - D.t / CONFIG.props.suma.gone) : 1;
@@ -12823,6 +12880,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     }
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+    if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
     if (s.jst) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
     if (s.krs) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
@@ -12894,6 +12952,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'knights') glow(px, py, 21, 'rgba(110,200,255,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Тридцать три богатыря
       if (p.kind === 'suma') glow(px, py, 20, 'rgba(255,206,120,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);   // Двое из сумы
       if (p.kind === 'milk') glow(px, py, 20, 'rgba(255,190,214,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
       if (p.kind === 'saucer') glow(px, py, 20, 'rgba(150,190,255,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
@@ -12922,7 +12981,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -14199,6 +14258,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
     if (s.jst) jstActors(s, actors);   // Призрачный турнир
     if (s.krs) krsActors(s, actors);   // Карусель на льду
@@ -14661,6 +14721,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
       if (a.jstS) { jstDraw(s, a, X, Y); continue; }   // Призрачный турнир
       if (a.krsS) { krsDraw(s, a, X, Y); continue; }   // Карусель на льду
@@ -16350,6 +16411,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
         for (const k of s.kas) if (k.st !== 'done') light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+        if (s.btr) { const D = s.btr; if (D.st === 'wave') light(X(D.wx + Math.cos(D.a) * D.r), Y(D.wy + Math.sin(D.a) * D.r), 90, 0.6 * btrFade(D)); else { light(X(D.cx), Y(D.cy) - 26, 34, 0.7); for (const k of D.L) if (k.i % 3 === 0) light(X(k.x), Y(k.y) - 8, 34, 0.55); } }   // Тридцать три богатыря: their scales burn
         if (s.dvo) for (const P of s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
         for (const k of s.mlks) if (k.st !== 'dry') for (let i = 0; i < k.P.length; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
         if (s.sau && !s.over) { const C = CONFIG.props.saucer; light(X(h.x), Y(h.y + CONFIG.bog.foot), C.r * PPU * 1.05, 0.55); light(X(h.x + s.sau.x), Y(h.y + CONFIG.bog.foot + s.sau.y * C.squash) - 10, s.sau.ripe ? 44 : 28, 0.85); }   // Яблочко на блюдечке: the china shines
@@ -16569,6 +16631,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+    if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
     if (s.jstN) { if (s.jst) jstAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('jst')) jstFx(f, X, Y); }   // Призрачный турнир
     if (s.krsN) { if (s.krs) krsAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krs')) krsFx(f, X, Y); }   // Карусель на льду

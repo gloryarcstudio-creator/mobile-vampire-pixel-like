@@ -1501,6 +1501,7 @@ namespace Twilight.Core
         public CfgPropsSaucer saucer;
         public CfgPropsKasha kasha;
         public CfgPropsSuma suma;
+        public CfgPropsKnights knights;
         public CfgPropsMilk milk;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
@@ -1827,6 +1828,69 @@ namespace Twilight.Core
         public double r = double.NaN;
         public double dmg = double.NaN;
         public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKnights
+    {
+        public double t = double.NaN;
+        public double n = double.NaN;
+        public double each = double.NaN;
+        public double cols = double.NaN;
+        public double side = double.NaN;
+        public double row = double.NaN;
+        public double ahead = double.NaN;
+        public double bow = double.NaN;
+        public double run = double.NaN;
+        public double turn = double.NaN;
+        public double still = double.NaN;
+        public CfgPropsKnightsRing ring;
+        public double r = double.NaN;
+        public double outw = double.NaN;
+        public double heavy = double.NaN;
+        public double giant = double.NaN;
+        public double hp = double.NaN;
+        public double bite = double.NaN;
+        public double gash = double.NaN;
+        public double crush = double.NaN;
+        public double reach = double.NaN;
+        public double every = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double stab = double.NaN;
+        public double shot = double.NaN;
+        public double few = double.NaN;
+        public double end = double.NaN;
+        public CfgPropsKnightsWave wave;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKnightsRing
+    {
+        public double gap = double.NaN;
+        public double min = double.NaN;
+        public double squash = double.NaN;
+        public double hold = double.NaN;
+        public double @out = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKnightsWave
+    {
+        public double v = double.NaN;
+        public double len = double.NaN;
+        public double w = double.NaN;
+        public double more = double.NaN;
+        public double band = double.NaN;
+        public double carry = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double full = double.NaN;
         public double elite = double.NaN;
         public double boss = double.NaN;
         public double kb = double.NaN;

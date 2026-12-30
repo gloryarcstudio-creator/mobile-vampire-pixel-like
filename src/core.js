@@ -111,6 +111,7 @@ function createGame(seed, opts = {}) {
     iris: null, irisSeq: 0, irisN: 0, irisMiss: 0, irisDrunk: 0, irisKills: 0, irisPass: 0, irisBest: 0, irisMight: 0, frogN: 0, frogKills: 0, irisSnd: -9, frogSnd: -9,   // Радуга (OMENS): the rainbow (see irisStep), how many stood, looked and found nobody, foes drunk up, felled by the fall, times he ran under one, the most drunk by one, s his blows are heavier yet, frogs made, frogs felled; when one last fell, last croaked
     league: null, leagueN: 0, leagueSteps: 0, leagueFull: 0, leagueSevens: 0, leagueBest: 0, leagueBroke: 0, leagueHits: 0, leagueKills: 0, leagueSolo: 0, leagueSoloHits: 0,   // Сапоги-скороходы: the pair he wears (or that runs by itself), pairs, strides, those that struck foes, seven-league ones, the longest row, rows broken, foes struck, felled, the boots' own steps and the foes under them
     dvo: null, dvoN: 0, dvoPass: 0, dvoHits: 0, dvoBeats: 0, dvoKills: 0, dvoBest: 0, dvoBalls: 0, dvoBursts: 0,   // Двое из сумы: the two lads; sacks, passes, foes a ball struck, struck by a cudgel, slain, most struck by one pair, balls, bursts
+    btr: null, btrN: 0, btrHits: 0, btrWashed: 0, btrKills: 0, btrBest: 0, btrFell: 0, btrShots: 0, btrRings: 0, btrHome: 0,   // Тридцать три богатыря: the squad; squads, stabs, foes the wave struck, slain, most struck by one squad, men lost, shots caught, rings, men who went home as a wave
     mlks: [], mlkN: 0, mlkHeld: 0, mlkHits: 0, mlkKills: 0, mlkBest: 0, mlkButters: 0, mlkGold: 0, mlkShy: 0, mlkDrunk: 0,   // Крынка молока: the rivers; jugs, foes carried off, blows by the spat-out, slain by them, most by one river, churned to butter, gold of it, elites struck
     kas: [], kasN: 0, kasStops: 0, kasLate: 0, kasOver: 0, kasHeld: 0, kasHits: 0, kasKills: 0, kasBest: 0, kasAte: 0, kasGold: 0, kasFed: 0, kasMight: 0, kasSafe: -9,   // Горшочек каши: the pots boiling now, how many he had, told to stop, in the last seconds, boiled over, foes dragged in, struck, felled, the most by one, health eaten, coins, foes who ate themselves whole; s of strength left; till when no one can hurt him
     sau: null, sauN: 0, sauHits: 0, sauKills: 0, sauClangs: 0, sauRang: 0, sauShots: 0, sauRipe: 0, sauAte: 0, sauSeeds: 0, sauBest: 0,   // Яблочко на блюдечке: the saucer now, how many he had, foes struck, felled, rings of the rim, foes they struck, shots crushed, apples ripe, health eaten, crystals, most by one
@@ -767,6 +768,7 @@ function stepGame(s, dt, input) {
   if (s.kas.length || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
   if (s.mlks.length) mlkSystem(s, dt);   // Крынка молока
   if (s.dvo) dvoSystem(s, dt);   // Двое из сумы
+  if (s.btr) btrSystem(s, dt);   // Тридцать три богатыря
   if (s.sau) sauSystem(s, dt);   // Яблочко на блюдечке
   if (s.turnip) turnipSystem(s, dt);   // Репка
   if (s.cloth) clothSystem(s, dt);   // Скатерть-самобранка
@@ -3491,6 +3493,7 @@ function enemySystem(s, dt) {
     if (s.hdg) hdgFoe(s, e, def);   // «Живая изгородь»
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
     if (s.chalk && !e.boss && !def.thief && chalkPush(s, e) && e.dead) continue;
+    if (s.btr && !def.thief && !e.prop) btrPush(s, e, dt);   // Тридцать три богатыря
     if (s.stakes.length && !def.float && !def.wobble && !def.ghost && !def.dive && !e.prop && stakePush(s, e) && e.dead) continue;   // Частокол: walkers go round it   // Обережный мел: none but a guardian or the Lord steps over the line (it sears)
 
     // contact damage
@@ -18466,6 +18469,7 @@ function pickupSystem(s, dt) {
       if (p.kind === 'kasha') kasTake(s, p);   // Горшочек каши
       if (p.kind === 'milk') mlkTake(s);   // Крынка молока
       if (p.kind === 'suma') dvoTake(s);   // Двое из сумы
+      if (p.kind === 'knights') btrTake(s);   // Тридцать три богатыря
       if (p.kind === 'saucer') sauTake(s);   // Яблочко на блюдечке
       if (p.kind === 'turnip') turnipTake(s);   // Репка
       if (p.kind === 'turslice') { h.hp = Math.min(h.maxHp, h.hp + CONFIG.props.turnip.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.turSlices++; s.events.push('turslice'); }
@@ -19459,6 +19463,140 @@ function dvoSystem(s, dt) {
     for (const e of hit) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (e.dead) continue; addFx(s, { type: 'dvohit', x: e.x - dx * 0.3, y: e.y - dy * 0.3, k: 1, n: 0, t: 0, life: 0.3 }); dvoHurt(s, e, G, dx / d, dy / d); }
     s.dvoBeats += hit.length; dvoCount(s, hit.length); s.events.push('dvobeat');
   });
+}
+
+// ---------- Тридцать три богатыря: knights out of the sea, a wall before him as he runs, a ring of shields as he stands ----------
+// `s.btr`: { id, st, t, a, ring, still, x, y, out, em, no, hit, lost, cx, cy, crun, cmv, fx, L }: st 'march' | 'end' (Chernomor calls, they turn to the crowd) | 'wave' (they go home), t s in it, a the way the wall
+// faces, ring: shields locked round him, still how long he has stood, x, y where the sea splashed, out how many are yet to come out (em: since the last), no how many came, hit foes struck, lost men, cx, cy, crun, cmv the
+// old man, his run, whether he moves, fx the way they look, L the men { i, x, y, hp, cd (till the next stab), k (s left of a stab), g (of a shot caught), tx, ty (the way he stabs), c his file, o his place in the ring, up (s till he is out of the water), run, mv, fx }.
+// The men of a file stand in the order of L: when one falls the next steps forward by himself. The wave: { …, st: 'wave', wx, wy, a, n the men left, r how far it has run }. e.btrW: which wave has struck him, e.btrAt when he last broke a shield
+const BTR_KEYS = ['btrN', 'btrHits', 'btrWashed', 'btrKills', 'btrBest', 'btrFell', 'btrShots', 'btrRings', 'btrHome'];
+const btrR = (n, C) => Math.max(C.ring.min, n * C.ring.gap / (Math.PI * 2));
+function btrTake(s) {
+  const C = CONFIG.props.knights, h = s.hero; let D = s.btr;
+  s.btrN++; s.events.push('btrtake'); addFx(s, { type: 'btrsplash', x: h.x, y: h.y, t: 0, life: 0.7 });
+  if (!D || D.st !== 'march') D = s.btr = { id: s.btrN, st: 'march', t: 0, a: Math.atan2(h.dirY, h.dirX), ring: false, still: 0, x: 0, y: 0, out: 0, em: 0, no: 0, hit: 0, lost: 0, cx: h.x, cy: h.y, crun: 0, cmv: 0, fx: h.dirX < 0 ? -1 : 1, L: [] };
+  D.t = 0; D.x = h.x; D.y = h.y; D.out = C.n - D.L.length;
+}
+function btrFiles(D, C) { const n = new Array(C.cols).fill(0); for (const k of D.L) n[k.c]++; return n; }
+function btrOrder(s, D) {   // who stands where in the ring: he who was in front stays in front, the ends of the wall close behind the hero
+  const h = s.hero, at = new Map();
+  for (const k of D.L) { let w = Math.atan2(k.y - h.y, k.x - h.x) - D.a; w -= Math.PI * 2 * Math.round(w / (Math.PI * 2)); at.set(k.i, w); }
+  D.L.slice().sort((a, b) => at.get(a.i) - at.get(b.i) || a.i - b.i).forEach((k, j) => { k.o = j; });
+}
+function btrOut(s, D, C) {   // one more out of the water, into the shortest file, the middle ones first
+  const n = btrFiles(D, C), m = (C.cols - 1) / 2; let b = 0, i = D.no++;
+  for (let c = 1; c < C.cols; c++) if (n[c] < n[b] || n[c] === n[b] && Math.abs(c - m) < Math.abs(b - m)) b = c;
+  D.L.push({ i, x: D.x + (i * 7 % 11 - 5) * 3, y: D.y + (i * 5 % 7 - 3) * 2.4, hp: C.hp, cd: 0.3 + i % 5 * 0.07, k: 0, g: 0, tx: 1, ty: 0, c: b, o: 0, up: 0.35, run: i * 5, mv: 1, fx: D.fx });
+  if (D.ring) btrOrder(s, D);
+  if (i % 11 === 0) s.events.push('btrrow');
+}
+function btrFall(s, D, C, K) {   // his last shield is gone: he is foam
+  D.L.splice(D.L.indexOf(K), 1); s.btrFell++; D.lost++;
+  addFx(s, { type: 'btrfoam', x: K.x, y: K.y, k: K.i, t: 0, life: 0.6 }); s.events.push('btrfall');
+  if (D.L.length === C.few) s.events.push('btrfew');
+  if (!D.L.some(k => k.c === K.c)) {   // nobody left in his file: the last man of the deepest one steps in
+    const n = btrFiles(D, C); let b = -1;
+    for (let c = 0; c < C.cols; c++) if (n[c] > 1 && (b < 0 || n[c] > n[b] || n[c] === n[b] && Math.abs(c - K.c) < Math.abs(b - K.c))) b = c;
+    if (b >= 0) for (let i = D.L.length - 1; i >= 0; i--) if (D.L[i].c === b) { D.L[i].c = K.c; break; }
+  }
+  if (D.ring) btrOrder(s, D);
+}
+function btrHurt(s, D, e, W, part, ux, uy) {   // W: whose figures
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null; s.softHit = true;   // not a weapon: stays out of the damage report
+  damageEnemy(s, e, e.boss ? e.maxHp * W.boss : e.elite ? e.maxHp * W.elite : W.dmg * enemyHpMul(s) + e.maxHp * part, ux, uy, e.boss ? 0 : e.elite ? W.kb * 0.4 : W.kb);
+  s.dmgSrc = src; s.softHit = false; s.btrKills += s.kills - k0;
+  D.hit++; s.btrBest = Math.max(s.btrBest, D.hit);
+}
+function btrPush(s, e, dt) {   // nobody walks through a man, but whoever presses on him breaks his shields
+  const C = CONFIG.props.knights, D = s.btr, h = s.hero, G = C.ring, hx = e.x - h.x, hy = e.y - h.y, hd = Math.hypot(hx, hy);
+  if (D.st === 'wave' || hd > 100 || !D.L.length) return;
+  const ox = hd > 1e-6 ? hx / hd : 1, oy = hd > 1e-6 ? hy / hd : 0, w = e.boss ? C.giant : e.elite ? C.heavy : 1;
+  if (D.ring && D.L.length >= G.hold) {
+    const R = btrR(D.L.length, C) + e.r * 0.6, q = Math.hypot(hx, hy / G.squash);
+    if (q < R) { const v = Math.min(G.out * dt * w, R - q); e.x += ox * v; e.y += oy * v; }
+  }
+  for (const k of D.L) {
+    const dx = e.x - k.x, dy = e.y - k.y, R = C.r + e.r; if (dx >= R || dx <= -R || dy >= R || dy <= -R) continue;
+    const d = Math.hypot(dx, dy); if (d >= R) continue;
+    const ux = (d > 1e-6 ? dx / d : ox) + ox * C.outw, uy = (d > 1e-6 ? dy / d : oy) + oy * C.outw, u = Math.hypot(ux, uy) || 1, v = (R - d) * w;
+    e.x += ux / u * v; e.y += uy / u * v;
+    if (s.t - (e.btrAt || -9) >= C.bite && !(e.dazeT > 0)) { e.btrAt = s.t; k.hp -= e.boss ? C.crush : e.elite ? C.gash : 1; k.g = 0.2; }
+  }
+}
+function btrMarch(s, D, C, dt) {   // each to his place
+  const h = s.hero, n = D.L.length, full = btrFiles(D, C), G = C.ring, at = full.map(() => 0), row = full.map(() => 0), ux = Math.cos(D.a), uy = Math.sin(D.a), R = btrR(n, C); let m = 0;
+  full.forEach((q, c) => { at[c] = m; if (q) m++; });
+  if (Math.abs(ux) > 0.2) D.fx = ux > 0 ? 1 : -1;
+  for (const k of D.L) {
+    let x, y;
+    if (D.ring) { const A = D.a - Math.PI + (k.o + 0.5) / n * Math.PI * 2; x = h.x + Math.cos(A) * R; y = h.y + Math.sin(A) * R * G.squash; }
+    else { const sd = (at[k.c] - (m - 1) / 2) * C.side, f = C.ahead - row[k.c]++ * C.row - C.bow * sd * sd; x = h.x + ux * f - uy * sd; y = h.y + uy * f + ux * sd; }
+    const dx = x - k.x, dy = y - k.y, d = Math.hypot(dx, dy), v = Math.min(d, Math.max(C.run, d * 7) * dt);
+    if (d > 0) { k.x += dx / d * v; k.y += dy / d * v; } k.run += v; k.mv = v > 14 * dt ? 1 : 0;
+    k.fx = k.k > 0 && Math.abs(k.tx) > 0.2 ? (k.tx > 0 ? 1 : -1) : D.ring ? (k.x < h.x ? -1 : 1) : D.fx;
+    if (k.k > 0) k.k -= dt; if (k.g > 0) k.g -= dt; if (k.cd > 0) k.cd -= dt; if (k.up > 0) k.up -= dt;
+  }
+  const dx = h.x - (h.dirX < 0 ? -15 : 15) - D.cx, dy = h.y - 4 - D.cy, d = Math.hypot(dx, dy), v = Math.min(d, Math.max(70, d * 5) * dt);   // the old man keeps by his side
+  if (d > 0) { D.cx += dx / d * v; D.cy += dy / d * v; } D.crun += v; D.cmv = v > 14 * dt ? 1 : 0;
+}
+function btrShields(s, D, C) {   // a shot breaks on them
+  const h = s.hero;
+  for (const z of s.hazards) {
+    if (!flyingShot(z) || Math.abs(z.x - h.x) > 90 || Math.abs(z.y - h.y) > 90) continue;
+    const k = D.L.find(o => Math.hypot(z.x - o.x, z.y - o.y) < C.shot); if (!k) continue;
+    z.dead = true; k.g = 0.3; k.hp--; s.btrShots++; addFx(s, { type: 'btrblock', x: z.x, y: z.y, t: 0, life: 0.35 }); s.events.push('btrblock');
+  }
+}
+function btrStabs(s, D, C) {
+  for (const k of D.L) {
+    if (k.cd > 0 || k.up > 0) continue; let b = null, bd = 1e9;
+    forEnemiesNear(s, k.x, k.y, C.reach + 24, e => { if (!mitFair(e) || e.lasso) return; const d = Math.hypot(e.x - k.x, e.y - k.y) - e.r; if (d < C.reach && (d < bd || d === bd && e.id < b.id)) { bd = d; b = e; } });
+    if (!b) continue;
+    const dx = b.x - k.x, dy = b.y - k.y, d = Math.hypot(dx, dy) || 1; k.tx = dx / d; k.ty = dy / d; k.k = C.stab; k.cd = C.every;
+    addFx(s, { type: 'btrstab', x: b.x - k.tx * b.r * 0.7, y: b.y - k.ty * b.r * 0.7, k: k.i, t: 0, life: 0.2 }); s.btrHits++; s.events.push('btrstab' + k.i % 3);
+    btrHurt(s, D, b, C, C.part, k.tx, k.ty);
+  }
+}
+function btrWave(s, D, C, dt) {   // they go home, and the crowd with them
+  const W = C.wave, r0 = D.r, w = W.w + W.more * D.n, ux = Math.cos(D.a), uy = Math.sin(D.a), v = W.v * dt; D.r = Math.min(W.len, r0 + v);
+  if (r0 >= W.len) { if (D.t >= W.len / W.v + C.gone) s.btr = null; return; }
+  let n = 0; const got = [];
+  forEnemiesNear(s, D.wx + ux * D.r, D.wy + uy * D.r, w + 40, e => {
+    if (!mitFair(e) || e.lasso) return;
+    const dx = e.x - D.wx, dy = e.y - D.wy, f = dx * ux + dy * uy, sd = Math.abs(dy * ux - dx * uy);
+    if (f < D.r - W.band || f > D.r + e.r || sd > w + e.r * 0.5) return;
+    if (!e.boss) { const c = v * W.carry * (e.elite ? C.heavy : 1); e.x += ux * c; e.y += uy * c; }
+    if (e.btrW !== D.id) got.push(e);
+  });
+  for (const e of got) {
+    e.btrW = D.id; n++; if (e.dead) continue; if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, W.daze * (e.elite ? 0.4 : 1));
+    addFx(s, { type: 'btrwash', x: e.x, y: e.y, k: e.id % 7, t: 0, life: 0.35 }); btrHurt(s, D, e, W, W.part + W.full * D.n / C.n, ux, uy);
+  }
+  if (n) { s.btrWashed += n; s.events.push('btrwash'); }
+  if (D.r >= W.len) { addFx(s, { type: 'btrsurf', x: D.wx + ux * D.r, y: D.wy + uy * D.r, a: D.a, r: w, t: 0, life: 0.8 }); s.events.push('btrsurf'); }
+}
+function btrSystem(s, dt) {
+  const C = CONFIG.props.knights, D = s.btr, h = s.hero; D.t += dt;
+  if (D.st === 'wave') { btrWave(s, D, C, dt); return; }
+  const to = D.st === 'end' ? D.aim : h.moving ? Math.atan2(h.dirY, h.dirX) : D.a; let w = to - D.a; w -= Math.PI * 2 * Math.round(w / (Math.PI * 2));
+  const most = C.turn * (D.st === 'end' ? 3 : 1) * dt; if (!D.ring) D.a += Math.max(-most, Math.min(most, w));
+  if (D.st === 'march') {
+    if (h.moving) { D.still = 0; if (D.ring) { D.ring = false; s.events.push('btrgo'); } }
+    else if ((D.still += dt) >= C.still && !D.ring && D.L.length) { D.ring = true; s.btrRings++; btrOrder(s, D); s.events.push('btrring'); }
+    if (D.out > 0) { D.em += dt; while (D.out > 0 && D.em >= C.each) { D.em -= C.each; D.out--; btrOut(s, D, C); } }
+  }
+  for (const k of D.L.filter(o => o.hp <= 0)) btrFall(s, D, C, k);
+  btrMarch(s, D, C, dt); btrShields(s, D, C); btrStabs(s, D, C);
+  if (D.st === 'march') {
+    if (!D.L.length && !D.out) { addFx(s, { type: 'btrfoam', x: D.cx, y: D.cy, k: 0, big: true, t: 0, life: 0.6 }); s.events.push('btrbye'); s.btr = null; return; }   // the old man goes last
+    if (D.t < C.t && !s.over && h.hp > 0) return;
+    const [x, y] = dvoAim(s, { far: 100, r: 34 }); D.st = 'end'; D.t = 0; D.out = 0; D.ring = false; D.aim = Math.atan2(y - h.y, x - h.x); s.events.push('btrcall'); return;
+  }
+  if (D.t < C.end) return;
+  if (!D.L.length) { addFx(s, { type: 'btrfoam', x: D.cx, y: D.cy, k: 0, big: true, t: 0, life: 0.6 }); s.events.push('btrbye'); s.btr = null; return; }
+  D.st = 'wave'; D.t = 0; D.a = D.aim; D.wx = h.x; D.wy = h.y; D.r = 0; D.n = D.L.length; s.btrHome += D.n; D.L = []; s.events.push('btrwave');
 }
 
 // ---------- Крынка молока: a river of milk between banks of kissel ----------
@@ -22145,6 +22283,7 @@ function loadRun(json) {
   s.toadSnaps = s.toadSnaps || 0; if (s.toadSndT === undefined) s.toadSndT = -9;   // and before the toads' tongues (C257)
   s.league = s.league || null; for (const k of ['leagueN', 'leagueSteps', 'leagueFull', 'leagueSevens', 'leagueBest', 'leagueBroke', 'leagueHits', 'leagueKills', 'leagueSolo', 'leagueSoloHits']) s[k] = s[k] || 0;   // and before the seven-league boots (C335)
   s.kas = s.kas || []; if (s.kasSafe === undefined) s.kasSafe = -9; for (const k of ['kasN', 'kasStops', 'kasLate', 'kasOver', 'kasHeld', 'kasHits', 'kasKills', 'kasBest', 'kasAte', 'kasGold', 'kasFed', 'kasMight']) s[k] = s[k] || 0;   // and before the porridge pot (C362)
+  s.btr = s.btr || null; for (const k of BTR_KEYS) s[k] = s[k] || 0;   // saves before Тридцать три богатыря (C389)
   s.dvo = s.dvo || null; for (const k of DVO_KEYS) s[k] = s[k] || 0;   // saves before Двое из сумы (C380)
   s.mlks = s.mlks || []; for (const k of ['mlkN', 'mlkHeld', 'mlkHits', 'mlkKills', 'mlkBest', 'mlkButters', 'mlkGold', 'mlkShy', 'mlkDrunk']) s[k] = s[k] || 0;   // and before Крынка молока (C371)
   s.sau = s.sau || null; for (const k of ['sauN', 'sauHits', 'sauKills', 'sauClangs', 'sauRang', 'sauShots', 'sauRipe', 'sauAte', 'sauSeeds', 'sauBest']) s[k] = s[k] || 0;   // and before the saucer (C353)
@@ -22229,7 +22368,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

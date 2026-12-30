@@ -316,6 +316,7 @@ namespace Twilight.Core
             if (s.kas.Count > 0 || s.kasMight > 0) kasSystem(s, dt);   // Горшочек каши
             if (s.mlks.Count > 0) mlkSystem(s, dt);   // Крынка молока
             if (s.dvo != null) dvoSystem(s, dt);   // Двое из сумы
+            if (s.btr != null) btrSystem(s, dt);   // Тридцать три богатыря
             if (s.sau != null) sauSystem(s, dt);   // Яблочко на блюдечке
             if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка
