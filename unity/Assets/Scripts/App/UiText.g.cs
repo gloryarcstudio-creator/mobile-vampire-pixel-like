@@ -202,7 +202,7 @@ namespace Twilight.App
         {
             ("Забег", new[] { "survive5", "survive10", "nohit", "rich", "kills1000", "kills5000", "level30", "evolve", "evolve2", "boss", "win", "night20" }),
             ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "organFull", "funnelFeast", "sailRam", "rugRide", "fairyRings", "wildfire", "alarmReap", "watchHeld", "castleMate", "laceTorn", "stoveFull", "lodeVain", "mimeBall", "gateBite", "tideDry", "dewBloom", "hutFace", "knifeRow", "genieRubs", "flaxTales", "wispChains", "murkGhost", "windGems", "avalDry", "snowmen", "duneSong", "samTea", "sawSky", "gooseRun", "drakes", "anvilKeys", "swanBest", "riddles", "sledRide" }),
-            ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "bigSwing", "quietHour", "sevenLeague", "bigFeast", "bigPull", "appleRoll", "potStop", "milkRun", "sumaPlay", "truSneeze", "allTagged", "thirdCock", "guestSwept", "onPeel", "wheelRoad", "noLook", "firebird", "bigCatch", "mortarDrop", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
+            ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "bigSwing", "quietHour", "sevenLeague", "bigFeast", "bigPull", "appleRoll", "potStop", "milkRun", "sumaPlay", "truSneeze", "allTagged", "thirdCock", "guestSwept", "rolledUp", "onPeel", "wheelRoad", "noLook", "firebird", "bigCatch", "mortarDrop", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
             ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "wonShy", "wonStare", "wonBelt", "wonGiant", "wonOdd", "wonApart", "wonChasm", "wonSpud", "wonVault", "wonHedge", "wonGrief", "daily3" }),
         };
         // each goal's picture: an icon, a sprite (s:), a map chip (m:) or an elite gift (g:)
@@ -219,16 +219,16 @@ namespace Twilight.App
             ["duneSong"] = "s:barkhanIcon", ["hutFace"] = "s:hutIcon", ["knifeRow"] = "s:vlkIcon", ["genieRubs"] = "s:genlamp", ["wispChains"] = "s:bogLight", ["murkGhost"] = "s:murkBank",
             ["alarmReap"] = "s:armored", ["watchHeld"] = "s:watchFire", ["tideDry"] = "s:drowned", ["windGems"] = "s:gemBlue", ["avalDry"] = "s:crag", ["magpie3"] = "s:magpie",
             ["shookTicks"] = "s:tick", ["untouched"] = "s:vulture", ["quiet"] = "s:sentry", ["appleRoll"] = "s:saucer", ["potStop"] = "s:kasha", ["milkRun"] = "s:milk",
-            ["sumaPlay"] = "s:suma", ["thirdCock"] = "iOmenRooster", ["guestSwept"] = "iOmenGuest", ["allTagged"] = "iApple", ["onPeel"] = "iUhvat", ["wheelRoad"] = "iOmenCrane",
-            ["truSneeze"] = "iOmenSneeze", ["bigSwing"] = "s:sword", ["firebird"] = "s:salute", ["sevenLeague"] = "s:league", ["bigFeast"] = "s:cloth", ["bigPull"] = "s:turnip",
-            ["quietHour"] = "iYawn", ["noLook"] = "s:fern", ["bigCatch"] = "s:seine", ["mortarDrop"] = "s:mortar", ["headFirst"] = "s:crawler", ["offKey"] = "s:face",
-            ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen", ["starfall"] = "s:starshard", ["vows3"] = "s:altarGem", ["trader"] = "s:trader", ["bestiary"] = "iBook",
-            ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix", ["trial"] = "iSeal", ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle", ["wonPowder"] = "s:flame",
-            ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce", ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank",
-            ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar", ["wonShy"] = "iShy", ["wonStare"] = "iStare",
-            ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant", ["wonOdd"] = "iOdd", ["wonApart"] = "iApart", ["wonChasm"] = "iChasm", ["wonSpud"] = "iSpud",
-            ["wonVault"] = "iVault", ["wonHedge"] = "iHedge", ["wonGrief"] = "iGrief", ["wonHunger"] = "iBread", ["wonFate"] = "iDice", ["calm"] = "iGust",
-            ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
+            ["sumaPlay"] = "s:suma", ["thirdCock"] = "iOmenRooster", ["guestSwept"] = "iOmenGuest", ["rolledUp"] = "iSkalka", ["allTagged"] = "iApple", ["onPeel"] = "iUhvat",
+            ["wheelRoad"] = "iOmenCrane", ["truSneeze"] = "iOmenSneeze", ["bigSwing"] = "s:sword", ["firebird"] = "s:salute", ["sevenLeague"] = "s:league", ["bigFeast"] = "s:cloth",
+            ["bigPull"] = "s:turnip", ["quietHour"] = "iYawn", ["noLook"] = "s:fern", ["bigCatch"] = "s:seine", ["mortarDrop"] = "s:mortar", ["headFirst"] = "s:crawler",
+            ["offKey"] = "s:face", ["windEars"] = "s:hex", ["elites4"] = "s:chestOpen", ["starfall"] = "s:starshard", ["vows3"] = "s:altarGem", ["trader"] = "s:trader",
+            ["bestiary"] = "iBook", ["allHeroes"] = "s:hero", ["armory4"] = "iPhoenix", ["trial"] = "iSeal", ["wonDark"] = "iEclipse", ["wonLone"] = "iSickle",
+            ["wonPowder"] = "s:flame", ["wonMelt"] = "s:gemRed", ["wonIce"] = "iIce", ["wonHeels"] = "s:heelShade", ["wonClosing"] = "iClosing", ["wonMoon"] = "iBloodMoon",
+            ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar", ["wonShy"] = "iShy",
+            ["wonStare"] = "iStare", ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant", ["wonOdd"] = "iOdd", ["wonApart"] = "iApart", ["wonChasm"] = "iChasm",
+            ["wonSpud"] = "iSpud", ["wonVault"] = "iVault", ["wonHedge"] = "iHedge", ["wonGrief"] = "iGrief", ["wonHunger"] = "iBread", ["wonFate"] = "iDice",
+            ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily", ["witness"] = "g:frost",
         };
         // what a weapon card's numbers are called: shared, then by weapon (an empty name leaves the number out)
         public static readonly Dictionary<string, string> W_NUM = new Dictionary<string, string>
@@ -273,6 +273,7 @@ namespace Twilight.App
             ["doll"] = new Dictionary<string, string> { ["count"] = "Видов за раз", ["twice"] = "Булавок вслед", ["hold"] = "Держит на нитях", ["gap"] = "" },
             ["hare"] = new Dictionary<string, string> { ["count"] = "Зайчики", ["cd"] = "Скачет раз в", ["range"] = "Скачет на", ["r"] = "Пятно", ["kb"] = "", ["cross"] = "", ["glow"] = "Земля пылает", ["tick"] = "", ["after"] = "" },
             ["needle"] = new Dictionary<string, string> { ["count"] = "Иглы", ["cd"] = "Шьёт раз в", ["stitch"] = "Врагов на нитку", ["pull"] = "За каждого на нитке", ["range"] = "", ["reach"] = "", ["speed"] = "", ["hide"] = "Теряют тебя на" },
+            ["skalka"] = new Dictionary<string, string> { ["dmg"] = "Урон скалки", ["cd"] = "Катится через", ["count"] = "Скалок", ["half"] = "Длина скалки", ["len"] = "Катится на", ["speed"] = "", ["cap"] = "Врагов в рулете", ["flat"] = "", ["cast"] = "Урон рулета", ["heavy"] = "", ["kb"] = "", ["slice"] = "", ["fill"] = "" },
             ["uhvat"] = new Dictionary<string, string> { ["dmg"] = "Урон тарана", ["cd"] = "Цепляет через", ["count"] = "Врагов на ухвате", ["grab"] = "", ["hold"] = "", ["cast"] = "Урон броска", ["heavy"] = "", ["fling"] = "", ["r"] = "Бросок бьёт на", ["kb"] = "", ["oven"] = "" },
             ["bow"] = new Dictionary<string, string> { ["dmg"] = "Урон стрелы", ["cd"] = "Тетива натянется за", ["count"] = "Стрел", ["len"] = "Стрела летит на", ["wide"] = "", ["kb"] = "", ["home"] = "" },
             ["gorodki"] = new Dictionary<string, string> { ["dmg"] = "Урон рюхи", ["cd"] = "Новая фигура через", ["count"] = "Рюх в фигуре", ["figs"] = "", ["bat"] = "Урон биты", ["fly"] = "Рюхи летят на", ["kb"] = "", ["home"] = "" },
@@ -330,6 +331,7 @@ namespace Twilight.App
             ["bow"] = new[] { new[] { "dmg" }, new[] { "cd" }, new[] { "count" }, new[] { "len", "wide" }, new[] { "dmg" } },
             ["gorodki"] = new[] { new[] { "dmg" }, new[] { "fly" }, new[] { "count" }, new[] { "cd" }, new[] { "dmg", "bat" } },
             ["uhvat"] = new[] { new[] { "dmg", "cast" }, new[] { "count" }, new[] { "r", "fling" }, new[] { "cd" }, new[] { "dmg", "cast" } },
+            ["skalka"] = new[] { new[] { "dmg", "cast" }, new[] { "half" }, new[] { "cd" }, new[] { "cap", "len" }, new[] { "dmg", "cast" } },
             ["broom"] = new[] { new[] { "dmg" }, new[] { "arc", "range" }, new[] { "heap" }, new[] { "cd" }, new[] { "count" } },
         };
     }

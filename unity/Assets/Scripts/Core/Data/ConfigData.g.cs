@@ -4246,6 +4246,37 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+14 урона тарана, +34 урона броска", mod = new WNums { dmg = 14.0, cast = 34.0 } },
                     },
                 } },
+                { "skalka", new WeaponDef
+                {
+                    name = "Скалка",
+                    icon = "iSkalka",
+                    kind = "skalka",
+                    max = 6.0,
+                    desc = "Катится по толпе и плющит врагов в лепёшку. Назад наматывает их рулетом, проскочит у тебя под ногами и раскатает по тем, кто с другой стороны.",
+                    @base = new WNums
+                    {
+                        dmg = 14.0,
+                        cd = 3.2,
+                        count = 1.0,
+                        half = 16.0,
+                        len = 100.0,
+                        speed = 125.0,
+                        cap = 8.0,
+                        fill = 8.0,
+                        flat = 2.2,
+                        cast = 24.0,
+                        heavy = 0.05,
+                        kb = 90.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+6 урона скалки, +12 урона рулета", mod = new WNums { dmg = 6.0, cast = 12.0 } },
+                        new WeaponDefLevel { text = "Скалка длиннее", mod = new WNums { half = 5.0 } },
+                        new WeaponDefLevel { text = "Катится чаще", mod = new WNums { cd = -0.6 } },
+                        new WeaponDefLevel { text = "+6 врагов в рулете, катится дальше", mod = new WNums { cap = 6.0, len = 20.0 } },
+                        new WeaponDefLevel { text = "+16 урона скалки, +34 урона рулета", mod = new WNums { dmg = 16.0, cast = 34.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -5083,6 +5114,33 @@ namespace Twilight.Core
                         oven = 1.0,
                     },
                 } },
+                { "strudel", new WeaponDef
+                {
+                    name = "Яблочный рулет",
+                    icon = "iStrudel",
+                    kind = "skalka",
+                    from = "skalka",
+                    needs = "apple",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Враги и яблоки в одном рулете. Докатится до тебя, и ножи нарежут его: куски покатятся колёсами во все стороны. Из толстого рулета кусок достанется и тебе.",
+                    @base = new WNums
+                    {
+                        dmg = 44.0,
+                        cd = 2.0,
+                        count = 1.0,
+                        half = 22.0,
+                        len = 120.0,
+                        speed = 140.0,
+                        cap = 16.0,
+                        fill = 6.0,
+                        flat = 2.0,
+                        cast = 90.0,
+                        heavy = 0.04,
+                        kb = 110.0,
+                        slice = 110.0,
+                    },
+                } },
                 { "newbroom", new WeaponDef
                 {
                     name = "Новая метла",
@@ -5185,7 +5243,7 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat" },
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka" },
                     text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
@@ -9623,6 +9681,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
+                { "skalka", new TipDef
+                {
+                    run = true,
+                    text = "Враги раскатаны в лепёшку! Скалка идёт назад по стрелкам и наматывает всех на пути. Встань так, чтобы стрелки шли через толпу: рулет прокатится под тобой и дальше",
+                } },
                 { "uhvat", new TipDef
                 {
                     run = true,
@@ -10935,6 +10998,14 @@ namespace Twilight.Core
                     text = "Осаль всех малышей от одного молодильного яблока 5 раз за один забег",
                     stat = "molAll",
                     goal = 5.0,
+                    gold = 120.0,
+                } },
+                { "rolledUp", new AchDef
+                {
+                    name = "Раскатал губу",
+                    text = "Намотай толстый рулет, от восьми врагов, 50 раз за один забег",
+                    stat = "sklFull",
+                    goal = 50.0,
                     gold = 120.0,
                 } },
                 { "guestSwept", new AchDef

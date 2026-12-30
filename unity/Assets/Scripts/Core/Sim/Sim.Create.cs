@@ -527,6 +527,7 @@ namespace Twilight.Core
                 gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
+                sklN = 0, sklRolls = 0, sklSeq = 0, sklLeg = 0, sklFlat = 0, sklHits = 0, sklKills = 0, sklWound = 0, sklFull = 0, sklBest = 0, sklGems = 0, sklFed = 0, sklHop = -9, sklCuts = new List<SklCut>(),   // Скалка
                 uhvN = 0, uhvSeq = 0, uhvTaken = 0, uhvHits = 0, uhvKills = 0, uhvFlung = 0, uhvFull = 0, uhvBest = 0, uhvShots = 0, uhvGems = 0, uhvBaked = 0, uhvOn = 0, uhvOvN = 0, uhvFed = 0, uhvOvs = new List<UhvOven>(),   // Ухват
                 bowN = 0, bowFull = 0, bowGold = 0, bowSeq = 0, bowHits = 0, bowKills = 0, bowHome = 0, bowBest = 0, bowGems = 0, bowRush = 0,   // Тугой лук
                 grdSeq = 0, grdFigs = 0, grdThrows = 0, grdSure = 0, grdHits = 0, grdKills = 0, grdShots = 0, grdGems = 0, grdBest = 0,   // Городки

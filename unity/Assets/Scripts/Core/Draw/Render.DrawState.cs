@@ -60,6 +60,8 @@ namespace Twilight.Core
         internal Turnip turB;   // Репка
         internal Weapon uhvW;   // Ухват: the fork he holds
         internal UhvOven uhvO;   // Садись на лопату: the stove
+        internal SklPin sklP; internal Weapon sklW;   // Скалка: a pin, whose it is
+        internal SklCut sklC;   // Яблочный рулет: a slice
         internal BowArrow bowA;   // Верная стрела: one that stands in the ground
         internal GrdFig grdF; internal int grdK;   // Городки: a figure that stands, the gilded one
         internal DomSlab domP; internal DomRow domR; internal int domK;   // Каменное домино: a slab, its row, the crystal one

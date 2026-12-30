@@ -2777,6 +2777,105 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
     l.globalAlpha = 1;
   }
+  // Скалка (sklAct in core.js). `sklTurn`: the frame it is drawn in: x along the pin, y the way it rolls (or against it: `m` −1), so that the light stays above; `sklGround`: the trodden lane behind it, the sheet
+  // it unrolls, chevrons home; `sklPin`: the pin or the roll, with those wound on it going round; `sklFlatFoe`: one flat on the ground, up again with a wobble; `sklWheel`: a slice; `sklFx`: a flop, knives, crumbs
+  function sklTurn(a) {
+    let t = (a - Math.PI / 2) % (Math.PI * 2), m = 1;
+    if (t > Math.PI) t -= Math.PI * 2; else if (t < -Math.PI) t += Math.PI * 2;
+    if (t > Math.PI / 2 + 0.02) { t -= Math.PI; m = -1; } else if (t < -Math.PI / 2 + 0.02) { t += Math.PI; m = -1; }
+    return [Math.round(t / Math.PI * 48) * Math.PI / 48, m];
+  }
+  const sklHop = s => { const k = (s.t - s.sklHop) / 0.34; return k >= 0 && k < 1 ? Math.round(Math.sin(k * Math.PI) * 13) : 0; };   // he hops over it
+  function sklLane(s, x0, y0, x1, y1, half, sheet, al, seed) {   // from behind it (x0, y0) up to it
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return;
+    const [t, m] = sklTurn(Math.atan2(y1 - y0, x1 - x0)), H = Math.round(half * PPU);
+    l.save(); l.translate(Math.round(x1), Math.round(y1)); l.rotate(t); l.scale(1, m);
+    if (sheet) {
+      l.globalAlpha = al; l.fillStyle = '#a8824e'; l.fillRect(-H - 1, -L, H * 2 + 2, L); l.fillStyle = '#f3dfae'; l.fillRect(-H, -L + 1, H * 2, L - 1);
+      l.fillStyle = '#dcc088'; for (let d = 6; d < L - 2; d += 9) for (let i = 0; i * 8 < H * 2 - 8; i++) l.fillRect(-H + 4 + i * 8 + (Math.floor(d / 9) % 2) * 4, -d, 2, 2);
+      l.fillStyle = '#fffbec'; for (let i = 0; i < L / 5; i++) l.fillRect(Math.round((hash(i, seed) - 0.5) * (H * 2 - 6)), -Math.round(hash(i, seed + 7) * (L - 4)) - 2, 1, 1);
+    } else {
+      l.globalAlpha = al * 0.32; l.fillStyle = '#1a1206'; l.fillRect(-H, -L, H * 2, L); l.globalAlpha = al * 0.3; l.fillStyle = '#fff2c8'; l.fillRect(-H, -L, 2, L); l.fillRect(H - 2, -L, 2, L);
+      for (let d = 4; d < L; d += 8) l.fillRect(-H + 5, -d, H * 2 - 10, 1);
+    }
+    l.restore(); l.globalAlpha = 1;
+  }
+  function sklGround(s, X, Y) {
+    const h = s.hero, F = CONFIG.bog.foot * PPU;
+    for (const f of s.fx) if (f.type === 'skllane') { const k = f.t / f.life; sklLane(s, X(f.x), Y(f.y) + F, X(f.x1), Y(f.y1) + F, f.w, f.n, k < 0.4 ? 1 : (1 - k) / 0.6, f.seed); }
+    for (const w of s.weapons) if (w.skl) for (const P of w.skl) {
+      const x = X(P.x), y = Y(P.y) + F, c = Math.cos(P.a), q = Math.sin(P.a);
+      if (P.st === 'out' || P.st === 'on') { const d = (P.d - (P.st === 'out' ? SKL.start : 0)) * PPU; sklLane(s, x - c * d, y - q * d, x, y, P.half, P.st === 'on' ? 1 : 0, 1, P.id); }
+      if (P.st === 'back' || P.st === 'turn') {   // this way it comes home
+        let d = 0, at = 8 + (s.t * 46) % 16;
+        sklWay(P, h.x, h.y, w.st.speed, (wx, wy, a) => {
+          d += w.st.speed * 0.06 * PPU; if (d < at || Math.hypot(wx - h.x, wy - h.y) < SKL.hop) return; at += 16;
+          const px = Math.round(X(wx)), py = Math.round(Y(wy) + F), ux = Math.cos(a), uy = Math.sin(a);
+          l.globalAlpha = 0.8; l.lineWidth = 2; for (const [o, col] of [[1, '#3a1c10'], [0, P.full ? '#ffd040' : '#fff0c4']]) { l.strokeStyle = col; l.beginPath(); l.moveTo(px - ux * 4 - uy * 5, py + o - uy * 4 + ux * 5); l.lineTo(px, py + o); l.lineTo(px - ux * 4 + uy * 5, py + o - uy * 4 - ux * 5); l.stroke(); }
+        });
+        l.globalAlpha = 1;
+      }
+    }
+  }
+  function sklPin(s, w, P, X, Y) {
+    const gold = w.st.slice ? 1 : 0, n = P.n, r = n ? sklR(P) * PPU : SKL_R[0]; let th = 0; if (n) { th = 1; for (let i = 2; i < SKL_R.length; i++) if (Math.abs(SKL_R[i] - r) < Math.abs(SKL_R[th] - r)) th = i; }
+    const R = SKL_R[th], B = Math.min(58, Math.round(P.half * PPU)), [t, m] = sklTurn(P.a), up = Math.round(R * 0.7), x = Math.round(X(P.x)), y = Math.round(Y(P.y) + CONFIG.bog.foot * PPU), wob = P.st === 'turn' ? Math.round(Math.sin(P.t * 40) * 1.5) : 0;
+    if (x < -80 || y < -80 || x > W + 80 || y > H + 80) return;
+    const ph = ((Math.floor(P.roll * m / (Math.PI / 6)) % 4) + 4) % 4, im = SP.sklroll[gold * 24 + th * 4 + ph].n, gr = SP.sklgrip[gold];
+    l.save(); l.translate(x, y + 2); l.rotate(t); l.globalAlpha = 0.42; l.fillStyle = '#0c0614'; l.fillRect(-B - 9, -R + 1, B * 2 + 18, R * 2 - 1); l.restore();
+    l.globalAlpha = 1; l.save(); l.translate(x, y - up - Math.abs(wob)); l.rotate(t);
+    l.drawImage(gr.n, B - 5, -7); l.drawImage(gr.f, -B - 15, -7);
+    l.drawImage(im, 0, 0, B + 4, im.height, -B - 4, -R - 3, B + 4, im.height); l.drawImage(im, im.width - B - 6, 0, B + 6, im.height, -2, -R - 3, B + 6, im.height);
+    if (n) for (const e of sklOn(s, P)) {   // round and round they go, flat on it
+      const v = (P.roll - e.lasso.w) % (Math.PI * 2) - Math.PI * 0.5, k = Math.cos(v); if (k < 0.12) continue;
+      const list = SP[e.spr || ENEMIES[e.type].sprite], fs = list[e.id % Math.min(2, list.length)], hh = Math.max(3, Math.round(Math.min(fs.h, R * 1.5) * k)), ww = Math.round(fs.w * 0.95), yy = Math.round(Math.sin(v) * R * m), img = e.lasso.t < 0.1 ? fs.wn : fs.n;
+      l.drawImage(img, 0, 0, fs.w, fs.h, Math.round(e.lasso.u * PPU * m) - Math.floor(ww / 2), yy - Math.floor(hh / 2), ww, hh);
+    }
+    l.restore();
+    if (P.full && Math.floor(s.t * 10) % 2 === 0) for (let i = 0; i < 3; i++) { const o = (hash(i, Math.floor(s.t * 5) + P.id) - 0.5) * B * 1.8, c = Math.cos(t), u = Math.sin(t), px = Math.round(x + c * o), py = Math.round(y - up + u * o - 4); l.fillStyle = '#ffd040'; l.fillRect(px - 2, py, 5, 1); l.fillRect(px, py - 2, 1, 5); l.fillStyle = '#ffffff'; l.fillRect(px, py, 1, 1); }
+    const c = Math.cos(P.a), u = Math.sin(P.a);
+    if (P.st !== 'turn') for (let i = 0; i < 7; i++) {   // earth and flour thrown up before it
+      const q = (s.t * 4 + i / 7) % 1, o = (hash(i, P.id + Math.floor(s.t * 4 + i / 7)) - 0.5) * B * 2, d = R + 2 + q * 7; l.globalAlpha = 0.85 * (1 - q); l.fillStyle = i % 3 === 0 ? '#fff6dc' : i % 2 ? '#c8ac7c' : '#7a5c3c'; const z = q < 0.5 ? 3 : 2;
+      l.fillRect(Math.round(x + c * d - u * o), Math.round(y + u * d + c * o - Math.sin(q * Math.PI) * 7), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  function sklFlatFoe(s, a, sx, sy, sz, fr, ice, flip) {
+    const list = SP[a.spr || ENEMIES[a.type].sprite], fs = list[((fr % list.length) + list.length) % Math.min(2, list.length)], el = s.t - a.sklA, left = a.sklF - s.t, q = Math.min(1, el / 0.09), u = Math.max(0, 1 - left / 0.3);
+    const flat = 0.36 - 0.05 * Math.max(0, Math.sin(Math.min(1, el / 0.3) * Math.PI)), ky = u > 0 ? flat + (1 - flat) * Math.min(1, u * 1.5) * (1 + 0.22 * Math.sin(u * Math.PI * 2.4)) : 1 - (1 - flat) * q, kx = 1 + 0.42 * (1 - ky) / (1 - 0.36), wt = a.flash > 0, w = Math.round(fs.w * kx), hh = Math.max(3, Math.round(fs.h * ky)), foot = Math.round(sy + sz.h / 2) + 1;
+    const img = wt ? flip ? fs.wf : fs.wn : ice ? icy(flip ? fs.f : fs.n) : flip ? fs.f : fs.n;
+    pxEllipse(l, sx, foot - Math.round(hh * 0.4), Math.round(w * 0.5) + 2, Math.max(2, Math.round(hh * 0.45) + 1), 'rgba(14,8,22,0.5)');
+    l.drawImage(img, 0, 0, fs.w, fs.h, Math.round(sx - w / 2), foot - hh, w, hh);
+    if (el < 0.22) { const k = el / 0.22; l.globalAlpha = 1 - k; l.fillStyle = '#fff6dc'; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, d = w * 0.45 + 8 * k; l.fillRect(Math.round(sx + Math.cos(an) * d) - 1, Math.round(foot - hh / 2 + Math.sin(an) * d * 0.45) - 1, 3, 2); } l.globalAlpha = 1; }
+  }
+  function sklWheel(s, C, X, Y) {
+    const x = Math.round(X(C.x)), y = Math.round(Y(C.y) + CONFIG.bog.foot * PPU), hop = Math.round(Math.abs(Math.sin(C.d * 0.09)) * 5), f = ((Math.round(C.a / Math.PI * 8) % 8) + 8) % 8, c = Math.cos(C.a), u = Math.sin(C.a), back = ((Math.round(C.a / Math.PI * 8) % 16) + 16) % 16 >= 8;
+    if (x < -30 || y < -30 || x > W + 30 || y > H + 40) return;
+    pxEllipse(l, x, y, 10, 4, 'rgba(12,6,20,0.45)');
+    for (let i = 0; i < 4; i++) { const q = (s.t * 5 + i / 4) % 1; l.globalAlpha = 0.7 * (1 - q); l.fillStyle = i % 2 ? '#fff0b4' : '#e09a3c'; l.fillRect(Math.round(x - c * (8 + q * 16)), Math.round(y - u * (8 + q * 16) - 3 - q * 4), 2, 2); }
+    l.globalAlpha = 1;
+    const sp = Math.floor(C.roll / (Math.PI / 3)) % 6; spr('sklslice', f * 6 + (back ? sp : (6 - sp) % 6), x, y - 11 - hop);
+  }
+  function sklFx(s, f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), x = X(f.x), y = Y(f.y);
+    if (f.type === 'sklhit') {   // splat: a flat ring and flour
+      const r = Math.max(5, f.r * PPU); l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, r * (0.8 + 1.1 * e), r * (0.35 + 0.45 * e), 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.seed, d = r * (0.6 + 1.5 * e); l.fillStyle = i % 2 ? '#fff6dc' : '#ffd890'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.5 - Math.sin(k * Math.PI) * (4 + 5 * hash(i, f.seed))), 2, 2); }
+    } else if (f.type === 'sklend') {   // the last turn: the pin skips and is gone in a puff
+      const c = -Math.sin(f.a), u = Math.cos(f.a), H = f.w * PPU;
+      for (let i = 0; i < 12; i++) { const o = (i / 11 - 0.5) * 2 * H, d = 10 * e * (0.5 + hash(i, 3)); l.globalAlpha = (1 - k) * 0.9; l.fillStyle = i % 3 ? '#fff6dc' : '#d8c49a'; const z = Math.max(1, Math.round(5 * (1 - k))); l.fillRect(Math.round(x + c * o + u * d) - 2, Math.round(y + 4 + u * o - c * d - 8 * e), z, z); }
+    } else if (f.type === 'sklcut') {   // knives down across it, one after another
+      const c = -Math.sin(f.a), u = Math.cos(f.a), H = f.w * PPU;
+      for (let i = 0; i < f.n; i++) { const v = Math.max(0, Math.min(1, k * 2.2 - i / f.n)); if (v <= 0 || v >= 1) continue; const o = ((i + 0.5) / f.n - 0.5) * 2 * H, px = x + c * o, py = y + 2 + u * o; for (const [col, lw] of [['#8a94b8', 4], ['#ffffff', 2]]) { l.globalAlpha = 1 - v; l.strokeStyle = col; l.lineWidth = lw; l.beginPath(); l.moveTo(px + 9 - 4 * v, py - 34 + 18 * v); l.lineTo(px - 7, py + 6); l.stroke(); } }
+    } else if (f.type === 'sklcrumb') {   // a slice falls apart
+      for (let i = 0; i < 10; i++) { const a = f.a + (hash(i, f.seed) - 0.5) * 3, d = 4 + 16 * e * (0.4 + hash(i, f.seed + 4)), z = i % 3 ? 2 : 3; l.globalAlpha = 1 - k; l.fillStyle = ['#e09a3c', '#fff4d2', '#c23c20', '#e8f08a'][i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 2 + Math.sin(a) * d * 0.7 - Math.sin(k * Math.PI) * 9), z, z); }
+    } else {   // a slice for him
+      const im = SP.sklslice[Math.floor(k * 9) % 6].n, h = s.hero, px = Math.round(X(h.x)), py = Math.round(Y(h.y) - 20 - Math.sin(k * Math.PI) * 14), z = k > 0.7 ? 1 - (k - 0.7) / 0.35 : 1, w = Math.round(im.width * 0.75 * z), hh = Math.round(im.height * 0.75 * z);
+      if (w > 1) l.drawImage(im, 0, 0, im.width, im.height, px - Math.floor(w / 2), py - Math.floor(hh / 2), w, hh);
+      l.fillStyle = '#7cf08a'; for (let i = 0; i < 4; i++) { const q = (k * 1.6 + i / 4) % 1; l.globalAlpha = (1 - q) * (1 - k); l.fillRect(px - 12 + i * 8, Math.round(py + 14 - q * 14), 1, 3); l.fillRect(px - 13 + i * 8, Math.round(py + 15 - q * 14), 3, 1); }
+    }
+    l.globalAlpha = 1;
+  }
   // Ухват (uhvAct in core.js). `uhvGround`: where he would fling them, a dashed ring that turns gold on a full fork, the wave before the ram, shadows; `uhvPole`: the fork or the peel itself, from his hands
   // to its head, under those it carries; `uhvPips`: how many it holds, how many more it could; `uhvStove`: Yaga's stove; `uhvFx`: blows, the fling, a landing, a shot stopped, the breath of fire, a loaf
   const uhvWay = a => ((Math.round(a / Math.PI * 16) % 32) + 32) % 32;
@@ -4123,7 +4222,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -12635,6 +12734,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.grdSeq > 0 && !s.over) grdGround(s, X, Y);   // Городки
+    if (s.sklSeq && !s.over) sklGround(s, X, Y);   // Скалка
     if (!s.over) uhvGround(s, X, Y);   // Ухват
     if (!s.over) bowGround(s, X, Y);   // Тугой лук
     if (s.domLaid > 0 && !s.over) dominoGround(s, X, Y);   // Каменное домино
@@ -13696,6 +13796,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
     for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) for (let i = 0; i < w.sweep.n; i++) actors.push({ besom: true, w, i, x: h.x, y: h.y + Math.sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * Math.PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
     for (const w of s.weapons) if (w.uhv && !s.over && !h.fly && (w.uhv.st !== 'rest' || w.uhv.id && w.uhv.t < 0.16)) actors.push({ uhvW: w, x: h.x, y: h.y + Math.min(0, Math.sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+    if (s.sklSeq && !s.over) { for (const w of s.weapons) if (w.skl) for (const P of w.skl) actors.push({ sklP: P, w, x: P.x, y: P.y }); for (const C of s.sklCuts) actors.push({ sklC: C, x: C.x, y: C.y }); }   // Скалка
     for (const O of s.uhvOvs) actors.push({ uhvO: O, x: O.x, y: O.y + 4 });   // Садись на лопату
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
     for (const p of s.projectiles) if (p.kind === 'idol' && p.life > 0) actors.push({ idol: p, x: p.x, y: p.y });
@@ -13711,7 +13812,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         const fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
         const fly = onRug ? 0.95 * Math.min(1, fq * 5, (1 - fq) * 5) + 0.05 * Math.sin(s.t * 6) : h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
         else if (onRug) rugFlight(s, sx, sy, Y(h.y));
         else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -13727,7 +13828,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
           const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
           shadow(bx, sy + 23, 36);
           spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
-        } else shadow(sx, sy + 12, 12);
+        } else shadow(sx, sy + 12 + sklHop(s), 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
@@ -14181,6 +14282,9 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       }
       if (a.uhvW) { uhvPole(s, a.uhvW, X, Y); continue; }
       if (a.uhvO) { uhvStove(s, a.uhvO, X, Y); continue; }
+      if (a.sklP) { sklPin(s, a.w, a.sklP, X, Y); continue; }   // Скалка
+      if (a.sklC) { sklWheel(s, a.sklC, X, Y); continue; }
+      if (a.lasso && a.lasso.ph === 'skl') continue;   // wound on it
       if (a.lasso && a.lasso.ph === 'uhvin') continue;   // Садись на лопату: in the stove
       if (a.ball) { drawFlail(s, a.w, a.ball, a.i, X, Y); continue; }
       if (a.glass) { drawGlass(s, a.glass, X, Y); continue; }
@@ -14615,6 +14719,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         rollFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x);
         continue;
       }
+      if (a.sklF > s.t && !a.elite && !a.boss) { sklFlatFoe(s, a, sx, sy, sz, fr, ice, h.x < a.x); continue; }   // Скалка: flat as a pancake
       if (a.downT > 0 && !a.elite) { downFoe(s, a, d, sx, sy, sz, fr, ice, h.x < a.x); continue; }   // Стеклянные бусы: flat on its back
       if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
         const top = drawHusked(s, a, d, sx, sy + bob, lift, sz, fr, ice, h.x < a.x);
@@ -15736,6 +15841,8 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
         if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        for (const w of s.weapons) if (w.skl) for (const P of w.skl) light(X(P.x), Y(P.y), 44, 0.7);   // Скалка
+        for (const C of s.sklCuts) light(X(C.x), Y(C.y), 24, 0.7);
         for (const O of s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st === 1 ? 0.6 : 0.95);   // Садись на лопату
         for (const w of s.weapons) if (w.arrows) { for (const o of w.arrows) light(X(o.x), Y(o.y) - 5, o.st === 'stuck' ? 14 : o.gold || w.st.home ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Math.cos(w.bow.a) * 13, Y(s.hero.y) + Math.sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
@@ -16482,6 +16589,8 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         l.globalAlpha = 1;
       } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
         chinaFx(f, X, Y);
+      } else if (f.type === 'sklhit' || f.type === 'sklend' || f.type === 'sklcut' || f.type === 'sklcrumb' || f.type === 'sklsnack') {   // Скалка
+        sklFx(s, f, X, Y);
       } else if (f.type === 'uhvhit' || f.type === 'uhvfling' || f.type === 'uhvland' || f.type === 'uhvblock' || f.type === 'uhvblow' || f.type === 'uhvloaf') {   // Ухват
         uhvFx(s, f, X, Y);
       } else if (f.type === 'bowloose' || f.type === 'bowhit') {   // Тугой лук

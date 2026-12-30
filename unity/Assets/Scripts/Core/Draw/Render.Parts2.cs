@@ -231,7 +231,7 @@ namespace Twilight.Core
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
-            if (L == null || e.dead || L.ph == "gst" || L.ph == "gstc" || L.ph == "dvo" || L.ph == "dvofly" || L.ph == "butt" || L.ph == "kol" || L.ph == "mol" || L.ph == "skp" || L.ph == "krs" || L.ph == "lac" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb" || L.ph == "vlt" || L.ph == "mlk" || L.ph == "mlkfly" || L.ph == "uhv" || L.ph == "uhvfly" || L.ph == "uhvin") continue;
+            if (L == null || e.dead || L.ph == "gst" || L.ph == "gstc" || L.ph == "dvo" || L.ph == "dvofly" || L.ph == "butt" || L.ph == "kol" || L.ph == "mol" || L.ph == "skp" || L.ph == "krs" || L.ph == "lac" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb" || L.ph == "vlt" || L.ph == "mlk" || L.ph == "mlkfly" || L.ph == "uhv" || L.ph == "uhvfly" || L.ph == "uhvin" || L.ph == "skl") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
             if (L.ph == "pull")
             {

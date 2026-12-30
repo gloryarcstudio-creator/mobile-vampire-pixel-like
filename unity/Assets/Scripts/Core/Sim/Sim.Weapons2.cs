@@ -253,6 +253,7 @@ namespace Twilight.Core
               case "poloz": polozAct(s, w, ws, dt); break;
               case "kubar": kubarAct(s, w, ws, dt); break;
               case "uhvat": uhvAct(s, w, ws, dt); break;
+              case "skalka": sklAct(s, w, ws, dt); break;
               case "bow": bowAct(s, w, ws, dt); break;
               case "gorodki": gorodkiAct(s, w, ws, dt); break;
               case "domino": dominoAct(s, w, ws, dt); break;

@@ -622,6 +622,8 @@ namespace Twilight.Core
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double sklN = double.NaN, sklRolls = double.NaN, sklSeq = double.NaN, sklLeg = double.NaN, sklFlat = double.NaN, sklHits = double.NaN, sklKills = double.NaN, sklWound = double.NaN, sklFull = double.NaN, sklBest = double.NaN, sklGems = double.NaN, sklFed = double.NaN, sklHop = double.NaN;   // Скалка (C382): throws, rolls that came home with somebody on, the number of the last pin and of the last run of one, foes flattened, blows, foes felled, wound up, full rolls, most in one, crystals sent to him, health from the slices, when he last hopped over it
+        public System.Collections.Generic.List<SklCut> sklCuts;   // Яблочный рулет: the slices
         public double uhvN = double.NaN, uhvSeq = double.NaN, uhvTaken = double.NaN, uhvHits = double.NaN, uhvKills = double.NaN, uhvFlung = double.NaN, uhvFull = double.NaN, uhvBest = double.NaN, uhvShots = double.NaN, uhvGems = double.NaN, uhvBaked = double.NaN, uhvOn = double.NaN, uhvOvN = double.NaN, uhvFed = double.NaN;   // Ухват (C373): jabs, the number of the last one, foes caught, blows, foes felled, flung, full forks, most flung at once, shots stopped, crystals sent to him, foes baked, till when he carries them, how many stoves, health from the loaves
         public System.Collections.Generic.List<UhvOven> uhvOvs;   // Садись на лопату: the stoves
         public double bowN = double.NaN, bowFull = double.NaN, bowGold = double.NaN, bowSeq = double.NaN, bowHits = double.NaN, bowKills = double.NaN, bowHome = double.NaN, bowBest = double.NaN, bowGems = double.NaN, bowRush = double.NaN;   // Тугой лук: shots, those drawn to the full, at the gleam, the number of the last arrow, blows, felled, arrows come back, most by one arrow, crystals sent to him, till when he is flung on
@@ -989,6 +991,7 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public System.Collections.Generic.List<SklPin> skl;   // Скалка: the pins on the ground
         public Uhv uhv;      // Ухват: the fork
         public Bow bow; public List<BowArrow> arrows;      // Тугой лук: the string, the arrows about now
         public List<GrdFig> figs; public List<GrdBat> bats; public double figN = double.NaN;   // Городки: the figures about now, the bats, how many figures so far
@@ -1464,6 +1467,7 @@ namespace Twilight.Core
         public double bynW = double.NaN, bynAt = double.NaN;   // Кот учёный: the last song that struck it, when his chain did
         public double yawnT = double.NaN, yawnW = double.NaN, napT = double.NaN, napD = double.NaN; public bool napF;   // Сон-трава: s of its yawn left, which yawn, s asleep yet, of how many, which way it looks
         public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
+        public double sklN = double.NaN, sklF = double.NaN, sklA = double.NaN;   // Скалка: the run of a pin that has met it, till when it is flat, since when
         public double uhvN = double.NaN, uhvAt = double.NaN, uhvB = double.NaN;   // Ухват: the jab that has met it, when it was last rammed, till when it does not bite
         public double bowN = double.NaN, bowM = double.NaN;   // Тугой лук: the number of the arrow that struck it last, the one before
         public double grdAt = double.NaN, grdB = double.NaN;   // Городки: till when no pin strikes it again, the throw whose bat has struck it
@@ -2686,6 +2690,11 @@ namespace Twilight.Core
     // blow, the push, how many foes it goes through yet, how many it has struck
     // Ухват: st 'rest' | 'jab' | 'hold', t s in that, id the number of the jab, a which way it points, v how fast it turns (rad/s), L how far its horns are from him, n foes on it, full s since there was no more room,
     // hx, hy where he was a step ago
+    // Скалка: st 'out' | 'turn' | 'back' | 'on' | 'gone', t s in that, leg the number of this run of it (a foe is met once in a run), x, y, a which way it rolls, d how far it has gone in this run, D how far it is to go,
+    // n foes wound on it, N how many there were as it reached him, roll how far it has turned (rad), full, half its length
+    public sealed partial class SklPin { public string st, src; public double id = double.NaN, leg = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, a = double.NaN, d = double.NaN, D = double.NaN, n = double.NaN, N = double.NaN, roll = double.NaN, full = double.NaN, half = double.NaN; }
+    // Яблочный рулет: a slice, x, y, a which way it rolls, d how far it has gone, D how far it is to go, leg its number, r, dmg, kb, roll, full
+    public sealed partial class SklCut { public string src; public double x = double.NaN, y = double.NaN, a = double.NaN, d = double.NaN, D = double.NaN, leg = double.NaN, r = double.NaN, dmg = double.NaN, kb = double.NaN, roll = double.NaN, full = double.NaN; }
     public sealed partial class Uhv { public string st; public double t = double.NaN, id = double.NaN, a = double.NaN, v = double.NaN, L = double.NaN, n = double.NaN, full = double.NaN, hx = double.NaN, hy = double.NaN; }
     // Садись на лопату: a stove, x, y where its mouth is, t s, n swallowed, st 0 open | 1 the shutter on | 2 it has breathed fire, dmg, r, src, full
     public sealed partial class UhvOven { public double id = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, n = double.NaN, st = double.NaN, dmg = double.NaN, r = double.NaN, full = double.NaN; public string src; }
@@ -2957,6 +2966,7 @@ namespace Twilight.Core
         public List<double> hit;
         public double ux = double.NaN, uy = double.NaN;   // Коза-дереза: the way it was tossed
         public double m = double.NaN;   // Рукавичка: which mitten it is in
+        public double u = double.NaN, w = double.NaN;   // Скалка: where along the pin, the turn of the pin as it was wound
         public double full = double.NaN;   // Ухват: flung off a full fork
         public double k = double.NaN, i = double.NaN;   // «Чехарда»: what it does in the row, its place in the heap
     }

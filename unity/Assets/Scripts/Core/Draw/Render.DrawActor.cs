@@ -100,6 +100,7 @@ namespace Twilight.Core
         if (T(s.heel)) actors.Add(new Foe { heel = s.heel, x = s.heel.x, y = s.heel.y - 0.01 });
         foreach (var w in s.weapons) if (w.sweep != null && WEAPONS[w.id].kind == "broom" && !s.over) for (int i = 0; i < w.sweep.n; i++) actors.Add(new Foe { besom = true, w = w, i = i, x = h.x, y = h.y + Sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
         foreach (var w in s.weapons) if (w.uhv != null && !s.over && h.fly == null && (w.uhv.st != "rest" || T(w.uhv.id) && w.uhv.t < 0.16)) actors.Add(new Foe { uhvW = w, x = h.x, y = h.y + Min(0, Sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+        if (T(s.sklSeq) && !s.over) { foreach (var w in s.weapons) if (w.skl != null) foreach (var P in w.skl) actors.Add(new Foe { sklP = P, sklW = w, x = P.x, y = P.y }); foreach (var C in s.sklCuts) actors.Add(new Foe { sklC = C, x = C.x, y = C.y }); }   // Скалка
         foreach (var O in s.uhvOvs) actors.Add(new Foe { uhvO = O, x = O.x, y = O.y + 4 });   // Садись на лопату
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.balls) && WEAPONS[w.id].kind == "flail" && !s.over) for (int i = 0; i < w.balls.Count; i++) { var b = w.balls[i]; actors.Add(new Foe { ball = b, w = w, i = i, x = b.x, y = b.y }); } }   // just behind the hero when they stand on one spot
         for (var (l_p, i_p) = (s.projectiles, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; if (p.kind == "idol" && p.life > 0) actors.Add(new Foe { idol = p, x = p.x, y = p.y }); }
@@ -121,7 +122,7 @@ namespace Twilight.Core
             double fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
             var fly = onRug ? 0.95 * Min(1, fq * 5, (1 - fq) * 5) + 0.05 * Sin(s.t * 6) : T(h.fly) && !h.fly.mortar ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
+            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s)); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
             if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
             else if (onRug) rugFlight(s, sx, sy, Y(h.y));
             else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -137,7 +138,7 @@ namespace Twilight.Core
               var fl = h.facing < 0; var bx = sx + (fl ? 9 : -9);
               shadow(bx, sy + 23, 36);
               spr("sailBoat", 1 + Floor(s.t * 7) % 2, bx, sy + 4, fl);
-            } else shadow(sx, sy + 12, 12);
+            } else shadow(sx, sy + 12 + sklHop(s), 12);
             if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
               if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
               return;
@@ -576,6 +577,9 @@ namespace Twilight.Core
           if (a.uhvW != null) { uhvPole(s, a.uhvW, X, Y); return; }   // Ухват
           if (a.uhvO != null) { uhvStove(s, a.uhvO, X, Y); return; }   // Садись на лопату
           if (a.lasso != null && a.lasso.ph == "uhvin") return;   // …in the stove
+          if (a.sklP != null) { sklPin(s, a.sklW, a.sklP, X, Y); return; }   // Скалка
+          if (a.sklC != null) { sklWheel(s, a.sklC, X, Y); return; }
+          if (a.lasso != null && a.lasso.ph == "skl") return;   // wound on it
           if (a.bowA != null) { bowStand(s, a.bowA, X, Y); return; }   // Верная стрела
           if (a.grdF != null) { grdFigure(s, a.grdF, a.grdK, X, Y); return; }   // Городки
           if (a.domP != null) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); return; }   // Каменное домино
@@ -969,6 +973,7 @@ namespace Twilight.Core
             rollFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x);
             return;
           }
+          if (a.sklF > s.t && !a.elite && !a.boss) { sklFlatFoe(s, a, sx, sy, sz.h, fr, ice, h.x < a.x); return; }   // Скалка: flat as a pancake
           if (a.downT > 0 && !a.elite) { downFoe(s, a, d, sx, sy, sz.h, fr, ice, h.x < a.x); return; }   // Стеклянные бусы: flat on its back
           if (a.huskHp > 0) {   // Элита-матрёшка: a foe in one of her shells
             double top = drawHusked(s, a, d, sx, sy + bob, lift, sz.h, fr, ice, h.x < a.x);

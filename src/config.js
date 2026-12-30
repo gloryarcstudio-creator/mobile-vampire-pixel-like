@@ -2188,6 +2188,23 @@ const WEAPONS = {
       { text: '+14 урона тарана, +34 урона броска', mod: { dmg: 14, cast: 34 } },
     ],
   },
+  // Скалка: a rolling pin. Every `cd` s he sends it rolling `len` far over the row where most foes stand: whoever is under it takes `dmg`, and a plain foe on foot is flattened for `flat` s (it lies there and
+  // does not bite). At the end it turns and rolls back to him, wherever he has run to, and winds plain foes in its way round itself, `cap` at most: those lying flat as they are, the others with a blow.
+  // He hops over it, and the roll goes on past him at those on the other side: it unrolls, and those wound on it are laid out flat, `cast` each (+ `heavy` of it for each one after the first; a full
+  // roll, of `fill` foes or more, × SKL.full), the same, × SKL.share, to whoever it rolls over. `half`: half the length of the pin, `speed` it rolls at, `kb`: whoever cannot be flattened is pushed so hard
+  // Яблочный рулет (`slice`): as it comes home, it is cut: slices roll off to all sides, `slice` far
+  skalka: {
+    name: 'Скалка', icon: 'iSkalka', kind: 'skalka', max: 6,
+    desc: 'Катится по толпе и плющит врагов в лепёшку. Назад наматывает их рулетом, проскочит у тебя под ногами и раскатает по тем, кто с другой стороны.',
+    base: { dmg: 14, cd: 3.2, count: 1, half: 16, len: 100, speed: 125, cap: 8, fill: 8, flat: 2.2, cast: 24, heavy: 0.05, kb: 90 },
+    levels: [
+      { text: '+6 урона скалки, +12 урона рулета', mod: { dmg: 6, cast: 12 } },
+      { text: 'Скалка длиннее', mod: { half: 5 } },
+      { text: 'Катится чаще', mod: { cd: -0.6 } },
+      { text: '+6 врагов в рулете, катится дальше', mod: { cap: 6, len: 20 } },
+      { text: '+16 урона скалки, +34 урона рулета', mod: { dmg: 16, cast: 34 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2467,6 +2484,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Пекарская лопата поднимает пятерых. Полетели они, и впереди встаёт печь Яги: проглотит всех, хлопнет заслонкой и дохнёт жаром.',
     base: { dmg: 40, cd: 0.8, count: 5, grab: 3, hold: 2, cast: 110, heavy: 0.15, fling: 80, r: 48, kb: 130, oven: 1 },
   },
+  strudel: {
+    name: 'Яблочный рулет', icon: 'iStrudel', kind: 'skalka', from: 'skalka', needs: 'apple', evolved: true, max: 1,
+    desc: 'Враги и яблоки в одном рулете. Докатится до тебя, и ножи нарежут его: куски покатятся колёсами во все стороны. Из толстого рулета кусок достанется и тебе.',
+    base: { dmg: 44, cd: 2, count: 1, half: 22, len: 120, speed: 140, cap: 16, fill: 6, flat: 2, cast: 90, heavy: 0.04, kb: 110, slice: 110 },
+  },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
     desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
@@ -2502,7 +2524,7 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat'],
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka'],
             text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
@@ -3612,6 +3634,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  skalka: { run: true, text: 'Враги раскатаны в лепёшку! Скалка идёт назад по стрелкам и наматывает всех на пути. Встань так, чтобы стрелки шли через толпу: рулет прокатится под тобой и дальше' },
   uhvat: { run: true, text: 'Враг на ухвате! Он закроет от выстрелов. Беги прямо на толпу: набери полный ухват, и все полетят туда, где враги гуще всего' },
   bow: { run: true, text: 'Тугой лук: беги прямо, и тетива натянется. Блеснула золотом, сворачивай: стрела полетит назад и прошьёт всю погоню, а тебя сорвёт вперёд' },
   gorodki: { run: true, text: 'Герой ставит городки! Успей отбежать за белую черту: оттуда рюхи бьют в полтора раза сильнее и летят дальше' },
@@ -3872,6 +3895,7 @@ const ACHIEVEMENTS = {
   truSneeze: { name: 'Будь здоров!', text: 'Чихни так, чтобы следом чихнули 80 врагов', stat: 'snzBest', goal: 80, gold: 120 },
   onPeel: { name: 'Рогатый кулак', text: 'Набери полный ухват 100 раз за один забег', stat: 'uhvFull', goal: 100, gold: 120 },
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
+  rolledUp: { name: 'Раскатал губу', text: 'Намотай толстый рулет, от восьми врагов, 50 раз за один забег', stat: 'sklFull', goal: 50, gold: 120 },
   guestSwept: { name: 'Крошки со стола', text: 'Пусть гость смахнёт за один раз 45 врагов', stat: 'gstBest', goal: 45, gold: 120 },
   thirdCock: { name: 'До третьих петухов', text: 'Застань одной зарёй 150 врагов', stat: 'dwnBest', goal: 150, gold: 120 },
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },

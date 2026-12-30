@@ -4362,6 +4362,9 @@ namespace Twilight.Core
         public double heavy = double.NaN;
         public double fling = double.NaN;
         public double oven = double.NaN;
+        public double half = double.NaN;
+        public double fill = double.NaN;
+        public double slice = double.NaN;
         public double heap = double.NaN;
         public double clean = double.NaN;
         public double mendAt = double.NaN;
@@ -4369,7 +4372,7 @@ namespace Twilight.Core
         public double drift = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "figs", "bat", "fly", "wide", "puff", "dust", "crush", "boom", "both", "slip", "share", "grab", "cast", "heavy", "fling", "oven", "heap", "clean", "mendAt", "mend", "drift" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "figs", "bat", "fly", "wide", "puff", "dust", "crush", "boom", "both", "slip", "share", "grab", "cast", "heavy", "fling", "oven", "half", "fill", "slice", "heap", "clean", "mendAt", "mend", "drift" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -4530,6 +4533,9 @@ namespace Twilight.Core
                     case "heavy": return heavy;
                     case "fling": return fling;
                     case "oven": return oven;
+                    case "half": return half;
+                    case "fill": return fill;
+                    case "slice": return slice;
                     case "heap": return heap;
                     case "clean": return clean;
                     case "mendAt": return mendAt;
@@ -4694,6 +4700,9 @@ namespace Twilight.Core
                     case "heavy": heavy = value; return;
                     case "fling": fling = value; return;
                     case "oven": oven = value; return;
+                    case "half": half = value; return;
+                    case "fill": fill = value; return;
+                    case "slice": slice = value; return;
                     case "heap": heap = value; return;
                     case "clean": clean = value; return;
                     case "mendAt": mendAt = value; return;

@@ -3993,6 +3993,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iSkalka: p => { sklIcon(p, 0); },   // Скалка over a slime, flat
+  iStrudel: p => { sklIcon(p, 1); },   // Яблочный рулет: a slice, a golden apple
   iUhvat: p => { uhvIcon(p, 0); },   // Ухват, a slime between its horns
   iPeel: p => { uhvIcon(p, 1); },   // Садись на лопату: the peel going into the stove
   iBow: p => { bowIcon(p, 0); },   // Тугой лук, an arrow on its string
@@ -7365,6 +7367,69 @@ function uhvIcon(p, peel) {
   PF.line(p, 8, 10, 8, 15, '#a06a34'); PF.line(p, 7, 10, 7, 15, '#e8c07c');
   for (const [x, y, k] of [[6, 5, 0], [7, 4, 0], [8, 4, 0], [9, 5, 0], [6, 6, 1], [7, 5, 1], [8, 5, 1], [9, 6, 1], [7, 6, 1], [8, 6, 1]]) PF.px(p, x, y, k ? '#74c84c' : '#c8f08a');
   PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c');
+}
+// Скалка and Яблочный рулет, lying along x, rolling along y. `sklroll`: thickness (SKL_R, px) × 4 turns, × 2 looks (0 bare wood, then dough round it; or a crust with sugar on it), 120 long: the render puts
+// its two halves together to the length it wants; `sklgrip`: a handle, of wood, of brass; `sklslice`: a slice rolling like a wheel, 8 ways × 6 turns
+const SKL_R = [6, 8, 10, 12, 14, 17], SKL_WOOD = ['#3a1c10', '#6a3a1c', '#9a6030', '#c88c4c', '#e8b878', '#fce4b4'], SKL_DOUGH = ['#8a6238', '#b88c54', '#dab47a', '#f0d4a0', '#fbeac4', '#fffbec'], SKL_CRUST = ['#5a240c', '#8c4414', '#bc6c20', '#e09a3c', '#f6c468', '#fff0b4'];
+const sklN2 = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
+function mkSklRoll(f) {
+  const gold = f >= 24, k = f % 24, th = Math.floor(k / 4), R = SKL_R[th], ph = (k % 4) / 12 * Math.PI * 2, L = 120, p = PF.create(L + 8, R * 2 + 6), cx = L / 2 + 4, cy = R + 3, bare = th === 0, ramp = bare ? gold ? SKL_CRUST : SKL_WOOD : gold ? SKL_CRUST : SKL_DOUGH;
+  for (let y = -R; y <= R; y++) {
+    const s = Math.max(-1, Math.min(1, y / R)), an = Math.asin(s), hw = L / 2 - (Math.abs(s) > 0.86 ? 2 : Math.abs(s) > 0.6 ? 1 : 0);
+    for (let x = -hw; x <= hw; x++) {
+      let t = 0.62 - s * 0.42 - (s < -0.8 ? 0.16 : 0) + (Math.abs(s + 0.42) < 0.14 ? 0.2 : 0);
+      const turn = an - ph + 9 * Math.PI, sec = turn / (Math.PI * 2 / 3), at = sec - Math.floor(sec), row = Math.floor(sec);
+      if (bare) { if (Math.sin(turn * 9 + Math.sin(x * 0.09 + row) * 1.4) > 0.72) t -= 0.15; if (Math.abs(Math.abs(x) - L / 2 + 5) < 1) t -= 0.2; }   // the grain, a groove near each end
+      else {
+        if (at < 0.1) t -= 0.36; else if (at < 0.2) t += 0.14;   // the edge of a layer
+        const n = sklN2(x + row * 31, Math.floor(at * 9));
+        if (gold) { if (n > 0.93) t = 0.99; else if ((x + 60 + Math.floor(at * 12)) % 14 < 2 && at > 0.25 && at < 0.85) t -= 0.26; }   // sugar, and the baker's cuts
+        else if (n > 0.95) t = 0.98; else if (n < 0.03) t -= 0.18;   // flour, and a fold
+      }
+      let c = ramp[Math.max(0, Math.min(5, Math.floor(t * 6)))];
+      const e = L / 2 - Math.abs(x);
+      if (!bare && e < 4) { const u = Math.hypot(s, (4 - e) / 9), v = u * 3.2 - ph / (Math.PI * 2) * 3; c = v - Math.floor(v) < 0.4 ? gold ? '#7a2a14' : '#a8763e' : gold ? '#ffe9b8' : '#fff6dc'; }   // the layers seen at its end
+      PF.px(p, Math.round(cx + x), cy + y, c);
+    }
+  }
+  return PF.outline(p, { ink: bare && !gold ? '#1c0c08' : '#3a1a0a', amount: 0.95 });
+}
+function mkSklGrip(f) {
+  const p = PF.create(20, 14), ramp = f ? ['#5a3408', '#946014', '#d09a2c', '#f4cc58', '#fff2b0'] : ['#4a1a14', '#7e2c20', '#b84a34', '#e0785a', '#f8b494'];
+  PF.capsule(p, 2, 7, 8, 7, 1.8, 2.2, SKL_WOOD.slice(0, 5), { bias: 0.2 });
+  PF.capsule(p, 8, 7, 15, 7, 3, 3.6, ramp, { bias: 0.25 }); PF.ellipse(p, 16, 7, 2.4, 3, ramp, { bias: 0.35 });
+  return PF.outline(p, { ink: '#1c0c08', amount: 0.95 });
+}
+function mkSklSlice(f) {
+  const a = Math.floor(f / 6) / 8 * Math.PI, spin = (f % 6) / 6 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), Z = 36, p = PF.create(Z, Z), R = 12, T = 3.4, nx = c >= 0 ? -q : q, ny = c >= 0 ? c : -c;   // (nx, ny): its axis, the side turned to us
+  for (let w = -T; w <= T; w += 0.5) for (let i = -30; i <= 30; i++) for (let j = -30; j <= 30; j++) {
+    const u = i * 0.4, z = j * 0.4, r = Math.hypot(u, z); if (r > R) continue;
+    const face = w > T - 0.4, X = Z / 2 + u * c + nx * w, Y = Z / 2 + 1 + (u * q + ny * w) * 0.8 - z * 0.8;
+    let col;
+    if (!face) { if (r < R - 1.2) continue; const t = 0.42 + z / R * 0.4 + (u * c < 0 ? 0.08 : -0.04); col = SKL_CRUST[Math.max(0, Math.min(5, Math.floor(t * 6)))]; }
+    else if (r > R - 1.4) col = z > 2 ? SKL_CRUST[4] : z > -5 ? SKL_CRUST[2] : SKL_CRUST[1];
+    else {
+      const v = r / 4.8 - (Math.atan2(z, u) + spin) / (Math.PI * 2), k = v - Math.floor(v), n = sklN2(Math.round(r * 0.7), Math.round((Math.atan2(z, u) + spin + 9) * 2.2));
+      col = k < 0.42 ? n > 0.66 ? '#e8f08a' : n > 0.4 ? '#d8482c' : '#9c3216' : z > 1 ? '#fff4d2' : '#f2d8a2';   // apple and cinnamon between the layers
+    }
+    PF.px(p, Math.round(X), Math.round(Y), col);
+  }
+  return PF.outline(p, { ink: '#3a1408', amount: 0.95 });
+}
+function sklIcon(p, cut) {
+  if (!cut) {
+    PF.ellipse(p, 10.5, 12.6, 5, 2, ['#1c4a20', '#3a8a34', '#74c84c', '#c8f08a'], { bias: 0.3 }); PF.px(p, 9, 12, '#0c1a0c'); PF.px(p, 12, 12, '#0c1a0c'); PF.px(p, 10, 13, '#0c1a0c'); PF.px(p, 11, 13, '#0c1a0c');   // a slime, flat
+    PF.capsule(p, 1.6, 12.4, 3.6, 10.4, 1.2, 1.2, ['#7e2c20', '#b84a34', '#e0785a', '#f8b494'], { bias: 0.3 }); PF.capsule(p, 11.6, 2.6, 13.6, 0.9, 1.2, 1.2, ['#7e2c20', '#b84a34', '#e0785a', '#f8b494'], { bias: 0.3 });
+    PF.capsule(p, 5, 9, 10.4, 3.8, 2.8, 2.8, SKL_WOOD.slice(1), { bias: 0.25 });
+    PF.line(p, 5, 7, 9, 3, '#fce4b4');
+    return;
+  }
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const dx = x - 7, dy = y - 8.5, r = Math.hypot(dx, dy); if (r > 6.9) continue;
+    const v = r / 2.7 - Math.atan2(dy, dx) / (Math.PI * 2), k = v - Math.floor(v);
+    PF.px(p, x, y, r > 5.7 ? dy < 0 ? '#e09a3c' : '#8c4414' : k < 0.42 ? '#c23c20' : dy < 1 ? '#fff4d2' : '#f2d8a2');
+  }
+  PF.ellipse(p, 12, 4.2, 3.2, 3.1, ['#8a5a08', '#d49a1c', '#f8d048', '#fff6b4'], { bias: 0.3 }); PF.px(p, 12, 0, '#5a3418'); PF.px(p, 12, 1, '#5a3418'); PF.px(p, 13, 0, '#5ab83c'); PF.px(p, 14, 0, '#5ab83c');   // the golden apple
 }
 // Городки and Чистая игра. `grdpin`: a turned wooden pin with painted ends, 9 pictures × 2 skins (plain, gilded): 0 it stands, 1 … 8 it lies, each an eighth of
 // half a turn farther with the clock (1 along the x axis); `grdbat`: the bat, 16 ways round × 2 skins, its thick end where the way points
@@ -12763,6 +12828,7 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  sklroll: { n: 48, make: mkSklRoll }, sklgrip: { n: 2, make: mkSklGrip }, sklslice: { n: 48, make: mkSklSlice },   // Скалка, Яблочный рулет
   uhvfork: { n: 64, make: mkUhvFork }, uhvoven: { n: 9, make: mkUhvOven },   // Ухват, Садись на лопату
   bow: { n: 128, make: mkBow }, bowarrow: { n: 48, make: mkBowArrow }, bowstuck: { n: 6, make: mkBowStuck },   // Тугой лук and Верная стрела
   grdpin: { n: 18, make: mkGrdPin }, grdbat: { n: 32, make: mkGrdBat },   // Городки and Чистая игра
