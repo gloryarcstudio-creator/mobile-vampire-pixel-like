@@ -4140,6 +4140,11 @@ const ICON_MAKERS = {
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
+  iZhmur: p => {   // Платок для жмурок: a merry face with its eyes bound
+    PF.ellipse(p, 8, 9, 6.6, 6.6, ['#7a3a1c', '#c8743a', '#f0ac68', '#ffd8a0', '#fff0cc']); for (const [x, y] of [[5, 12], [6, 13], [7, 14], [8, 14], [9, 14], [10, 13], [11, 12]]) PF.px(p, x, y, '#5a1c14'); PF.line(p, 7, 13, 9, 13, '#ffffff');
+    for (let x = 1; x < 16; x++) { const g = Math.round((1 - (x - 8) * (x - 8) / 60) * 1.4); for (let j = 0; j < 5; j++) PF.px(p, x, 4 + j + g, j === 4 ? ZHMGOLD : j === 0 ? ZHMRED[4] : x > 12 ? ZHMRED[1] : x > 8 ? ZHMRED[2] : ZHMRED[3]); if (x % 3 === 2) PF.px(p, x, 6 + g - x % 2, ZHMDOT); }
+    for (const [x, y, c] of [[0, 4, 3], [1, 4, 4], [0, 5, 2], [1, 5, 3], [0, 8, 3], [1, 8, 2], [0, 9, 3], [1, 9, 1], [0, 10, 2], [0, 2, 3], [1, 3, 2], [0, 1, 4]]) PF.px(p, x, y, ZHMRED[c]);
+  },
   iApple: p => {   // Молодильное яблоко: golden, and shining
     sauFruit(p, 7.6, 9, 5.6, -Math.PI / 2, 3, false);
     for (const [x, y] of [[14, 3], [2, 2]]) { PF.px(p, x, y, '#ffffff'); PF.px(p, x - 1, y, '#ffe678'); PF.px(p, x + 1, y, '#ffe678'); PF.px(p, x, y - 1, '#ffe678'); PF.px(p, x, y + 1, '#ffe678'); }
@@ -11456,6 +11461,43 @@ function mkCombfly(f) {
   for (const [x, y, q] of [[-3, -2, '#e0342c'], [3, -2, '#e0342c'], [0, -3, '#e0342c'], [0, -1, '#3a9a5c']]) PF.px(p, Math.round(at(x, y)[0]), Math.round(at(x, y)[1]), q);
   return PF.outline(p);
 }
+// Платок для жмурок: `zhmband`, the kerchief over the eyes, looking right (three widths × the tails' four flutters); `zhmrag`, the same in the air, eight looks; `zhmhand`, a groping hand (open, half shut, shut)
+const ZHMRED = ['#4e0a1c', '#96182e', '#d8343c', '#f86a54', '#ffb48c'], ZHMDOT = '#fff4dc', ZHMGOLD = '#ffc84a';
+function zhmTail(p, x, y, n, k, ph) {   // a tail of the knot, blown back
+  for (let i = 0; i < n; i++) {
+    const w = Math.round(Math.sin(ph + i * 0.9) * (0.5 + i * 0.22)), t = i < 2 ? 2 : 3, yy = Math.round(y + i * k) + w;
+    for (let j = 0; j < t; j++) PF.px(p, x - i, yy + j, i === n - 1 ? ZHMGOLD : j === 0 ? ZHMRED[3] : j === t - 1 ? ZHMRED[1] : ZHMRED[2]);
+    if (i % 3 === 2 && i < n - 1) PF.px(p, x - i, yy + 1, ZHMDOT);
+  }
+}
+function mkZhmband(f) {
+  const w = [11, 16, 23][Math.floor(f / 4)], ph = f % 4 * Math.PI / 2, h = w > 20 ? 7 : 6, p = PF.create(w + 14, 18), x0 = 12, y0 = 4;
+  zhmTail(p, x0 - 1, y0 + 2, 8, 0.15, ph); zhmTail(p, x0 - 1, y0 + 3, 7, 0.75, ph + 1.7);
+  for (let x = 0; x < w; x++) {
+    const u = (x - (w - 1) / 2) / (w / 2), sag = Math.round((1 - u * u) * 1.4), k = x < 1 || x > w - 2 ? 1 : 0;
+    for (let y = k; y < h - k; y++) PF.px(p, x0 + x, y0 + y + sag, y === k ? ZHMRED[4 - (x > w * 0.75 ? 1 : 0)] : y === h - k - 1 ? ZHMGOLD : y >= h - k - 2 ? ZHMRED[1] : x > w * 0.8 ? ZHMRED[1] : x > w * 0.45 ? ZHMRED[2] : ZHMRED[3]);
+    if (x % 4 === 2) PF.px(p, x0 + x, y0 + 2 + sag + (x % 8 === 2 ? 0 : 1), ZHMDOT);
+  }
+  for (const [x, y, c] of [[-2, 1, 3], [-1, 1, 3], [-2, 2, 3], [-1, 2, 4], [0, 2, 2], [-2, 3, 2], [-1, 3, 2], [0, 3, 1], [-2, 4, 1], [-1, 4, 1]]) PF.px(p, x0 + x, y0 + y, ZHMRED[c]);   // the knot
+  return PF.outline(p);
+}
+function mkZhmrag(f) {   // a square of cloth, turning over as it flies
+  const p = PF.create(23, 21), a = f / 8 * Math.PI * 2, sq = 0.35 + 0.65 * Math.abs(Math.cos(a));
+  for (let v = -8; v <= 8; v++) for (let u = -8; u <= 8; u++) {
+    const wave = Math.sin(u * 0.55 + a) * 1.6, x = 11 + u * (0.75 + 0.25 * Math.sin(a)) + v * 0.25, y = 10 + v * sq * 0.9 + wave, edge = Math.abs(u) === 8 || Math.abs(v) === 8, lit = Math.cos(u * 0.55 + a), dot = (u + 16) % 5 === 1 && (v + 15) % 5 === 1;
+    PF.px(p, Math.round(x), Math.round(y), edge ? ZHMGOLD : dot ? ZHMDOT : ZHMRED[lit > 0.55 ? 3 : lit > -0.3 ? 2 : 1]);
+  }
+  return PF.outline(p);
+}
+function mkZhmhand(f) {   // a white mitt with a red cuff, fingers to the right
+  const p = PF.create(12, 12), W = '#fff8ec', M = '#e6d2c4', D = '#b8968c';
+  for (let y = 3; y < 9; y++) { PF.px(p, 1, y, ZHMRED[y < 5 ? 3 : 2]); PF.px(p, 2, y, ZHMRED[y < 5 ? 3 : 1]); }
+  for (let y = 2; y < 10; y++) for (let x = 3; x < 7; x++) PF.px(p, x, y, (y === 2 || y === 9) && x < 4 ? null : y > 7 ? D : y > 5 ? M : W);
+  if (f === 0) { for (const [y, n] of [[1, 3], [3, 4], [6, 4], [8, 3]]) for (let i = 0; i < n; i++) { PF.px(p, 7 + i, y, W); PF.px(p, 7 + i, y + 1, y > 5 ? D : M); } }
+  else if (f === 1) { for (const y of [2, 4, 6, 8]) { PF.px(p, 7, y, W); PF.px(p, 8, y, M); PF.px(p, 7, y + 1, M); } }
+  else for (let y = 2; y < 9; y++) PF.px(p, 7, y, y % 2 ? D : W);
+  return PF.outline(p);
+}
 // Молодильное яблоко: `molapple`, the golden apple, an eighth of a turn each; `molcap`, a child's bonnet (four colours × the ribbon's two flutters), looking right
 const MOLCAPS = [['#8e2a5c', '#e86a9e', '#ffb6d2'], ['#24508e', '#5a9ae8', '#b4dcff'], ['#96600e', '#f0b83a', '#ffeaa0'], ['#1c6a50', '#4cc49a', '#b8f6dc']];
 function mkMolApple(f) { const p = PF.create(17, 17); sauFruit(p, 8, 9, 5.6, -Math.PI / 2 + f * Math.PI / 4, 3, false); return PF.outline(p); }
@@ -12892,6 +12934,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок
   molapple: { n: 8, make: mkMolApple }, molcap: { n: 8, make: mkMolcap },   // Молодильное яблоко
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава
   zmeyka: { n: 6, make: mkZmeyka }, zmeylink: { n: 12, make: mkZmeylink }, zmeyhead: { n: 16, make: mkZmeyhead },   // Змеёвка, and the little snake she turns into

@@ -2445,6 +2445,98 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Платок для жмурок (zhmSystem in core.js). `zhmFoe`: he who is «it», spun round, then groping his way with his arms out, over him how many he has caught and how long the game goes on; `zhmGround`: how far they come from, and
+  // where he heard the last clap; `zhmHushed`: they hold their breath; `zhmAir`: the kerchief in the air, the claps, whom he catches, the end; `zhmHandy`: the kerchief at the hero's side when he can throw it
+  function zhmArm(x0, y0, x1, y1) {   // a sleeve, dark round it
+    const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2));
+    for (const [w, c] of [[5, '#2a1420'], [3, '#e8505a']]) { l.fillStyle = c; for (let i = 0; i <= n; i++) l.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); }
+  }
+  function zhmFoe(s, e, X, Y) {
+    const K = CONFIG.hero.zhmur, P = s.zhm, x = Math.round(X(e.x)), y = Math.round(Y(e.y)), name = e.spr || ENEMIES[e.type].sprite, sp0 = SP[name][0], [ox, hy] = soloHead(name), z = sp0.w < 24 ? 1.35 : sp0.w < 30 ? 1.15 : 1, w0 = Math.round(sp0.w * z), h0 = Math.round(sp0.h * z), lv = Math.max(1, s.stats.zhmur) - 1;
+    if (!P || x < -50 || y < -50 || x > W + 50 || y > H + 50) return;
+    const spin = P.st === 'spin', go = P.st === 'go', c = Math.cos(P.a), q = Math.sin(P.a), turn = Math.floor(P.t * 14) % 4, flip = spin ? turn > 1 : go ? c < 0 : s.hero.x < e.x, dir = flip ? -1 : 1, walk = go && Math.abs(P.v) > 6;
+    const bob = walk ? Math.round(Math.abs(Math.sin(P.t * 11)) * 2) : 0, lean = spin ? turn % 2 : walk ? Math.round(Math.sin(P.t * 5.5)) : 0, back = go && q < -0.35, foot = y + Math.round(sp0.h / 2) - bob, top = foot - h0, ey = top + Math.round((hy + 4) * z) + 1, R = (e.r + K.arm + K.armPer * lv) * PPU * 0.82, hug = Math.max(0, P.hug / 0.16);
+    shadow(x, y + sp0.h / 2 - 1, w0 * 0.8);
+    const arms = () => { if (go) for (const i of [-1, 1]) {
+      const g = P.a + i * (0.62 - 0.5 * hug) + Math.sin(P.t * 7 + i) * 0.16 * (1 - hug), u = R * (1 - 0.35 * hug) * (0.94 + 0.06 * Math.sin(P.t * 9 + i * 2)), hx = Math.round(x + Math.cos(g) * u), hh = Math.round(y - bob + Math.sin(g) * u * 0.72);
+      zhmArm(x + Math.cos(g) * 5, y - bob + 1 + Math.sin(g) * 3, hx, hh); spr('zhmhand', hug > 0.3 ? 2 : Math.floor(P.t * 6 + i) % 4 === 0 ? 1 : 0, hx + dir * 2, hh, Math.cos(g) < 0);
+    } };
+    if (back) arms();
+    const list = SP[name], sp = list[walk || spin ? Math.floor(P.t * 9) % Math.min(2, list.length) : 0]; l.drawImage(flip ? sp.f : sp.n, 0, 0, sp.w, sp.h, Math.round(x + lean - w0 / 2), foot - h0, w0, h0);
+    if (P.st !== 'fly') spr('zhmband', (w0 < 19 ? 0 : w0 < 28 ? 4 : 8) + Math.floor(P.t * 9) % 4, x + lean + dir * (Math.round(ox * z) - 5), ey, flip);
+    if (!back) arms();
+    if (spin) for (let i = 0; i < 3; i++) { const a = P.t * 11 + i * 2.09, u = Math.round(x + Math.cos(a) * 15), v = Math.round(top - 3 + Math.sin(a) * 5); l.fillStyle = '#4e0a1c'; l.fillRect(u - 2, v - 1, 5, 3); l.fillRect(u - 1, v - 2, 3, 5); l.fillStyle = i ? '#ffd45a' : '#ffffff'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+    if (go) {   // caught so far, and the time left
+      const n = K.win, w = n * 5, x0 = Math.round(x - w / 2), by = top - 15, k = Math.max(0, 1 - P.t / (K.time + K.timePer * lv)), full = P.n >= n;
+      l.fillStyle = '#2a0c18'; l.fillRect(x0 - 2, by - 2, w + 3, 10);
+      for (let i = 0; i < n; i++) { const on = i < P.n; l.fillStyle = full ? (Math.floor(s.t * 8 + i) % 2 ? '#fff6c8' : '#ffc84a') : on ? '#ff8a5c' : '#5c2a38'; l.fillRect(x0 + i * 5, by, 4, 3); if (on && !full) { l.fillStyle = '#ffd8b0'; l.fillRect(x0 + i * 5, by, 2, 1); } }
+      l.fillStyle = k < 0.25 && Math.floor(s.t * 10) % 2 ? '#ff5a4a' : '#ffe9c0'; l.fillRect(x0, by + 5, Math.max(1, Math.round((w - 1) * k)), 2);
+    }
+  }
+  function zhmGround(s, X, Y) {
+    const P = s.zhm, K = CONFIG.hero.zhmur, e = s.enemies.find(o => !o.dead && o.lasso && o.lasso.ph === 'zhm'); if (!e || P.st === 'fly') return;
+    const lv = Math.max(1, s.stats.zhmur) - 1, x = X(e.x), y = Y(e.y) + 6, up = P.st === 'spin' ? P.t / K.spin : 1, R = (K.call + K.callPer * lv) * PPU * up, n = 44;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + s.t * 0.12, u = Math.round(x + Math.cos(a) * R), v = Math.round(y + Math.sin(a) * R); l.globalAlpha = 0.5; l.fillStyle = '#4e0a1c'; l.fillRect(u - 1, v - 1, 5, 4); l.fillStyle = i % 2 ? '#ff8a7a' : '#fff4dc'; l.fillRect(u, v, 3, 2); }
+    if (P.st === 'go') {   // to where he heard it
+      const cx = X(P.cx), cy = Y(P.cy) + 7, d = Math.hypot(cx - x, cy - y), m = Math.floor(d / 11), o = (s.t * 2.4) % 1;
+      for (let i = 1; i < m; i++) { const k = (i + o - 1) / m; if (k < 0.12) continue; const u = Math.round(x + (cx - x) * k), v = Math.round(y + (cy - y) * k); l.globalAlpha = 0.75; l.fillStyle = '#4e0a1c'; l.fillRect(u - 1, v - 1, 4, 4); l.fillStyle = '#ffd45a'; l.fillRect(u, v, 2, 2); }
+      for (const [r, c] of [[9, '#4e0a1c'], [8, '#ffd45a'], [4, '#fff4dc']]) { l.globalAlpha = 0.8; l.strokeStyle = c; l.lineWidth = r === 9 ? 4 : 2; l.beginPath(); l.ellipse(cx, cy, r, r * 0.66, 0, 0, Math.PI * 2); l.stroke(); }
+    }
+    l.globalAlpha = 1;
+  }
+  function zhmHushed(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || e.under || !(e.zhmH > s.t)) continue;
+      const x = Math.round(X(e.x)), y = Math.round(Y(e.y - e.r) - 11); if (x < -9 || y < -9 || x > W + 9 || y > H + 9) continue;
+      if (e.zhmR > s.t) {   // on the run there
+        const v = Math.sin(s.t * 16 + e.phase); l.fillStyle = '#f0e2c0'; l.globalAlpha = 0.7; l.fillRect(x - 3, Math.round(Y(e.y) + 9), 3, 2); l.fillRect(x + 2 + Math.round(v), Math.round(Y(e.y) + 8), 2, 2); l.globalAlpha = 1;
+      } else if (e.id % 3 === 0) {   // «тсс…»
+        const n = 1 + Math.floor(s.t * 3 + e.phase) % 3; l.fillStyle = '#2a1420'; l.fillRect(x - 6, y - 2, 13, 6); l.fillRect(x - 5, y - 3, 11, 8); l.fillRect(x - 1, y + 5, 3, 2); l.fillStyle = '#ffffff'; l.fillRect(x - 5, y - 1, 11, 4); l.fillRect(x - 4, y - 2, 9, 6);
+        l.fillStyle = '#96182e'; for (let i = 0; i < n; i++) l.fillRect(x - 4 + i * 4, y, 2, 2);
+      }
+    }
+  }
+  function zhmAir(s, X, Y) {
+    const P = s.zhm, K = CONFIG.hero.zhmur, o = P && s.enemies.find(e => !e.dead && e.lasso && e.lasso.ph === 'zhm');
+    if (o && P.st === 'fly') {
+      const k = Math.min(1, P.t / K.air), at = k => [X(P.x0 + (o.x - P.x0) * k), Y(P.y0 + (o.y - o.r - P.y0) * k) - Math.sin(k * Math.PI) * 26], [x, y] = at(k);
+      for (let i = 1; i < 7; i++) { const u = k - i * 0.05; if (u < 0) break; const [a, b] = at(u); l.globalAlpha = 0.8 - i * 0.11; l.fillStyle = i % 2 ? '#ffd45a' : '#f86a54'; l.fillRect(Math.round(a), Math.round(b), 3, 3); } l.globalAlpha = 1;
+      spr('zhmrag', Math.floor(P.t * 20) & 7, Math.round(x), Math.round(y));
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'zhmclap') {   // «Хлоп!»: two palms, rays, and the sound on its way to him
+        if (q < 0.45) { const g = q < 0.12 ? 0 : 3, hx = Math.round(x + s.hero.facing * 11), hy = Math.round(y - 3); spr('zhmhand', 0, hx - 4 - g, hy, false); spr('zhmhand', 0, hx + 4 + g, hy, true); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i - 2) * 0.55, d = 9 + q * 22; l.fillStyle = '#4e0a1c'; l.fillRect(Math.round(hx + Math.cos(a) * d) - 2, Math.round(hy + Math.sin(a) * d) - 2, 4, 4); l.fillStyle = i % 2 ? '#ffffff' : '#ffd45a'; l.fillRect(Math.round(hx + Math.cos(a) * d) - 1, Math.round(hy + Math.sin(a) * d) - 1, 2, 2); } }
+        const x1 = X(f.x1), y1 = Y(f.y1), a = Math.atan2(y1 - y, x1 - x), L = Math.hypot(x1 - x, y1 - y);
+        for (let i = 0; i < 3; i++) { const d = 14 + (L - 22) * Math.min(1, q * 1.25) - i * 7; if (d < 12 || d > L) continue; l.globalAlpha = (1 - q) * (1 - i * 0.25); for (const [w, c] of [[4, '#4e0a1c'], [2, '#ffe9a0']]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.arc(x + Math.cos(a) * (d - 9), y + Math.sin(a) * (d - 9), 9, a - 0.75, a + 0.75); l.stroke(); } }
+        l.globalAlpha = 1;
+      } else if (f.type === 'zhmcatch') {   // «Поймал!»
+        const r = (f.n > 1 ? 24 : f.n ? 18 : 12) * (0.4 + 0.6 * e), n = f.n ? 10 : 7;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, r * 1.6, 'rgba(255,150,110,A)', 0.7 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        if (q < 0.5) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + f.k, z = r * (1 - q * 1.4); for (let d = 3; d < z; d += 2) { l.fillStyle = d < z * 0.5 ? '#ffffff' : '#ff9a6a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); } }
+        l.globalAlpha = 1 - q; for (let i = 0; i < 5; i++) { const a = f.k * 1.3 + i * 1.257, d = r * 1.5 * e; l.fillStyle = '#4e0a1c'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d + q * q * 10) - 1, 5, 5); l.fillStyle = i % 2 ? '#fff4dc' : '#f86a54'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d + q * q * 10), 3, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'zhmshot') shotBits(f, X, Y);
+      else if (f.type === 'zhmgot') {   // he has caught the hero
+        for (const [o, w, c] of [[0, 5, '#4e0a1c'], [0, 3, '#ff8a7a']]) { const r = 10 + 22 * e + o; l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 3, r, r * 0.76, 0, 0, Math.PI * 2); l.stroke(); }
+        l.globalAlpha = Math.min(1, (1 - q) * 2); const by = Math.round(y - 24 - 8 * e); l.fillStyle = '#2a0c18'; l.fillRect(Math.round(x) - 3, by - 2, 7, 15); l.fillStyle = '#ffd45a'; l.fillRect(Math.round(x) - 1, by, 3, 7); l.fillRect(Math.round(x) - 1, by + 9, 3, 2); l.globalAlpha = 1;
+      } else if (f.type === 'zhmend') {   // the kerchief flies home; a game won
+        const h = s.hero, k = q * q * (3 - 2 * q), u = x + (X(h.x) - x) * k, v = y + (Y(h.y) - 6 - y) * k - Math.sin(k * Math.PI) * 22, gold = f.w > 0, hx = X(h.x), hy = Y(h.y);
+        if (gold) {
+          l.globalCompositeOperation = 'lighter'; glow(hx, hy, 58, 'rgba(255,206,120,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+          for (const [o, w, c] of [[0, 5, '#96182e'], [0, 3, '#ffc84a'], [-8, 2, '#fff4dc']]) { const r = 52 * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(hx, hy + 4, r, r * 0.76, 0, 0, Math.PI * 2); l.stroke(); } }
+          for (let i = 0; i < 18; i++) { const a = i * 2.39996, d = 54 * e * (0.4 + 0.6 * hash(i, 5)), z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (12 + 20 * hash(i, 8)), cx = Math.round(hx + Math.cos(a) * d), cy = Math.round(hy + Math.sin(a) * d * 0.76 - z); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = '#4e0a1c'; l.fillRect(cx - 1, cy - 1, 5, 4 + i % 2); l.fillStyle = ['#f86a54', '#fff4dc', '#ffc84a'][i % 3]; l.fillRect(cx, cy, 3, 2 + i % 2); }
+          l.globalAlpha = 1;
+        }
+        spr('zhmrag', Math.floor(q * 18) & 7, Math.round(u), Math.round(v), false, false, Math.min(1, (1 - q) * 4));
+      }
+    }
+  }
+  function zhmHandy(s, sx, sy) {
+    if (s.zhm || s.zhmT > 0) return;
+    const dir = s.hero.facing < 0 ? -1 : 1, x = Math.round(sx - dir * 11), y = Math.round(sy + 1 + Math.sin(s.t * 3) * 1.5);
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 13, 'rgba(255,130,100,A)', 0.4 + 0.12 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over'; spr('zhmband', Math.floor(s.t * 6) & 3, x, y, dir < 0);
+  }
   // Молодильное яблоко (molSystem in core.js). `molFoe`: a child, the same foe in small, in a bonnet, hopping off, looking back, and before it grows up again swelling and shaking; `molGround`: where the
   // apple will come down, then its juice in the grass, and the reach of the one who is «it»; `molAir`: the apple in the air, the splash, one tagged on its way home, one grown up, a second youth;
   // `molPips`: over the hero how many he has tagged of all of them, and how long they stay small; `molHand`: the apple at his side when he can throw it; `molGlow`: young himself, in apple blossom
@@ -4274,7 +4366,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl') continue;
+      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -12799,6 +12891,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
+    if (s.zhm) zhmGround(s, X, Y);   // Платок для жмурок
     if (s.mol) molGround(s, X, Y);   // Молодильное яблоко
     if (s.pyt) pytGround(s, X, Y);   // Неразменный пятак
     if (s.luchN && !s.over) luchGround(s, X, Y);   // Лучина
@@ -13950,6 +14043,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
         if (s.molN && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+        if (s.stats.zhmur > 0 && !s.over && !blink && !aloft && veil < 0.5) zhmHandy(s, sx, sy);   // Платок для жмурок
         if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
         if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
         if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
@@ -14428,6 +14522,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       if (a.rugFlat) { const e = a.rugFlat; const x = X(e.x), y = Y(e.y); if (x > -40 && y > -40 && x < W + 40 && y < H + 40) drawCarpet(s, e, ENEMIES[e.type], x, y, frozen); continue; }
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.chinaT > 0) { chinaFoe(s, a, X, Y); continue; }   // Посуда к счастью
+      if (a.lasso && a.lasso.ph === 'zhm') { zhmFoe(s, a, X, Y); continue; }   // Платок для жмурок: he is «it»
       if (a.lasso && a.lasso.ph === 'mol') { molFoe(s, a, X, Y); continue; }   // Молодильное яблоко: a child for a while
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
@@ -15710,6 +15805,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
+    if (s.zhmN) { if (s.zhm) zhmHushed(s, X, Y); zhmAir(s, X, Y); }   // Платок для жмурок
     if (s.molN) molAir(s, X, Y);   // Молодильное яблоко
     if (s.pyt) pytAir(s, X, Y);   // Неразменный пятак
     if (s.pytN) pytFx(s, X, Y);
@@ -15893,6 +15989,8 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
+        if (s.zhm) { const e = s.enemies.find(o => !o.dead && o.lasso && o.lasso.ph === 'zhm'); if (e) light(X(e.x), Y(e.y), 62, 0.85); }   // Платок для жмурок
+        for (const f of s.fx) if (f.type === 'zhmcatch') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life)); else if (f.type === 'zhmend' && f.w > 0) light(X(s.hero.x), Y(s.hero.y), 100, 0.9 * (1 - f.t / f.life));
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
         if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);

@@ -517,6 +517,7 @@ namespace Twilight.Core
                 mitten = null, mitT = CONFIG.hero.mitten.first, mitWarm = 0, mitPads = 0, mitN = 0, mitIn = 0, mitPuts = 0, mitBursts = 0, mitEmpty = 0, mitMost = 0, mitShots = 0, mitMend = 0, mitCaught = 0, mitHit = 0, mitKills = 0, mitBest = 0,
                 clew = null, clewT = CONFIG.hero.clew.first, clewOn = 0, clewN = 0, clewFull = 0, clewLost = 0, clewWound = 0, clewMend = 0, clewSpared = 0, clewTrips = 0, clewBump = 0, clewHit = 0, clewKills = 0, clewBest = 0, clewSnd = -9,
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
+                zhm = null, zhmT = CONFIG.hero.zhmur.first, zhmN = 0, zhmCaught = 0, zhmWon = 0, zhmBest = 0, zhmGot = 0, zhmShots = 0, zhmKills = 0, zhmMend = 0,   // Платок для жмурок
                 mol = null, molT = CONFIG.hero.apple.first, molYoung = -9, molSnd = -9, molN = 0, molKids = 0, molTags = 0, molAll = 0, molBest = 0, molGrew = 0, molShots = 0, molMend = 0,   // Молодильное яблоко
                 pyt = null, pytT = CONFIG.hero.pyatak.first, pytSafe = -9, pytN = 0, pytSaved = 0, pytFells = 0, pytSlips = 0, pytRolls = 0, pytPicks = 0, pytHits = 0, pytKills = 0, pytBest = 0, pytMend = 0, pytGold = 0,   // Неразменный пятак
                 crk = null, crkBits = new List<CrkBit>(), crkN = 0, crkScare = 0, crkRaps = 0, crkShots = 0, crkFull = 0, crkHits = 0, crkCuts = 0, crkKills = 0, crkBest = 0, crkLeg = 0,   // Горшеня

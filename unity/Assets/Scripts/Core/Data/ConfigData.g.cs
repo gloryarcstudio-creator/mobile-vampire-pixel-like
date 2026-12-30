@@ -280,6 +280,46 @@ namespace Twilight.Core
                         loose = 0.6,
                         up = 0.12,
                     },
+                    zhmur = new CfgHeroZhmur
+                    {
+                        first = 5.0,
+                        every = 32.0,
+                        everyPer = -1.5,
+                        need = 5.0,
+                        reach = 92.0,
+                        from = 34.0,
+                        air = 0.45,
+                        spin = 0.7,
+                        time = 6.0,
+                        timePer = 0.4,
+                        v = 50.0,
+                        turn = 6.0,
+                        clap = 0.6,
+                        call = 100.0,
+                        callPer = 4.0,
+                        run = 85.0,
+                        ring = 7.0,
+                        row = 9.0,
+                        arm = 9.0,
+                        armPer = 1.0,
+                        dmg = 24.0,
+                        dmgPer = 8.0,
+                        up = 0.14,
+                        big = 1.5,
+                        boss = 3.0,
+                        again = 1.2,
+                        back = 0.4,
+                        kb = 150.0,
+                        daze = 0.8,
+                        heal = 0.3,
+                        healPer = 0.05,
+                        win = 8.0,
+                        mend = 5.0,
+                        pull = 120.0,
+                        sooner = 3.0,
+                        fair = 0.8,
+                        far = 230.0,
+                    },
                     apple = new CfgHeroApple
                     {
                         first = 4.0,
@@ -5489,6 +5529,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
                 } },
+                { "zhmur", new PassiveDef
+                {
+                    name = "Платок для жмурок",
+                    icon = "iZhmur",
+                    max = 5.0,
+                    stat = "zhmur",
+                    per = 1.0,
+                    text = "Сильный враг водит с завязанными глазами и идёт на твои хлопки. Другие сбегаются его дразнить и не кусаются. Проведи его сквозь толпу: пойманные летят кувырком, а ты лечишься",
+                } },
                 { "apple", new PassiveDef
                 {
                     name = "Молодильное яблоко",
@@ -5561,6 +5610,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                zhmur = 0.0,
                 crock = 0.0,
                 apple = 0.0,
                 kolob = 0.0,
@@ -9718,6 +9768,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
                 } },
+                { "zhmur", new TipDef
+                {
+                    run = true,
+                    text = "Жмурки! Враг с платком на глазах водит, а ты хлопаешь в ладоши, и он идёт на звук. Остальные сбежались подразнить его и не кусаются. Обходи толпу кругом, чтобы он прошёл сквозь неё. Не дай поймать себя: игра кончится",
+                } },
                 { "apple", new TipDef
                 {
                     run = true,
@@ -11057,6 +11112,14 @@ namespace Twilight.Core
                     text = "Набери полный ухват 100 раз за один забег",
                     stat = "uhvFull",
                     goal = 100.0,
+                    gold = 120.0,
+                } },
+                { "buffWon", new AchDef
+                {
+                    name = "Кот, кот, на чём стоишь?",
+                    text = "Выиграй в жмурки 12 раз за один забег: водящий ловит восьмерых и больше",
+                    stat = "zhmWon",
+                    goal = 12.0,
                     gold = 120.0,
                 } },
                 { "allTagged", new AchDef

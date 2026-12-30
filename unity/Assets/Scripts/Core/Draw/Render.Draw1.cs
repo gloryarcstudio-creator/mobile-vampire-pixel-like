@@ -713,6 +713,7 @@ namespace Twilight.Core
         if (T(s.combN)) combGround(s, X, Y);   // Гребень Яги
         if (s.clew != null) clewGround(s, X, Y);   // Клубок-путеводник
         if (s.mitten != null) mitGround(s, X, Y);   // Рукавичка
+        if (s.zhm != null) zhmGround(s, X, Y);   // Платок для жмурок
         if (s.mol != null) molGround(s, X, Y);   // Молодильное яблоко
         if (s.pyt != null) pytGround(s, X, Y);   // Неразменный пятак
         if (T(s.luchN) && !s.over) luchGround(s, X, Y);   // Лучина
