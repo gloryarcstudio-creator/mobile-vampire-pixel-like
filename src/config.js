@@ -2918,6 +2918,14 @@ const ENEMIES = {
   heron:    { name: 'Цапля',            sprite: 'heron',    hp: 40,  speed: 24, dmg: 6,  r: 6,  xp: 5, from: 260, weight: 1.2,
               jab: { reach: 40, w: 4, tell: 0.5, lead: 0.8, strike: 0.12, dmg: 13, foe: 30, kb: 30, rest: 1.3, ahead: 70, near: 46, scan: 2,
                      leave: 150, fly: 100, lift: 12, land: 0.5, eat: 15, gulp: 1, max: 3 } },
+  // Рак-свистун (marsh, C388): «когда рак на горе свистнет». He walks tail first, as crayfish do, and keeps `keep` away. With the hero nearer than `near` (and no nearer than `least`) he heaves up a hill of mud under
+  // himself (`dig` s, `hill` across), climbs on it with a clay whistle and blows `beats` times: `tell` s to fill his cheeks, redder each time, `gap` s after. A whistle runs out from the hill at `run` a second, `reach` far
+  // (the last one `last` × as far), and carries off every foe it meets, away from the hill: `push` units in `slide` s (elites half as far); one so carried that runs into the hero wounds for `bite` × its own blow.
+  // On the hill he takes `guard` of each shot. The hero runs up it (within `touch` of its edge): the crayfish is shoved off and lies on his back `back` s, blows do `frail`, and the whistle is the hero's: `shrill` blasts,
+  // the first in `soon` s, then every `each` s, `mine` far round him: `hit` (grows with theirs) or `share` of their health, elites `own`, a guardian `boss`, dazed `daze` s where they stop. Again after `every` s; at most `max` of them about
+  cray:     { name: 'Рак-свистун', sprite: 'cray', hp: 64, speed: 27, dmg: 9, r: 7, xp: 8, from: 230, weight: 0.35,
+              whistle: { keep: [58, 82], near: 100, least: 40, first: 1.2, every: 7, dig: 0.9, hill: 14, touch: 5, tell: 1.15, beats: 3, gap: 0.7, off: 0.6, run: 170, reach: 130, last: 1.3, push: 66, slide: 0.42, aim: { cos: 0.3, far: 115, over: 24, v: 215, n: 6 }, bite: 1.25,
+                         guard: 0.6, back: 3.6, frail: 1.7, shrill: 3, soon: 0.2, each: 2, mine: 96, hit: 9, share: 0.16, own: 0.05, boss: 0.012, daze: 0.8, max: 2 } },
   drowned:  { name: 'Утопленник',       sprite: 'drowned',  hp: 24,  speed: 22, dmg: 9,  r: 6,  xp: 3, from: 130, weight: 4,
               rise: { delay: 1.4, hp: 0.6 } },           // sinks when beaten, then gets up once more
   // Fallen outpost (ruins)
@@ -3238,6 +3246,7 @@ const LORE = {
   kikimora: 'Болотная хозяйка в космах тины. Держится поодаль, набирает над головой ком грязи и швыряет туда, куда ты идёшь: на земле заранее темнеет метка. Ком бьёт, а растёкшаяся лужа держит, как трясина. Сверни, пока ком летит.',
   angler: 'Сидит в тине, над пастью качается светящаяся приманка. Закидывает крючок по прямой: зацепит героя, подтянет к самой пасти. Перед броском приманка разгорается, а красная линия показывает, куда полетит крючок. Рывок срывает с крючка.',
   strider: 'Длинноногий жук с кошку величиной. По топи бегает, как по льду: толкнётся длинными лапами и летит по прямой, пока не упрётся в край, а там разворачивается и летит обратно, прямо на тебя. Не сворачивает, а проскочив мимо, каждым гребком брызжет назад, и капли жалят. По трясине скользит ещё быстрее.',
+  cray: 'Рак сроду не свистел, на том и пословица держалась. А этому на ярмарке подарили глиняную свистульку, и теперь он всякому показывает, что бывает, когда рак на горе свистнет. Гору он носит с собой: нагребёт тины, влезет и дует, с каждым разом краснее. От его свиста мертвецы летят кубарем, и лучше бы тебе не стоять у них на пути. Ходит он задом наперёд, а с горки его и мальчишка столкнёт.',
   heron: 'Высокая серая птица на длинных ногах. Летит не за тобой, а наперёд: садится в лужу у тебя на пути и ждёт. Подойдёшь близко — втянет шею и ударит клювом, как копьём, по прямой, туда, куда ты идёшь. Кто первый на линии, тому и достанется: лягушка, утопленник или ты. Мелочь, что попадётся ей на клюв, она глотает целиком.',
   drowned: 'Падает в трясину, а через миг встаёт снова, только слабее. Опыт даёт со второго раза.',
   rat: 'Живёт в развалинах заставы. Быстрая и хрупкая, приходит стаями.',
@@ -3309,9 +3318,9 @@ const MAPS = {
             patch: 'lavaPool', patchGlow: true, decor: [['ashTuft', 0], ['ashTuft', 1], ['ashTuft', 2], ['ashTuft', 0], ['emberRock', 0], ['emberRock', 1],
               ['obsidian', 0], ['obsidian', 0], ['charStump', 0], ['bones', 0], ['bones', 0]], preview: ['cinder', 'beetle', 'imp'], prop: 'brazier', propChips: ['#ffe890', '#ffa030', '#e8501a', '#2e2a44'],
             sunset: '255,100,40', night: '26,6,10' } },
-  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду. Порой всплывает лягушка в короне: принеси ей стрелу, и она спляшет для тебя.',
+  marsh: { name: 'Туманная топь', dawn: 'над топью светает, туман редеет', difficulty: 3, desc: 'Жабы-прыгуньи и утопленники, что встают ещё раз. В трясине герой вязнет, а здешним хоть бы что. Кикимора швыряет тину, и под ногами растекается та же трясина, а бобры поперёк дороги ставят запруды. Водомерки носятся по прямой и брызжут назад, а цапли поджидают в топи у тебя на пути. Рак влезает на горку и свистит: толпу сдувает прямо на тебя, пока не столкнёшь его. В прилив трясина разливается, болотные огни манят за собой по топи, а в белом мороке враги теряют тебя из виду. Порой всплывает лягушка в короне: принеси ей стрелу, и она спляшет для тебя.',
     cost: 450, unlockAt: 780, bog: true, tide: true, wisps: true, murk: true, sundew: true, swans: true,
-    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider', 'heron'], from: { wraith: 170, troll: 240 },
+    roster: ['mudling', 'gnat', 'toad', 'skeleton', 'drowned', 'wraith', 'troll', 'shaman', 'angler', 'kikimora', 'beaver', 'strider', 'heron', 'cray'], from: { wraith: 170, troll: 240 },
     swarm: ['gnat', 'wraith'], boss: 'boggolem',
     look: { ambient: 'spores', glowLife: 'marshlights', ground: '#36412e', blades: [['#2f3a28', 140], ['#3f4c33', 120], ['#4a5a3a', 80], ['#2a3324', 90], ['#5e6a40', 30]], specks: '#a89a5a',
             patch: 'mire', decor: [['reed', 0], ['reed', 1], ['reed', 2], ['bogTuft', 0], ['bogTuft', 1], ['bogTuft', 2], ['cattail', 0],
@@ -3768,6 +3777,7 @@ const TIPS = {
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
   arbalist: { run: true, text: 'Самострельщик целится: красная линия показывает, куда полетит болт. Когда она замрёт, шагни в сторону. Болт пробивает и врагов на линии' },
+  cray: { run: true, text: 'Рак влез на горку и сейчас свистнет: всю толпу между вами сдует прямо на тебя. Свистнет он трижды. Взбеги на горку, столкни его, и свистулька станет твоей' },
   lacer: { run: true, text: 'Кружевница накинула нитки на врагов: вздёрнет их и бросит в красные круги. Когда круги замрут, сверни. А пробежишь прямо сквозь нитку, и она лопнет, а враг рухнет. Порви три, и кружевница запутается' },
   castle: { run: true, text: 'Каменная тура ходит прямо, как в шахматах. Она прицелилась: шагни вбок с клеток, и она проедет мимо, давя врагов. Пока она стоит накренившись, удары по ней больнее' },
   convict: { run: true, text: 'Каторжник раскручивает ядро: красный круг показывает, где оно пролетит. Отойди за круг или прижмись к нему вплотную, а потом бей, пока он шатается' },
@@ -3996,6 +4006,7 @@ const ACHIEVEMENTS = {
   stoveFull: { name: 'Сыта по горло', text: 'Перекорми за один забег трёх Печей-погорелиц, чтобы лопнули', stat: 'stoveFull', goal: 3, gold: 150, maps: ['ash'] },
   lodeVain: { name: 'Сборщик металла', text: 'Подбери у Железняков всё железо: пусть за один забег трое прогудят впустую', stat: 'lodVain', goal: 3, gold: 150, maps: ['mines'] },
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
+  hillKing: { name: 'Царь горы', text: 'Столкни с горки Раков-свистунов: 25 за один забег', stat: 'rakShoved', goal: 25, gold: 150, maps: ['marsh'] },
   laceTorn: { name: 'Рваное кружево', text: 'Порви нитки Кружевниц: 30 за один забег', stat: 'lacCut', goal: 30, gold: 150, maps: ['ruins'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
   gateBite:  { name: 'Не прищеми хвост', text: 'Придави решёткой крепостных ворот 8 врагов разом', stat: 'gateBest', goal: 8, gold: 150, maps: ['ruins'] },

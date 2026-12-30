@@ -8517,6 +8517,94 @@ function mkSwanShade(f) {
   for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Рак-свистун. `cray`: a crayfish seen from the side, looking right. 0-3 he walks (tail first, so to the left), the clay whistle on a string at his chest; 4 + 5 L + k: upright on his tail on top of the hill, L how red he
+// has blown himself (0 mud brown .. 3 boiled), k 0 the whistle lowered, 1, 2 the cheeks full, 3, 4 blowing; 24, 25 on his back, legs in the air. `rakhill`: his hill of mud, with a tuft or two; `rakpipe`: the clay whistle, a painted
+// bird (0, 1: it hops); `rakicon`: the same, whistling
+const RAKP = [['#17150d', '#38341c', '#59552a', '#7f7a3c', '#b0a862'], ['#20120c', '#553014', '#84501e', '#b07a34', '#dcb060'], ['#270c0b', '#6c2212', '#a83e18', '#d86428', '#ff9c50'], ['#2a070b', '#7a1218', '#b8221e', '#e4402a', '#ff8258']];
+const RAKB = ['#4a3a28', '#8a7450', '#c0ab7c', '#e8dab0'], RAKC = ['#7a5238', '#c8a07c', '#f0dcc0', '#fffaf0'], RAKM = ['#17180f', '#2c2c1a', '#454228', '#625c38', '#878050'];
+function rakBird(p, x, y, d) {   // the whistle: a clay bird, d which way it looks; its tail is the mouthpiece
+  PF.capsule(p, x - d * 5, y - 1, x - d * 2, y, 1.1, 1.8, RAKC, { rim: false, bias: 0.6 }); PF.ellipse(p, x, y, 3.8, 3, RAKC, { bias: 0.55 }); PF.ellipse(p, x + d * 3.4, y - 3, 2.1, 2, RAKC, { rim: false, bias: 0.6 });
+  PF.px(p, x + d * 6, y - 3, '#f4a020'); PF.px(p, x + d * 3.8, y - 3.6, '#1c1414'); PF.px(p, x + d * 3, y - 5.4, '#e03a34'); PF.px(p, x + d * 2.2, y - 5, '#e03a34');
+  for (const [a, b, c] of [[-2, 0, '#e03a34'], [-2, 1, '#e03a34'], [0, 0, '#2a9a6a'], [0, 1, '#2a9a6a'], [2, 1, '#e03a34'], [-1, -1, '#2f6fc0'], [1, -1, '#2f6fc0'], [-4, -1, '#e03a34']]) PF.px(p, x + d * a, y + b, c);
+}
+function rakClaw(p, x, y, a, k, P, open) {   // a pincer: palm at x, y, pointing along a, k its size
+  const c = Math.cos(a), s = Math.sin(a), pt = (u, v) => [x + (c * u - s * v) * k, y + (s * u + c * v) * k];
+  const [x1, y1] = pt(2.5, 0), [x2, y2] = pt(6.4, -2 - open), [x3, y3] = pt(9.8, -0.9 - open * 1.2), [x4, y4] = pt(5.6, 2.1 + open * 0.6), [x5, y5] = pt(9, 1.4 + open * 0.8);
+  PF.ellipse(p, x1, y1, 3.5 * k, 3.1 * k, P, { bias: 0.56 }); PF.capsule(p, x1, y1, x4, y4, 2 * k, 1.5 * k, P, { rim: false, bias: 0.46 }); PF.capsule(p, x4, y4, x5, y5, 1.4 * k, 0.6, P, { rim: false, bias: 0.5 });
+  PF.capsule(p, x1, y1, x2, y2, 2.5 * k, 1.9 * k, P, { bias: 0.62 }); PF.capsule(p, x2, y2, x3, y3, 1.8 * k, 0.6, P, { rim: false, bias: 0.6 }); PF.px(p, ...pt(3, -1.6), P[4]); PF.px(p, ...pt(5, -2.8 - open), P[4]);
+}
+function rakHair(p, x0, y0, x1, y1, x2, y2, P) { for (let i = 0; i <= 40; i++) { const u = i / 40, v = 1 - u, x = x0 * v * v + 2 * x1 * u * v + x2 * u * u, y = y0 * v * v + 2 * y1 * u * v + y2 * u * u; PF.px(p, x, y, P[i % 5 === 4 ? 1 : 3]); } }
+function rakEye(p, x, y, P, out) {
+  PF.capsule(p, x - 1, y + 4, x, y + 1, 0.9, 0.9, P, { rim: false, bias: 0.6 });
+  if (out) { for (const [a, b] of [[-1, -1], [1, 1], [0, 0], [1, -1], [-1, 1]]) PF.px(p, x + a, y + b, '#fff0c0'); return; }
+  PF.ellipse(p, x, y, 2.3, 2.3, ['#a8a090', '#e8e4d8', '#ffffff'], { rim: false, bias: 0.75 }); for (const [a, b] of [[0.4, -0.6], [1.2, -0.6], [0.4, 0.4], [1.2, 0.4]]) PF.px(p, x + a, y + b, '#14101c');
+}
+function mkCray(f) {
+  const w = 56, h = 46, p = PF.create(w, h);
+  if (f < 4) {   // walking, tail to the left
+    const P = RAKP[0], bob = f % 2, y = 25 + bob;
+    rakHair(p, 40, y - 4, 30, y - 22, 9, y - 13, P); 
+    PF.capsule(p, 36, y - 1, 43, y - 6, 1.7, 1.5, P, { rim: false, bias: 0.3 }); rakClaw(p, 43, y - 8, -1.25, 1, P, f === 0 ? 0.8 : 0.3);
+    for (let i = 0; i < 4; i++) { const st = (f + i) % 4, x = 24 + i * 4.2, dx = [2, 0, -2, 0][st], up = st === 1 ? 2 : 0; PF.capsule(p, x, y + 3, x - 1 + dx * 0.5, y + 8, 1.4, 1, P, { rim: false, bias: 0.34 }); PF.capsule(p, x - 1 + dx * 0.5, y + 8, x + 1 + dx, 40 - up, 1, 0.6, P, { rim: false, bias: 0.4 }); }
+    for (const [a, b, r] of [[-4.6, -1.4, 0.5], [-5.6, 2.4, 0.5], [-4, 5.6, 0.5]]) PF.capsule(p, 8.6, y + 3 + bob, 8.6 + a, y + 3 + b + bob, 2.4, 2.1, P, { rim: false, bias: r });   // the fan
+    for (let i = 0; i < 5; i++) { const x = 9 + i * 3.4, yy = y + 2.6 - i * 0.7 + (i < 2 ? bob : 0), r = 3.4 + i * 0.55; PF.ellipse(p, x, yy, r * 0.8, r, P, { bias: 0.5 }); for (let j = -2; j <= 1; j++) PF.px(p, x - r * 0.5, yy + j, P[1]); }
+    PF.ellipse(p, 29, y - 0.6, 9.6, 6.4, P, { bias: 0.44 }); PF.capsule(p, 35, y - 1.4, 42, y - 2.4, 3.8, 1, P, { rim: false, bias: 0.52 });   // the back and the beak of it
+    for (let j = -5; j <= 4; j++) PF.px(p, 29 - Math.abs(j) * 0.35, y - 0.6 + j, P[1]);
+    for (const [a, b] of [[24, -4], [26, -5], [33, -5], [35, -3], [25, -1], [33, -1]]) PF.px(p, a, y + b, P[4]);
+    rakEye(p, 34.5, y - 8.4, P); rakEye(p, 39, y - 8, P); PF.px(p, 41, y + 0.2, P[0]); PF.px(p, 40, y + 0.8, P[0]); PF.px(p, 39, y + 0.8, P[0]);
+    rakHair(p, 41, y - 4, 38, y - 25, 15, y - 21, P);
+    PF.capsule(p, 35, y + 3, 41, y + 5.4, 1.9, 1.7, P, { rim: false, bias: 0.46 }); rakClaw(p, 42, y + 5, 0 - (f === 1 ? 0.12 : 0), 1.12, P, f === 2 ? 0.8 : 0.2);
+    rakBird(p, 34, y + 8 + (f === 1 ? 1 : 0), 1);
+    return PF.outline(p);
+  }
+  if (f >= 24) {   // on his back
+    const P = RAKP[3], k = f - 24, y = 31;
+    rakHair(p, 42, y + 2, 53, y - 4 - k * 2, 50, y - 20, P); rakHair(p, 42, y + 3, 54, y + 8, 55, y - 6 + k * 3, P);
+    for (const [a, b] of [[-4.6, -3], [-5.6, 1], [-4, 4]]) PF.capsule(p, 8.6, y + 2 - k, 8.6 + a, y + 2 + b - k, 2.4, 2.1, P, { rim: false, bias: 0.5 });
+    for (let i = 0; i < 5; i++) { const x = 9 + i * 3.4, yy = y + 2 - (i < 2 ? k : 0), r = 3.4 + i * 0.55; PF.ellipse(p, x, yy, r * 0.8, r, P, { bias: 0.42 }); for (let j = -3; j <= 0; j++) { PF.px(p, x, yy + j, RAKB[2]); PF.px(p, x + 1, yy + j, RAKB[3]); } }
+    PF.ellipse(p, 30, y + 1, 10, 6.6, P, { bias: 0.4 }); PF.ellipse(p, 30.5, y - 1.4, 8, 4, RAKB, { rim: false, bias: 0.62 }); for (let i = 0; i < 4; i++) for (let j = -3; j <= 1; j++) PF.px(p, 25 + i * 3.6, y - 1.4 + j, RAKB[1]);
+    PF.capsule(p, 38, y + 1, 45, y + 3.4, 3.4, 0.9, P, { rim: false, bias: 0.5 }); rakEye(p, 42, y + 0.6, P, true);
+    for (let i = 0; i < 4; i++) { const s = (i + k) % 2 ? 1 : -1, x = 24 + i * 4; PF.capsule(p, x, y - 3, x + s * 2.4, y - 9, 1.3, 1, P, { rim: false, bias: 0.55 }); PF.capsule(p, x + s * 2.4, y - 9, x - s * 1.4, y - 14 - (i % 2) * 2, 1, 0.6, P, { rim: false, bias: 0.6 }); }
+    PF.capsule(p, 37, y - 1, 43, y - 7, 1.9, 1.7, P, { rim: false, bias: 0.5 }); rakClaw(p, 43, y - 8, -1.2 + k * 0.5, 1.05, P, 0.9 - k * 0.7); PF.capsule(p, 23, y - 1, 18, y - 8, 1.8, 1.6, P, { rim: false, bias: 0.5 }); rakClaw(p, 18, y - 9, -2 - k * 0.5, 0.95, P, 0.2 + k * 0.7);
+    return PF.outline(p);
+  }
+  const L = Math.floor((f - 4) / 5), k = (f - 4) % 5, P = RAKP[L], full = k === 1 || k === 2, blow = k >= 3, sh = k === 2 || k === 4 ? 1 : 0, lean = blow ? 3 : full ? -2 : 0, up = full ? -1 : blow ? 1 : 0;
+  const cx = 25 + lean * 0.5, hx = cx + 3 + lean, hy = 14 + up;
+  rakHair(p, hx + 3, hy - 3, hx + 6, hy - 14, hx - 14 - sh * 2, hy - 8 + sh, P);
+  // the tail he sits on
+  for (const [a, b] of [[-10, 0], [-7, 2.6], [-2, 3.4], [3, 3]]) PF.capsule(p, 22, 38, 22 + a, 39 + b, 2.6, 2.3, P, { rim: false, bias: 0.46 });
+  for (let i = 0; i < 4; i++) { const y = 38 - i * 2.8, x = 21.5 + i * 0.9 + lean * 0.06 * i, r = 5 + i * 0.7; PF.ellipse(p, x, y, r, 2.9, P, { bias: 0.5 }); for (let j = 0; j < 4; j++) PF.px(p, x + 1.5 + j * 1.1, y, RAKB[j < 3 ? 2 : 1]); }
+  // the claw behind: up in the air as he blows
+  { const x0 = cx - 5, y0 = 23, x1 = cx - 11, y1 = blow ? 19 - sh : 26; PF.capsule(p, x0, y0, x1, y1, 1.9, 1.7, P, { rim: false, bias: 0.4 }); rakClaw(p, x1, y1, blow ? -1.9 - sh * 0.2 : full ? -2.4 : -2.2, 1.12, P, blow ? 0.9 : 0.3); }
+  PF.ellipse(p, cx, 24 + up * 0.5, 7.6 + (full ? 1 : 0), 9.6, P, { bias: 0.42 });
+  PF.ellipse(p, cx + 3.4 + (full ? 0.7 : 0), 25 + up * 0.5, 4.6, 7.6, RAKB, { rim: false, bias: 0.56 }); for (let i = 0; i < 4; i++) for (let j = 0; j <= 7; j++) PF.px(p, cx + j + (full ? 0.7 : 0), 20.5 + i * 3.2 + Math.abs(j - 3) * 0.2, RAKB[1]);
+  for (let i = 0; i < 3; i++) { const y = 23 + i * 3.4; PF.capsule(p, cx + 6, y, cx + 10, y + 1.6 + (i + k) % 2, 1.1, 0.7, P, { rim: false, bias: 0.5 }); }   // little legs over his belly
+  // the head: a helmet with a beak
+  PF.ellipse(p, hx, hy, 6.8, 5.8, P, { bias: 0.46 }); PF.capsule(p, hx + 1, hy - 3, hx + 8, hy - 6 - (blow ? 1 : 0), 2.6, 0.7, P, { rim: false, bias: 0.62 });
+  for (const [a, b] of [[-4, -3], [-2, -4], [-5, 0], [-3, -1]]) PF.px(p, hx + a, hy + b, P[4]);
+  rakEye(p, hx, hy - 8, P); rakEye(p, hx + 5.4, hy - 7.4, P);
+  if (blow || full) for (let i = -1; i <= 1; i++) { PF.px(p, hx + 5.4 + i, hy - 9.4 + (i === 1 ? 1 : 0), P[1]); PF.px(p, hx + i, hy - 10 + (i === 1 ? 1 : 0), P[1]); }   // frowning with the effort
+  const ck = full ? 4.4 + sh * 0.5 : blow ? 3 : 1.6; PF.ellipse(p, hx + 5, hy + 1.6, ck, ck * 0.92, full || blow ? [P[2], P[3], P[4], '#ffd8c0'] : P, { rim: false, bias: 0.6 });
+  // the whistle at his lips, the near claw round it
+  const wx = hx + 13 + (full ? 0.5 : 0), wy = k === 0 ? hy + 11 : hy + 1.4; rakHair(p, hx + 4, hy - 4, hx + 14, hy - 18, hx + 21, hy - 6 - sh * 3, P);
+  if (k === 0) { PF.capsule(p, cx + 4, 23, cx + 10, 28, 1.9, 1.7, P, { rim: false, bias: 0.56 }); rakBird(p, cx + 16, 25, 1); rakClaw(p, cx + 10, 28.4, -0.25, 0.95, P, 0.1); }
+  else { rakBird(p, wx, wy, 1); PF.capsule(p, cx + 5, 23, cx + 12, 25, 1.9, 1.7, P, { rim: false, bias: 0.56 }); rakClaw(p, cx + 12.4, 25, -1.05, 0.92, P, 0.35); }
+  return PF.outline(p);
+}
+function mkRakHill() {
+  const w = 60, h = 30, p = PF.create(w, h), c = 30;
+  PF.ellipse(p, c, 28, 26, 9, RAKM, { rim: false, bias: 0.34, clip: (x, y) => y < 28.6 }); PF.ellipse(p, c - 1, 24, 19, 14, RAKM, { bias: 0.46, contrast: 0.8, clip: (x, y) => y < 28 }); PF.ellipse(p, c, 13, 11.5, 5, RAKM, { rim: false, bias: 0.72 });
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt((i + 1) / 46), x = c + Math.cos(a) * 21 * r, y = 21 + Math.sin(a) * 8 * r; PF.px(p, x, y, RAKM[i % 3 === 0 ? 4 : i % 3 === 1 ? 1 : 2]); PF.px(p, x + 1, y, RAKM[i % 3 === 0 ? 3 : 1]); }
+  for (const [x, y, d] of [[14, 20, -1], [17, 18, 0], [44, 19, 1], [47, 22, 1], [41, 16, 0]]) for (let j = 0; j < 5; j++) PF.px(p, x + d * j * 0.4, y - j, j > 2 ? '#9ab84a' : '#5c7a30');
+  for (const [x, y] of [[21, 16], [25, 24], [36, 23], [33, 18]]) { PF.px(p, x, y, '#a8b8a0'); PF.px(p, x, y + 1, '#6c7c70'); PF.px(p, x, y + 2, '#4c5a50'); }   // wet
+  return PF.outline(p);
+}
+function mkRakPipe(f) { const p = PF.create(17, 15); rakBird(p, 7, 9 - f, 1); return PF.outline(p); }
+function mkRakIcon() {
+  const p = PF.create(22, 22); rakBird(p, 9, 14, 1);
+  for (const [x, y, c] of [[17, 8, '#ffe08a'], [19, 4, '#9fe8ff']]) { PF.px(p, x, y, c); PF.px(p, x - 1, y, c); PF.px(p, x, y - 1, c); PF.px(p, x, y - 2, c); PF.px(p, x, y - 3, c); PF.px(p, x + 1, y - 2, c); }
+  return PF.outline(p);
+}
 // Кружевница. `lacer`: a big plum-coloured spider seen from the front, a lace doily worked on her back, a frilled cap and a lace collar, little round spectacles over two big
 // eyes, four small ones beside them; eight jointed legs, the front pair up with a wooden bobbin in each. 0-3 she walks, 4, 5 the bobbins rattle, 6 the arms flung up (the jerk), 7, 8 on
 // her back, wound in her own thread, 9-12 she walks with the bobbins up. `lacbob`: a bobbin, 0 upright, 1 leaning; `lacicon`: a scrap of lace with a snapped thread
@@ -12831,6 +12919,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  cray:      { n: 26, make: mkCray }, rakhill: { n: 1, make: mkRakHill }, rakpipe: { n: 2, make: mkRakPipe }, rakicon: { n: 1, make: mkRakIcon },   // Рак-свистун
   lacer:     { n: 13, make: mkLacer }, lacbob: { n: 2, make: mkLacBob }, lacicon: { n: 1, make: mkLacIcon },   // Кружевница
   lode:      { n: 9, make: mkLode }, lodscrap: { n: 6, make: mkLodScrap }, lodicon: { n: 1, make: () => mkLodScrap(4) },   // Железняк
   noon:      { n: 15, make: mkNoon }, flxsign: { n: 7, make: mkFlxSign }, flxbush: { n: 4, make: mkFlxBush }, flxicon: { n: 1, make: () => mkFlxSign(2) },   // Полудница

@@ -261,6 +261,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
     return { x: x / l, y: y / l };
   }
+  if (s.rakH && !h.fly) {   // Рак-свистун: of four of them he runs up the hill of the first at once and of the second after two whistles, stands still for the third, pays the fourth no heed; with the clay whistle in hand he goes for the crowd
+    const p = s.rakH.find(q => q.st === 'up'), e = p && s.enemies.find(q => q.id === p.id && !q.dead), m = p ? p.id % 4 : 3;
+    if (e && (m === 0 || m === 1 && e.rakN >= 2)) { const x = p.x - h.x, y = p.y - h.y - 7, l = Math.hypot(x, y) || 1; if (l < 170) return { x: x / l, y: y / l }; }
+    if (e && m === 2) return { x: 0, y: 0 };
+    if (s.rakP && s.rakP.i % 2) { let b = null, bd = 90; for (const q of s.enemies) if (!q.dead && !q.prop) { const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd && d > 12) { bd = d; b = q; } } if (b) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd }; }
+  }
   if (s.lacs && s.lacs.length && !h.fly) {   // Кружевница: of four of them he runs through the threads of the first, stands still for the second, steps out of the rings of the third, pays the fourth no heed
     const p = s.lacs.find(q => q.st === 'on' || q.st === 'fly'), m = p ? p.own % 4 : 3;
     if (m === 0 && p.st === 'on') { const x = p.x0 + (p.x1 - p.x0) * 0.6 - h.x, y = p.y0 + (p.y1 - p.y0) * 0.6 - h.y - 5, l = Math.hypot(x, y) || 1; if (l < 120) return { x: x / l, y: y / l }; }

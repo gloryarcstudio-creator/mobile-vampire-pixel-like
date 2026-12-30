@@ -9751,6 +9751,40 @@ const META = {
       && JSON.stringify(mimeT.follow) === '[true,33,1,5,1,true]' && JSON.stringify(mimeT.row) === '[8,1,true,true,1,true,48,0,0]' && JSON.stringify(mimeT.bump) === '[1,0,true,15]' && JSON.stringify(mimeT.dash) === '[0,1,true,0]'
       && JSON.stringify(mimeT.elite) === '[false,650,"mimetired"]' && JSON.stringify(mimeT.fear) === '["mime",null]' && mimeT.one === 1 && JSON.stringify(mimeT.shard) === '[true,true,"mime"]' && mimeT.hit && mimeT.cap === 2
       && mimeT.where === 'mines' && mimeT.spr === '23x27,23x27,23x27,23x27,23x27', JSON.stringify(mimeT));
+  // Рак-свистун (marsh, C388): with him 40 … 100 away he heaps up a hill of mud (0.9 s), climbs it with a clay whistle and blows it three times, 1.15 s to fill his cheeks and 0.7 s after each, redder each time.
+  // A whistle runs out as a ring, 170 a second, 130 far (the last 169), and throws all it meets 66 away from the hill, elites less, guardians not at all; those within 115 of him and roughly towards him, six at
+  // most, fly straight at him and wound for 1.25 of their blow. Shots do 0.6 up there. He runs up the hill: the crayfish lies 3.6 s on his back, blows do 1.7, and the whistle blows three times for him, every 2 s, 96 round
+  // him: 9 (grows) or 16% of their health, thrown and dazed 0.8 s. Then again after 7 s. Felled or scared, he and his hill go. Two at most, and no two hills side by side
+  const rakTest = await game(() => {
+    const S = window.__sr, K = S.ENEMIES.cray.whistle, foot = S.CONFIG.bog.foot, r = {};
+    const mk = () => { const g = createGame(5, { map: 'marsh' }), h = g.hero; for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; h.hp = h.maxHp = 1e4; g.stats.crit = -1; g.stats.magnet = 0; g.stats.regen = 0; g.props.length = 0; g.xpNext = 1e9; return g; };
+    const step = (g, n, ev, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y }); if (ev) ev.push(...g.events.filter(v => /^rak/.test(v))); g.events.length = 0; } };
+    const till = (g, f, ev, most = 1500) => { let n = 0; while (n < most && !f()) { step(g, 1, ev); n++; } return Math.round(n / 6) / 10; };
+    const foe = (g, t, x, y, hp = 1e4) => { const e = S.spawnEnemy(g, t, g.hero.x + x, g.hero.y + y); e.riseT = 0; e.speed = 0; e.dmg = 0; e.hp = e.maxHp = hp; return e; };
+    const him = (g, x, y) => { const e = foe(g, 'cray', x, y); e.rakCd = 0; e.dmg = 10; return e; }, look = g => S.renderer.draw(g, null, 0.5, 0), about = (v, m) => v > m * 0.89 && v < m * 1.11;
+    const blow = (g, e) => { const hp = e.hp; g.dmgSrc = 'bolt'; for (let i = 0; i < 40; i++) S.damageEnemy(g, e, 100, 0, 0, 0); g.dmgSrc = null; const q = (hp - e.hp) / 40; e.hp = hp; return q; };
+    const save = g => { const s2 = loadRun(saveRun(g)), f = q => JSON.stringify([q.rakH, q.rakW, q.rakP, q.rakTill, q.rakSwept, q.enemies.map(o => [o.rakT || 0, o.rakN || 0, o.state])]); return f(s2) === f(g); };
+    // three whistles; whoever stands behind him flies off, the one between is flung at the hero, elites go half as long, a guardian stays
+    { const ev = [], g = mk(), h = g.hero, e = him(g, 80, 0), mid = foe(g, 'skeleton', 45, 6), back = foe(g, 'skeleton', 120, 0), el = foe(g, 'skeleton', 80, 50); el.elite = true; mid.dmg = 20; step(g, 1, ev); look(g);
+      r.dig = [e.state, g.rakH.length, till(g, () => e.state === 'rakpuff', ev)].join(); look(g); r.worn = [about(blow(g, e), 60), about(blow(g, back), 100)].join(); r.tell = till(g, () => e.state === 'rakblow', ev); look(g); const bx = back.x, my = el.y; r.save = [save(g)];
+      till(g, () => mid.rakT > 0, ev); r.aim = [mid.rakF, mid.rakX < -0.9].join(); step(g, 6, ev); look(g); r.save.push(save(g)); till(g, () => g.rakHits, ev, 60); r.hit = [g.rakHits, about(1e4 - h.hp, 25), Object.keys(g.hurtBy || {}).join()].join(); mid.dmg = 0; mid.x = h.x - 200;
+      till(g, () => !(back.rakT > 0) && !(el.rakT > 0), ev); r.far = [back.x - bx > 60 && back.x - bx < 85, !back.rakF, el.y - my > 10 && el.y - my < 40].join(); till(g, () => e.rakN === 3, ev); look(g); r.last = [Math.round(g.rakW[g.rakW.length - 1].R), g.rakBlown].join();
+      till(g, () => !e.state, ev); r.rest = [e.rakCd > 6.8, ev.join('/')].join(); step(g, 40); r.left = [g.rakH.length, g.rakW.length].join(); }
+    // up the hill: off he goes, and the whistle is the hero's
+    { const ev = [], g = mk(), h = g.hero, e = him(g, 80, 0); till(g, () => e.state === 'rakpuff', ev); const L = [[20, 30], [-30, -15], [10, -45], [70, 20]].map(([x, y]) => foe(g, 'skeleton', 60 + x, y)), el = foe(g, 'skeleton', 30, -20), far = foe(g, 'skeleton', 60, 130); el.elite = true;
+      h.x = e.x - 14; h.y = e.y + e.r * 0.6 - foot; const x0 = h.x, y0 = h.y; step(g, 1, ev); look(g); r.shove = [e.state, g.rakShoved, g.rakH[0].st, g.rakP.n, runStats(g).rakShoved].join(); r.back = about(blow(g, e), 170); r.save.push(save(g));
+      till(g, () => g.rakOwn === 1, ev); step(g, 56, ev); look(g); r.mine = [L.every(o => about(1e4 - o.hp, 1600)), about(1e4 - el.hp, 500), far.hp, L.every(o => Math.hypot(o.x - x0, o.y - y0) > 70 && o.dazeT > 0), h.hp].join();
+      r.lie = till(g, () => !e.state, ev); till(g, () => !g.rakP, ev); r.three = [g.rakOwn, g.rakBest >= 5, ev.join('/')].join(); look(g); }
+    // felled, scared; two of them; too near or too far to dig
+    { const g = mk(), e = him(g, 80, 0); till(g, () => e.state === 'rakpuff'); S.damageEnemy(g, e, 1e9, 0, 0, 0); r.fall = [e.dead, g.rakH[0].st].join(); look(g); step(g, 60); r.fall += ',' + g.rakH.length + ',' + g.rakW.length; }
+    { const g = mk(), e = him(g, 80, 0); till(g, () => e.state === 'rakpuff'); e.fearT = 0.3; step(g, 2); r.fear = [e.state, g.rakH[0].st].join(); }
+    { const g = mk(), a = him(g, 80, 0), b = him(g, 85, 30), c = him(g, -80, 0); step(g, 10); r.side = [a, b, c].filter(o => o.state).length; }
+    { const g = mk(), a = him(g, 20, 0), b = him(g, 0, 118); step(g, 2); r.away = [a.state, b.state].join(); a.elite = true; a.x = g.hero.x + 80; till(g, () => g.rakW.length); look(g); r.elite = Math.round(g.rakW[0].R); }
+    r.save = r.save.join(); r.where = Object.keys(S.MAPS).filter(m => S.MAPS[m].roster.includes('cray')).join(); r.spr = [mkCray(0), mkCray(4), mkCray(25), mkRakHill(), mkRakPipe(1), mkRakIcon()].map(s => s.w + 'x' + s.h).join();
+    return r;
+  });
+  check('Рак-свистун: влезает на горку и трижды свистит, толпу швыряет на героя; взбежит герой на горку, и рак лежит на спине, а свистулька свистит за него', JSON.stringify(rakTest) === '{"dig":"rakdig,1,0.9","worn":"true,true","tell":1.2,"save":"true,true,true","aim":"true,true","hit":"1,true,cray","far":"true,true,true","last":"169,3","rest":"true,rakdig/rakpuff0/rakwhistle0/rakhit/rakpuff1/rakwhistle1/rakpuff2/rakwhistle2/rakoff","left":"0,0","shove":"rakback,1,gone,3,1","back":true,"mine":"true,true,10000,true,10000","lie":2.5,"three":"3,true,rakdig/rakpuff0/rakshove/rakmine0/rakmine1/rakmine2/rakcrack","fall":"true,gone,0,0","fear":",gone","side":2,"away":",","elite":156,"where":"marsh","spr":"56x46,56x46,56x46,60x30,17x15,22x22"}', JSON.stringify(rakTest));
   // Кружевница (ruins, C379): with him within 116 she rattles her bobbins 0.7 s and throws threads to four plain foes from all round him. They keep 46 away; a second later she hoists them all,
   // a red ring where each will land, the first at him, and 0.62 s on they leap: one that comes down within 13 of him wounds for 1.2 of her blow. On a thread they take 0.4 of a shot. He runs
   // through a thread and it snaps: its foe loses 14 + 40% of his health and lies 2.4 s; the third time she lies tangled for 3.4 s (blows do 1.6). Left alone she jerks four times and rests 5 s.

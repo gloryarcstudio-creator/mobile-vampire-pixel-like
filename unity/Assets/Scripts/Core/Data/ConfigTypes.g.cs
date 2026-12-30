@@ -5351,6 +5351,7 @@ namespace Twilight.Core
         public EnemyDefDam dam;
         public EnemyDefSkate skate;
         public EnemyDefJab jab;
+        public EnemyDefWhistle whistle;
         public EnemyDefRise rise;
         public double armor = double.NaN;
         public bool plates;
@@ -6077,6 +6078,51 @@ namespace Twilight.Core
         public double eat = double.NaN;
         public double gulp = double.NaN;
         public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefWhistle
+    {
+        public double[] keep;
+        public double near = double.NaN;
+        public double least = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double dig = double.NaN;
+        public double hill = double.NaN;
+        public double touch = double.NaN;
+        public double tell = double.NaN;
+        public double beats = double.NaN;
+        public double gap = double.NaN;
+        public double off = double.NaN;
+        public double run = double.NaN;
+        public double reach = double.NaN;
+        public double last = double.NaN;
+        public double push = double.NaN;
+        public double slide = double.NaN;
+        public EnemyDefWhistleAim aim;
+        public double bite = double.NaN;
+        public double guard = double.NaN;
+        public double back = double.NaN;
+        public double frail = double.NaN;
+        public double shrill = double.NaN;
+        public double soon = double.NaN;
+        public double each = double.NaN;
+        public double mine = double.NaN;
+        public double hit = double.NaN;
+        public double share = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double daze = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefWhistleAim
+    {
+        public double cos = double.NaN;
+        public double far = double.NaN;
+        public double over = double.NaN;
+        public double v = double.NaN;
+        public double n = double.NaN;
     }
 
     public sealed partial class EnemyDefRise

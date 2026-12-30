@@ -583,6 +583,8 @@ namespace Twilight.Core
         public List<StoveBit> stoveAir;   // Печь-погорелица (C334): loaves and coals on their way, the hero spat out, no other opens her door before then, counters
         public GatePrize stoveSpit;
         public double stoveT = double.NaN, stoveSeen = double.NaN, stoveBreaths = double.NaN, stoveEaten = double.NaN, stoveBites = double.NaN, stoveBaked = double.NaN, stoveLoaves = double.NaN, stoveCoals = double.NaN, stoveBurns = double.NaN, stoveFull = double.NaN, stoveStruck = double.NaN, stoveKills = double.NaN, stoveHungry = double.NaN;
+        public List<RakHill> rakH; public List<RakWhistle> rakW; public RakPipe rakP; public double rakTill = double.NaN;   // Рак-свистун (C388): hills, whistles on their way, the hero's own; till when foes are carried; how many came, his whistles, foes carried by them, of these ran into the hero, shoved off, the hero's blasts, foes carried and felled by them, most carried by one
+        public double rakSeq = double.NaN, rakSeen = double.NaN, rakBlown = double.NaN, rakSwept = double.NaN, rakHits = double.NaN, rakShoved = double.NaN, rakOwn = double.NaN, rakOwnSwept = double.NaN, rakKills = double.NaN, rakBest = double.NaN;
         public List<LaceThread> lacs;   // Кружевница (C379): her threads; how many came, casts, threads thrown and snapped, most in one go, tangles, leaps, leaps that hit him, foes felled by a snapped thread, foes that fell with her
         public double lacSeq = double.NaN, lacSeen = double.NaN, lacCasts = double.NaN, lacThreads = double.NaN, lacCut = double.NaN, lacBest = double.NaN, lacTangles = double.NaN, lacJumps = double.NaN, lacHits = double.NaN, lacKills = double.NaN, lacFell = double.NaN;
         public List<LodIron> lods;   // Железняк (C370): the old iron on the move or on the floor, how many beetles came, hums, hums in vain, casts, wounds to the hero, foes struck, slain, the most by one flight, pieces picked up, coins shed
@@ -1375,6 +1377,7 @@ namespace Twilight.Core
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
+        public double rakCd = double.NaN, rakN = double.NaN, rakT = double.NaN, rakL = double.NaN, rakX = double.NaN, rakY = double.NaN, rakO = double.NaN, rakI = double.NaN; public bool rakF;   // Рак-свистун: how long till he may dig, whistles blown from this hill; and on a foe carried off by a whistle: s left, of how many, which way, whose, its id, flung at the hero
         public double lacCd = double.NaN, lacN = double.NaN, lacB = double.NaN, lacAll = double.NaN, lacI = double.NaN; public string lacP;   // Кружевница: how long till she may throw, threads snapped and jerks in this go, threads thrown, 'walk' or 'jerk'; and on a foe the id of the thread it hangs on
         public double lodCd = double.NaN, lodN = double.NaN, lodAt = double.NaN; public bool lodHad;   // Железняк: how long till he may hum, pieces on him, when a piece last struck this one; his iron lies about already
         public double jin = double.NaN, jinK = double.NaN, jinCd = double.NaN; public bool jinHis;   // Джинн: a lamp (0) or out of it (1), the lamp's id, how long till he acts; the hero's now, or only a lamp: no death to be seen
@@ -1915,6 +1918,11 @@ namespace Twilight.Core
         public bool flip;
         public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
     }
+    // s.rakH (Рак-свистун): his hill, x, y on the ground, `st` up | gone; s.rakW: a whistle on its way, `own` 0 his, 1 the hero's, `n` which in the row, `r` how far it is, `R` how far it goes, `got` foes carried, `hot` flung at the hero;
+    // s.rakP: the clay whistle in the hero's hands, `n` blasts left, `t` s to the next, `i` blown
+    public sealed partial class RakHill { public double id = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public string st; }
+    public sealed partial class RakWhistle { public double id = double.NaN, own = double.NaN, n = double.NaN, x = double.NaN, y = double.NaN, r = double.NaN, R = double.NaN, t = double.NaN, got = double.NaN, hot = double.NaN; }
+    public sealed partial class RakPipe { public double n = double.NaN, t = double.NaN, i = double.NaN; }
     // s.lacs (Кружевница): a thread from the spider `own` to the foe `who`: `st` fly (on its way), on, cut (snapped at `u` of its length, the ends whip back), gone (slipped off); x0, y0 her end, x1, y1 the foe's, both on the ground
     public sealed partial class LaceThread
     {

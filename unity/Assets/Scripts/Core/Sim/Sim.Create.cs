@@ -499,6 +499,7 @@ namespace Twilight.Core
                 packNext = 0, packHowls = 0, packRushes = 0, packSprung = 0, packBites = 0, packCrashes = 0, packDowned = 0, packBest = 0, packFelled = 0, packScared = 0,
                 castleLast = -1e9, castleSeen = 0, castleRuns = 0, castleHits = 0, castleTrod = 0, castleKills = 0, castleBest = 0, castleCracks = 0, castleProps = 0,   // Каменная тура
                 stoveAir = new List<StoveBit>(), stoveSpit = null, stoveT = 0, stoveSeen = 0, stoveBreaths = 0, stoveEaten = 0, stoveBites = 0, stoveBaked = 0, stoveLoaves = 0, stoveCoals = 0, stoveBurns = 0, stoveFull = 0, stoveStruck = 0, stoveKills = 0, stoveHungry = 0,   // Печь-погорелица
+                rakH = new List<RakHill>(), rakW = new List<RakWhistle>(), rakP = null, rakTill = -1, rakSeq = 0, rakSeen = 0, rakBlown = 0, rakSwept = 0, rakHits = 0, rakShoved = 0, rakOwn = 0, rakOwnSwept = 0, rakKills = 0, rakBest = 0,
                 lacs = new List<LaceThread>(), lacSeq = 0, lacSeen = 0, lacCasts = 0, lacThreads = 0, lacCut = 0, lacBest = 0, lacTangles = 0, lacJumps = 0, lacHits = 0, lacKills = 0, lacFell = 0,
                 lods = new List<LodIron>(), lodSeq = 0, lodSeen = 0, lodCalls = 0, lodVain = 0, lodCasts = 0, lodHits = 0, lodStruck = 0, lodKills = 0, lodBest = 0, lodPicked = 0, lodShed = 0,
                 mimeSeen = 0, mimeDances = 0, mimeCuts = 0, mimeKills = 0, mimeBroke = 0, mimeDashed = 0, mimeBumps = 0, mimeBursts = 0, mimeStruck = 0, mimeShards = 0, mimeOver = 0,   // Передразница

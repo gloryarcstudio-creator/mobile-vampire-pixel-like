@@ -277,6 +277,11 @@ namespace Twilight.App
                 traits.Add(("Перекормишь", "на " + JsNum.ToString(d.stove.need) + "-м враге лопнет и ударит всех вокруг"));
                 traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
             }
+            if (d.whistle != null) {
+                traits.Add(("Свист", "нагребёт горку, влезет и свистнет " + JsNum.ToString(d.whistle.beats) + " раза, каждый раз краснее. Всех, до кого дойдёт кольцо, сносит прочь от горки, а кто налетит на тебя, ранит на " + JsNum.ToString(JsMath.Round(d.whistle.bite * 100)) + "% своего удара"));
+                traits.Add(("Царь горы", "взбеги на горку: рак скатится и " + JsNum.ToString(d.whistle.back).Replace('.', ',') + " с лежит на спине, получая на " + JsNum.ToString(JsMath.Round((d.whistle.frail - 1) * 100)) + "% больше, а свистулька твоя"));
+                traits.Add(("Своя свистулька", JsNum.ToString(d.whistle.shrill) + " свиста, раз в " + JsNum.ToString(d.whistle.each) + " с: отбрасывают всех вокруг, глушат и отнимают " + JsNum.ToString(JsMath.Round(d.whistle.share * 100)) + "% здоровья"));
+            }
             if (d.lace != null) {
                 traits.Add(("Нитки", "до " + JsNum.ToString(d.lace.n) + " врагов разом; вздёрнет их, а красные круги побегут за тобой; когда круги замрут, куклы прыгнут туда и ранят на " + JsNum.ToString(JsMath.Round(d.dmg * d.lace.bite)) + ". На нитке враг получает лишь " + JsNum.ToString(JsMath.Round(d.lace.guard * 100)) + "% удара"));
                 traits.Add(("Порвать", "пробеги сквозь нитку: враг рухнет, потеряет " + JsNum.ToString(JsMath.Round(d.lace.part * 100)) + "% здоровья и полежит. После " + JsNum.ToString(d.lace.need) + " порванных она " + JsNum.ToString(d.lace.tangle).Replace('.', ',') + " с барахтается в своём кружеве и получает на " + JsNum.ToString(JsMath.Round((d.lace.frail - 1) * 100)) + "% больше"));

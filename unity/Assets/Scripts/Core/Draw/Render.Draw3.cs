@@ -242,6 +242,7 @@ namespace Twilight.Core
         if (!s.over) for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) edgeArrow(c.x, c.y - 6, "#7ff0c8", 30, "charmStone"); }   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
         if (s.turnip != null && s.turnip.st == "row" && !s.over) { var k = s.turnip; double D = turPlace(k, k.row.Count); edgeArrow(k.x + Cos(k.a) * D, k.y + Sin(k.a) * D - 6, k.row.Count >= CONFIG.props.turnip.need ? "#b8f06a" : "#ffe07a", 30, "turslice", 1.1); }   // Репка: the end of the row
         if (!s.over) foreach (var k in s.jins) if (k.st == "out" || k.st == "lie") edgeArrow(k.x, k.y - 8, "#ffd45a", 30, "jinIcon", 1.1);   // Джинн: where his lamp is
+        if (!s.over) foreach (var p in s.rakH) if (p.st == "up") edgeArrow(p.x, p.y - 12, "#ff9a50", 30, "rakicon", 1.1);   // Рак-свистун: where his hill is
         if (!s.over) foreach (var k in s.knives) if (k.st == "in") edgeArrow(k.x, k.y - 8, "#ffbe60", 30, "vlkknife", 1.1);   // Волкодлак: where his knife is
         if (s.rooster != null && !s.over) dawnCock(s, edgeSpot);   // Третьи петухи
         if (s.crane != null && s.crane.st == "fly" && !s.over) edgeArrow(s.crane.x, s.crane.y, "#ffe08a", 30, "iOmenCrane", 1.1);   // Журавлиный клин: where the leader's shadow is

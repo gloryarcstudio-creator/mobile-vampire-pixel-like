@@ -1134,6 +1134,7 @@ namespace Twilight.Core
         if (s.flxWraths > 0) foreach (var e in s.enemies) if (!e.dead && e.state == "flxup") flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
         if (s.knives.Count > 0) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
         for (int i_e = 0; i_e < s.enemies.Count; i_e++) { var e = s.enemies[i_e]; if (!e.dead && T(ENEMIES[e.type].mime) && T(e.state)) mimeLineOn(s, e, X, Y); }   // Передразница: the line between them
+        if (s.rakH.Count > 0) rakGround(s, X, Y);   // Рак-свистун
         if (s.lacs.Count > 0) lacGround(s, X, Y);   // Кружевница: where her puppets will come down
         if (s.lods.Count > 0) lodGround(s, X, Y);   // Железняк: the iron on the floor, the lanes it will fly along
 

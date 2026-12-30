@@ -5083,6 +5083,61 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Рак-свистун (ENEMIES.cray.whistle). `rakRise`: how far he is up, 0..1; `rakLift`: pixels; `rakFrame`; `rakMound`: his hill, u of it out of the ground (cut off at the ground line); `rakGround`: a ring round the foot of a hill he can be
+  // shoved off, hills sinking; `rakRing`: a whistle on its way, three dashed rings with notes on the first; `rakAir`: the whistles, streaks behind whoever is carried off, an arrow over the hill, the clay whistle over the hero, a dot for each blast left
+  const RAK_UP = 15;
+  function rakRise(a) { const K = ENEMIES.cray.whistle, u = a.state === 'rakdig' ? 1 - a.stateT / K.dig : a.state === 'rakoff' ? a.stateT / K.off : a.state === 'rakpuff' || a.state === 'rakblow' ? 1 : 0; return u * u * (3 - 2 * u); }
+  function rakLift(a) { return Math.round((a.state === 'rakback' ? 8 : a.state ? 13 : 10) + (a.elite ? 8 : 0) + rakRise(a) * RAK_UP); }
+  function rakFrame(s, a, ice, fr) {
+    if (!a.state) return fr % 4;
+    if (a.state === 'rakback') return 24 + (ice ? 0 : Math.floor(s.t * 7) % 2);
+    const K = ENEMIES.cray.whistle, sh = ice ? 0 : Math.floor(s.t * 18) % 2;
+    if (a.state === 'rakpuff') return 4 + 5 * Math.min(3, a.rakN + (a.stateT < K.tell * 0.5 ? 1 : 0)) + 1 + (a.stateT < K.tell * 0.6 ? sh : 0);
+    if (a.state === 'rakblow') return 4 + 5 * Math.min(3, a.rakN) + (a.stateT > K.gap * 0.35 ? 3 + sh : 0);
+    return 4 + (a.state === 'rakoff' ? 15 : 0);
+  }
+  function rakMound(x, y, u, t) {
+    const sh = Math.round((1 - u) * 26), wob = u > 0 && u < 1 ? Math.floor(t * 28) % 2 : 0;
+    if (u <= 0) return;
+    pxEllipse(l, x, y - 1, 32 * u, 9 * u, 'rgba(14,12,10,0.4)');
+    l.save(); l.beginPath(); l.rect(x - 40, y - 40, 80, 43); l.clip(); l.drawImage(SP.rakhill[0].n, x - 30 + wob, y - 26 + sh); l.restore();
+    if (u < 1) for (let i = 0; i < 10; i++) { const p = (t * 1.7 + hash(i, 71)) % 1, a = i * 2.4; l.fillStyle = i % 3 ? '#625c38' : '#2c2c1a'; l.fillRect(Math.round(x + Math.cos(a) * (22 + p * 14)) - 1, Math.round(y - 2 + Math.sin(a) * 6 - Math.sin(p * Math.PI) * 11), 3, 3); }
+  }
+  function rakGround(s, X, Y) {
+    for (const p of s.rakH) {
+      const x = Math.round(X(p.x)), y = Math.round(Y(p.y));
+      if (p.st === 'gone') { const e = s.enemies.find(q => q.id === p.id && !q.dead); if (!e || e.state !== 'rakoff') rakMound(x, y, 1 - p.t / RAK_FADE, s.t); } else if (p.t > 0.5 && !s.over) jstMark(x, y - 2, 34, s.t);
+    }
+  }
+  function rakNote(x, y, c) { x = Math.round(x); y = Math.round(y); l.fillStyle = 'rgba(20,12,24,0.7)'; l.fillRect(x - 3, y - 1, 6, 5); l.fillRect(x + 1, y - 7, 5, 8); l.fillStyle = c; l.fillRect(x - 2, y, 4, 3); l.fillRect(x + 1, y - 6, 1, 7); l.fillRect(x + 2, y - 6, 2, 2); l.fillRect(x + 4, y - 5, 1, 2); }
+  function rakRing(w, X, Y, t) {
+    const K = ENEMIES.cray.whistle, x = X(w.x), y = Y(w.y), end = Math.max(0, Math.min(1, (w.R + K.run * 0.2 - w.r) / (K.run * 0.2))), C = w.own ? ['#fffbe0', '#8fe8ff', '#4aa8e8'] : ['#fff0c0', '#ffb050', '#f06a30'], turn = w.own ? 1 : -1;
+    for (let k = 2; k >= 0; k--) {
+      const r = (Math.min(w.r, w.R) - k * 5) * PPU; if (r < 3) continue;
+      const n = Math.max(8, Math.round(r * 1.7)), z = k ? 2 : 3; l.globalAlpha = end * (1 - k * 0.25); l.fillStyle = C[k];
+      for (let i = 0; i < n; i++) if ((i + k * 3) % 12 < 10 - k * 2) { const a = i / n * Math.PI * 2 + turn * t * 1.2; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, z, z); }
+    }
+    const r = Math.min(w.r, w.R) * PPU; l.globalAlpha = end;
+    if (r > 14) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + w.id + turn * t * 0.8; rakNote(x + Math.cos(a) * (r + 5), y + Math.sin(a) * (r + 5) + Math.sin(t * 9 + i) * 2, i % 2 ? '#ffffff' : C[1]); }
+    l.globalAlpha = 1;
+  }
+  function rakArrow(x, y, t) { const ay = y + Math.round(Math.sin(t * 6) * 3); for (let p = 0; p < 2; p++) { l.fillStyle = p ? '#ffd84a' : '#1c0c14'; const o = p ? 0 : 1; l.fillRect(x - 2 - o, ay - 9 - o, 5 + o * 2, 9 + o); for (let i = 0; i < 6; i++) l.fillRect(x - 6 + i - o, ay + i - (p ? 0 : 1), 13 - i * 2 + o * 2, p ? 1 : 3); } }
+  function rakAir(s, X, Y) {
+    const K = ENEMIES.cray.whistle, h = s.hero, P = s.rakP;
+    if (s.t < s.rakTill) for (const e of s.enemies) if (e.rakT > 0 && !e.dead) {   // streaks behind it
+      const x = X(e.x), y = Y(e.y), q = e.rakT / e.rakL;
+      for (let j = -1; j <= 1; j++) for (let i = 0; i < 6; i++) { const d = e.r * PPU * 0.7 + 3 + i * 4 * q + Math.abs(j) * 3; l.globalAlpha = (1 - i / 6) * 0.85 * q; l.fillStyle = e.rakO ? (i % 2 ? '#8fe8ff' : '#ffffff') : i % 2 ? (e.rakF ? '#ff3a30' : '#ffb050') : e.rakF ? '#ffb0a0' : '#fff0c0'; l.fillRect(Math.round(x - e.rakX * d - e.rakY * j * 6) - 1, Math.round(y - e.rakY * d + e.rakX * j * 6) - 1, 3, 2); }
+      l.globalAlpha = 1;
+    }
+    for (const w of s.rakW) rakRing(w, X, Y, s.t);
+    for (const p of s.rakH) if (p.st === 'up' && p.t > 0.5 && !s.over) rakArrow(Math.round(X(p.x)), Math.round(Y(p.y)) - 66, s.t);
+    if (P && !s.over && h.hp > 0) {
+      const up = P.i && P.n ? P.t > K.each - 0.3 : P.t > 0.4 && P.i, hop = up ? 1 : 0, x = Math.round(X(h.x)), y = Math.round(Y(h.y)) - 31 - heroUp(s) - hop * 3;
+      l.drawImage(SP.rakpipe[hop].n, x - 8, y - 7);
+      for (let i = 0; i < P.n; i++) { const px = x - P.n * 3 + i * 6; l.fillStyle = '#1c0c14'; l.fillRect(px, y - 14, 5, 5); l.fillStyle = i === P.n - 1 && P.t < 0.5 && Math.floor(s.t * 12) % 2 ? '#ffffff' : '#ffd84a'; l.fillRect(px + 1, y - 13, 3, 3); }
+      if (up) for (let i = 0; i < 3; i++) { const q = (s.t * 3 + i / 3) % 1; l.globalAlpha = 1 - q; rakNote(x + 8 + i * 5 + q * 6, y - 6 - q * 16, i % 2 ? '#8fe8ff' : '#fff0c0'); } l.globalAlpha = 1;
+    }
+  }
   // Кружевница (ENEMIES.lacer.lace). On the floor the threads' shadows and the rings where her puppets come down; over the crowd the threads themselves
   const LAC_UP = 15;   // how high the jerk lifts them, pixels
   const lacerFrame = (s, a, ice, fr) => a.state === 'laccast' ? 4 + (ice ? 0 : Math.floor(s.t * 14) % 2) : a.state === 'lactangle' ? 7 + (ice ? 0 : Math.floor(s.t * 6) % 2) : a.state === 'lacplay' ? (a.lacP === 'jerk' ? 6 : 9 + fr % 4) : fr % 4;
@@ -13565,6 +13620,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.flxWraths) for (const e of s.enemies) if (!e.dead && e.state === 'flxup') flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
     if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
+    if (s.rakH.length) rakGround(s, X, Y);   // Рак-свистун
     if (s.lacs.length) lacGround(s, X, Y);   // Кружевница: where her puppets will come down
     if (s.lods.length) lodGround(s, X, Y);   // Железняк: the iron on the floor, the lanes it will fly along
 
@@ -14843,6 +14899,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
       else if (d.flax) shadow(sx, sy + 10, 18);   // Полудница
+      else if (d.whistle) { const u = rakRise(a), p = s.rakH.find(q => q.id === a.id && (q.st === 'up' || a.state === 'rakoff')); if (u > 0 && p) rakMound(Math.round(X(p.x)), Math.round(Y(p.y)) + 4, u, s.t); else shadow(sx, sy + 9, a.elite ? 40 : 28); }   // Рак-свистун: his hill
       else if (d.lode) for (const o of [-3, 0, 3]) pxEllipse(l, sx, sy + (a.elite ? 29 : 16) + o, (a.elite ? 26 : 17) - Math.abs(o), 4, 'rgba(12,8,30,0.2)');   // Железняк: a broad one
       else if (d.jinn && !a.jin) shadow(sx, sy + 10, 14);   // Джинн: a lamp stands on the ground
       else if (!d.ghost && !d.float) shadow(sx, sy + sz.h / 2 - 1, Math.max(8, sz.w * 0.7));
@@ -14919,7 +14976,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.stove ? stoveFrame(s, a, ice, fr) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.stove ? stoveFrame(s, a, ice, fr) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -14939,6 +14996,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.whistle ? rakLift(a) : 0)   // Рак-свистун: up on his hill
         + (d.lode ? LODE_LIFT : 0)   // Железняк: his shell, not his jaws, is the middle of him
         + (d.flax ? NOON_LIFT - (ice ? 0 : noonBob(s, a.phase)) + (a.state === 'flxgo' ? Math.round((d.flax.bye - a.stateT) * 26) : 0) : 0)   // Полудница: afloat
         + (d.jinn && !ice ? jinLift(s, a) : 0)   // Джинн: afloat, or in a hop of his lamp
@@ -14962,7 +15020,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         const doll = a.matN > 0 ? CONFIG.elite.traits.matry.n - a.matN : -1, k1 = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1);   // Элита-матрёшка: which of her shells she has on
         const k = doll >= 0 ? 1 : k1, list = SP[heave ? 'yetiHeave' : d.sprite], im = doll >= 0 ? SP.matry[doll] : list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
-        const flip = whirl ? Math.cos(s.t * 24) < 0 : d.stove || d.lode || d.lace ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const flip = whirl ? Math.cos(s.t * 24) < 0 : d.stove || d.lode || d.lace ? false : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
@@ -15138,10 +15196,10 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = d.stove || d.lode || d.lace ? false : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' && a.lasso.ph !== 'lac' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = d.stove || d.lode || d.lace ? false : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' && a.lasso.ph !== 'lac' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -16218,6 +16276,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
           else if (ed.jinn) light(X(e.x), Y(e.y) - (e.jin ? 12 : 2), e.jin ? 40 : 22, e.jin ? 0.75 : 0.6);   // Джинн
           else if (ed.flax) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
           else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
+          else if (ed.whistle) light(X(e.x), Y(e.y) - (e.state && e.state !== 'rakback' ? 22 : 6), e.state ? 40 : 24, e.state ? 0.8 : 0.5);   // Рак-свистун
           else if (ed.lace) light(X(e.x), Y(e.y) - 4, e.state ? 34 : 24, e.state ? 0.7 : 0.5);   // Кружевница
           else if (ed.lode) light(X(e.x), Y(e.y) - 14, e.state === 'lodbare' ? 20 : e.state ? 40 : 24, e.state ? 0.75 : 0.5);   // Железняк
           else if (ed.mime && (e.state === 'mime' || e.state === 'mimebow')) {   // Передразница: the crystal glows, and the line
@@ -16502,6 +16561,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
+    if (s.rakH.length || s.rakW.length || s.rakP || s.t < s.rakTill) rakAir(s, X, Y);   // Рак-свистун: the whistles
     if (s.lacs.length) lacAir(s, X, Y);   // Кружевница: her threads
     if (s.lods.length) lodAir(s, X, Y);   // Железняк: the iron stirring and in flight
     if (s.hut) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
@@ -19586,6 +19646,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (!s.over) for (const c of s.charms) if (!c.dead) edgeArrow(c.x, c.y - 6, '#7ff0c8', 30, 'charmStone');   // Заговорённая элита: where its stone stands   // Ржавый ключ: where the cache waits
     if (s.turnip && s.turnip.st === 'row' && !s.over) { const k = s.turnip, D = turPlace(k, k.row.length); edgeArrow(k.x + Math.cos(k.a) * D, k.y + Math.sin(k.a) * D - 6, k.row.length >= CONFIG.props.turnip.need ? '#b8f06a' : '#ffe07a', 30, 'turslice', 1.1); }   // Репка: the end of the row
     if (!s.over) for (const k of s.jins) if (k.st === 'out' || k.st === 'lie') edgeArrow(k.x, k.y - 8, '#ffd45a', 30, 'jinIcon', 1.1);   // Джинн: where his lamp is
+    if (!s.over) for (const p of s.rakH) if (p.st === 'up') edgeArrow(p.x, p.y - 12, '#ff9a50', 30, 'rakicon', 1.1);   // Рак-свистун: where his hill is
     if (!s.over) for (const k of s.knives) if (k.st === 'in') edgeArrow(k.x, k.y - 8, '#ffbe60', 30, 'vlkknife', 1.1);   // Волкодлак: where his knife is
     if (s.rooster && !s.over) dawnCock(s, edgeSpot);   // Третьи петухи
     if (s.crane && s.crane.st === 'fly' && !s.over) edgeArrow(s.crane.x, s.crane.y, '#ffe08a', 30, 'iOmenCrane', 1.1);   // Журавлиный клин: where the leader's shadow is

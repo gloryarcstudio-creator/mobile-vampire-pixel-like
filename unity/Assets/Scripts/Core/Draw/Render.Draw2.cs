@@ -783,6 +783,7 @@ namespace Twilight.Core
               else if (T(ed.jinn)) light(X(e.x), Y(e.y) - (T(e.jin) ? 12 : 2), T(e.jin) ? 40 : 22, T(e.jin) ? 0.75 : 0.6);   // Джинн
               else if (T(ed.flax)) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
               else if (T(ed.knife)) light(X(e.x), Y(e.y) - 3, T(e.vlk) ? 24 : 15, T(e.vlk) ? 0.6 : 0.4);   // Волкодлак: his eyes
+              else if (T(ed.whistle)) light(X(e.x), Y(e.y) - (T(e.state) && e.state != "rakback" ? 22 : 6), T(e.state) ? 40 : 24, T(e.state) ? 0.8 : 0.5);   // Рак-свистун
               else if (T(ed.lace)) light(X(e.x), Y(e.y) - 4, T(e.state) ? 34 : 24, T(e.state) ? 0.7 : 0.5);   // Кружевница
               else if (T(ed.lode)) light(X(e.x), Y(e.y) - 14, e.state == "lodbare" ? 20 : T(e.state) ? 40 : 24, T(e.state) ? 0.75 : 0.5);   // Железняк
               else if (T(ed.mime) && (e.state == "mime" || e.state == "mimebow")) {   // Передразница: the crystal glows, and the line
@@ -1067,6 +1068,7 @@ namespace Twilight.Core
         if (s.jins.Count > 0) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
         if (s.knives.Count > 0) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
+        if (s.rakH.Count > 0 || s.rakW.Count > 0 || s.rakP != null || s.t < s.rakTill) rakAir(s, X, Y);   // Рак-свистун: the whistles
         if (s.lacs.Count > 0) lacAir(s, X, Y);   // Кружевница: her threads
         if (s.lods.Count > 0) lodAir(s, X, Y);   // Железняк: the iron stirring and in flight
         if (s.hut != null) hutAir(s, X, Y);   // Избушка на курьих ножках: its smoke, its pies in the air
