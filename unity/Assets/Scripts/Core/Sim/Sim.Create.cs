@@ -519,6 +519,7 @@ namespace Twilight.Core
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
                 mol = null, molT = CONFIG.hero.apple.first, molYoung = -9, molSnd = -9, molN = 0, molKids = 0, molTags = 0, molAll = 0, molBest = 0, molGrew = 0, molShots = 0, molMend = 0,   // Молодильное яблоко
                 pyt = null, pytT = CONFIG.hero.pyatak.first, pytSafe = -9, pytN = 0, pytSaved = 0, pytFells = 0, pytSlips = 0, pytRolls = 0, pytPicks = 0, pytHits = 0, pytKills = 0, pytBest = 0, pytMend = 0, pytGold = 0,   // Неразменный пятак
+                crk = null, crkBits = new List<CrkBit>(), crkN = 0, crkScare = 0, crkRaps = 0, crkShots = 0, crkFull = 0, crkHits = 0, crkCuts = 0, crkKills = 0, crkBest = 0, crkLeg = 0,   // Горшеня
                 kol = null, kolSlips = 0, kolN = 0, kolHits = 0, kolBowl = 0, kolKills = 0, kolShots = 0, kolStrikes = 0, kolBest = 0,   // Колобок
                 pave = null, pavN = 0, pavEnds = 0, pavParted = 0, pavHits = 0, pavFollow = 0, pavBest = 0, pavShots = 0, pavKills = 0,   // Китоврас
                 bayun = null, bynSongs = 0, bynHits = 0, bynTales = 0, bynSlept = 0, bynChains = 0, bynStruck = 0, bynBest = 0, bynShots = 0, bynKills = 0,

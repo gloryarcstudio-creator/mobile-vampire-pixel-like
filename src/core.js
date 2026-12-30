@@ -141,6 +141,7 @@ function createGame(seed, opts = {}) {
     comb: null, combT: CONFIG.hero.comb.first, combN: 0, combHeld: 0, combShots: 0, combHit: 0, combKills: 0, combBest: 0, combHid: 0, combEat: 0, combHeal: 0, combSnd: -9,   // Гребень Яги: the wood that stands now, s till the next, woods grown, foes caught, shots stuck, struck by the trees, felled so, the most at one fall, s he spent among the trees, berries eaten, health from them
     mol: null, molT: CONFIG.hero.apple.first, molYoung: -9, molSnd: -9, molN: 0, molKids: 0, molTags: 0, molAll: 0, molBest: 0, molGrew: 0, molShots: 0, molMend: 0,   // Молодильное яблоко: the apple about, s till the next, till when he is young himself; apples, foes made children, tagged, times he tagged them all, the most of one apple, grown up again, shots in the juice, health
     pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
+    crk: null, crkBits: [], crkN: 0, crkScare: 0, crkRaps: 0, crkShots: 0, crkFull: 0, crkHits: 0, crkCuts: 0, crkKills: 0, crkBest: 0, crkLeg: 0,   // Горшеня: his pot, the sherds; how often he hid, after a wound, raps, shots broken, pots rapped to the full, foes the bursts struck, the sherds struck, felled, most raps, the number of the last sherd
     kol: null, kolSlips: 0, kolN: 0, kolHits: 0, kolBowl: 0, kolKills: 0, kolShots: 0, kolStrikes: 0, kolBest: 0,   // Колобок: his song and his roll; foes he got away from, rolls, foes struck, knocked over by those, felled, shots broken, rolls that struck a dozen, most by one
     pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
     bayun: null, bynSongs: 0, bynHits: 0, bynTales: 0, bynSlept: 0, bynChains: 0, bynStruck: 0, bynBest: 0, bynShots: 0, bynKills: 0,   // Кот учёный: his chain and what he is at; songs, foes they struck, tales, foes asleep, turns of the chain, foes it struck, most by one, shots broken, foes felled
@@ -516,6 +517,7 @@ function stepGame(s, dt, input) {
   // hero movement
   let ix = input.x || 0, iy = input.y || 0;
   if (s.kol && s.kol.R) [ix, iy] = kolWay(s, ix, iy, dt);   // Колобок: in a roll
+  if (s.crk && s.crk.on) { s.crk.wx = ix; s.crk.wy = iy; if (!input.dash) ix = iy = 0; }   // Горшеня: under the pot; the stick bursts it
   const il = Math.hypot(ix, iy);
   if (il > 1) { ix /= il; iy /= il; }
   s.pace = Math.min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
@@ -538,6 +540,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
     * (s.kol && s.kol.R ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+    * (s.crk && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
     * (s.mol && s.mol.st === 'play' && s.mol.left > 0 ? CONFIG.hero.apple.chase : 1) * (s.molYoung > s.t ? CONFIG.hero.apple.young : 1)   // Молодильное яблоко: he is «it»; young himself
     * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
     * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
@@ -722,6 +725,7 @@ function stepGame(s, dt, input) {
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
   if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
+  if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
@@ -3067,6 +3071,7 @@ function enemySystem(s, dt) {
       * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
       * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
       * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
+      * (s.crk && s.crk.on && !e.boss && Math.hypot(e.x - s.hero.x, e.y - s.hero.y) < CONFIG.hero.crock.call ? CONFIG.hero.crock.haste : 1)   // Горшеня: they hurry to rap on his pot
       * (e.huskHp > 0 ? CONFIG.elite.traits.matry.trot : 1)   // Элита-матрёшка: a foe in one of her shells
       * (e.blnK > 0 ? 1 - CONFIG.elite.traits.balloon.slack * e.blnK : 1)   // Надутая элита: the rounder, the slower
       * (e.pitUp > s.t ? CONFIG.chasm.spring : e.pitRush > s.t ? CONFIG.chasm.rush : 1)   // «Пропасть за спиной»: out of the pit, and angry
@@ -14560,7 +14565,7 @@ function uhvTake(s, F, e) { e.lasso = { ph: 'uhv', m: F.id, i: F.n++, t: 0, x0: 
 function uhvAct(s, w, ws, dt) {
   const h = s.hero, F = w.uhv || (w.uhv = { st: 'rest', t: 0, id: 0, a: 0, v: 0, L: 0, n: 0, full: 0, hx: h.x, hy: h.y }), vx = (h.x - F.hx) / (dt || 1), vy = (h.y - F.hy) / (dt || 1), k0 = s.kills, n0 = s.gems.length, cap = Math.max(1, ws.count), reach = (UHV.see - 6) * s.stats.area;
   F.t += dt; F.hx = h.x; F.hy = h.y;
-  if (h.fly || s.shaft && s.shaft.ride || h.tumT > 0 || h.hp <= 0 || s.kol && s.kol.R) { if (F.st !== 'rest') uhvDrop(s, F); return; }   // (Колобок lays it down to roll)
+  if (h.fly || s.shaft && s.shaft.ride || h.tumT > 0 || h.hp <= 0 || s.kol && s.kol.R || s.crk && s.crk.on) { if (F.st !== 'rest') uhvDrop(s, F); return; }   // (Колобок lays it down to roll)
   w.cd -= dt;   // it runs while he carries, too
   if (F.st === 'rest') {
     if (w.cd > 0) return;
@@ -15853,6 +15858,94 @@ function pytChange(s, K, P) {   // and the change with it
   addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
   s.events.push('pytback');
 }
+// Горшеня: s.crk {k how much of the next pot is made (1: it stands on his back), need s it takes, st the last of its stages told of, on 1 while he is under it, id of this time, t s in it, n raps on it, at s.t of the last,
+// ra from where, least s he stays at least, wx, wy where the stick asks to go, hurt h.hurt a step ago, from s.t of the last burst, safe till when nobody can hurt him, go till when he is brisk}. A foe has e.crkP: the time he was under
+// it when it came up to the clay, e.crkAt: s.t of its last rap. s.crkBits, the sherds: {x, y, a, d, dmg, leg, n foes met, k which of them, roll}
+const crkBusy = s => { const h = s.hero; return h.hp <= 0 || s.over || h.fly || h.pullT > 0 || h.tumT > 0 || s.swap || s.chmIn || (s.sail && s.sail.ride && !s.sail.end) || (s.shaft && s.shaft.ride); };
+function crkSystem(s, dt) {
+  const K = CONFIG.hero.crock, h = s.hero, P = s.crk || (s.crk = { k: 1 - K.first / K.every, need: K.every, st: Math.floor(3 - 3 * K.first / K.every), on: 0, id: 0, t: 0, n: 0, at: -9, ra: 0, least: 0, wx: 0, wy: 0, hurt: 0, from: -9, safe: -9, go: -9 }), wound = h.hurt > P.hurt + 1e-9;
+  P.hurt = h.hurt;
+  if (s.crkBits.length) crkFly(s, K, dt);
+  if (P.on) { crkHold(s, K, P, dt); return; }
+  if (P.k < 1) {   // the wheel turns as he walks
+    P.k = Math.min(1, P.k + dt * (h.moving ? 1 : K.idle) / P.need);
+    const st = P.k >= 1 ? 3 : Math.floor(P.k * 3); if (st > P.st) { P.st = st; s.events.push('crkmade' + (st - 1)); if (st > 2) addFx(s, { type: 'crkready', x: h.x, y: h.y, t: 0, life: 0.6 }); }
+    return;
+  }
+  if (crkBusy(s) || h.dashT > 0) return;
+  if (wound) crkHide(s, K, P, K.scared);
+  else if (s.stillT >= K.stop && crkNear(s, K)) crkHide(s, K, P, K.least);
+}
+function crkNear(s, K) {   // is there anybody to hide from
+  const h = s.hero; let n = 0;
+  forEnemiesNear(s, h.x, h.y, h.r + K.near + 34, e => { if (goatFair(e) && Math.hypot(e.x - h.x, e.y - h.y) - e.r - h.r < K.near) n++; });
+  return n > 0 || s.hazards.some(z => flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < K.near + h.r);
+}
+function crkHide(s, K, P, least) {   // down it comes over him
+  const h = s.hero;
+  P.on = 1; P.id++; P.t = 0; P.n = 0; P.at = -9; P.least = least; P.wx = P.wy = 0; P.safe = s.t + K.guard; h.iframes = Math.max(h.iframes, K.guard); h.snareT = 0; h.vx = h.vy = 0;
+  if (s.latchN) shakeTicks(s, true);
+  s.crkN++; if (least > K.least) s.crkScare++;
+  addFx(s, { type: 'crkdrop', x: h.x, y: h.y, t: 0, life: 0.4 });
+  s.events.push('crkdrop');
+}
+function crkRap(s, K, P, n, x, y) {   // a rap on the clay
+  const h = s.hero;
+  P.n = Math.min(K.full, P.n + n); P.at = s.t; P.ra = Math.atan2(y - h.y, x - h.x); s.crkRaps++;
+  addFx(s, { type: 'crkrap', x: h.x + Math.cos(P.ra) * K.r, y: h.y + Math.sin(P.ra) * K.r * 0.6, a: P.ra, n, seed: s.crkRaps % 97, t: 0, life: 0.35 });
+  s.events.push('crkrap' + Math.min(5, Math.floor(P.n / K.full * 6)));
+}
+function crkHold(s, K, P, dt) {
+  const h = s.hero;
+  P.t += dt; P.safe = s.t + K.guard; h.iframes = Math.max(h.iframes, K.guard); h.vx = h.vy = 0;
+  forEnemiesNear(s, h.x, h.y, K.r + K.reach + 34, e => {
+    if (!goatFair(e) || e.lasso) return;
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1, R = K.r + e.r * 0.7;
+    if (d < R && !e.boss && (lassoKind(ENEMIES[e.type]) || ENEMIES[e.type].ghost)) { const p = Math.min(R - d, 260 * dt); e.x += x / d * p; e.y += y / d * p; }   // round it, not through it
+    if (d > K.r + e.r + K.reach || e.luchT > 0 || e.dazeT > 0 || e.fearT > 0 || s.freezeT > 0) return;
+    if (e.crkP !== P.id) { e.crkP = P.id; e.crkAt = s.t - K.bang * (e.id * 0.618 % 1); }
+    if (s.t - e.crkAt >= K.bang) { e.crkAt = s.t; crkRap(s, K, P, e.boss ? K.boss : e.elite ? K.elite : 1, e.x, e.y); }
+  });
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < K.r + z.r + 2) { z.dead = true; s.crkShots++; addFx(s, { type: 'crkshot', x: z.x, y: z.y, tx: z.x - h.x, ty: z.y - h.y, t: 0, life: 0.45 }); crkRap(s, K, P, K.shot, z.x, z.y); }
+  if (P.n >= K.full || P.t >= K.t || h.dashT > 0 || crkBusy(s) || P.t >= P.least && Math.hypot(P.wx, P.wy) > 0.2) crkBurst(s, K, P);
+}
+function crkBurst(s, K, P) {
+  const h = s.hero, src = s.dmgSrc, k0 = s.kills, n = P.n, full = n >= K.full, dmg = (K.dmg + K.per * n) * (1 + K.grow * s.t / 60), r = K.ring + K.ringPer * n, L = [], own = !(h.dashT > 0) && Math.hypot(P.wx, P.wy) <= 0.2;
+  P.on = 0; P.k = 0; P.st = 0; P.need = K.every * (n >= K.few ? 1 : K.quick + (1 - K.quick) * n / K.few); P.from = s.t; P.safe = s.t + K.guard; P.go = s.t + K.run; h.iframes = Math.max(h.iframes, K.guard);
+  s.crkBest = Math.max(s.crkBest, n); if (full) s.crkFull++;
+  forEnemiesNear(s, h.x, h.y, r + 34, e => { if (goatFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < r + e.r) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) {
+    if (e.dead || e.under) continue;
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1;
+    s.crkHits++; if (!e.boss) e.luchT = Math.max(e.luchT || 0, K.daze * (e.elite ? 0.5 : 1));
+    damageEnemy(s, e, dmg * (e.boss ? K.boss2 : e.elite ? K.big : 1), x / d, y / d, K.kb);
+  }
+  s.dmgSrc = src; s.crkKills += s.kills - k0;
+  for (const g of s.gems) if (!g.mag && Math.hypot(g.x - h.x, g.y - h.y) < K.pull) { g.mag = true; g.age = 0; }
+  const m = K.sherds + Math.floor(K.more * n), a = h.dashT > 0 ? Math.atan2(h.dashY, h.dashX) : Math.atan2(P.wy, P.wx);
+  for (let i = 0; i < m; i++) s.crkBits.push({ x: h.x, y: h.y, a: own ? (i + 0.5) / m * Math.PI * 2 : a + ((i + 0.5) / m * 2 - 1) * K.cone, d: 0, dmg: dmg * K.share, leg: ++s.crkLeg, n: 0, k: i % 3, roll: i * 5 % 16 });
+  addFx(s, { type: 'crkburst', x: h.x, y: h.y, n, r, w: full ? 1 : 0, seed: P.id % 97, t: 0, life: 0.55 });
+  s.events.push('crkburst' + (full ? 2 : n * 2 >= K.full ? 1 : 0));
+}
+function crkFly(s, K, dt) {   // the sherds
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;
+  for (const C of s.crkBits) {
+    const v = K.v * (1.15 - 0.6 * C.d / K.fly), c = Math.cos(C.a), q = Math.sin(C.a), near = [];
+    C.x += c * v * dt; C.y += q * v * dt; C.d += v * dt; C.roll += 14 * dt;
+    forEnemiesNear(s, C.x, C.y, 40, e => { if (e.crkL !== C.leg && goatFair(e) && Math.hypot(e.x - C.x, e.y - C.y) < 4 + e.r) near.push(e); });
+    for (const e of near) {
+      if (e.dead || e.under || C.n >= K.through) continue;
+      e.crkL = C.leg; C.n++; s.crkCuts++; s.events.push('crkcut' + s.crkCuts % 2);
+      damageEnemy(s, e, C.dmg * (e.boss ? K.boss2 : e.elite ? K.big : 1), c, q, 40);
+    }
+    if (C.n >= K.through || C.d >= K.fly) { C.d = K.fly; addFx(s, { type: 'crkdust', x: C.x, y: C.y, a: C.a, seed: C.leg % 97, t: 0, life: 0.3 }); }
+  }
+  s.dmgSrc = src; s.crkKills += s.kills - k0;
+  if (s.crkBits.some(C => C.d >= K.fly)) s.crkBits = s.crkBits.filter(C => C.d < K.fly);
+}
+
 // Колобок: s.kol {n lines of his song so far, q more of them waiting for their beat, at s.t of the last one, cut s.t he last rolled or rested: whoever was close before that does not count, hurt
 // h.hurt a step ago, dod s.dodges a step ago, R the roll he is in, from s.t the last one ended, safe till when nobody can hurt him}. R {id, t s in it, a where to, lock s without steering, hit foes
 // struck, flown ones too}. A foe has e.kolC: when it was closest to him, e.kolG: how close, e.kolAt: when he last got away from it, e.kolR: the roll that struck it. One he has struck flies in `e.lasso`, ph 'kol'
@@ -21548,6 +21641,7 @@ function loadRun(json) {
   s.clew = s.clew || null; s.clewT = s.clewT ?? CONFIG.hero.clew.first; s.clewSnd = s.clewSnd ?? -9; for (const k of ['clewOn', 'clewN', 'clewFull', 'clewLost', 'clewWound', 'clewMend', 'clewSpared', 'clewTrips', 'clewBump', 'clewHit', 'clewKills', 'clewBest']) s[k] = s[k] || 0;   // before Клубок-путеводник (C348)
   s.mol = s.mol || null; s.molT = s.molT ?? CONFIG.hero.apple.first; s.molYoung = s.molYoung ?? -9; s.molSnd = s.molSnd ?? -9; for (const k of ['molN', 'molKids', 'molTags', 'molAll', 'molBest', 'molGrew', 'molShots', 'molMend']) s[k] = s[k] || 0;   // before Молодильное яблоко (C375)
   s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
+  s.crk = s.crk || null; s.crkBits = s.crkBits || []; for (const k of ['crkN', 'crkScare', 'crkRaps', 'crkShots', 'crkFull', 'crkHits', 'crkCuts', 'crkKills', 'crkBest', 'crkLeg']) s[k] = s[k] || 0;   // before Горшеня (C383)
   s.kol = s.kol || null; for (const k of ['kolSlips', 'kolN', 'kolHits', 'kolBowl', 'kolKills', 'kolShots', 'kolStrikes', 'kolBest']) s[k] = s[k] || 0;   // before Колобок (C374)
   s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)
   s.bayun = s.bayun || null; for (const k of ['bynSongs', 'bynHits', 'bynTales', 'bynSlept', 'bynChains', 'bynStruck', 'bynBest', 'bynShots', 'bynKills']) s[k] = s[k] || 0;   // before Кот учёный (C356)

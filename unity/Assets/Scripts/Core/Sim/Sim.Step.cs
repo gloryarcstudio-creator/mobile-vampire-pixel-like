@@ -59,6 +59,7 @@ namespace Twilight.Core
             // hero movement
             double ix = Or(input.x, 0), iy = Or(input.y, 0);
             if (s.kol != null && s.kol.R != null) (ix, iy) = kolWay(s, ix, iy, dt);   // Колобок: in a roll
+            if (s.crk != null && T(s.crk.on)) { s.crk.wx = ix; s.crk.wy = iy; if (!input.dash) ix = iy = 0; }   // Горшеня: under the pot; the stick bursts it
             double il = Hypot(ix, iy);
             if (il > 1) { ix /= il; iy /= il; }
             s.pace = Min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
@@ -81,6 +82,7 @@ namespace Twilight.Core
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.pave != null && s.pave.road != null && s.pave.road.ph == "run" ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
                 * (s.kol != null && s.kol.R != null ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+                * (s.crk != null && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
                 * (s.mol != null && s.mol.st == "play" && s.mol.left > 0 ? CONFIG.hero.apple.chase : 1) * (s.molYoung > s.t ? CONFIG.hero.apple.young : 1)   // Молодильное яблоко: he is «it»; young himself
                 * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
                 * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
@@ -278,6 +280,7 @@ namespace Twilight.Core
             if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
             if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
             if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
+            if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка

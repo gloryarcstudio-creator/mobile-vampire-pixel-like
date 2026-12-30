@@ -3099,6 +3099,80 @@ function mkBayun(f) {
   if (song) catHead(p, 10, b + (loud ? 0 : 1), 0.24, loud ? 2 : 1); else catHead(p, 10, 1 + b + (tell ? 0.4 : 0), tell ? -0.08 : 0, 0);
   return PF.outline(p);
 }
+// Горшеня (C383), the potter: a sturdy fellow in a blue-green shirt and a clay-stained apron, a straw-coloured bowl cut with a strap round it, a short beard; on his back, as tall as he is, the pot of the moment:
+// frames 0–5 (0–3 he walks, 4–5 stands) with a fired and painted one, +6 with a lump of clay, +12 with a pot half thrown, +18 with a raw one
+const CRKCLAY = ['#4e1a12', '#84301a', '#ae4c24', '#cf6c34', '#ec9654', '#ffc890'], CRKRAW = ['#3e3c4a', '#64626e', '#8e8c98', '#b6b4be', '#dedce4'], CRKSLIP = '#fff0cc', CRKBLUE = '#2f6cc0',
+  CRKSHIRT = ['#0e3434', '#1a5c58', '#2c8a80', '#52b8a4', '#9ae6cc'], CRKHAIR = ['#6e4a16', '#a87a24', '#dcae44', '#ffe08a'], CRKAPRON = ['#6e5a44', '#a89072', '#d8c4a0', '#f6e8cc'];
+function crkBelly(p, cx, cy, rx, ry, ramp, paint) {   // a pot standing upright: body, neck, rim
+  PF.ellipse(p, cx, cy, rx, ry, ramp, { bias: 0.44 });
+  PF.poly(p, [[cx - rx * 0.62, cy - ry * 0.7], [cx + rx * 0.62, cy - ry * 0.7], [cx + rx * 0.54, cy - ry - 1.6], [cx - rx * 0.54, cy - ry - 1.6]], ramp, { bias: 0.55 });
+  PF.capsule(p, cx - rx * 0.66, cy - ry - 2, cx + rx * 0.66, cy - ry - 2, 1.1, 1.1, ramp.slice(1));
+  if (!paint) return;
+  for (let x = -Math.floor(rx) + 1; x < rx; x++) { const e = Math.sqrt(1 - (x / rx) * (x / rx)); if (e < 0.25) continue; PF.px(p, cx + x, cy - 2.4 + e * 0.8, CRKSLIP); PF.px(p, cx + x, cy + 2.6 + e * 0.8, CRKSLIP); if (((x % 4) + 4) % 4 < 2) PF.px(p, cx + x, cy - 0.4 + e * 0.8, CRKBLUE); else PF.px(p, cx + x, cy + 0.8 + e * 0.8, CRKBLUE); }
+}
+function mkGorshenya(n) {
+  const p = PF.create(32, 34), f = n % 6, st = (Math.floor(n / 6) + 3) % 4, { walk, sw, b, flow } = heroGait(f), ink = '#160c10', bx = 9.6 - flow * 0.2, y0 = 5;
+  // what he carries: the pot of the moment on a wooden frame
+  PF.line(p, bx - 4, y0 + 18.6 + b, bx + 6, y0 + 18.6 + b, '#5c3416'); PF.line(p, bx - 4, y0 + 19.4 + b, bx + 6, y0 + 19.4 + b, '#a8702e');
+  if (st === 0) { PF.ellipse(p, bx, y0 + 15.8 + b, 4.4, 2.8, CRKRAW, { bias: 0.5 }); PF.px(p, bx - 1, y0 + 14.4 + b, CRKRAW[4]); }
+  else if (st === 1) { PF.ellipse(p, bx, y0 + 14.2 + b, 5.2, 4.2, CRKRAW, { bias: 0.5 }); PF.line(p, bx - 3.4, y0 + 10.4 + b, bx + 3.4, y0 + 10.4 + b, CRKRAW[0]); PF.line(p, bx - 4, y0 + 13.4 + b, bx + 4, y0 + 13.4 + b, CRKRAW[1]); }
+  else crkBelly(p, bx, y0 + 10.6 + b, 7.4, 7.6, st === 2 ? CRKRAW : CRKCLAY, st === 3);
+  // the far arm
+  PF.capsule(p, 14.6, y0 + 12.6 + b, 13.6 - sw * 0.5, y0 + 16.6 + b, 1.3, 1.1, CRKSHIRT.slice(0, 3)); PF.ellipse(p, 13.4 - sw * 0.5, y0 + 17.2 + b, 1.1, 1, R.skin);
+  // legs in linen trousers, foot-cloths and bast shoes
+  PF.capsule(p, 16, y0 + 19 + b, 15.8 - sw, y0 + 22.8, 1.6, 1.4, ['#4a3a4e', '#74607c', '#9c88a4']); PF.capsule(p, 19, y0 + 19 + b, 19.2 + sw, y0 + 22.8, 1.6, 1.4, ['#5c4a62', '#86728e', '#b09cb8']);
+  PF.capsule(p, 15.8 - sw, y0 + 23, 15.8 - sw, y0 + 24.4, 1.4, 1.3, CRKAPRON.slice(1)); PF.capsule(p, 19.2 + sw, y0 + 23, 19.2 + sw, y0 + 24.4 - (walk && sw > 1 ? 0.6 : 0), 1.4, 1.3, CRKAPRON.slice(1));
+  PF.ellipse(p, 16.6 - sw, y0 + 25.4, 2.3, 1.2, ['#6e4a22', '#a87c3e', '#dcb468']); PF.ellipse(p, 20 + sw, y0 + 25.4 - (walk && sw > 1 ? 0.6 : 0), 2.4, 1.2, ['#6e4a22', '#a87c3e', '#f0cc80']);
+  // the shirt, a strap of the frame over it, the apron with the marks of his hands
+  PF.poly(p, [[14, y0 + 11 + b], [20.4, y0 + 11 + b], [21.4, y0 + 15.6 + b], [21.4 + flow * 0.3, y0 + 20.6 + b], [13.4 - flow * 0.3, y0 + 20.6 + b], [13.4, y0 + 15.6 + b]], CRKSHIRT, { vShade: 0.45, bias: 0.5 });
+  PF.poly(p, [[16, y0 + 13.6 + b], [20.8, y0 + 13.6 + b], [21.6 + flow * 0.4, y0 + 21.8 + b], [15.4 - flow * 0.2, y0 + 21.8 + b]], CRKAPRON, { vShade: 0.4, bias: 0.6 });
+  PF.line(p, 14.4, y0 + 11.6 + b, 16.6, y0 + 15.4 + b, '#7a4a1c'); PF.line(p, 14.2, y0 + 16.6 + b, 21.2, y0 + 16.6 + b, '#8a3a24');
+  for (const [x, y] of [[17, 18.6], [18, 18.2], [18, 19.2], [20, 20]]) PF.px(p, x, y0 + y + b, CRKCLAY[2]);
+  // head: the face, the short beard, the bowl cut and the strap round it
+  PF.ellipse(p, 18, y0 + 7.2 + b, 3.5, 3.5, R.skin, { bias: 0.6, rim: false });
+  PF.poly(p, [[15.6, y0 + 8.6 + b], [21.2, y0 + 8.8 + b], [20.6, y0 + 11.2 + b], [18.6, y0 + 12.4 + b], [16.2, y0 + 11.2 + b]], CRKHAIR, { bias: 0.55, rim: false });
+  PF.px(p, 19.4, y0 + 9.2 + b, '#8a2c2c'); PF.px(p, 20.4, y0 + 9.2 + b, '#8a2c2c');
+  PF.ellipse(p, 17, y0 + 4.2 + b, 4.6, 3.1, CRKHAIR, { bias: 0.42 }); PF.capsule(p, 13.8, y0 + 5 + b, 13.8 - flow * 0.2, y0 + 8 + b, 1.5, 1.3, CRKHAIR); PF.capsule(p, 20.6, y0 + 4.8 + b, 21, y0 + 5.2 + b, 1, 0.8, CRKHAIR.slice(1));
+  for (const [x, y] of [[13, 3], [14, 7], [15, 2], [16, 6], [18, 2], [19, 6], [12, 6], [20, 3]]) PF.px(p, x, y0 + y + b, CRKHAIR[x % 2]);
+  PF.line(p, 12.8, y0 + 4.4 + b, 21.4, y0 + 4.4 + b, '#a8283a'); PF.px(p, 17, y0 + 4.4 + b, '#ffd45a');
+  if (f === 5) PF.line(p, 19, y0 + 7.4 + b, 20.4, y0 + 7.4 + b, ink); else { PF.px(p, 19.6, y0 + 6.8 + b, ink); PF.px(p, 19.6, y0 + 7.6 + b, ink); }
+  PF.px(p, 21.6, y0 + 7.8 + b, R.skin[3]); PF.px(p, 18.2, y0 + 8.4 + b, '#f08a7a');
+  // the near arm, turning a bit of clay in his palm
+  PF.capsule(p, 16.4, y0 + 12.6 + b, 18.4, y0 + 15.4 + b, 1.7, 1.5, CRKSHIRT.slice(1)); PF.capsule(p, 18.6, y0 + 15.4 + b, 22, y0 + 14.4 + b, 1.3, 1.1, R.skin.slice(1));
+  PF.ellipse(p, 23.4, y0 + 13.4 + b, 1.5, 1.3, f % 2 ? CRKRAW : CRKRAW.slice(1)); PF.px(p, 22.6, y0 + 14.8 + b, R.skin[3]);
+  return PF.outline(p, { ink });
+}
+// the pot turned over him: 0–4 more and more cracks; +5 he looks the other way, +10 his eyes are shut. Its rim stands on the ground at y 33
+function mkCrkpot(n) {
+  const p = PF.create(38, 40), c = n % 5, e = Math.floor(n / 5), cx = 19, ink = '#2a0e0c';
+  PF.poly(p, [[7.4, 30], [7, 24], [8.4, 17], [12, 10.6], [16, 8], [22, 8], [26, 10.6], [29.6, 17], [31, 24], [30.6, 30]], CRKCLAY, { bias: 0.42, vShade: 0.4 });
+  PF.ellipse(p, cx, 9, 6.4, 2, CRKCLAY.slice(2)); PF.ellipse(p, cx, 8.6, 4.4, 1.1, CRKCLAY.slice(0, 3));   // its foot, up in the air
+  PF.capsule(p, 7.4, 31.6, 30.6, 31.6, 1.9, 1.9, CRKCLAY.slice(1)); PF.line(p, 7, 30, 31, 30, CRKCLAY[1]);   // the rim
+  for (let x = 8; x <= 30; x++) {   // the painting: two cream bands, a blue wave, dots
+    const u = (x - cx) / 12, y = Math.round(3 * (1 - u * u));
+    if (Math.abs(u) < 0.95) { PF.px(p, x, 24 + y, CRKSLIP); PF.px(p, x, 17 + y, Math.abs(u) < 0.84 ? CRKSLIP : null); }
+    if (Math.abs(u) < 0.9) { const w = Math.round(Math.sin(x * 1.05) * 1.5); PF.px(p, x, 20 + y + w, CRKBLUE); PF.px(p, x, 21 + y + w, CRKBLUE); }
+    if (Math.abs(u) < 0.62 && x % 3 === 0) PF.px(p, x, 13 + Math.round(y * 0.6), CRKSLIP);
+  }
+  // the gap he looks out of
+  PF.poly(p, [[12.6, 33], [13.4, 27.8], [16, 25.8], [23, 25.8], [25.6, 27.8], [26.4, 33]], ['#1a0810', '#1a0810']);
+  if (e === 2) { PF.line(p, 15, 30, 17, 30, '#f8b476'); PF.line(p, 21, 30, 23, 30, '#f8b476'); }
+  else for (const x of [14, 20]) { for (let j = 0; j < 5; j++) for (let i = j === 0 || j === 4 ? 1 : 0; i < (j === 0 || j === 4 ? 4 : 5); i++) PF.px(p, x + i, 27 + j, '#ffffff'); const k = x + (e ? 1 : 2); for (const u of [0, 1]) for (const v of [28, 29, 30]) PF.px(p, k + u, v, '#1a0c10'); }
+  const crack = pts => { for (let i = 1; i < pts.length; i++) { PF.line(p, pts[i - 1][0] + 1, pts[i - 1][1], pts[i][0] + 1, pts[i][1], CRKCLAY[5]); PF.line(p, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], ink); } };
+  if (c > 0) crack([[26, 12], [24, 15], [26, 18], [23, 21]]);
+  if (c > 1) { crack([[9, 22], [12, 21], [13, 24], [11, 28]]); crack([[23, 21], [25, 24]]); }
+  if (c > 2) { crack([[15, 9], [16, 13], [13, 16], [15, 19], [13, 24]]); crack([[29, 21], [27, 25], [29, 29]]); }
+  if (c > 3) { crack([[23, 21], [19, 20], [15, 19]]); crack([[19, 20], [20, 25]]); crack([[25, 24], [27, 25]]); crack([[16, 13], [21, 12], [24, 15]]); for (const [x, y] of [[23, 21], [13, 24], [16, 13], [26, 18], [20, 25]]) { PF.px(p, x, y, '#fff6d8'); PF.px(p, x, y - 1, '#ffd45a'); } }
+  return PF.outline(p, { ink });
+}
+// a sherd of it, three kinds, each turned sixteen ways
+function mkCrkbit(n) {
+  const p = PF.create(17, 17), k = Math.floor(n / 16), a = n % 16 * Math.PI / 8, c = Math.cos(a), s = Math.sin(a), at = (u, v) => [8 + u * c - v * s, 8 + u * s + v * c];
+  const S = [[[-5, 3], [-3.4, -3.6], [2, -4.6], [5.4, 0.6], [1, 4.4]], [[-5.4, -0.6], [0, -4.6], [5, -2], [3.4, 3.8], [-2, 3.4]], [[-4.6, -3.4], [4.8, -3.8], [3, 1.4], [0.4, 5], [-2.4, 1.6]]][k];
+  PF.poly(p, S.map(q => at(q[0], q[1])), CRKCLAY.slice(1), { bias: 0.6 });
+  for (let u = -4; u <= 4; u += 0.5) { const v = k === 1 ? 0.6 : -1, q = at(u, v), w = at(u, v + 1.4 + Math.sin(u * 1.4) * 0.5), i = Math.round(q[1]) * 17 + Math.round(q[0]), j = Math.round(w[1]) * 17 + Math.round(w[0]); if (p.px[i]) PF.px(p, q[0], q[1], CRKSLIP); if (p.px[j] && k !== 2) PF.px(p, w[0], w[1], CRKBLUE); }
+  return PF.outline(p, { ink: '#3a120c' });
+}
 // Колобок (C374), the round loaf of the tale: a golden crust with a flour-dusted crown, round eyes, rosy cheeks, an ear of wheat for a forelock, a crimson scarf round where his neck would be, bast shoes.
 // 0–3 he trots, 4–5 stands, 6–13 rolls (an eighth of a turn each), 14–15 sings; +16: the same with a bite out of him (below half his health)
 const KOLCRUST = ['#6b2e12', '#a04c18', '#cc7a22', '#ec9f38', '#ffc664', '#ffe6a0'], KOLSCARF = ['#5c1020', '#a01c30', '#d8384a', '#ff7a78'], KOLBAST = ['#6e4a22', '#a87c3e', '#dcb468', '#f6e0a0'], KOLCRUMB = ['#d8a860', '#f6dca0', '#fff4d4'];
@@ -4035,6 +4109,12 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iGorshenya: p => {   // Горшеня: the pot over him, his eyes in the gap
+    PF.poly(p, [[2, 13], [2.2, 8.6], [4.4, 3.6], [7, 2], [10, 2], [12.6, 3.6], [14.8, 8.6], [15, 13]], CRKCLAY, { bias: 0.44, vShade: 0.4 }); PF.capsule(p, 2.4, 14, 14.6, 14, 1.2, 1.2, CRKCLAY.slice(1)); PF.line(p, 6.4, 1.4, 10.6, 1.4, CRKCLAY[4]);
+    for (let x = 3; x < 15; x++) { const y = Math.round(1.4 * (1 - (x - 8.5) * (x - 8.5) / 36)); PF.px(p, x, 7 + y, x % 4 < 2 ? CRKBLUE : CRKSLIP); PF.px(p, x, 5 + y, x > 3 && x < 14 ? CRKSLIP : null); }
+    PF.poly(p, [[4.6, 14.6], [5, 10.6], [12, 10.6], [12.4, 14.6]], ['#1a0810', '#1a0810']); for (const x of [5, 9]) { for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) PF.px(p, x + i, 11 + j, '#ffffff'); PF.px(p, x + 1, 12, '#1a0c10'); PF.px(p, x + 1, 13, '#1a0c10'); PF.px(p, x + 2, 12, '#1a0c10'); PF.px(p, x + 2, 13, '#1a0c10'); }
+    PF.line(p, 11, 3, 10, 5, '#2a0e0c'); PF.line(p, 10, 5, 12, 7, '#2a0e0c');
   },
   iKolobok: p => {   // Колобок: himself, rolling
     PF.ellipse(p, 8.4, 8.4, 6.6, 6.4, KOLCRUST, { bias: 0.47 });
@@ -12822,6 +12902,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   bayun: { n: 14, make: mkBayun },   // Кот учёный
+  gorshenya: { n: 24, make: mkGorshenya }, crkpot: { n: 15, make: mkCrkpot }, crkbit: { n: 48, make: mkCrkbit },   // Горшеня
   kolobok: { n: 32, make: mkKolobok }, kolface: { n: 12, make: mkKolface },   // Колобок
   kitovras: { n: 12, make: mkKitovras }, pavplank: { n: 72, make: mkPavplank }, pavshoe: { n: 2, make: mkPavshoe },   // Китоврас
   bynlink: { n: 16, make: mkBynlink },
@@ -13223,7 +13304,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { kolobok: [...KOLCRUST, ...KOLBAST, ...KOLCRUMB, '#ffffff', '#fff6e0', '#d8d0e0', '#1a0c10', '#f0705a', '#e88a50', '#c8841e', '#ffd45a', '#fff0a8', '#8a9a3a', '#ffe48a', '#efe2c4', '#3a0a14', '#ff7a78'],
+const ALT_KEEP = { gorshenya: [...CRKCLAY, ...CRKRAW, ...CRKHAIR, ...CRKAPRON, CRKSLIP, CRKBLUE, '#160c10', '#5c3416', '#a8702e', '#a8283a', '#ffd45a', '#7a4a1c', '#8a3a24', '#8a2c2c', '#f08a7a', '#6e4a22', '#a87c3e', '#dcb468', '#f0cc80'],
+  kolobok: [...KOLCRUST, ...KOLBAST, ...KOLCRUMB, '#ffffff', '#fff6e0', '#d8d0e0', '#1a0c10', '#f0705a', '#e88a50', '#c8841e', '#ffd45a', '#fff0a8', '#8a9a3a', '#ffe48a', '#efe2c4', '#3a0a14', '#ff7a78'],
   kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],
   bayun: [...Object.values(CATINK), ...CATCREAM, ...CATGLASS, ...R.gold, '#0c0a12', '#d8c49c', '#f2e6c8', '#fffaf0', '#a08868', '#9a7a8a'],
   goat: [...GOATFUR, ...GOATHORN, ...GOATGOLD, ...GOATSHIRT, '#0c0a12', '#b88a94', '#e0b4bc', '#f8d8dc', '#d88a98', '#8a4a58', '#e0364a', '#14101c', '#2e2838', '#5a5268'],

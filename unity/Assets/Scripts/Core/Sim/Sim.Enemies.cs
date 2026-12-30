@@ -116,6 +116,7 @@ namespace Twilight.Core
                     * (e.rileT > 0 ? CONFIG.giant.mad : 1)   // «Спящий великан»: up again after the tumble, and angry
                     * (e.hotT > 0 ? CONFIG.odd.rush : 1)   // «Чёт и нечет»: its heels are on fire
                     * (e.gateT > 0 ? CONFIG.gate.run : 1)   // Ворота заставы: the garrison at the double
+                    * (s.crk != null && T(s.crk.on) && !e.boss && Hypot(e.x - s.hero.x, e.y - s.hero.y) < CONFIG.hero.crock.call ? CONFIG.hero.crock.haste : 1)   // Горшеня: they hurry to rap on his pot
                     * (e.huskHp > 0 ? CONFIG.elite.traits["matry"].trot : 1)   // Элита-матрёшка: a foe in one of her shells
                     * (e.blnK > 0 ? 1 - CONFIG.elite.traits["balloon"].slack * e.blnK : 1)   // Надутая элита: the rounder, the slower
                     * (e.pitUp > s.t ? CONFIG.chasm.spring : e.pitRush > s.t ? CONFIG.chasm.rush : 1)   // «Пропасть за спиной»: out of the pit, and angry

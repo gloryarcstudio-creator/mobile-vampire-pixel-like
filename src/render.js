@@ -2160,6 +2160,58 @@ function createRenderer(canvas) {
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
     }
   }
+  // Горшеня (crkSystem in core.js). `crkPose`: what stands on his back; `crkGround`: how far the burst will reach; `crkPot`: he under it, more cracked with every rap, and he looks where they rap; `crkAir`: the sherds and
+  // the rest
+  function crkPose(s, fr) { const P = s.crk; return P ? fr + 6 * (P.k >= 1 ? 0 : 1 + Math.min(2, Math.floor(P.k * 3))) : -1; }
+  function crkGround(s, X, Y) {
+    const P = s.crk, h = s.hero, K = CONFIG.hero.crock; if (!P.on || h.fly) return;
+    const x = X(h.x), y = Y(h.y), q = P.n / K.full, r = (K.ring + K.ringPer * P.n) * PPU, n = 28, up = Math.min(1, P.t * 6);
+    l.globalAlpha = 0.22 * up; pxEllipse(l, x, y + 13, 23, 9, '#1a0c10');
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + s.t * 0.5, u = Math.round(x + Math.cos(a) * r * up), v = Math.round(y + Math.sin(a) * r * up); l.globalAlpha = 0.5 + 0.4 * q; l.fillStyle = '#4e1a12'; l.fillRect(u - 1, v - 1, 5, 4); l.fillStyle = q >= 0.6 ? '#ffd45a' : '#ec9654'; l.fillRect(u, v, 3, 2); }
+    l.globalAlpha = 1;
+  }
+  function crkPot(s, sx, sy) {
+    const P = s.crk, h = s.hero, K = CONFIG.hero.crock, z = P.t < 0.13 ? Math.round((1 - P.t / 0.13) * 34) : 0, ago = s.t - P.at, c = Math.min(4, Math.floor(P.n / K.full * 5)), hit = ago < 0.12 && P.n > 0 && !z;
+    if (z) spr(heroSprite(s), 5, sx, sy, h.facing < 0, false);
+    const dx = hit ? -Math.round(Math.cos(P.ra) * 2 * (1 - ago / 0.12)) : 0, dy = hit && ago < 0.06 ? 1 : 0, eyes = z || ago < 0.09 && P.n > 0 || s.t % 1.7 < 0.1 ? 10 : (P.n > 0 && ago < 0.8 ? Math.cos(P.ra) < 0 : Math.floor(s.t * 1.3) % 2 === 1) ? 5 : 0;
+    if (c > 2 && !z) { l.globalCompositeOperation = 'lighter'; glow(sx, sy - 2, 30, 'rgba(255,170,70,A)', 0.35 + 0.2 * Math.sin(s.t * 18)); l.globalCompositeOperation = 'source-over'; }
+    spr('crkpot', c + eyes, sx + dx, sy - z + dy, false, false);
+  }
+  function crkAir(s, X, Y) {
+    for (const C of s.crkBits) {
+      const x = Math.round(X(C.x)), y = Math.round(Y(C.y)), c = Math.cos(C.a), q = Math.sin(C.a);
+      l.globalAlpha = 0.25; pxEllipse(l, x, y + 9, 5, 2, '#1a0c10');
+      for (let i = 1; i < 5; i++) { l.globalAlpha = 0.5 - i * 0.1; l.fillStyle = i < 3 ? '#ffc890' : '#cf6c34'; l.fillRect(Math.round(x - c * i * 6) - 1, Math.round(y - q * i * 6) - 1, 3, 3); }
+      l.globalAlpha = 1; spr('crkbit', C.k * 16 + Math.floor(C.roll) % 16, x, y, false, false);
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'crkready') {   // the pot is fired
+        l.globalCompositeOperation = 'lighter'; glow(X(s.hero.x) - 10 * s.hero.facing, Y(s.hero.y) - 4, 22, 'rgba(255,190,90,A)', 0.8 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        l.globalAlpha = 1 - q; for (let i = 0; i < 6; i++) { const a = i * 1.047, d = 8 + 12 * e, u = Math.round(X(s.hero.x) - 10 * s.hero.facing + Math.cos(a) * d), v = Math.round(Y(s.hero.y) - 4 + Math.sin(a) * d); l.fillStyle = i % 2 ? '#fff6d8' : '#ffd45a'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'crkdrop') {   // thud
+        const k = Math.max(0, (q - 0.3) / 0.7); if (k <= 0) continue;
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, d = 18 + 14 * k; l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, Math.round(x + Math.cos(a) * d), Math.round(y + 12 + Math.sin(a) * d * 0.45 - k * 3), 3 + 2 * k, 2 + k, i % 2 ? '#e8d8b8' : '#b8a488'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'crkrap') {   // a star where they rap, chips fly
+        const n = f.n > 1 ? 7 : 5, z = f.n > 1 ? 9 : 6;
+        if (q < 0.5) for (let i = 0; i < n; i++) { const a = f.a + (i - (n - 1) / 2) * 0.5, d = 3 + z * q * 2; l.fillStyle = q < 0.25 ? '#ffffff' : '#ffd45a'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d) - 1, 3, 3); }
+        l.globalAlpha = 1 - q; for (let i = 0; i < 4; i++) { const a = f.a + (hash(i, f.seed) - 0.5) * 2.2, d = (7 + 9 * hash(i, f.seed + 3)) * e; l.fillStyle = i % 2 ? '#84301a' : '#ec9654'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - Math.sin(q * Math.PI) * 6 + q * 6), 2, 2); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'crkshot') shotBits(f, X, Y);
+      else if (f.type === 'crkdust') {
+        l.globalAlpha = 0.8 * (1 - q); for (let i = 0; i < 4; i++) { const a = f.a + (hash(i, f.seed) - 0.5) * 3, d = 9 * e * (0.5 + hash(i, f.seed + 1)); l.fillStyle = i % 2 ? '#ec9654' : '#84301a'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d) - 1, 3, 3); } l.globalAlpha = 1;
+      } else if (f.type === 'crkburst') {   // it flies to pieces
+        const r = f.r * PPU, n = 10 + Math.floor(f.n * 0.6), gold = f.w > 0;
+        l.globalCompositeOperation = 'lighter'; glow(x, y, r * (0.5 + 0.5 * e), gold ? 'rgba(255,200,90,A)' : 'rgba(255,160,90,A)', 0.75 * (1 - q)); l.globalCompositeOperation = 'source-over';
+        for (const [o, w, c] of [[0, 6, '#5a1e12'], [0, 3, gold ? '#ffd45a' : '#ec9654'], [-7, 2, '#fff0cc']]) { const z = r * Math.min(1, e * 1.15) + o; if (z > 3) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, z, z, 0, 0, Math.PI * 2); l.stroke(); } }
+        for (let i = 0; i < n; i++) { const a = (i + hash(i, f.seed)) / n * Math.PI * 2, d = r * e * (0.35 + 0.6 * hash(i, f.seed + 2)), z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (10 + 18 * hash(i, f.seed + 5)); l.globalAlpha = Math.min(1, (1 - q) * 2.5); if (i % 2) spr('crkbit', i % 3 * 16 + Math.floor(q * 20 + i * 3) % 16, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - z), false, q < 0.08, Math.min(1, (1 - q) * 2.5)); else { l.fillStyle = '#5a1e12'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d - z) - 1, 6, 5); l.fillStyle = i % 4 ? '#ec9654' : '#fff0cc'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - z), 4, 3); } }
+        for (let i = 0; i < 9; i++) { const a = i * 0.698 + f.seed, d = 26 * e; l.globalAlpha = 0.7 * (1 - q); pxEllipse(l, Math.round(x + Math.cos(a) * d), Math.round(y + 8 + Math.sin(a) * d * 0.6 - q * 8), 5 + 4 * e, 4 + 3 * e, i % 2 ? '#e8c8a0' : '#c09874'); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
   // Колобок (kolSystem in core.js). `kolPose`: he rolls (6–13), sings (14, 15), +16 with a bite out of him below half his health; `kolSong`: over him those he has got away from, small heads in a bow,
   // the rest dim; `kolGround`: the track of a roll; `kolAir`: a line of the song on its way to him, blows, a shot broken, the start and the end of a roll, a strike
   const KOL_R = 32;
@@ -12743,6 +12795,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.pave) pavGround(s, X, Y);   // Китоврас
     if (s.kol) kolGround(s, X, Y);   // Колобок
+    if (s.crk) crkGround(s, X, Y);   // Горшеня
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
@@ -13833,6 +13886,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
         }
+        if (s.crk && s.crk.on && !aloft) { crkPot(s, sx, sy); continue; }   // Горшеня: under his pot
         if (s.gild) { gildSnake(s, X, Y); continue; }   // Змеёвка: a little snake for a moment
         if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
           const im = SP[heroSprite(s)][4];
@@ -13843,7 +13897,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -13857,7 +13911,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
           l.globalAlpha = 1;
         }
         const pose = sail || aloft || onRug ? -1 : s.goat ? goatPose(s) : s.bayun ? bynPose(s) : s.pave ? pavPose(s) : -1;   // Коза-дереза, Кот учёный, Китоврас
-        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : -1;   // Колобок
+        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : s.crk ? crkPose(s, gait) : -1;   // Колобок, Горшеня
         const fr = bun >= 0 ? bun : pose >= 0 ? pose : gait;   // aboard he stands
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
@@ -15652,6 +15706,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.pave) pavAir(s, X, Y);   // Китоврас
     if (s.kol) kolAir(s, X, Y);   // Колобок
+    if (s.crk) crkAir(s, X, Y);   // Горшеня
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
@@ -15846,6 +15901,8 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         for (const O of s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st === 1 ? 0.6 : 0.95);   // Садись на лопату
         for (const w of s.weapons) if (w.arrows) { for (const o of w.arrows) light(X(o.x), Y(o.y) - 5, o.st === 'stuck' ? 14 : o.gold || w.st.home ? 34 : 22, 0.7); if (w.bow.p >= 1) light(X(s.hero.x) + Math.cos(w.bow.a) * 13, Y(s.hero.y) + Math.sin(w.bow.a) * 13, 30, 0.6); }   // Тугой лук
         if (s.grdSeq > 0) for (const w of s.weapons) if (w.figs) { for (const F of w.figs) if (F.st === 'set') light(X(F.x), Y(F.y), 34, 0.65); else for (let i = 0; i < F.px.length; i++) light(X(F.px[i]), Y(F.py[i]), 16, F.st === 'go' ? 0.6 : 0.6 * Math.max(0, 1 - F.t / GRD.lie)); for (const b of w.bats) if (b.st !== 'fall') light(X(b.x), Y(b.y) - 6, 30, 0.7); }   // Городки
+        if (s.crk && s.crk.on) light(X(h.x), Y(h.y), 44 + 30 * s.crk.n / CONFIG.hero.crock.full, 0.7);   // Горшеня: the cracks glow
+        for (const C of s.crkBits) light(X(C.x), Y(C.y), 20, 0.6);
         if (s.kol && s.kol.R) light(X(h.x), Y(h.y), 58, 0.8);   // Колобок rolls
         if (s.pave && s.pave.road) { const R = s.pave.road, K = CONFIG.hero.pave; for (let i = 0; i < 6; i++) { const d = (i + 0.5) / 6 * K.len; if (R.ph === 'run' ? d < R.laid : R.ph === 'blow' && d < K.len - R.t * K.wave) light(X(R.x + R.ux * d), Y(R.y + R.uy * d) + 8, 36, 0.6); } if (R.ph === 'blow' && R.t * K.wave < K.len + K.tail) light(X(R.x + R.ux * (K.len - R.t * K.wave)), Y(R.y + R.uy * (K.len - R.t * K.wave)), 62, 0.85); }   // Китоврас: his road shines
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
@@ -15993,6 +16050,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+          else if (f.type === 'crkburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));   // Горшеня
           else if (f.type === 'kolstrike') light(X(f.x), Y(f.y), 96, 0.9 * (1 - f.t / f.life));   // Колобок
           else if (f.type === 'pavhoof') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.9 * (1 - f.t / f.life));   // Китоврас
           else if (f.type === 'byntale') light(X(f.x), Y(f.y), f.r * PPU * 1.1, 0.6 * (1 - f.t / f.life));
