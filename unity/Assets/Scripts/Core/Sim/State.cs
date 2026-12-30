@@ -527,6 +527,9 @@ namespace Twilight.Core
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
         public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
+        public double jstT = double.NaN;   // Призрачный турнир (C387): the next, the one now; how many came, those he mounted for, passes, blows on the shield, blows he took, passes lost far off, tourneys won, lost, won without a pass lost; foes ridden down, thrown by the blows, felled by it all, harm spared in the saddle
+        public Joust jst;
+        public double jstN = double.NaN, jstRode = double.NaN, jstPass = double.NaN, jstHits = double.NaN, jstOuts = double.NaN, jstMiss = double.NaN, jstWon = double.NaN, jstLost = double.NaN, jstClean = double.NaN, jstTrod = double.NaN, jstRing = double.NaN, jstKills = double.NaN, jstEased = double.NaN;
         public double krsT = double.NaN;   // Карусель на льду (C378): the next, the one now; how many came, those he pushed, whole turns, sledges let fly, those that sank unused, foes struck, felled, scooped up, most by one; bread rings eaten, health of them, till when wounds are lighter, harm spared
         public Krs krs;
         public double krsN = double.NaN, krsPushed = double.NaN, krsLaps = double.NaN, krsDone = double.NaN, krsLost = double.NaN, krsHits = double.NaN, krsKills = double.NaN, krsRid = double.NaN, krsBest = double.NaN, krsRings = double.NaN, krsAte = double.NaN, krsTmp = double.NaN, krsEased = double.NaN;
@@ -1440,6 +1443,7 @@ namespace Twilight.Core
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double pitT = double.NaN, pitAt = double.NaN, pitUp = double.NaN, pitRush = double.NaN, pitX = double.NaN, pitY = double.NaN;   // «Пропасть за спиной»: s down in the pit yet; no wound from it till, in the air till, angry till; where it sits
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
+        public double jstAt = double.NaN;   // Призрачный турнир: till when it is not ridden down again
         public double krsAt = double.NaN, krsGot = double.NaN;   // Карусель на льду: till when it is not struck again, which carousel has struck it
         public double sphT = double.NaN;   // Каменный сфинкс: till when it is stone
         public string brsSt; public double brsCd = double.NaN, brsW = double.NaN, brsK = double.NaN, brsR = double.NaN, brsA = double.NaN, brsX = double.NaN, brsY = double.NaN, brs = double.NaN, brsE = double.NaN, brsC = double.NaN;   // Элита-рисовальщица, one of her men, paint in the eyes: see Sim.Brush.cs
@@ -1943,6 +1947,14 @@ namespace Twilight.Core
     {
         public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
         public string st;
+    }
+    // s.jst (Призрачный турнир): `x`, `y` the middle of the barrier, `st` up, call, set, run, turn, win, gone, `stT` s in that; `side` his end at first (-1 the left), `on` he is in the saddle, `kx` where the knight is, `kd` which way he faces, `kv` how fast he goes, `met` this pass is decided,
+    // `v` how fast the hero goes along the barrier, `px` where he was, `won`, `lost` passes, `hop` s.t of the last blow, `last` how it ended (1 his, -1 the knight's, 0 missed), `till` when the horse is gone, `clop` way till the next hoofbeat, `hx`, `hy`, `hd` where his horse is and which way it faces
+    public sealed partial class Joust
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, stT = double.NaN, side = double.NaN, kx = double.NaN, kd = double.NaN, kv = double.NaN, v = double.NaN, px = double.NaN, won = double.NaN, lost = double.NaN, hop = double.NaN, last = double.NaN, till = double.NaN, clop = double.NaN, hx = double.NaN, hy = double.NaN, hd = double.NaN, seed = double.NaN;
+        public string st;
+        public bool on, met;
     }
     // s.krs (Карусель на льду): `x`, `y` the foot of the post, `st` up, stand, loose, fly, gone, `stT` s in that; `a` where the long arm points (in the plane of the ground, `squash` as deep as wide), `w` how fast it goes round,
     // `v` the same, but heavier (what the sledge and the rope feel), `R` how far out the sledge is, `pa`, `pw` the pole's angle and speed (as `a`, `w` till the rope is off it), `a0`, `R0` where the winding began, `turn` how far

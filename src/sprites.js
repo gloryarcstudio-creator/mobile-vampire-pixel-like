@@ -9351,6 +9351,100 @@ function mkKrsIcon() {   // for the book, the arrow and the wounds: the post, th
   G.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') PF.px(p, x + 3, y + 3, P[r[x]]); });
   return p;
 }
+// Призрачный турнир: `jstHorse`, a ghost horse in a tourney cloth, facing right: 0–5 at a gallop, 6–7 standing, his (blue and gold); from 8 on the knight's (crimson and black); `jstRider`, the knight from the saddle up: upright, bent over his lance, knocked back; from 3 on
+// the same without his lance arm forward, thrown off, tumbling; `jstFlag`, a flag on a pole at an end of the barrier, 0–3 blue, 4–7 crimson; `jstRail`, a length of the barrier, blue, crimson, and the post in the middle; `jstIcon`
+const JST_COAT = [['#4a6a9a', '#7fa4d0', '#b4d4f0', '#e0f4ff', '#ffffff'], ['#2a2040', '#4c3e6c', '#75659c', '#a294c8', '#d6cdf0']];
+const JST_CLOTH = [[['#122a78', '#1c44b0', '#2f68dc', '#6a9cff'], ['#8a9cc8', '#c4d2ee', '#eef4ff', '#ffffff']], [['#5a0a1c', '#94142a', '#cc2438', '#f4605a'], ['#140c1c', '#281a34', '#40304e', '#64527a']]];
+const JST_TRIM = ['#a8640e', '#ffc83a', '#fff2a0'], JST_LEGS = [0, 0.42, 0.2, 0.62];
+function mkJstHorse(f) {
+  const side = f > 7 ? 1 : 0, k = f % 8, run = k < 6, ph = run ? k / 6 * Math.PI * 2 : 0, w = 66, h = 56, p = PF.create(w, h), S = JST_COAT[side], T = JST_CLOTH[side], far = [S[0], S[0], S[1], S[1], S[2]];
+  const up = run ? Math.round(Math.sin(ph + 0.6) * 2) : 0, tilt = run ? Math.cos(ph) * 1.6 : 0, nod = run ? Math.sin(ph) * 1.6 : k === 7 ? 1.4 : 0, by = 30 - up;
+  const at = (x, y) => [x, y + by - 25 + (27 - x) / 27 * tilt];
+  const cap = (a, b, r0, r1, pal) => PF.capsule(p, a[0], a[1], b[0], b[1], r0, r1, pal, { bias: 0.2, rim: false });
+  const leg = (x, i, pal) => {   // hip, knee, hoof
+    const q = ph + JST_LEGS[i] * Math.PI * 2 * (run ? 1 : 0), hip = at(x, 30), sw = run ? Math.sin(q) : (i % 2 ? 0.12 : -0.08), lift = run ? Math.max(0, Math.cos(q)) : k === 7 && i === 3 ? 0.5 : 0;
+    const foot = [x + sw * 13, 51 - lift * 10], knee = [(hip[0] + foot[0]) / 2 + (i > 1 ? 1 : -1) * (1 + lift * 3), (hip[1] + foot[1]) / 2 - lift * 1.5];
+    cap(hip, knee, 3.6, 2, pal); cap(knee, foot, 1.8, 1.5, pal); PF.px(p, foot[0] - 1, foot[1] + 1, '#2c2438'); PF.px(p, foot[0], foot[1] + 1, '#2c2438'); PF.px(p, foot[0] + 1, foot[1] + 1, '#2c2438'); PF.px(p, foot[0] + 1, foot[1], '#4e4460');
+  };
+  leg(17, 1, far); leg(38, 3, far);
+  const tl = at(8, 21), fl = run ? Math.sin(ph) * 2 : k - 6;   // the tail streams
+  if (run) { cap(tl, [3, tl[1] + 1 + fl], 2.6, 2.4, S); cap([3, tl[1] + 1 + fl], [0, tl[1] + 5 - fl], 2.2, 1, S); } else { cap(tl, [5 - fl * 0.6, tl[1] + 8], 2.4, 2.6, S); cap([5 - fl * 0.6, tl[1] + 8], [6 + fl, tl[1] + 17], 2.4, 0.9, S); }
+  const n0 = at(38, 22), n1 = [50 + nod * 0.4, at(50, 5)[1] + nod], m1 = [60 + nod * 0.2, n1[1] + 8.5 + nod * 0.4];
+  leg(13, 0, S); leg(34, 2, S);
+  PF.ellipse(p, 25, at(25, 25)[1], 16, 8, S, { bias: 0.2, rim: false }); PF.ellipse(p, 13, at(13, 24)[1], 7.5, 8, S, { bias: 0.2, rim: false });
+  cap(n0, n1, 7, 4, S); cap(n1, m1, 4.2, 2.6, S);
+  // the cloth: over rump, flanks and chest down to a dagged hem, and up the neck to a hood with holes for the eyes
+  const seme = (x, y) => { const a = (x + (Math.floor(y / 6) % 2 ? 4 : 0)) % 8, b = y % 6; return Math.abs(a - 3) + Math.abs(b - 2) < 2 ? (a === 3 && b === 2 ? 2 : 1) : 0; }, crest = (x, y) => { const a = Math.abs(x - 13), b = Math.abs(y - 9), d = Math.max(a, b) + Math.min(a, b) * 0.45; return d < 5.4 ? d > 4.2 ? 3 : a < 1 || b < 1 ? 2 : 1 : 0; };   // a sowing of gilt sparks, a crest on his rump
+  for (let x = 5; x < 47; x++) {
+    const tx = x < 13 ? Math.sqrt(Math.max(0, 1 - ((x - 13) / 8) ** 2)) : 1, sag = x > 19 && x < 32 ? 1.4 : 0, top = at(x, 25 - 8.6 * tx + sag - (x > 36 ? (x - 36) * 0.95 : 0))[1], wave = run ? Math.sin(x * 0.42 - ph * 2) * 1.4 : Math.sin(x * 0.42 + k) * 0.6, dag = Math.abs(((x + 1) % 6) - 2.5) * 0.9;
+    const hem = at(x, 35.5 - dag)[1] + wave - (x > 42 ? (x - 42) * 1.7 : 0) - (x < 8 ? (8 - x) * 1.2 : 0);
+    for (let y = Math.round(top); y <= hem; y++) {
+      const t = (y - top) / Math.max(1, hem - top), fold = Math.sin(x * 0.42 - (run ? ph * 2 : 0) + y * 0.12), L = 2.7 - t * 2.1 + fold * 0.55, row = y - Math.round(top), cr = crest(x, row), sm = !cr && Math.hypot(x - 13, row - 9) > 8 && seme(x, row), pal = cr === 1 ? T[1] : T[0];
+      const e = hem - y < 1.1 || y - top < 0.9 && x < 40, c = e ? JST_TRIM[fold > 0.3 ? 2 : 1] : hem - y < 2.1 ? JST_TRIM[0] : cr > 1 ? JST_TRIM[cr === 3 ? 0 : side ? 2 : 1] : sm ? JST_TRIM[sm] : pal[Math.max(0, Math.min(3, Math.round(L)))]; PF.px(p, x, y, c);
+    }
+  }
+  for (let i = 0; i <= 50; i++) for (let j = -7; j <= 6; j += 0.5) {   // the neck
+    const q = i / 50, r = 7 - q * 2.4, cx = n0[0] + (n1[0] - n0[0]) * q, cy = n0[1] + (n1[1] - n0[1]) * q, nx = (n1[1] - n0[1]), ny = -(n1[0] - n0[0]), nl = Math.hypot(nx, ny), x = cx - nx / nl * j, y = cy - ny / nl * j; if (Math.abs(j) > r) continue;
+    PF.px(p, x, y, Math.abs(j) > r - 1 && j < 0 ? JST_TRIM[1] : T[0][j < -2 ? 3 : j < 2 ? 2 : 1]);
+  }
+  for (let i = 0; i < 12; i++) { const q = i / 11, x = n1[0] + 1 + (m1[0] - n1[0]) * q * 0.6, y = n1[1] - 4 + (m1[1] - n1[1]) * q * 0.6; for (let j = 0; j < 7 - q * 2; j++) PF.px(p, x - 1 + j * 0.25, y + j, j < 1 ? T[0][3] : j < 4 ? T[0][2] : T[0][1]); }   // the hood
+  for (let i = 0; i < 7; i++) { const x = n1[0] + 3.5 + i * 0.95, y = n1[1] - 4 + i * 0.9; PF.px(p, x, y, JST_TRIM[1]); PF.px(p, x, y + 1, JST_TRIM[i % 2 ? 1 : 0]); }   // a gilt plate down his face
+  const ex = Math.round(n1[0] + 3), ey = Math.round(n1[1]); for (const [a, b, c] of [[0, 0, '#0c0a20'], [1, 0, '#0c0a20'], [0, 1, '#0c0a20'], [1, 1, side ? '#ff5a3a' : '#7af4ff'], [0, -1, JST_TRIM[1]], [1, -1, JST_TRIM[1]]]) PF.px(p, ex + a, ey + b, c);
+  PF.px(p, m1[0] + 1, m1[1] - 1, '#20183a'); PF.line(p, m1[0] - 1, m1[1] + 2, m1[0] + 2, m1[1] + 1, S[1]);
+  for (const [dx, dy] of [[-2, -6], [1, -7]]) { PF.line(p, n1[0] + dx, n1[1] + dy, n1[0] + dx, n1[1] - 3, S[3]); PF.line(p, n1[0] + dx + 1, n1[1] + dy + 1, n1[0] + dx + 1, n1[1] - 3, S[2]); }
+  for (let i = 0; i < 26; i++) {   // the mane blows back from between his ears down the crest of the neck
+    const q = i / 25, x = n1[0] - 1 - (n1[0] - n0[0] + 5) * q, y = n1[1] - 4 + (n0[1] - n1[1] - 3) * q, L = 5 + Math.sin(q * 9 - ph) * 1.5 + (run ? 2 : 0);
+    for (let j = 0; j < L; j++) PF.px(p, x - j, y + j * (run ? 0.25 + 0.2 * Math.sin(q * 7 - ph) : 0.8), S[j > L - 2 ? 1 : (i + j) % 4 ? 3 : 4]);
+  }
+  const sx = at(25, 17); for (let x = 19; x <= 32; x++) { const y = at(x, 17.4 - (x < 21 ? 3 : x > 30 ? 2.4 : 0))[1]; PF.px(p, x, y, '#ffc83a'); PF.px(p, x, y + 1, '#8a4a1e'); PF.px(p, x, y + 2, '#5a2c14'); }   // the saddle
+  PF.line(p, 27, sx[1] + 2, 28, sx[1] + 11, '#5a2c14'); PF.box(p, 26, sx[1] + 11, 4, 3, JST_TRIM, { r: 0 });
+  return PF.outline(p);
+}
+function mkJstRider(f) {   // from the saddle up, looking right
+  const w = 40, h = 40, p = PF.create(w, h), A = ['#241c3a', '#453a64', '#766a9c', '#b0a6d4', '#eee8ff'], R = ['#5a0a1c', '#94142a', '#cc2438', '#f4605a', '#ffb0a0'], G = ['#8a5210', '#d8921e', '#ffc83a', '#fff2a0', '#ffffff'], lean = [0, 4, -7][f], cap = (x0, y0, x1, y1, a, b, P) => PF.capsule(p, x0, y0, x1, y1, a, b, P, { bias: 0.2, rim: false });
+  const hx = 19 + lean, hy = f === 1 ? 14 : 12;
+  for (let i = 0; i < 16; i++) { const q = i / 15, x = 17 + lean * 0.8 - q * (f === 1 ? 14 : 8), y = 18 + q * (f === 1 ? 7 : 14); cap(x, y, x, y + 4 - q * 2, 3.2 - q, 2.4 - q, R); }   // a cloak
+  cap(18, 35, 26, 38, 4, 3, A);   // the thigh over the saddle
+  cap(18 + lean * 0.75, 21, 18, 33, 6.2, 5, A); PF.box(p, 14 + lean * 0.2, 29, 10, 3, G, { r: 0 });
+  PF.poly(p, [[14 + lean * 0.7, 19], [24 + lean * 0.7, 19], [23 + lean * 0.4, 29], [14 + lean * 0.4, 29]], R, { rim: false }); PF.line(p, 19 + lean * 0.7, 19, 18.5 + lean * 0.4, 28, '#ffc83a'); PF.line(p, 15 + lean * 0.7, 23, 23 + lean * 0.6, 23, '#ffc83a');
+  PF.ellipse(p, 13 + lean * 0.8, 18, 3.8, 3.4, A, { bias: 0.3, rim: false });
+  // the helm: a bucket with a slit, two embers behind it, and a plume
+  PF.box(p, hx - 6, hy - 7, 12, 13, A, { r: 3 }); for (let x = -5; x <= 5; x++) PF.px(p, hx + x, hy - 1, x > -3 ? '#0a0614' : A[1]); for (let x = -2; x <= 5; x++) PF.px(p, hx + x, hy, '#0a0614');
+  PF.px(p, hx + 1, hy - 1, '#ff5a3a'); PF.px(p, hx + 4, hy - 1, '#ffb05a'); PF.px(p, hx + 1, hy, '#ff3a2a'); PF.line(p, hx + 2.5, hy + 2, hx + 2.5, hy + 5, '#d8921e'); for (const [a, b] of [[0, 2], [0, 4], [4, 2], [4, 4]]) PF.px(p, hx + a, hy + b, '#0a0614'); PF.line(p, hx - 5, hy - 3, hx + 5, hy - 3, '#d8921e');
+  for (let i = 0; i < 14; i++) { const q = i / 13, x = hx - 1 - q * 11, y = hy - 9 - Math.sin(q * 2.8) * 4 + q * q * (f === 1 ? 3 : 8); cap(x, y, x, y + 1, 1.9 - q * 0.8, 1.6 - q * 0.8, R); }
+  if (f < 2) {   // the shield, looking at us
+    const x0 = 24 + lean * 0.6, y0 = 21; for (let y = 0; y < 14; y++) { const ww = y < 7 ? 5.5 : 5.5 * Math.sqrt(Math.max(0, 1 - ((y - 7) / 7.4) ** 2)); for (let x = -Math.round(ww); x <= ww; x++) { const e = y === 0 || Math.abs(x) >= ww - 1 || y > 12; PF.px(p, x0 + x, y0 + y, e ? G[x < 0 ? 3 : 2] : (x < 0) === (y < 6) ? R[x < 0 ? 3 : 2] : ['#281a34', '#40304e'][x < 0 ? 1 : 0]); } }
+    PF.ellipse(p, x0, y0 + 6, 1.8, 1.8, G, { rim: false });
+  } else { cap(12, 20, 5, 15, 2.6, 2, A); cap(14, 22, 24, 14, 2.6, 2, A); }   // arms flung out
+  if (f === 1) cap(16, 21, 24, 24, 2.8, 2.4, A);
+  return PF.outline(p);
+}
+function mkJstFlag(f) {
+  const w = 34, h = 62, p = PF.create(w, h), side = f > 3 ? 1 : 0, T = JST_CLOTH[side], ph = (f % 4) / 4 * Math.PI * 2;
+  for (let y = 6; y < 59; y++) for (let x = 5; x < 9; x++) PF.px(p, x, y, x === 5 || x === 8 ? '#1c0c14' : Math.floor((y + x) / 4) % 2 ? (side ? '#cc2438' : '#2f68dc') : x === 6 ? '#ffffff' : '#c4d2ee');
+  PF.ellipse(p, 6.5, 4, 3.6, 3.6, ['#8a5210', '#d8921e', '#ffc83a', '#fff2a0', '#ffffff'], {});
+  for (let x = 9; x < 33; x++) {
+    const q = (x - 9) / 24, dy = Math.sin(q * 5 - ph) * (0.6 + q * 2.2), cut = q > 0.68 ? (q - 0.68) * 26 : 0, L = Math.cos(q * 5 - ph);
+    for (let y = 0; y < 21; y++) { if (cut && Math.abs(y - 10) < cut) continue; const yy = 9 + y + dy, e = y < 1 || y > 19 || cut && Math.abs(y - 10) < cut + 1.4, m = Math.hypot(x - 17, y - 10); PF.px(p, x, yy, e ? JST_TRIM[L > 0 ? 2 : 1] : m < 5.2 ? m < 2 ? JST_TRIM[2] : m > 3.8 || Math.abs(x - 17) < 1 || Math.abs(y - 10) < 1 ? JST_TRIM[1] : T[0][0] : T[0][L > 0.45 ? 3 : L > -0.4 ? 2 : 1]); }
+  }
+  return PF.outline(p);
+}
+function mkJstRail(f) {   // 34 to a length
+  const w = f === 2 ? 14 : 34, h = 26, p = PF.create(w, h), T = JST_CLOTH[f === 1 ? 1 : 0], W = ['#2c160c', '#54301a', '#855028', '#b87c42', '#e0ac70'];
+  if (f === 2) { PF.box(p, 3, 5, 8, 20, W, { r: 1 }); PF.ellipse(p, 7, 5, 4.4, 4.4, ['#8a5210', '#d8921e', '#ffc83a', '#fff2a0', '#ffffff'], {}); return PF.outline(p); }
+  for (const x0 of [0, 17]) for (let y = 1; y < 25; y++) for (let x = 0; x < 4; x++) PF.px(p, x0 + x, y, x === 0 || x === 3 || y === 1 || y === 24 ? '#1c0c14' : W[x === 1 ? 3 : 2]);
+  for (let x = 0; x < w; x++) for (let y = 4; y < 21; y++) {   // boards under a painted cloth
+    const k = ((x + y * 0) % 17 + 17) % 17, d = Math.abs(k - 8) / 8 + Math.abs(y - 12) / 8, dag = 20 - Math.abs(k - 8) * 0.35; if (y > dag) continue;
+    const pal = d < 0.95 ? T[1] : T[0]; PF.px(p, x, y, y < 5 ? '#1c0c14' : y < 7 ? JST_TRIM[y === 5 ? 2 : 1] : y > dag - 1 ? '#1c0c14' : y > dag - 2.4 ? JST_TRIM[1] : d < 0.32 ? JST_TRIM[1] : pal[y < 10 ? 3 : y < 15 ? 2 : 1]);
+  }
+  return p;
+}
+function mkJstIcon() {   // for the book, the arrow and the wounds: a shield and two lances crossed
+  const p = PF.create(20, 20), Sh = [[1, 1, 18, 18], [18, 1, 1, 18]];
+  Sh.forEach(([a, b, c, d], i) => { PF.line(p, a, b, c, d, '#ffffff'); PF.line(p, a + (i ? -1 : 1), b, c + (i ? 0 : 0), d - 1, i ? '#cc2438' : '#2f68dc'); });
+  for (let y = 0; y < 13; y++) { const ww = y < 6 ? 5.4 : 5.4 * Math.sqrt(Math.max(0, 1 - ((y - 6) / 7) ** 2)); for (let x = -5; x <= 5; x++) if (Math.abs(x) <= ww) PF.px(p, 9.5 + x, 4 + y, y === 0 || Math.abs(x) >= ww - 1 || y > 11 ? '#ffc83a' : x < 0 ? '#3a78f0' : '#e02c40'); }
+  return PF.outline(p);
+}
 function mkStake(v, hot) {
   const wear = v % 3, lean = v >= 3 ? 1 : 0, p = PF.create(11, 23);
   const AX = y => 5 + lean * (20 - y) * 0.1;   // the axis: leaning, the top sits further right
@@ -12988,6 +13082,11 @@ const SPRITES = {
   krsPost: { n: 1, make: mkKrsPost },
   bagel: { n: 1, make: mkKrsRing },
   krsIcon: { n: 1, make: mkKrsIcon },
+  jstHorse: { n: 16, make: mkJstHorse },   // Призрачный турнир
+  jstRider: { n: 3, make: mkJstRider },
+  jstFlag: { n: 8, make: mkJstFlag },
+  jstRail: { n: 3, make: mkJstRail },
+  jstIcon: { n: 1, make: mkJstIcon },
   stake: { n: 6, make: v => mkStake(v, false) },   // Частокол
   stakeHot: { n: 6, make: v => mkStake(v, true) },   // Калёный острог
   yokeBeam: { n: 1, make: mkYokeBeam },

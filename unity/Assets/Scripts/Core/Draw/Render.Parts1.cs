@@ -993,7 +993,7 @@ namespace Twilight.Core
         // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
         static double heroUp(Game s)
         {
-          if (!Sim.inMortar(s)) return 0;
+          if (!Sim.inMortar(s)) return jstLift(s);   // Призрачный турнир: in the saddle
           var M = CONFIG.props.mortar; var f = s.hero.fly; double a = Min(1, (s.t - f.t0) / M.up), b = Max(0, Min(1, (f.end - s.t) / M.down));
           double rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Sin(a * PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
           return Round((M.lift * PPU + Sin(s.t * 3.1) * 2) * k);

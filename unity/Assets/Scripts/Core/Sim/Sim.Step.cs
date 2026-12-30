@@ -88,6 +88,7 @@ namespace Twilight.Core
                 * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
                 * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
+                * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
                 * (air ? CONFIG.props.mortar.speed : 1);
@@ -163,6 +164,7 @@ namespace Twilight.Core
             if (s.vein != null && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
             if (s.sph != null && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
             if (s.krs != null && !under && !over) krsPush(s, h, CONFIG.bog.foot, h.r);   // Карусель на льду: a solid post
+            if (s.jst != null && !under && !over) jstPush(s, h, CONFIG.bog.foot, h.r);   // Призрачный турнир: a solid barrier
             if (s.anv != null && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
             if (s.hdg != null && !under && !over && !T(h.fly)) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
             h.moving = (il > 0.05 && !down) || riding || under;
@@ -252,6 +254,7 @@ namespace Twilight.Core
             if (s.drake != null || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
             if (s.sph != null || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
             if (s.krs != null || s.t >= s.krsT) krsSystem(s, dt);   // Карусель на льду
+            if (s.jst != null || s.t >= s.jstT) jstSystem(s, dt);   // Призрачный турнир
             if (s.anv != null || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
             if (s.bkh != null || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан

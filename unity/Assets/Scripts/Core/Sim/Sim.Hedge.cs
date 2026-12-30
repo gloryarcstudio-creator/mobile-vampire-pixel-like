@@ -53,7 +53,7 @@ namespace Twilight.Core
           if (s.gate != null && at(s.gate.x, s.gate.y) || s.hut != null && at(s.hut.x, s.hut.y) || s.organ != null && at(s.organ.x, s.organ.y) || s.vein != null && at(s.vein.x, s.vein.y)
             || s.sph != null && at(s.sph.x, s.sph.y) || s.anv != null && at(s.anv.x, s.anv.y) || s.rick != null && at(s.rick.x, s.rick.y) || s.saw != null && at(s.saw.x, s.saw.y)
             || s.samovar != null && at(s.samovar.x, s.samovar.y) || s.sman != null && at(s.sman.x, s.sman.y) || s.bkh != null && at(s.bkh.x, s.bkh.y) || s.swn != null && at(s.swn.x, s.swn.y)
-            || s.dw != null && at(s.dw.x, s.dw.y) || s.sundew != null && at(s.sundew.x, s.sundew.y) || s.drake != null && at(s.drake.x, s.drake.y) || s.mill != null && at(s.mill.x, s.mill.y) || s.krs != null && at(s.krs.x, s.krs.y)) return false;
+            || s.dw != null && at(s.dw.x, s.dw.y) || s.sundew != null && at(s.sundew.x, s.sundew.y) || s.drake != null && at(s.drake.x, s.drake.y) || s.mill != null && at(s.mill.x, s.mill.y) || s.krs != null && at(s.krs.x, s.krs.y) || s.jst != null && at(s.jst.x, s.jst.y)) return false;
           foreach (var m in s.mounds) if (at(m.x, m.y)) return false;
           return true;
         }

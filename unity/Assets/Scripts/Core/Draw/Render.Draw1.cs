@@ -342,6 +342,7 @@ namespace Twilight.Core
 
         if (s.flxSeen > 0) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
         if (s.dvo != null) dvoGround(s, X, Y);   // Двое из сумы: the line between them
+        if (s.jst != null) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
         if (s.krs != null) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
         if (s.sph != null) sphGround(s, X, Y);   // Каменный сфинкс: its slabs, under the crystals
         if (s.swnN > 0) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals

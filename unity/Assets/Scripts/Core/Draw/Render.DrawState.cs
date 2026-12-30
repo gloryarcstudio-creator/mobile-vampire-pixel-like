@@ -33,6 +33,7 @@ namespace Twilight.Core
         internal Flax flxS;   // Полудница, while she is no foe
         internal VlkKnife vlkS, vlkB;   // Волкодлак: his stump, and he himself while he lies
         internal DvoLad dvoL; internal int dvoK;   // Двое из сумы: one of the two lads, which
+        internal Joust jstS; internal int jstK;   // Призрачный турнир: which piece: 0 the barrier, 1 and 2 the flags, 3 his horse, 4 the knight
         internal Krs krsS; internal int krsK;   // Карусель на льду: which piece: 0 the post, 1–7 the pole, 8 the sledge, 9 its near side
         internal Sphinx sphS;   // Каменный сфинкс
         internal Swn swnS, swnA;   // Царевна-лягушка: she, and the arrow in the ground

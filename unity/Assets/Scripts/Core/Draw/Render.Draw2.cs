@@ -226,6 +226,7 @@ namespace Twilight.Core
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
             if (a.thbS != null) { if (a.thbS.st != "drop" && a.thbS.st != "hop" && Abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+            if (a.jstS != null) continue;   // Призрачный турнир: his own horse, the low barrier
             if (a.krsS != null) { if (a.krsK == 0 && Abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
             if (a.sphS != null) { if (Abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
             if (a.oddF != 0 || a.apartS || a.griefS) continue;   // «Чёт и нечет»
@@ -240,7 +241,8 @@ namespace Twilight.Core
           if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
             var name = heroSprite(s); var list = SP[name]; var sp = list[fr % list.Count]; var img = h.facing < 0 ? sp.f : sp.n;
             if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-            l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy - (double)sp.h / 2) - 1); l.globalAlpha = 1;
+            if (Sim.jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
+            else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy - (double)sp.h / 2) - 1); l.globalAlpha = 1; }
           }
           if (heroHid > 0.03) heroBar(h, sx, sy, s);
         } else heroHid = 0;
@@ -741,6 +743,7 @@ namespace Twilight.Core
             if (s.sundew != null) { var k = s.sundew; var H = dewHead(s, k, X, Y); var B = k.end == "bloom"; if (k.end != "wither") light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
             if (s.bkh != null) light(X(s.bkh.x), Y(s.bkh.y), CONFIG.barkhan.r * PPU * 1.25, 0.42 * bkhShow(s.bkh));   // Бархан: the pale sand shows in the dark
             if (s.sman != null && s.sman.st != "gone" && s.sman.st != "lost") { var k = s.sman; bool L = k.st == "man" && k.q >= 1; light(X(k.x) - (L ? k.face * 21 : 0), Y(k.y) - (L ? 28 : 12), L ? 58 : 24 + 10 * k.q, L ? 0.85 : 0.5); }   // Снеговик: snow shows in the dark, the big one's lantern lights the ground
+            if (s.jst != null) { var jm = s.jst; double jq = jm.st == "gone" ? Max(0, 1 - jm.stT) : Min(1, jm.t); light(X(jm.hx), Y(jm.hy) - 20, 62, 0.95 * jq); if (jm.st != "win") { light(X(jm.kx), Y(jm.y - CONFIG.joust.lane) - 24, 62, 0.95 * jq); for (int jd = -1; jd <= 1; jd += 2) light(X(jm.x + jd * CONFIG.joust.half), Y(jm.y) - 34, 44, 0.8 * jstUp(jm)); light(X(jm.x), Y(jm.y) - 20, 50, 0.7 * jstUp(jm)); } }   // Призрачный турнир: ghosts shine, lamps at the flags
             if (s.krs != null) { var kr = s.krs; double kq = krsUp(kr); var (krx, kry) = Sim.krsSled(kr); light(X(kr.x), Y(kr.y) - 40, 70, 0.9 * kq); if (!krsGone(kr) || kr.st == "fly") light(X(krx), Y(kry) - 8, 40, 0.7 * kq); }   // Карусель на льду: the sun on the post, the sledge
             if (s.sph != null) sphLights(s, X, Y, light);   // Каменный сфинкс
             if (s.swnN > 0) swnLights(s, X, Y, light);   // Царевна-лягушка
@@ -1072,6 +1075,7 @@ namespace Twilight.Core
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
         if (s.mlks.Count > 0) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
         if (T(s.dvoN)) { dvoAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("dvo", StringComparison.Ordinal)) dvoFx(f, X, Y); }   // Двое из сумы
+        if (T(s.jstN)) { if (s.jst != null) jstAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("jst", StringComparison.Ordinal)) jstFx(f, X, Y); }   // Призрачный турнир
         if (T(s.krsN)) { if (s.krs != null) krsAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("krs", StringComparison.Ordinal)) krsFx(f, X, Y); }   // Карусель на льду
         if (s.sph != null) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
         if (s.swnN > 0) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs

@@ -43,6 +43,7 @@ namespace Twilight.Core
         if (s.gate != null) actors.Add(new Foe { gateS = s.gate, x = s.gate.x, y = s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
         if (s.dvo != null) dvoActors(s, actors);   // Двое из сумы
+        if (s.jst != null) jstActors(s, actors);   // Призрачный турнир
         if (s.krs != null) krsActors(s, actors);   // Карусель на льду
         if (s.sph != null) actors.Add(new Foe { sphS = s.sph, x = s.sph.x, y = s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
         if (s.anv != null) actors.Add(new Foe { anvS = s.anv, x = s.anv.x, y = s.anv.y - CONFIG.bog.foot });   // Небесная кузня
@@ -122,7 +123,7 @@ namespace Twilight.Core
             double fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
             var fly = onRug ? 0.95 * Min(1, fq * 5, (1 - fq) * 5) + 0.05 * Sin(s.t * 6) : T(h.fly) && !h.fly.mortar ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s)); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
+            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s)); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
             if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
             else if (onRug) rugFlight(s, sx, sy, Y(h.y));
             else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -138,7 +139,7 @@ namespace Twilight.Core
               var fl = h.facing < 0; var bx = sx + (fl ? 9 : -9);
               shadow(bx, sy + 23, 36);
               spr("sailBoat", 1 + Floor(s.t * 7) % 2, bx, sy + 4, fl);
-            } else shadow(sx, sy + 12 + sklHop(s), 12);
+            } else if (!Sim.jstOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
             if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
               if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
               return;
@@ -459,6 +460,7 @@ namespace Twilight.Core
           if (a.combC != null) { combTree(s, a.combC, a.combI, X, Y); return; }   // Гребень Яги
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.dvoL != null) { dvoDraw(s, a, X, Y); return; }   // Двое из сумы
+          if (a.jstS != null) { jstDraw(s, a, X, Y); return; }   // Призрачный турнир
           if (a.krsS != null) { krsDraw(s, a, X, Y); return; }   // Карусель на льду
           if (a.sphS != null) { drawSph(s, a.sphS, X, Y); return; }   // Каменный сфинкс
           if (a.swnS != null) { drawSwn(s, a.swnS, X, Y); return; }   // Царевна-лягушка

@@ -185,6 +185,7 @@ function createGame(seed, opts = {}) {
     bkhT: 1e9, bkh: null, bkhN: 0, bkhCuts: 0, bkhHits: 0, bkhKills: 0, bkhBest: 0, bkhGot: 0, bkhWhole: 0, bkhRich: 0, bkhLost: 0,   // Бархан: the next, the one now, how many came, pieces of crest brought down, blows dealt, foes felled, most felled by one, foes struck, whole crests down, chests, blown away
     smanT: 1e9, sman: null, smanBalls: [], smanN: 0, smanRolled: 0, smanUp: 0, smanBig: 0, smanLost: 0, smanShots: 0, smanYeti: 0, smanNudge: 0, smanThrows: 0, smanHits: 0, smanKills: 0, smanSpoilt: 0, smanBest: 0,   // Снеговик: the next, the ball or the snowman, his snowballs in flight; how many lay, how far rolled, stood up, of them full size, left; shots buried, yetis' balls stuck on, foes shoved; thrown, struck, felled, casters put off, the most felled by one
     drakeT: 1e9, drake: null, drakeN: 0, drakeTaken: 0, drakeLost: 0, drakeHatched: 0, drakeWarm: 0, drakeGulps: 0, drakeBlows: 0, drakeHits: 0, drakeKills: 0, drakeBest: 0, drakeSips: 0,   // Драконье яйцо: the next, the one now, how many lay, picked up, left lying, hatched, s warmed by a fire, burns that warmed it, breaths, foes burnt by them, felled, most by one dragon, fires it drank
+    jstT: 1e9, jst: null, jstN: 0, jstRode: 0, jstPass: 0, jstHits: 0, jstOuts: 0, jstMiss: 0, jstWon: 0, jstLost: 0, jstClean: 0, jstTrod: 0, jstRing: 0, jstKills: 0, jstEased: 0,   // Призрачный турнир: the next, the one now; how many came, those he mounted for, passes, blows on the shield, blows he took, passes lost far off, tourneys won, lost, won without a pass lost; foes ridden down, thrown by the blows, felled by it all, harm spared in the saddle
     krsT: 1e9, krs: null, krsN: 0, krsPushed: 0, krsLaps: 0, krsDone: 0, krsLost: 0, krsHits: 0, krsKills: 0, krsRid: 0, krsBest: 0, krsRings: 0, krsAte: 0, krsTmp: 0, krsEased: 0,   // Карусель на льду: the next, the one now; how many came, those he pushed, whole turns, sledges let fly, those that sank unused, foes struck, felled, scooped up, most by one; bread rings eaten, health of them, till when wounds are lighter, harm spared
     sphT: 1e9, sph: null, sphN: 0, sphAsked: 0, sphRight: 0, sphWrong: 0, sphBored: 0, sphWhole: 0, sphSand: 0, sphStone: 0, sphBest: 0, sphOuch: 0,   // Каменный сфинкс: the next, the one now; how many came, riddles asked, answered right, wrong, those it gave up waiting for, visits with all of them right; foes turned to sand, to stone, most to sand at one answer, times its paw struck him
     swnT: 1e9, swn: null, swnLakes: [], swnFlocks: [], swnN: 0, swnTaken: 0, swnDone: 0, swnLost: 0, swnL: 0, swnR: 0, swnSoaked: 0, swnHits: 0, swnWet: 0, swnKills: 0, swnBest: 0, swnShots: 0, swnGifts: 0,   // Царевна-лягушка: the next, the one now, her lakes and flocks of swans; how many came, arrows picked up, brought, frogs gone without; lakes, flocks, foes in the water, under the swans, of those in the water, felled, most in one dance, shots beaten down, chests
@@ -270,6 +271,7 @@ function createGame(seed, opts = {}) {
   if (MAPS[s.mapId].anvil) s.anvT = CONFIG.anvil.first;
   if (MAPS[s.mapId].sphinx) s.sphT = CONFIG.sphinx.first;
   if (MAPS[s.mapId].carousel) s.krsT = CONFIG.carousel.first;
+  if (MAPS[s.mapId].joust) s.jstT = CONFIG.joust.first;
   if (MAPS[s.mapId].swans) s.swnT = CONFIG.swans.first;
   if (MAPS[s.mapId].drake) s.drakeT = CONFIG.drake.first;
   if (MAPS[s.mapId].snowman) s.smanT = CONFIG.snowman.first;
@@ -549,6 +551,7 @@ function stepGame(s, dt, input) {
     * (s.bowRush > s.t ? BOW.rush : 1)   // Тугой лук: off with the string, after a golden shot
     * (s.sman && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
     * (s.gild ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
+    * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
     * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
     * (s.grief && s.grief.st === 'neck' ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
     * (air ? CONFIG.props.mortar.speed : 1);
@@ -612,6 +615,7 @@ function stepGame(s, dt, input) {
   if (s.vein && !under && !over) veinPush(s, h, CONFIG.bog.foot, h.r);   // Самоцветная жила: solid rock
   if (s.sph && !under && !over) sphPush(s, h, CONFIG.bog.foot, h.r);   // Каменный сфинкс: a solid statue
   if (s.krs && !under && !over) krsPush(s, h, CONFIG.bog.foot, h.r);   // Карусель на льду: a solid post
+  if (s.jst && !under && !over) jstPush(s, h, CONFIG.bog.foot, h.r);   // Призрачный турнир: a solid barrier
   if (s.anv && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
   if (s.hdg && !under && !over && !h.fly) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
   h.moving = (il > 0.05 && !down) || riding || under;
@@ -700,6 +704,7 @@ function stepGame(s, dt, input) {
   if (s.drake || s.t >= s.drakeT) drakeSystem(s, dt);   // Драконье яйцо
   if (s.sph || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
   if (s.krs || s.t >= s.krsT) krsSystem(s, dt);   // Карусель на льду
+  if (s.jst || s.t >= s.jstT) jstSystem(s, dt);   // Призрачный турнир
   if (s.anv || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня
   if (s.sman || s.smanBalls.length || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик
   if (s.bkh || s.t >= s.bkhT) bkhSystem(s, dt);   // Бархан
@@ -3474,6 +3479,7 @@ function enemySystem(s, dt) {
     if (s.vein && !def.float && !def.wobble && !def.ghost) veinPush(s, e, e.r * 0.6, e.r * 0.6);   // and round a crystal vein
     if (s.sph && !def.float && !def.wobble && !def.ghost && !e.boss) sphPush(s, e, e.r * 0.6, e.r * 0.6);   // round the sphinx
     if (s.krs && !def.float && !def.wobble && !def.ghost && !e.boss) krsPush(s, e, e.r * 0.6, e.r * 0.6);   // round the post of the carousel
+    if (s.jst && !def.float && !def.wobble && !def.ghost && !e.boss) jstPush(s, e, e.r * 0.6, e.r * 0.6);   // round the barrier of the tourney
     if (s.anv && !def.float && !def.wobble && !def.ghost && !e.boss) anvPush(s, e, e.r * 0.6, e.r * 0.6);   // and round the anvil
     if (s.hdg) hdgFoe(s, e, def);   // «Живая изгородь»
     if (s.caravan && !s.caravan.end && !def.float && !def.wobble && !def.ghost && !def.dive && !e.boss && caravanPush(s, e, e.r * 0.6, e.r * 0.6) && e.caravanHeld !== s.caravan.n) { e.caravanHeld = s.caravan.n; s.caravanHeld++; }   // and round a ghost camel
@@ -4315,7 +4321,7 @@ function hdgClear(s) {   // nothing solid where it would grow
   const C = CONFIG.hedge, h = s.hero, w = C.cols * C.cell / 2 + 26, H = C.rows * C.cell / 2 + 26;
   const at = o => !!o && Math.abs(o.x - h.x) < w && Math.abs(o.y - h.y) < H;
   if (s.caravan || s.trader && at(s.trader)) return false;
-  for (const o of [s.gate, s.hut, s.organ, s.vein, s.sph, s.anv, s.rick, s.saw, s.samovar, s.sman, s.bkh, s.swn, s.dw, s.sundew, s.drake, s.mill, s.krs]) if (at(o)) return false;
+  for (const o of [s.gate, s.hut, s.organ, s.vein, s.sph, s.anv, s.rick, s.saw, s.samovar, s.sman, s.bkh, s.swn, s.dw, s.sundew, s.drake, s.mill, s.krs, s.jst]) if (at(o)) return false;
   for (const m of s.mounds) if (at(m)) return false;
   return true;
 }
@@ -7161,6 +7167,120 @@ function krsSystem(s, dt) {
   if (Math.abs(k.turn) >= Math.PI * 2 * (k.laps + 1)) krsLap(s, k);
   else if (s.t >= k.till) { krsRiders(s, k, true); k.st = 'gone'; k.stT = 0; s.krsLost++; s.krsBest = Math.max(s.krsBest, k.got); s.events.push('krsgone'); }
 }
+// Призрачный турнир (maps with `joust`): a painted barrier lies along x; a ghost horse waits at his end of it, on the near side, a ghost knight at the other end on the far side. In the saddle he rides at the knight, and as they pass, the blow is
+// his who gallops. `s.jst` {n, x, y (the middle of the barrier, on the ground), t, st, stT s in that, side: his end at first (−1 the left), on: he is in the saddle, kx where the knight is, kd which way he faces, kv how fast he goes, met: this pass is
+// decided, v how fast the hero goes along the barrier, px where he was, won, lost, hop: s.t of the last blow, last: how it ended (1 his, −1 the knight's, 0 missed), till: when the horse is gone, clop: way till the next hoofbeat, hx, hy, hd: where his horse is and which way it faces, seed}; st: 'up' it rises, 'call' they
+// wait for him, 'set' the lance comes down, 'run', 'turn' both at their ends, 'win' the horse is his for a while, 'gone'; e.jstAt: s.t from which it can be ridden down again. Placed by a hash of the run's seed (no s.rng)
+const jstPrey = e => smanPrey(e) && !e.illusion && !e.lasso && !e.hurl && !e.net && !e.bub;
+function jstOn(s) { return !!(s.jst && s.jst.on); }
+function jstPost(M) { return [M.x + M.side * CONFIG.joust.half, M.y + CONFIG.joust.lane]; }   // where his horse waits
+function jstSolid(M) { return M.st !== 'win' && M.st !== 'gone' && M.t > CONFIG.joust.rise * 0.5; }
+function jstPush(s, o, foot, pad) {   // the barrier: round it, not over it
+  const M = s.jst, C = CONFIG.joust; if (!jstSolid(M)) return;
+  const dx = o.x - M.x, dy = o.y + foot - M.y, R = 3 + pad, nx = Math.max(-C.half, Math.min(C.half, dx)), ax = dx - nx, d = Math.hypot(ax, dy);
+  if (d >= R) return;
+  if (ax === 0) { o.y = M.y - foot + (dy < 0 ? -R : R); return; }
+  o.x = M.x + nx + ax * R / d; o.y = M.y - foot + dy * R / d;
+}
+function jstPlace(s, C, n) {
+  const h = s.hero, foot = CONFIG.bog.foot, u = j => bogHash(s.bogSeed, 9300 + n, j), way = h.moving ? Math.atan2(h.dirY, h.dirX) : u(1) * Math.PI * 2;
+  if (s.hdg || s.chmIn) return null;
+  for (let i = 0; i < 9; i++) {   // ahead of him first, wider and wider to the sides, till nothing solid stands in the way
+    const a = way + (u(10 + i) - 0.5) * (0.8 + i * 0.7), d = C.dist[0] + u(20 + i) * (C.dist[1] - C.dist[0]), hx = h.x + Math.cos(a) * d, hy = h.y + foot + Math.sin(a) * d, side = Math.abs(Math.cos(a)) > 0.3 ? (Math.cos(a) > 0 ? -1 : 1) : u(30 + i) < 0.5 ? -1 : 1, x = hx - side * C.half, y = hy - C.lane;
+    let ok = true; for (const o of [s.gate, s.mill, s.pend, s.hut, s.altar]) if (o && Math.abs(o.x - x) < C.half + 66 && Math.abs(o.y - y) < 62) ok = false;
+    for (const m of s.mounds) if (Math.abs(m.x - x) < C.half + 20 && Math.abs(m.y - y) < 34) ok = false;
+    if (ok) return { n, x, y, t: 0, st: 'up', stT: 0, side, on: false, kx: x - side * C.half, kd: side, kv: 0, met: false, v: 0, px: h.x, won: 0, lost: 0, hop: -9, last: 0, till: 1e9, clop: 0, hx: x + side * C.half, hy: y + C.lane, hd: -side, seed: u(0) };
+  }
+  return null;
+}
+function jstTread(s, M, x, y, ux, uy, part, own) {   // whoever is under the hooves
+  const C = CONFIG.joust, L = [], src = s.dmgSrc, k0 = s.kills;
+  forEnemiesNear(s, x, y, C.body + 14, e => { if (jstPrey(e) && !(e.jstAt > s.t) && Math.hypot(e.x - x, e.y + e.r * 0.6 - y) < C.body + e.r) L.push(e); });
+  if (!L.length) return;
+  s.dmgSrc = null;
+  for (const e of L) {
+    const sd = (e.x - x) * -uy + (e.y + e.r * 0.6 - y) * ux < 0 ? -1 : 1, big = e.boss || e.elite;
+    e.jstAt = s.t + C.again2; if (!big) e.dazeT = Math.max(e.dazeT || 0, 0.4); if (own) s.jstTrod++;
+    addFx(s, { type: 'jsttrod', x: e.x, y: e.y + e.r * 0.6, n: e.id % 8, t: 0, life: 0.45 });
+    damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.own : Math.max(C.dmg * enemyHpMul(s), e.maxHp * part), ux * 0.5 - uy * sd * 0.85, uy * 0.5 + ux * sd * 0.85, big ? 0 : C.kb);
+  }
+  s.dmgSrc = src; s.jstKills += s.kills - k0;
+  s.events.push('jsttrod');
+}
+function jstRing(s, M, x, y) {   // lance on shield: it throws the crowd round them
+  const C = CONFIG.joust, L = [], src = s.dmgSrc, k0 = s.kills;
+  forEnemiesNear(s, x, y, C.ring + 14, e => { if (jstPrey(e) && Math.hypot(e.x - x, e.y - y) < C.ring + e.r) L.push(e); });
+  s.dmgSrc = null;
+  for (const e of L) { const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy) || 1, big = e.boss || e.elite; if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, C.daze); damageEnemy(s, e, e.boss ? e.maxHp * C.clashBoss : e.elite ? e.maxHp * C.clashOwn : Math.max(C.dmg * enemyHpMul(s), e.maxHp * C.clash), dx / d, dy / d, big ? 0 : C.clashKb); }
+  s.dmgSrc = src; s.jstRing += L.length; s.jstKills += s.kills - k0;
+}
+function jstMeet(s, M) {   // they pass: whose is the blow?
+  const C = CONFIG.joust, h = s.hero, gy = h.y + CONFIG.bog.foot - M.y, near = gy > 0 && gy < C.wide && Math.abs(h.x - M.x) < C.half + 26, x = (h.x + M.kx) / 2;
+  M.met = true; M.hop = s.t; s.jstPass++;
+  if (near && -M.v * M.kd >= C.need) {
+    M.won++; M.last = 1; s.jstHits++;
+    addFx(s, { type: 'jstclash', x, y: M.y - 14, a: M.kd, n: M.won, r: C.ring, seed: M.seed + M.won, t: 0, life: 0.8 });
+    s.events.push('jsthit' + (M.won - 1)); jstRing(s, M, x, M.y);
+    if (M.won >= C.score) jstWin(s, M);
+    return;
+  }
+  M.lost++; M.last = near ? -1 : 0;
+  if (near) { s.jstOuts++; s.events.push('jstouch'); addFx(s, { type: 'jstsmite', x: h.x, y: h.y - 8, a: M.kd, n: 0, r: 20, seed: M.seed, t: 0, life: 0.6 }); hurtHero(s, C.hurt + C.perMin * s.t / 60, 'joust', M.kx, h.y); }
+  else { s.jstMiss++; s.events.push('jstmiss'); }
+}
+function jstWin(s, M) {   // out of the saddle with him
+  const C = CONFIG.joust, foot = CONFIG.bog.foot;
+  M.st = 'win'; M.stT = 0; M.till = s.t + (M.lost ? C.keep : C.clean); s.jstWon++; if (!M.lost) s.jstClean++;
+  s.pickups.push({ kind: 'coin', x: M.kx, y: M.y - 6 - foot, v: C.coin });
+  s.events.push('jstwin');
+}
+function jstEnd(s, M, ev) { M.on = false; M.st = 'gone'; M.stT = 0; s.events.push(ev); }
+function jstSystem(s, dt) {
+  const C = CONFIG.joust, h = s.hero, foot = CONFIG.bog.foot;
+  if (!s.jst) {
+    if (s.t < s.jstT) return;
+    s.jstT = s.t + C.every;
+    if (s.finale && !s.endless) return;
+    const P = jstPlace(s, C, s.jstN + 1);
+    if (!P) { s.jstT = s.t + C.again; return; }
+    s.jst = P; s.jstN++;
+    s.events.push('jstup');
+  }
+  const M = s.jst, free = h.hp > 0 && !s.over && !h.fly && mortarFree(s) && !s.swap;
+  M.t += dt; M.stT += dt;
+  M.v += ((h.x - M.px) / dt - M.v) * Math.min(1, dt * 9); M.px = h.x;
+  if (M.on && !free) { jstEnd(s, M, 'jstoff'); return; }
+  if (M.on) { if (!h.moving && (M.st === 'set' || M.st === 'turn' && (h.x - M.x) * M.kd > C.half * 0.6)) h.facing = -M.kd; M.hx = h.x; M.hy = h.y + foot; M.hd = h.facing < 0 ? -1 : 1; }   // at rest he turns to the knight
+  if (M.on && (h.moving || h.dashT > 0)) {
+    const v = CONFIG.hero.speed * C.pace; M.clop -= v * dt; if (M.clop <= 0) { M.clop += 26; s.events.push('jstclop'); }
+    jstTread(s, M, h.x, h.y + foot, h.dirX, h.dirY, M.st === 'win' ? C.tread : C.hit, true);
+  }
+  if (M.st === 'up') { if (M.stT >= C.rise) { M.st = 'call'; M.stT = 0; M.till = s.t + C.wait; } return; }
+  if (M.st === 'call') {
+    const [x, y] = jstPost(M);
+    if (free && Math.hypot(h.x - x, h.y + foot - y) < C.mount) { M.on = true; M.st = 'set'; M.stT = 0; M.v = 0; M.till = 1e9; M.clop = 0; s.jstRode++; s.events.push('jstmount'); } else if (s.t >= M.till) jstEnd(s, M, 'jstgone');
+    return;
+  }
+  if (M.st === 'set') { if (M.stT >= C.set) { M.st = 'run'; M.stT = 0; M.kv = 0; M.met = false; s.events.push('jstrun'); } return; }
+  if (M.st === 'run') {
+    const top = C.foe * (1 + C.faster * (M.met ? M.won + M.lost - 1 : M.won + M.lost)); M.kv = Math.min(top, M.kv + top * dt / C.spur); M.kx += M.kd * M.kv * dt;
+    const end = M.x + M.kd * C.half, there = (M.kx - end) * M.kd >= 0;
+    jstTread(s, M, M.kx, M.y - C.lane, M.kd, 0, C.trample, false);
+    if (!M.met && ((M.kx - h.x) * M.kd >= -3 || there)) { jstMeet(s, M); if (M.st !== 'run') return; }
+    if (!there) return;
+    M.kx = end;
+    if (M.lost >= C.score) { s.jstLost++; jstEnd(s, M, 'jstlose'); return; }
+    M.kd = -M.kd; M.st = 'turn'; M.stT = 0;
+    return;
+  }
+  if (M.st === 'turn') {   // he waits for the hero to be at the other end
+    if (M.stT >= C.turn && ((h.x - M.x) * M.kd >= C.half * 0.6 || M.stT >= C.late)) { M.st = 'set'; M.stT = 0; s.events.push('jstset'); }
+    return;
+  }
+  if (M.st === 'win') { if (s.t >= M.till) jstEnd(s, M, 'jstoff'); return; }
+  if (M.stT >= C.gone) s.jst = null;
+}
+
 // Каменный сфинкс (maps with `sphinx`): a stone sphinx comes up out of the sand and asks riddles about the foes he has met in this run; he answers with his feet, on one of three slabs.
 // `s.sph` {n, x, y (the middle of its base), t, st 'up' | 'ask' | 'yes' | 'no' | 'bow' | 'gone', stT, q which riddle, opts: the kinds on the slabs, right, pick: which slab (−1: none yet),
 // had: the riddles it has asked, on: the slab he stands on (−1), fill: s he has, off: the slab he must step off first (−1), got: right answers, at: when it next slows them, struck, px, py
@@ -11508,6 +11628,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.stats.evade > 0 && ENEMIES[by] && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
   const h = s.hero;
   let d = Math.max(1, dmg - s.stats.armor);
+  if (jstOn(s)) { const x = d * (1 - CONFIG.joust.soft); d -= x; s.jstEased += x; }   // Призрачный турнир: high up in the saddle
   if (s.t < s.krsTmp) { const x = d * (1 - CONFIG.carousel.soft); d -= x; s.krsEased += x; }   // Карусель на льду: behind the pole
   if (s.t < s.anvTmp) { const x = d * CONFIG.anvil.soft; d -= x; s.anvEased += x; }   // Небесная кузня: tempered in its sparks
   if (s.mntT > 0 && ENEMIES[by]) { const x = d * CONFIG.elite.traits.mantle.soft; d -= x; s.mntSaved += x; }   // Элита в мантии: velvet and ermine soften the blow
@@ -21965,6 +22086,7 @@ function loadRun(json) {
   s.samT = s.samT ?? (MAPS[s.mapId].samovar ? s.t + 30 : 1e9); s.samovar = s.samovar || null; for (const k of ['samN', 'samCones', 'samBoils', 'samCold', 'samHits', 'samKills', 'samBest', 'samShots', 'samTeas', 'briskT']) s[k] = s[k] || 0;   // and before the samovar (C284)
   s.sawT = s.sawT ?? (MAPS[s.mapId].seesaw ? s.t + 30 : 1e9); s.saw = s.saw || null; for (const k of ['sawN', 'sawFlips', 'sawThrown', 'sawHits', 'sawKills', 'sawBest', 'sawRich', 'sawLost', 'sawBored']) s[k] = s[k] || 0;   // and before the plank (C342)
   s.smanT = s.smanT ?? (MAPS[s.mapId].snowman ? s.t + 30 : 1e9); s.sman = s.sman || null; s.smanBalls = s.smanBalls || []; for (const k of ['smanN', 'smanRolled', 'smanUp', 'smanBig', 'smanLost', 'smanShots', 'smanYeti', 'smanNudge', 'smanThrows', 'smanHits', 'smanKills', 'smanSpoilt', 'smanBest']) s[k] = s[k] || 0;   // and before the snowman (C297)
+  s.jstT = s.jstT ?? (MAPS[s.mapId].joust ? s.t + 30 : 1e9); s.jst = s.jst || null; for (const k of ['jstN', 'jstRode', 'jstPass', 'jstHits', 'jstOuts', 'jstMiss', 'jstWon', 'jstLost', 'jstClean', 'jstTrod', 'jstRing', 'jstKills', 'jstEased']) s[k] = s[k] || 0;   // before Призрачный турнир (C387)
   s.krsT = s.krsT ?? (MAPS[s.mapId].carousel ? s.t + 30 : 1e9); s.krs = s.krs || null; for (const k of ['krsN', 'krsPushed', 'krsLaps', 'krsDone', 'krsLost', 'krsHits', 'krsKills', 'krsRid', 'krsBest', 'krsRings', 'krsAte', 'krsTmp', 'krsEased']) s[k] = s[k] || 0;   // before Карусель на льду (C378)
   s.sphT = s.sphT ?? (MAPS[s.mapId].sphinx ? s.t + 30 : 1e9); s.sph = s.sph || null; for (const k of ['sphN', 'sphAsked', 'sphRight', 'sphWrong', 'sphBored', 'sphWhole', 'sphSand', 'sphStone', 'sphBest', 'sphOuch']) s[k] = s[k] || 0;   // and before the sphinx (C369)
   s.swnT = s.swnT ?? (MAPS[s.mapId].swans ? s.t + 30 : 1e9); s.swn = s.swn || null; s.swnLakes = s.swnLakes || []; s.swnFlocks = s.swnFlocks || []; for (const k of ['swnN', 'swnTaken', 'swnDone', 'swnLost', 'swnL', 'swnR', 'swnSoaked', 'swnHits', 'swnWet', 'swnKills', 'swnBest', 'swnShots', 'swnGifts']) s[k] = s[k] || 0;   // and before the frog tsarevna (C360)
@@ -22013,7 +22135,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

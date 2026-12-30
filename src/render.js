@@ -1023,7 +1023,7 @@ function createRenderer(canvas) {
   // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
   // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
   function heroUp(s) {
-    if (!inMortar(s)) return 0;
+    if (!inMortar(s)) return jstLift(s);   // Призрачный турнир: in the saddle
     const M = CONFIG.props.mortar, f = s.hero.fly, a = Math.min(1, (s.t - f.t0) / M.up), b = Math.max(0, Math.min(1, (f.end - s.t) / M.down));
     const rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Math.sin(a * Math.PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
     return Math.round((M.lift * PPU + Math.sin(s.t * 3.1) * 2) * k);
@@ -8142,6 +8142,112 @@ function createRenderer(canvas) {
     for (let i = 0; i < 12; i++) { const a = i * 0.55 + f.seed * 3, d = (12 + 30 * hash(i, 4)) * e, z = Math.sin(Math.min(1, q * 1.3) * Math.PI) * (18 + 16 * hash(i, 6)), t = a + q * 9; l.globalAlpha = Math.min(1, (1 - q) * 2.4); krsBar(x + Math.cos(a) * d - Math.cos(t) * 5, y + Math.sin(a) * d * 0.72 - z - Math.sin(t) * 4, x + Math.cos(a) * d + Math.cos(t) * 5, y + Math.sin(a) * d * 0.72 - z + Math.sin(t) * 4, ['#cc2c34', '#ffcc44', '#855028', '#2850b4'][i % 4], 3); }
     l.globalAlpha = 1;
   }
+  // Призрачный турнир (jstSystem in core.js). `jstUp`: how much of the barrier is out of the ground; `jstLift`: how many pixels up the saddle holds him; `jstAim`: 0 the lance upright, 1 couched; `jstGait`: which frame; `jstSteed`: a horse whose hooves stand
+  // at (x, y); `jstLance`; `jstGround`: the sand of the two lanes, where to gallop or to wait; `jstActors`: barrier, flags, horses, each at its depth in the crowd; `jstDraw`: one of them; `jstAir`: over the crowd: the score, arrows; `jstFx`: dust, splinters
+  const jstUp = M => { const C = CONFIG.joust, q = M.st === 'win' ? Math.max(0, 1 - M.stT / 0.7) : M.st === 'gone' ? M.won >= C.score ? 0 : Math.max(0, 1 - M.stT / C.gone) : Math.min(1, M.t / C.rise); return q * (2 - q); };
+  function jstBob(t) { return Math.round(Math.sin(Math.floor(t * 12) % 6 / 6 * Math.PI * 2 + 0.6) * 2); }   // as the horse's frames go
+  function jstLift(s) { if (!jstOn(s) || s.over) return 0; const M = s.jst, q = M.won + M.lost ? 1 : Math.min(1, M.st === 'set' ? M.stT / 0.28 : 1); return Math.round(29 * q + Math.sin(q * Math.PI) * 9) + (s.hero.moving ? jstBob(s.t) : 0); }
+  function jstAim(s, M) { return M.st === 'set' ? Math.min(1, M.stT / 0.5) : M.st === 'run' ? M.met ? Math.max(0, 1 - (s.t - M.hop) / 0.6) : 1 : 0; }
+  const jstGait = (t, run) => run ? Math.floor(t * 12) % 6 : 6 + Math.floor(t * 1.6) % 2;
+  function jstSteed(side, x, y, dir, t, run, al) {
+    const im = SP.jstHorse[jstGait(t, run) + side * 8], x0 = Math.round(x) - (dir < 0 ? 40 : 25), y0 = Math.round(y) - 52;
+    if (run) for (let i = 2; i > 0; i--) { l.globalAlpha = al * (0.3 - i * 0.09); l.drawImage(dir < 0 ? im.f : im.n, x0 - dir * i * 9, y0); }   // it leaves a pale trail of itself
+    l.globalAlpha = al; l.drawImage(dir < 0 ? im.f : im.n, x0, y0);
+    for (let i = 0; i < 7; i++) {   // cold fire at the hooves
+      const q = (t * 2.2 + hash(i, 3)) % 1, u = (hash(i, 5) - 0.5) * 44 - (run ? dir * q * 22 : 0); l.globalAlpha = al * (1 - q) * 0.85; l.fillStyle = side ? i % 2 ? '#ff6a4a' : '#ffb07a' : i % 2 ? '#8af0ff' : '#e6fcff';
+      const z = q < 0.4 ? 3 : 2; l.fillRect(Math.round(x + u), Math.round(y - 1 - q * (run ? 9 : 15)), z, z);
+    }
+    l.globalAlpha = 1;
+  }
+  function jstLance(x, y, k, dir, side, al, broken) {   // from the hand (x, y)
+    const an = -1.36 + 1.3 * k, ux = Math.cos(an) * dir, uy = Math.sin(an), n = broken ? 16 : 46, c = side ? ['#cc2438', '#40304e'] : ['#ffffff', '#3a78f0'];
+    l.globalAlpha = al; l.fillStyle = '#1c0c14'; for (let i = -12; i <= n; i++) l.fillRect(Math.round(x + ux * i) - 2, Math.round(y + uy * i) - 2, 5, 5);
+    for (let i = -11; i < n; i++) { const m = i > 40; l.fillStyle = m ? '#fff2a0' : c[Math.floor((i + 20) / 5) % 2]; l.fillRect(Math.round(x + ux * i) - 1, Math.round(y + uy * i) - 1, m ? 2 : 3, m ? 2 : 3); }
+    for (let i = 3; i < 8; i++) { const r = 8 - i; l.fillStyle = i < 5 ? '#ffc83a' : '#d8921e'; for (let j = -r; j <= r; j++) l.fillRect(Math.round(x + ux * i - uy * j), Math.round(y + uy * i + ux * j), 2, 2); }   // the guard before his hand
+    l.globalAlpha = 1;
+  }
+  function jstMark(x, y, r, t) {   // here! a ring closing in on the spot
+    const S = 0.42; for (let p = 0; p < 2; p++) { const R = r * (p ? 1 : 1.75 - 0.75 * (t * 1.3 % 1)); l.globalAlpha = p ? 1 : t * 1.3 % 1; for (let i = 0; i < 34; i++) { const a = (i + (p ? t * 5 % 1 : 0)) / 34 * Math.PI * 2; l.fillStyle = i % 2 ? '#ffd84a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * R) - 1, Math.round(y + Math.sin(a) * R * S) - 1, 3, 2); } }
+    l.globalAlpha = 1;
+  }
+  function jstGround(s, X, Y) {
+    const M = s.jst, C = CONFIG.joust, q = jstUp(M), y = Math.round(Y(M.y)), L = Math.round(C.lane * PPU), x0 = Math.round(X(M.x - C.half)) - 24, w = Math.round(C.half * 2 * PPU) + 48;
+    for (let i = 0; i < w; i += 4) {   // sand strewn for the horses, ragged at the edges
+      const e = Math.min(1, i / 26, (w - i) / 26) * q, a = Math.round((L + 13 + (hash(i, M.n) - 0.5) * 6) * e), b = Math.round((L + 11 + (hash(i, 7) - 0.5) * 6) * e); if (a < 2) continue;
+      l.globalAlpha = 0.5; l.fillStyle = '#d8bc84'; l.fillRect(x0 + i, y - a, 4, a + b); l.globalAlpha = 0.45; l.fillStyle = '#8a6c44'; l.fillRect(x0 + i, y - a, 4, 1); l.fillRect(x0 + i, y + b - 1, 4, 1);
+      if (e > 0.9 && hash(i, 11) > 0.45) { const v = hash(i, 13), z = v > 0.5 ? L : -L; l.globalAlpha = 0.55; l.fillStyle = '#6e5232'; l.fillRect(x0 + i, y + z + Math.round((v * 4 % 1 - 0.5) * 14), 3, 2); }   // hoofprints
+    }
+    l.globalAlpha = 1;
+    if (M.st === 'call') { const [px, py] = jstPost(M); jstMark(X(px), Y(py) - 2, 24, s.t); }
+    if (M.st === 'turn' && M.on) jstMark(X(M.x + M.kd * C.half), y + L, 20, s.t);
+    if (M.on && (M.st === 'set' || M.st === 'run' && !M.met)) for (let i = 0; i < 7; i++) {   // that way!
+      const u = (i + s.t * 2.6 % 1) / 7, cx = X(M.x + M.kd * C.half * 0.9 - M.kd * u * C.half * 1.75), d = -M.kd; l.globalAlpha = Math.min(1, u * 5, (1 - u) * 5) * 0.95;
+      for (let p = 0; p < 2; p++) { l.fillStyle = p ? '#ffd84a' : '#5a3210'; for (let j = 0; j < 7; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(cx - d * j * 1.3) - (p ? 1 : 2), Math.round(y + L + sd * j * 1.1) - (p ? 1 : 1), p ? 3 : 5, p ? 2 : 4); }
+    }
+    l.globalAlpha = 1;
+  }
+  function jstActors(s, actors) {
+    const M = s.jst, C = CONFIG.joust, foot = CONFIG.bog.foot, won = M.won >= C.score;
+    if (jstUp(M) > 0) { actors.push({ jstS: M, k: 0, x: M.x, y: M.y - foot }); for (const d of [-1, 1]) actors.push({ jstS: M, k: d === M.side ? 1 : 2, x: M.x + d * (C.half + 7), y: M.y - foot + 0.1 }); }
+    actors.push({ jstS: M, k: 3, x: M.hx, y: M.hy - foot + 0.02 });
+    if (!won || M.st === 'win' && M.stT < 1.6) actors.push({ jstS: M, k: 4, x: M.kx, y: M.y - C.lane - foot });
+  }
+  function jstDraw(s, a, X, Y) {
+    const M = a.jstS, C = CONFIG.joust, q = jstUp(M), x = Math.round(X(a.x)), y = Math.round(Y(a.y + CONFIG.bog.foot)), h = s.hero;
+    if (a.k < 3) {
+      const sh = Math.round((1 - q) * (a.k ? 58 : 26)), wob = q < 1 && M.st === 'up' ? Math.floor(s.t * 30) % 2 : 0;
+      l.save(); l.beginPath(); l.rect(x - 150, y - 80, 300, 83); l.clip();
+      if (a.k) l.drawImage(SP.jstFlag[(a.k - 1) * 4 + Math.floor(s.t * 7) % 4].n, x - 7 + wob, y - 56 + sh);
+      else { for (let i = 0; i < 8; i++) l.drawImage(SP.jstRail[(i < 4) === (M.side < 0) ? 0 : 1].n, x - 136 + i * 34 + wob, y - 22 + sh); l.drawImage(SP.jstRail[2].n, x - 7 + wob, y - 22 + sh); }
+      l.restore(); return;
+    }
+    const fade = M.st === 'up' ? Math.min(1, M.stT / 0.8) : M.st === 'gone' ? Math.max(0, 1 - M.stT / C.gone) : 1;
+    if (a.k === 3) {   // his
+      if (M.on && !s.over) { jstMount(s, X, Y, M.till - s.t < 2 && Math.floor(s.t * 9) % 2 ? 0.55 : 1); return; }
+      const off = M.st === 'gone' && M.won + M.lost > 0, xx = off ? x + M.hd * M.stT * 170 : x; shadow(xx, y, Math.round(40 * fade)); jstSteed(0, xx, y - Math.round((1 - fade) * 10), M.hd, s.t, off, 0.96 * fade); return;   // its work done, it gallops away
+    }
+    const run = M.st === 'run' && M.kv > 0, k = jstAim(s, M), al = 0.96 * fade;   // the knight
+    if (M.st === 'win') {   // out of the saddle he goes; his horse gallops on and melts away
+      const u = Math.min(1, M.stT / 0.7), d = -M.kd, xx = x + d * u * 40, yy = y - 28 * (1 - u) - Math.sin(u * Math.PI) * 26 - 8, g = Math.max(0, 1 - Math.max(0, M.stT - 0.9) / 0.7), im = SP.jstRider[2];
+      jstSteed(1, x + M.kd * M.stT * 150, y, M.kd, s.t, true, Math.max(0, 1 - M.stT / 0.8));
+      l.globalAlpha = g; l.save(); l.translate(Math.round(xx), Math.round(yy)); l.rotate(d * Math.round(Math.min(1, u * 1.15) * 6) * Math.PI / 4); l.drawImage(M.kd < 0 ? im.f : im.n, -20, -20); l.restore();
+      for (let i = 0; i < 12; i++) { const p = (s.t * 1.1 + i / 12) % 1; l.globalAlpha = (1 - p) * (u < 1 ? 0 : 1) * Math.min(1, g * 2); l.fillStyle = i % 2 ? '#d6cdf0' : '#ff8a7a'; l.fillRect(Math.round(xx - 16 + i * 3 + Math.sin(p * 5 + i) * 3), Math.round(yy + 6 - p * 34), 2, 3); }
+      l.globalAlpha = 1; return;
+    }
+    shadow(x, y, Math.round(40 * fade)); const yy = y - Math.round((1 - fade) * 10), bob = run ? jstBob(s.t) : 0, hit = M.last === 1 && s.t - M.hop < 0.8 && M.st !== 'set', pose = hit ? 2 : k > 0.5 ? 1 : 0, im = SP.jstRider[pose];
+    if (!hit && pose === 0) jstLance(x + M.kd * 7, yy - 34 - bob, k, M.kd, 1, al, M.last === -1 && s.t - M.hop < 1);
+    jstSteed(1, x, yy, M.kd, s.t, run, al);
+    l.globalAlpha = al; l.drawImage(M.kd < 0 ? im.f : im.n, x - (M.kd < 0 ? 21 : 18), yy - 64 - bob); l.globalAlpha = 1;
+    if (!hit && pose === 1) jstLance(x + M.kd * 6, yy - 38 - bob, k, M.kd, 1, al, M.last === -1 && s.t - M.hop < 1);
+  }
+  function jstMount(s, X, Y, al) {   // the horse under him, over his legs; the lance in his hand
+    const M = s.jst, h = s.hero, x = X(h.x), y = Math.round(Y(h.y + CONFIG.bog.foot)), d = h.facing < 0 ? -1 : 1, up = jstLift(s), k = jstAim(s, M);
+    shadow(x, y, 40); jstSteed(0, x, y, d, s.t, h.moving, al);
+    if (up > 14) jstLance(Math.round(x) + d * 7, y + 1 - up, k, d, 0, al, M.last === 1 && s.t - M.hop < 1 && M.st !== 'set');
+  }
+  function jstAir(s, X, Y) {
+    const M = s.jst, C = CONFIG.joust, q = jstUp(M), x = Math.round(X(M.x)), y = Math.round(Y(M.y));
+    if (q > 0.9 && M.st !== 'gone') for (let i = 0; i < C.score * 2; i++) {   // little shields over the middle: the passes of each
+      const his = i < C.score, j = his ? C.score - 1 - i : i - C.score, on = j < (his ? M.won : M.lost), hot = on && s.t - M.hop < 0.9 && j === (his ? M.won : M.lost) - 1 && Math.floor(s.t * 12) % 2, bx = x + (his ? -1 : 1) * (8 + j * 12) - 4, by = y - 38 - (hot ? 3 : 0);
+      l.fillStyle = '#1c0c14'; l.fillRect(bx - 1, by - 1, 10, 8); l.fillRect(bx, by + 7, 8, 2); l.fillRect(bx + 2, by + 9, 4, 1);
+      l.fillStyle = on ? hot ? '#ffffff' : his ? '#3a8aff' : '#ff3a4a' : '#6e6484'; l.fillRect(bx, by, 8, 6); l.fillRect(bx + 1, by + 6, 6, 1); l.fillRect(bx + 2, by + 7, 4, 1); if (on) { l.fillStyle = '#fff2a0'; l.fillRect(bx + 3, by + 1, 2, 5); l.fillRect(bx + 1, by + 2, 6, 2); }
+    }
+    const t = M.st === 'call' ? jstPost(M) : M.st === 'turn' && M.on && (s.hero.x - M.x) * M.kd < C.half * 0.6 ? [M.x + M.kd * C.half, M.y + C.lane] : null;
+    if (t && !s.over) { const ax = Math.round(X(t[0])), ay = Math.round(Y(t[1])) - (M.st === 'call' ? 66 : 26) + Math.round(Math.sin(s.t * 6) * 3); for (let p = 0; p < 2; p++) { l.fillStyle = p ? '#ffd84a' : '#1c0c14'; const o = p ? 0 : 1; l.fillRect(ax - 2 - o, ay - 9 - o, 5 + o * 2, 9 + o); for (let i = 0; i < 6; i++) l.fillRect(ax - 6 + i - o, ay + i - (p ? 0 : 1), 13 - i * 2 + o * 2, p ? 1 : 3); } }
+  }
+  function jstFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'jsttrod') { for (let i = 0; i < 7; i++) { const a = i * 0.9 + f.n, d = 3 + e * (9 + i % 3 * 4), z = i % 2 ? 4 : 3; l.globalAlpha = (1 - q) * 0.9; l.fillStyle = i % 3 ? '#e2cda0' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.6 - Math.sin(q * Math.PI) * 5), z, z); } l.globalAlpha = 1; return; }
+    const mine = f.type === 'jstclash', R = f.r * PPU, n = mine ? 26 : 14;
+    if (mine) for (let i = 0; i < 3; i++) { const r = R * (0.25 + e * (0.75 - i * 0.16)); l.globalAlpha = (1 - q) * (0.9 - i * 0.2); l.fillStyle = i ? '#ffe9a8' : '#ffffff'; for (let j = 0; j < 56; j++) { const a = j / 56 * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + 14 * PPU + Math.sin(a) * r * 0.6) - 1, 3, 2); } }   // the crowd is thrown back
+    const y1 = mine ? y - 22 : y - 18;
+    if (q < 0.45) { l.globalAlpha = 1; const r = (mine ? 26 : 16) * Math.min(1, 0.35 + q * 3); for (let p = 0; p < 2; p++) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + f.seed * 6, m = (i % 2 ? 0.55 : 1) * r * (p ? 0.62 : 1); for (let j = 0; j < m; j++) { const z = Math.max(1, Math.round((1 - j / m) * (p ? 4 : 6))); l.fillStyle = p ? '#ffffff' : mine ? '#ffc83a' : '#ff4a4a'; l.fillRect(Math.round(x + Math.cos(a) * j - z / 2), Math.round(y1 + Math.sin(a) * j - z / 2), z, z); } } }
+    for (let i = 0; i < n; i++) {   // splinters of the lance
+      const a = hash(i, 3) * 6.28 + f.seed, d = (10 + 44 * hash(i, 5)) * e, z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (14 + 24 * hash(i, 8)), t = a * 2 + q * 11, px = x + f.a * -12 * e + Math.cos(a) * d, py = y1 + Math.sin(a) * d * 0.6 - z + e * 26;
+      l.globalAlpha = Math.min(1, (1 - q) * 2.2); krsBar(px - Math.cos(t) * 4, py - Math.sin(t) * 3, px + Math.cos(t) * 4, py + Math.sin(t) * 3, i % 4 === 3 ? '#ffc83a' : i % 2 ? '#ffffff' : mine ? '#3a78f0' : '#cc2438', 2);
+    }
+    l.globalAlpha = 1;
+  }
   // Каменный сфинкс: the sand it came out of, the ring in which nobody hurries, its slabs
   const SPH_Y = 37, SPH_PIC = { most: 0, least: 1, tough: 2, quick: 3, bite: 4 };   // its picture's middle over its base; the bubble's picture for each question
   function sphUp(k) { const C = CONFIG.sphinx, q = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.gone) : Math.min(1, k.t / C.rise); return q * (2 - q); }
@@ -12663,6 +12769,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
+    if (s.jst) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
     if (s.krs) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
     if (s.sph) sphGround(s, X, Y);   // Каменный сфинкс: its slabs, under the crystals
     if (s.swnN) swnGround(s, X, Y);   // Царевна-лягушка: her pad, her lakes, the shadows of her swans: under the crystals
@@ -14037,6 +14144,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
+    if (s.jst) jstActors(s, actors);   // Призрачный турнир
     if (s.krs) krsActors(s, actors);   // Карусель на льду
     if (s.sph) actors.push({ sphS: s.sph, x: s.sph.x, y: s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
     if (s.anv) actors.push({ anvS: s.anv, x: s.anv.x, y: s.anv.y - CONFIG.bog.foot });   // Небесная кузня
@@ -14110,7 +14218,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         const fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
         const fly = onRug ? 0.95 * Math.min(1, fq * 5, (1 - fq) * 5) + 0.05 * Math.sin(s.t * 6) : h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
         else if (onRug) rugFlight(s, sx, sy, Y(h.y));
         else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -14126,7 +14234,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
           const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
           shadow(bx, sy + 23, 36);
           spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
-        } else shadow(sx, sy + 12 + sklHop(s), 12);
+        } else if (!jstOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
@@ -14498,6 +14606,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
+      if (a.jstS) { jstDraw(s, a, X, Y); continue; }   // Призрачный турнир
       if (a.krsS) { krsDraw(s, a, X, Y); continue; }   // Карусель на льду
       if (a.sphS) { drawSph(s, a.sphS, X, Y); continue; }   // Каменный сфинкс
       if (a.anvS) { drawAnv(s, a.anvS, X, Y); continue; }   // Небесная кузня
@@ -15551,6 +15660,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+        if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
         if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
         if (a.sphS) { if (Math.abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
         if (a.oddF || a.apart || a.grief) continue;   // «Чёт и нечет»
@@ -15565,7 +15675,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
         const name = heroSprite(s), list = SP[name], sp = list[fr % list.length], img = h.facing < 0 ? sp.f : sp.n;
         if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-        l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1;
+        if (jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
+        else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1; }
       }
       if (heroHid > 0.03) heroBar(h, sx, sy, s);
     } else heroHid = 0;
@@ -16052,6 +16163,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.jst) { const M = s.jst, q = M.st === 'gone' ? Math.max(0, 1 - M.stT) : Math.min(1, M.t); light(X(M.hx), Y(M.hy) - 20, 62, 0.95 * q); if (M.st !== 'win') { light(X(M.kx), Y(M.y - CONFIG.joust.lane) - 24, 62, 0.95 * q); for (const d of [-1, 1]) light(X(M.x + d * CONFIG.joust.half), Y(M.y) - 34, 44, 0.8 * jstUp(M)); light(X(M.x), Y(M.y) - 20, 50, 0.7 * jstUp(M)); } }   // Призрачный турнир: ghosts shine, lamps at the flags
         if (s.krs) { const k = s.krs, q = krsUp(k), [kx, ky] = krsSled(k); light(X(k.x), Y(k.y) - 40, 70, 0.9 * q); if (!krsGone(k) || k.st === 'fly') light(X(kx), Y(ky) - 8, 40, 0.7 * q); }   // Карусель на льду: the sun on the post, the sledge
         if (s.sph) {   // Каменный сфинкс: its eyes, the slabs, the answer
           const k = s.sph, q = sphUp(k), hot = k.st === 'yes' && k.stT >= CONFIG.sphinx.look && k.stT < CONFIG.sphinx.look + 0.9;
@@ -16398,6 +16510,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
+    if (s.jstN) { if (s.jst) jstAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('jst')) jstFx(f, X, Y); }   // Призрачный турнир
     if (s.krsN) { if (s.krs) krsAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krs')) krsFx(f, X, Y); }   // Карусель на льду
     if (s.sph) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
     if (s.swnN) swnAir(s, X, Y);   // Царевна-лягушка: her swans, the arrow, the two signs
@@ -19493,6 +19606,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.jst && !s.over) { const M = s.jst, C = CONFIG.joust; if (M.st === 'up' || M.st === 'call') edgeArrow(M.hx, M.hy - 14, '#8af0ff', 30, 'jstIcon'); else if (M.on && M.st === 'turn') edgeArrow(M.x + M.kd * C.half, M.y + C.lane, '#ffd84a', 30, 'jstIcon'); else if (M.st === 'run' && !M.met) edgeArrow(M.kx, M.y - C.lane - 14, '#ff5a4a', 30, 'jstIcon'); }   // Призрачный турнир off screen
     if (s.krs && (s.krs.st === 'up' || s.krs.st === 'stand') && !s.over) edgeArrow(s.krs.x, s.krs.y - 8, '#ffd84a', 30, 'krsIcon');   // Карусель на льду off screen
     if (s.sph && (s.sph.st === 'up' || s.sph.st === 'ask') && !s.over) edgeArrow(s.sph.x, s.sph.y + 10, '#ffe0a0', 30, 'sphicon', 0.8);   // Каменный сфинкс off screen
     if (s.anv && s.anv.st === 'up' && !s.over) edgeArrow(s.anv.x, s.anv.y - 14, '#ff9a4a', 24);   // Небесная кузня: the anvil off screen

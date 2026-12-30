@@ -280,6 +280,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     return { x: Math.cos(s.t * 1.5), y: Math.sin(s.t * 1.5) };
   }
   if (s.guest && s.guest.cake && s.guest.id % 2 && !h.fly && Math.hypot(s.guest.cake.x - h.x, s.guest.cake.y - 5 - h.y) > 2) { const c = s.guest.cake, x = c.x - h.x, y = c.y - 5 - h.y, d = Math.hypot(x, y); return { x: x / d, y: y / d }; }   // every other cake he goes for
+  if (s.jst && !h.fly && s.jst.n % 4 !== 3) {   // Призрачный турнир: the first and every fourth he rides to win, the second he stands still in the first pass, the fourth he rides off after the first; the third he leaves be (half 80, lane 15, foot 7)
+    const M = s.jst, m = M.n % 4, lane = M.y + 15 - 7, go = (tx, ty) => { const l = Math.hypot(tx, ty); return l < 1 ? { x: 0, y: 0 } : { x: tx / l, y: ty / l }; };
+    if (M.st === 'up' || M.st === 'call') { const tx = M.x + M.side * 80 - h.x, ty = lane - h.y; if (Math.hypot(tx, ty) < 170) return h.y + 7 < M.y + 6 && Math.abs(h.x - M.x) < 88 ? go(M.side * 40, 0) : go(tx, ty); }
+    else if (M.on && m === 0 && M.won + M.lost > 0 && M.st !== 'win') return go(-M.kd * 20, 40);
+    else if (M.on && (M.st === 'set' || M.st === 'run')) return m === 2 && M.won + M.lost === 0 || M.st === 'set' && M.stT < 0.4 ? { x: 0, y: 0 } : go(-M.kd * 40, lane - h.y);
+    else if (M.on && M.st === 'turn') { const tx = M.x + M.kd * 84 - h.x; return Math.abs(tx) < 6 ? { x: 0, y: 0 } : go(tx, lane - h.y); }
+    else if (M.on && M.st === 'win') { let bx = 0, by = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !(e.jstAt > s.t)) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y); if (d < 130 && d > 8) { bx += x / d / (d + 20); by += y / d / (d + 20); } } if (Math.hypot(bx, by) > 0) return go(bx * 1e3, by * 1e3); }
+  }
   if (s.krs && s.krs.st === 'stand' && !h.fly && s.krs.n % 4) {   // Карусель на льду: the first and every fourth he pushes to the end, the second he lets go of after two turns, the third he turns the other way round and changes his mind once (squash 0.72, foot 5); the fourth he leaves be
     const k = s.krs, m = k.n % 4, x = h.x - k.x, y = (h.y + 5 - k.y) / 0.72, r = Math.hypot(x, y) || 1, dir = m === 3 && k.stT > 4 ? -1 : 1;
     if (!(m === 2 && k.laps >= 2) && r < 170) {

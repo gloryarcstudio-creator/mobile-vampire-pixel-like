@@ -102,6 +102,7 @@ namespace Twilight.Core
         public CfgSeesaw seesaw;
         public CfgSnowman snowman;
         public CfgCarousel carousel;
+        public CfgJoust joust;
         public CfgBarkhan barkhan;
         public CfgHut hut;
         public CfgDrake drake;
@@ -3285,6 +3286,51 @@ namespace Twilight.Core
         public double daze = double.NaN;
         public double need = double.NaN;
         public double coin = double.NaN;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgJoust
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double[] dist;
+        public double half = double.NaN;
+        public double lane = double.NaN;
+        public double rise = double.NaN;
+        public double wait = double.NaN;
+        public double mount = double.NaN;
+        public double pace = double.NaN;
+        public double soft = double.NaN;
+        public double hit = double.NaN;
+        public double dmg = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double again2 = double.NaN;
+        public double body = double.NaN;
+        public double set = double.NaN;
+        public double foe = double.NaN;
+        public double faster = double.NaN;
+        public double spur = double.NaN;
+        public double wide = double.NaN;
+        public double need = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin = double.NaN;
+        public double ring = double.NaN;
+        public double clash = double.NaN;
+        public double clashOwn = double.NaN;
+        public double clashBoss = double.NaN;
+        public double clashKb = double.NaN;
+        public double daze = double.NaN;
+        public double turn = double.NaN;
+        public double late = double.NaN;
+        public double score = double.NaN;
+        public double keep = double.NaN;
+        public double clean = double.NaN;
+        public double tread = double.NaN;
+        public double coin = double.NaN;
+        public double trample = double.NaN;
         public double gone = double.NaN;
     }
 
@@ -6777,6 +6823,7 @@ namespace Twilight.Core
         public bool watch;
         public bool mill;
         public bool pendulum;
+        public bool joust;
         public bool gate;
         public bool cavein;
         public bool gas;
