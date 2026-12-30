@@ -69,6 +69,7 @@ namespace Twilight.Core
         public CfgApart apart;
         public CfgGrief grief;
         public CfgChasm chasm;
+        public CfgCuf cuf;
         public CfgHedge hedge;
         public CfgVault vault;
         public CfgSpud spud;
@@ -2381,6 +2382,48 @@ namespace Twilight.Core
         public double rush = double.NaN;
         public double rushT = double.NaN;
         public double sift = double.NaN;
+    }
+
+    public sealed partial class CfgCuf
+    {
+        public double first = double.NaN;
+        public double rest = double.NaN;
+        public double near = double.NaN;
+        public double least = double.NaN;
+        public double again = double.NaN;
+        public double call = double.NaN;
+        public double play = double.NaN;
+        public double warn = double.NaN;
+        public double touch = double.NaN;
+        public double hit = double.NaN;
+        public double dmg = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double again2 = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double meek = double.NaN;
+        public double left = double.NaN;
+        public double rush = double.NaN;
+        public double bite = double.NaN;
+        public double part = double.NaN;
+        public double few = double.NaN;
+        public double many = double.NaN;
+        public double eliteFor = double.NaN;
+        public double bossFor = double.NaN;
+        public double aim = double.NaN;
+        public double reach = double.NaN;
+        public double cone = double.NaN;
+        public double flick = double.NaN;
+        public double flickDmg = double.NaN;
+        public double flickOwn = double.NaN;
+        public double flickBoss = double.NaN;
+        public double flickKb = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin = double.NaN;
+        public double soft = double.NaN;
+        public double push = double.NaN;
+        public double gone = double.NaN;
     }
 
     public sealed partial class CfgHedge
@@ -6934,11 +6977,12 @@ namespace Twilight.Core
         public double grief = double.NaN;
         public double chasm = double.NaN;
         public double spud = double.NaN;
+        public double cuf = double.NaN;
         public double hedge = double.NaN;
         public double vault = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "hedge", "vault" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "cuf", "hedge", "vault" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -6978,6 +7022,7 @@ namespace Twilight.Core
                     case "grief": return grief;
                     case "chasm": return chasm;
                     case "spud": return spud;
+                    case "cuf": return cuf;
                     case "hedge": return hedge;
                     case "vault": return vault;
                     default: return double.NaN;
@@ -7018,6 +7063,7 @@ namespace Twilight.Core
                     case "grief": grief = value; return;
                     case "chasm": chasm = value; return;
                     case "spud": spud = value; return;
+                    case "cuf": cuf = value; return;
                     case "hedge": hedge = value; return;
                     case "vault": vault = value; return;
                     default: throw new System.ArgumentException("ChalDefMods has no field " + key);

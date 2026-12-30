@@ -312,6 +312,7 @@ namespace Twilight.Core
           bool cased = e.toySt == "run" || e.toySt == "rest";   // Заводная элита: with the key in, her brass case takes half of it
           if (cased) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["toy"].cut)); }
           if ((e.lapK > 0 || e.lapId > 0) && T(s.dmgSrc)) { if (dmg > 1) s.events.Add("clank"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["lapta"].guard)); }   // Элита с лаптой: she fends it off with the bat
+          if (s.cuf != null && T(s.dmgSrc) && !e.elite && !e.boss && !(e.cufAt > s.t) && cufWeak(s, e)) dmg = Max(1, Round(dmg * CONFIG.cuf.left));   // «Цу-е-фа»: those he beats are left to himself
           bool taut = (e.blnSt == "ball" || e.blnSt == "kick") && T(s.dmgSrc);   // Надутая элита: blows bounce off her
           if (taut) { if (dmg > 1) s.events.Add("blntap"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["balloon"].guard)); }
           bool high = T(e.stlSt) && e.stlSt != "sway" && T(s.dmgSrc);   // Элита на ходулях: most of it goes into the wood under her

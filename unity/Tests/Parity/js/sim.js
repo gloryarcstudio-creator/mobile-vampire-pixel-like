@@ -245,6 +245,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
     const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
   }
+  if (s.cuf && s.cuf.st === 'play' && !h.fly && s.cuf.id % 3) {   // «Цу-е-фа»: two rounds of three he runs to the nearest foe that his sign beats, in the third he pays them no mind
+    const M = s.cuf; let to = null, bd = 220;
+    for (const e of s.enemies) if (!e.dead && !e.prop && !e.under && !e.sleep && !e.illusion && !e.lasso && !(e.cufAt > s.t) && (e.id % 3 - M.k + 3) % 3 === 1) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; to = e; } }
+    if (to) return { x: (to.x - h.x) / (bd || 1), y: (to.y - h.y) / (bd || 1) };
+  }
   if (s.hdg && s.hdg.st === 'up' && !h.fly && s.hdg.id % 3 && s.hdg.c >= 0 && s.hdg.D.length) {   // «Живая изгородь»: two mazes of three he makes for a way out, the nearest or the first of the three (CONFIG.hedge: cols 5, rows 7, cell 34); in the third he stays till it closes on him
     const M = s.hdg, W = [[0, -1], [1, 0], [0, 1], [-1, 0]], wall = (i, j, d) => d === 0 ? M.H[j * 5 + i] : d === 2 ? M.H[(j + 1) * 5 + i] : d === 3 ? M.V[j * 6 + i] : M.V[j * 6 + i + 1];
     const ex = M.ex.slice().sort((p, q) => M.D[p.j * 5 + p.i] - M.D[q.j * 5 + q.i]), g = M.id % 2 ? ex[0] : M.ex[0]; let k = g.j * 5 + g.i, d = g.d, tx, ty;

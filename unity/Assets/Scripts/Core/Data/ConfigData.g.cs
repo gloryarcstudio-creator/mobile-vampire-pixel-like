@@ -1977,6 +1977,47 @@ namespace Twilight.Core
                     rushT = 3.0,
                     sift = 0.25,
                 },
+                cuf = new CfgCuf
+                {
+                    first = 25.0,
+                    rest = 8.0,
+                    near = 200.0,
+                    least = 6.0,
+                    again = 1.5,
+                    call = 1.35,
+                    play = 12.0,
+                    warn = 3.0,
+                    touch = 3.0,
+                    hit = 0.6,
+                    dmg = 16.0,
+                    kb = 150.0,
+                    daze = 0.8,
+                    again2 = 1.2,
+                    own = 0.12,
+                    boss = 0.02,
+                    meek = 0.85,
+                    left = 0.35,
+                    rush = 1.25,
+                    bite = 1.5,
+                    part = 0.3,
+                    few = 3.0,
+                    many = 6.0,
+                    eliteFor = 2.0,
+                    bossFor = 3.0,
+                    aim = 0.5,
+                    reach = 130.0,
+                    cone = 0.7,
+                    flick = 0.45,
+                    flickDmg = 18.0,
+                    flickOwn = 0.15,
+                    flickBoss = 0.04,
+                    flickKb = 330.0,
+                    hurt = 14.0,
+                    perMin = 1.0,
+                    soft = 0.5,
+                    push = 190.0,
+                    gone = 0.6,
+                },
                 hedge = new CfgHedge
                 {
                     first = 25.0,
@@ -10102,6 +10143,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "cuf", new TipDef
+                {
+                    run = true,
+                    text = "Цу-е-фа! Зелёных оружие почти не берёт, зато об тебя они ломаются: беги прямо на них. От красных держись подальше. Наберёшь полный счёт, и щелбан достанется толпе, не успеешь, тебе",
+                } },
                 { "hedge", new TipDef
                 {
                     run = true,
@@ -11047,6 +11093,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonCuf", new AchDef
+                {
+                    name = "Лёгкая рука",
+                    text = "Победи Владыку в испытании «Цу-е-фа»",
+                    stat = "wonCuf",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "cuf",
+                } },
                 { "wonHedge", new AchDef
                 {
                     name = "Без путеводной нити",
@@ -11828,6 +11883,13 @@ namespace Twilight.Core
                     text = "Отдай картошку врагу, пока не лопнула",
                     gold = 0.35,
                     mods = new ChalDefMods { spud = 1.0 },
+                } },
+                { "cuf", new ChalDef
+                {
+                    name = "Цу-е-фа",
+                    text = "Камень, ножницы, бумага: ломай слабых, беги от сильных",
+                    gold = 0.3,
+                    mods = new ChalDefMods { cuf = 1.0 },
                 } },
                 { "hedge", new ChalDef
                 {

@@ -255,7 +255,7 @@ namespace Twilight.App
             ["snaresee"] = ("snares", 0.6),
             ["pouchheavy"] = ("pouch", 0.3),
             ["scar"] = ("scars", 0.6),
-            ["oddroll"] = ("odd", 0.1), ["aptopen"] = ("apart", 0.1), ["grfhaul"] = ("grief", 0.1), ["chmfirst"] = ("chasm", 0.3), ["spdcatch"] = ("spud", 0.1), ["hdggrow"] = ("hedge", 0.6), ["vltcall"] = ("vault", 0.3),
+            ["oddroll"] = ("odd", 0.1), ["aptopen"] = ("apart", 0.1), ["grfhaul"] = ("grief", 0.1), ["chmfirst"] = ("chasm", 0.3), ["spdcatch"] = ("spud", 0.1), ["cufshow0"] = ("cuf", 0.2), ["cufshow1"] = ("cuf", 0.2), ["cufshow2"] = ("cuf", 0.2), ["hdggrow"] = ("hedge", 0.6), ["vltcall"] = ("vault", 0.3),
             ["giantup"] = ("giant", 0.1),
             ["stareopen"] = ("stare", 0.2), ["beltland"] = ("belt", 0.1),
             ["shyrun"] = ("shy", 0.1),

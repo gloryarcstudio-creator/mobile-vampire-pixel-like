@@ -879,6 +879,14 @@ const CONFIG = {
   // go down with it and come up when it closes (looked for every `sift` s)
   chasm: { first: 4, step: 8, leave: 15, crack: 0.9, gape: 0.2, life: 7, shut: 0.6, r: 10, flat: 0.72, dmg: 9, perMin: 0.5, down: 0.55, up: 0.42, far: 34, mend: 36, grace: 0.9,
     foe: 0.06, elite: 0.4, min: 4, hold: 1.1, again: 5, hop: 0.42, spring: 2.6, rush: 1.35, rushT: 3, sift: 0.25 },
+  // Испытание «Цу-е-фа»: stone, scissors, paper with the whole crowd. Every foe holds up one of the three for good; at `first` s, and then `rest` s after each round, with `least` foes or more within `near` of him (else
+  // `again` s later), the hero's fist swings `call` s and shows his (not the one he had last). For `play` s then: whoever his sign beats bites nobody, shuffles at `meek` of its speed, takes `left` of what his weapons deal, and is broken if he runs
+  // into it (`touch` beyond both their edges): `hit` of its health, `dmg` at least (grows with theirs), thrown `kb`, dizzy `daze` s, not again for `again2` s; an elite `own` of it, a guardian `boss`. Whoever beats his
+  // runs `rush` × as fast and bites `bite` × as hard. He needs `part` of those that he beats within `near`, `few` to `many` points: one for a foe, `eliteFor`, `bossFor`; a bite of one that beats him takes one away.
+  // Won, a giant hand flicks the thickest of the crowd, `aim` s to aim: `reach` far, `cone` rad to either side: `flick` of the health (`flickDmg` at least), an elite `flickOwn`, a guardian `flickBoss`, thrown `flickKb`.
+  // Time over, it flicks him on the forehead: `hurt` + `perMin` a minute (that `soft` of it if he was all but there), pushed off at `push`; either way the hand is gone `gone` s later
+  cuf: { first: 25, rest: 8, near: 200, least: 6, again: 1.5, call: 1.35, play: 12, warn: 3, touch: 3, hit: 0.6, dmg: 16, kb: 150, daze: 0.8, again2: 1.2, own: 0.12, boss: 0.02, meek: 0.85, left: 0.35, rush: 1.25, bite: 1.5,
+    part: 0.3, few: 3, many: 6, eliteFor: 2, bossFor: 3, aim: 0.5, reach: 130, cone: 0.7, flick: 0.45, flickDmg: 18, flickOwn: 0.15, flickBoss: 0.04, flickKb: 330, hurt: 14, perMin: 1, soft: 0.5, push: 190, gone: 0.6 },
   // Испытание «Живая изгородь»: a maze of hedges. At `first` s, and then `every` s after the last one fell, `cols` × `rows` cells of `cell` units spring up round the hero, he in the middle one
   // (something solid stands in the way: `again` s later). The outer hedge is up `out` s later, the inner ones `grown` s; each is `w` to either side of its line. A way leads from every cell to every
   // other, and `loops` hedges fewer than that would need; `gates` openings in the outer one, each `path` cells off at least by the shortest way, `apart` units from one another. Foes on foot go round and through by the ways too (inside at `slow` of their speed: twigs catch at them), flyers
@@ -3729,6 +3737,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  cuf:    { run: true, text: 'Цу-е-фа! Зелёных оружие почти не берёт, зато об тебя они ломаются: беги прямо на них. От красных держись подальше. Наберёшь полный счёт, и щелбан достанется толпе, не успеешь, тебе' },
   hedge:  { run: true, text: 'Живая изгородь! Вокруг вырос лабиринт. Доберись до любого выхода с фонарями: изгородь захлопнется, и шипы достанутся врагам внутри. Не успеешь, достанутся тебе. Элита и стражи ломятся напролом' },
   vault:  { run: true, text: 'Чехарда! Враги скачут друг через друга прямо на тебя, и спины у них крепкие. Подпусти их поближе, а как стрелки покраснеют, поверни вбок: проскочат мимо и повалятся в кучу, тут и бей' },
   spud:   { run: true, text: 'Горячая картошка! Она вот-вот лопнет: коснись врага и отдай. Он побежит её вернуть, а враги станут перебрасывать её друг другу всё ближе к тебе. Отбегай, и пусть лопнет у них' },
@@ -3913,6 +3922,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonCuf:    { name: 'Лёгкая рука', text: 'Победи Владыку в испытании «Цу-е-фа»', stat: 'wonCuf', goal: 1, gold: 200, chal: 'cuf' },
   wonHedge:  { name: 'Без путеводной нити', text: 'Победи Владыку в испытании «Живая изгородь»', stat: 'wonHedge', goal: 1, gold: 200, chal: 'hedge' },
   wonVault:  { name: 'Прыг да мимо', text: 'Победи Владыку в испытании «Чехарда»', stat: 'wonVault', goal: 1, gold: 200, chal: 'vault' },
   wonSpud:   { name: 'Руки не обжёг', text: 'Победи Владыку в испытании «Горячая картошка»', stat: 'wonSpud', goal: 1, gold: 200, chal: 'spud' },
@@ -4065,6 +4075,8 @@ const CHALLENGES = {
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
   // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
   spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
+  // `cuf`: stone, scissors, paper with the whole crowd, round after round (CONFIG.cuf)
+  cuf:    { name: 'Цу-е-фа',          text: 'Камень, ножницы, бумага: ломай слабых, беги от сильных', gold: 0.3, mods: { cuf: 1 } },
   // `hedge`: a maze of hedges springs up round the hero over and over (CONFIG.hedge)
   hedge:  { name: 'Живая изгородь',   text: 'Вокруг вырастает лабиринт: выйди, пока он не сомкнулся', gold: 0.35, mods: { hedge: 1 } },
   // `vault`: foes play leapfrog: a row of them leaps straight at the hero (CONFIG.vault)

@@ -10944,6 +10944,64 @@ function createRenderer(canvas) {
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // «Цу-е-фа» (cufSystem in core.js). `cufGround`: a ring under each foe that matters, green or red; `cufSigns`: over the crowd and the night, the tags of the foes, his fist as it swings, then his own tag, the points and the
+  // time; the giant hand; `cufFx`: his sign shown, a foe broken, a point lost, the flick, the one on his own forehead
+  const CUF_RING = [['#0c3a1c', '#8af06a'], ['#4a0a14', '#ff6a5a']], CUF_BITS = [['#d4dce8', '#a0aabc', '#fffbe8'], ['#f4f8ff', '#ffb83a', '#d4dce8'], ['#fffbe8', '#cabd96', '#ffffff']];
+  function cufGround(s, X, Y) {
+    const M = s.cuf; if (M.st !== 'play') return;
+    for (const e of s.enemies) {
+      const w = cufWeak(s, e); if (!w && !cufStrong(s, e)) continue;
+      const x = X(e.x), y = Y(e.y) + e.r * PPU * 0.8; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+      const R = Math.max(7, e.r * PPU * 1.05) + (w ? 0 : Math.sin(s.t * 9 + e.id) * 1), C = CUF_RING[w ? 0 : 1]; l.globalAlpha = w && e.cufAt > s.t ? 0.35 : 0.8;
+      for (const [c, k] of [[C[0], 4], [C[1], 2]]) { l.strokeStyle = c; l.lineWidth = k; l.beginPath(); l.ellipse(x, y, R, R * 0.5, 0, 0, Math.PI * 2); l.stroke(); }
+    }
+    l.globalAlpha = 1; l.lineWidth = 1;
+  }
+  function cufTag(s, e, f, X, Y) { const sp = SP[e.spr || ENEMIES[e.type].sprite][0], k = e.elite ? 1.5 : 1, up = f % 3 === 1 ? Math.abs(Math.sin(s.t * 7 + e.id)) * 2 : 0; spr('cufsign', f, X(e.x), Y(e.y) - sp.h * k / 2 - 8 - up, false); }
+  function cufSigns(s, X, Y) {
+    const M = s.cuf, C = CONFIG.cuf, h = s.hero, x = Math.round(X(h.x)), y = Math.round(Y(h.y)), see = e => { const u = X(e.x), v = Y(e.y); return u > -12 && v > -12 && u < W + 12 && v < H + 24; };
+    if (M.st === 'call') {
+      for (const e of s.enemies) if (cufPlays(e) && see(e)) cufTag(s, e, cufSign(e) * 3, X, Y);
+      const q = M.t / C.call * 3 % 1; spr('cufhand', 0, x, y - 38 - Math.round(Math.sin(q * Math.PI) * 11), false);
+      return;
+    }
+    if (M.st === 'play') {
+      for (const e of s.enemies) if (cufStrong(s, e) && see(e)) cufTag(s, e, cufSign(e) * 3 + 2, X, Y);
+      l.globalAlpha = 1; for (const e of s.enemies) if (cufWeak(s, e) && !(e.cufAt > s.t) && see(e)) cufTag(s, e, cufSign(e) * 3 + 1, X, Y);
+      const n = M.need, w = n * 6 + 17, x0 = Math.round(x - w / 2), y0 = y - 38, k = 1 - M.t / C.play, late = C.play - M.t < C.warn && Math.floor(s.t * 9) % 2;
+      if (M.t < 0.9) spr('cufhand', M.k, x, y0 - 16 - Math.round(6 * Math.max(0, 1 - M.t / 0.15)), false);
+      l.fillStyle = '#1a1230'; l.fillRect(x0 + 10, y0 - 4, w - 8, 11);
+      for (let i = 0; i < n; i++) { const on = i < M.n; l.fillStyle = on ? '#8af06a' : '#4a4268'; l.fillRect(x0 + 18 + i * 6, y0 - 2, 5, 4); if (on) { l.fillStyle = '#e4ffd0'; l.fillRect(x0 + 18 + i * 6, y0 - 2, 5, 1); } }
+      l.fillStyle = late ? '#ff5a4a' : '#ffe07a'; l.fillRect(x0 + 18, y0 + 4, Math.max(1, Math.round((n * 6 - 1) * k)), 2);
+      spr('cufsign', 9 + M.k, x0 + 8, y0 + 1, false);
+      return;
+    }
+    const win = M.st === 'win', left = Math.cos(M.a) < -0.01, d = left ? -1 : 1, hx = M.hit ? X(M.x) : X(h.x), hy = M.hit ? Y(M.y) : Y(h.y), f = M.hit ? 2 : M.t > C.aim * 0.45 ? 1 : 0, sh = f === 1 ? Math.round(Math.sin(s.t * 70)) : 0, go = M.hit ? Math.max(0, (M.t - C.aim - C.gone * 0.5) / (C.gone * 0.5)) : 0, come = Math.max(0, 1 - M.t / 0.16);
+    const cx = win ? hx - Math.cos(M.a) * 34 : hx - d * 40, cy = win ? hy - Math.sin(M.a) * 30 - 6 : hy - 9;
+    l.globalAlpha = 1 - go; spr('cufflick', (win ? 0 : 3) + f, cx - d * (come * 40 + go * 24) + sh, cy, left); l.globalAlpha = 1;
+  }
+  function cufFx(s, f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    const ring = (r0, k, L) => { for (const [o, w, c] of L) { const r = r0 * e + o; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r * k, 0, 0, Math.PI * 2); l.stroke(); } } l.globalAlpha = 1; l.lineWidth = 1; };
+    if (f.type === 'cufshow') { ring(70, 0.8, [[0, 6, '#1c3c8a'], [0, 3, '#ffe07a'], [-7, 2, '#ffffff']]); return; }
+    if (f.type === 'cufbite') { l.globalAlpha = 1 - q; for (const [c, w] of [['#4a0a14', 5], ['#ff6a5a', 3]]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.moveTo(x - 9, y - 46 - e * 8); l.lineTo(x + 9, y - 28 - e * 8); l.moveTo(x + 9, y - 46 - e * 8); l.lineTo(x - 9, y - 28 - e * 8); l.stroke(); } l.lineWidth = 1; l.globalAlpha = 1; return; }
+    if (f.type === 'cufbreak') {
+      const B = CUF_BITS[f.k]; ring(f.r * PPU + 14, 0.8, [[0, 5, '#0c3a1c'], [0, 3, '#8af06a'], [-5, 2, '#ffffff']]);
+      for (let i = 0; i < 12; i++) { const a = i * 2.39996 + f.seed, d = (10 + 22 * hash(i + f.seed, 4)) * e, z = Math.sin(Math.min(1, q * 1.15) * Math.PI) * (8 + 14 * hash(i, 8)), g = i % 3 ? 3 : 5, px = Math.round(x + Math.cos(a) * d), py = Math.round(y + Math.sin(a) * d * 0.8 - z), tall = (i + Math.floor(q * 9)) % 2; l.globalAlpha = Math.min(1, (1 - q) * 2.4); l.fillStyle = '#241c38'; l.fillRect(px - 1, py - 1, (tall ? 3 : g) + 2, (tall ? g : 3) + 2); l.fillStyle = B[i % 3]; l.fillRect(px, py, tall ? 3 : g, tall ? g : 3); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'cufflick') {   // a wave of air, and dust
+      const R = f.r * PPU, K = CONFIG.cuf.cone;
+      for (let j = 0; j < 3; j++) { const u = Math.max(0, Math.min(1, e * 1.25 - j * 0.16)), r = R * u; if (r < 6) continue; for (const [c, w] of [['#1c3c8a', 6 - j], ['#e4f0ff', 3 - j * 0.6]]) { l.globalAlpha = (1 - q) * (1 - j * 0.25); l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r, 0, f.a - K, f.a + K); l.stroke(); } }
+      for (let i = 0; i < 26; i++) { const a = f.a + (hash(i + f.seed, 3) * 2 - 1) * K, d = R * (0.15 + 0.95 * hash(i + f.seed, 5)) * Math.min(1, e * 1.2), g = Math.round((7 - 5 * q) * (0.6 + 0.6 * hash(i, 4))); l.globalAlpha = 0.75 * (1 - q); pxEllipse(l, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d + 6 - Math.sin(q * Math.PI) * 8), g + 1, g, i % 2 ? '#e8dcc4' : '#b8a888'); }
+      l.lineWidth = 1; l.globalAlpha = 1; return;
+    }
+    ring(34, 0.8, [[0, 5, '#4a0a14'], [0, 3, '#ff8a7a'], [-6, 2, '#ffffff']]);   // cufouch: stars round his head
+    const hx = X(s.hero.x), hy = Y(s.hero.y) - 17; l.globalAlpha = Math.min(1, (1 - q) * 3);
+    for (let i = 0; i < 5; i++) { const a = f.t * 9 + i * 1.2566, u = Math.round(hx + Math.cos(a) * 15), v = Math.round(hy + Math.sin(a) * 5); l.fillStyle = '#4a2a08'; l.fillRect(u - 3, v - 1, 7, 3); l.fillRect(u - 1, v - 3, 3, 7); l.fillStyle = i % 2 ? '#ffffff' : '#ffd24a'; l.fillRect(u - 2, v, 5, 1); l.fillRect(u, v - 2, 1, 5); l.fillRect(u - 1, v - 1, 3, 3); }
+    l.globalAlpha = 1;
+  }
+
   // Элита-рисовальщица (brsStep, brsSystem, brsAct in core.js). `brsLines`: a little man as the points the brush goes through, in the order of the rhyme; `brsGround`: the wet pictures and how long they are wet yet, the smears and
   // the footprints; `brsSheet`: she herself as a picture on a sheet of paper, paler where she is rubbed out; `brsAir`: the brush at work, or at her side; paint in the foes' eyes; `brsFx`: a picture smeared, one got up, she
   // flattened, rubbed, back again; `brsSigns`: over the hero how many he has smeared, over her how much of her is left to rub and for how long
@@ -13088,6 +13146,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
 
     if (s.stare) drawStare(s, X, Y, false);   // «Око сумрака»
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
+    if (s.cuf) cufGround(s, X, Y);   // «Цу-е-фа»
     if (s.hdg) hdgGround(s, X, Y);   // «Живая изгородь»
     if (s.vlt) vltGround(s, X, Y);   // «Чехарда»
     if (s.spud || s.spudBits.length) spudGround(s, X, Y);   // «Горячая картошка»
@@ -16361,6 +16420,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.gusN) jigSigns(s, X, Y);   // Гусли-самогуды
     if (s.beads.length) beadGlints(s, X, Y);   // Стеклянные бусы
     for (const G of s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
+    if (s.cufN) { for (const f of s.fx) if (f.type.startsWith('cuf')) cufFx(s, f, X, Y); if (s.cuf) cufSigns(s, X, Y); }   // «Цу-е-фа»
     if (s.brsN) brsSigns(s, X, Y);   // Элита-рисовальщица
     if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpSigns(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt === 'lift' && !e.dead) stlSigns(s, e, X, Y);   // Элита на ходулях

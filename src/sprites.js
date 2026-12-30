@@ -4838,6 +4838,9 @@ const ICON_MAKERS = {
     for (const x of [5, 9]) { PF.px(p, x, 7, '#ffffff'); PF.px(p, x + 1, 7, '#1a2238'); PF.px(p, x, 8, '#7ad8ff'); PF.px(p, x, 9, '#7ad8ff'); }
     PF.px(p, 5, 6, '#2c3a56'); PF.px(p, 6, 5, '#2c3a56'); PF.px(p, 9, 5, '#2c3a56'); PF.px(p, 10, 6, '#2c3a56'); PF.px(p, 7, 8, '#c4d8e4'); PF.px(p, 7, 9, '#a8c0d4'); PF.px(p, 8, 9, '#7c98b4');
     PF.px(p, 7, 11, '#2a1430'); PF.px(p, 8, 11, '#2a1430'); PF.px(p, 6, 12, '#2a1430'); PF.px(p, 9, 12, '#2a1430'); },
+  iCuf: p => {   // Испытание «Цу-е-фа»: a fist, scissors behind it
+    const G = ['................', '.55........55...', '.565......565...', '..565....565....', '...565..565.....', '....565565......', '.....5665.......', '..11111155......', '.1323232311.....', '132323232331....', '132323232331.44.', '133333333331444.', '.1333333331.4.4.', '..11111111..44..', '..7777777.......', '..8888888.......'];
+    G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#4a5680', 2: '#a8b4d4', 3: '#f4f8ff', 4: '#ffb83a', 5: '#8a9ab8', 6: '#ffffff', 7: '#f4b83a', 8: '#2f68d0' }[r[x]]); }); },
   iHedge: p => {   // Испытание «Живая изгородь»: a corner of the maze, a way through it, a rose
     const G = ['3333333333333333', '3565565665565653', '3444444444444443', '3553333333333553', '3543.......3.543', '3553.22....3.553', '3543222133.3.543', '3553221133.33553', '3543.111.3.35653', '3553..43.3.34443', '3543..43.3.33333', '3553.333.3......', '3543.353.3...7..', '3553.343.33.77.3', '3565565656377773', '3333333333337733'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#96142e', 2: '#ff5a6e', 3: '#0c1c14', 4: '#1d5a30', 5: '#2f8a3e', 6: '#a4dc6a', 7: '#ffd86a' }[r[x]]); }); },
@@ -11461,6 +11464,49 @@ function mkCombfly(f) {
   for (const [x, y, q] of [[-3, -2, '#e0342c'], [3, -2, '#e0342c'], [0, -3, '#e0342c'], [0, -1, '#3a9a5c']]) PF.px(p, Math.round(at(x, y)[0]), Math.round(at(x, y)[1]), q);
   return PF.outline(p);
 }
+// Испытание «Цу-е-фа»: `cufsign`, a tag over a foe: stone, scissors, paper × 0 no matter, 1 he beats it, 2 it beats him, then (9–11) his own; `cufhand`, his own fist, V and palm; `cufflick`, the giant hand, his (0–2) or the dusk's (3–5): the middle
+// finger tucked under the thumb, strained, let go
+const CUF_G = [['.........', '...LLM...', '..LHLMMD.', '.LHLLMMD.', '.LLLMMDD.', 'LLMMMMDDD', 'LMMMDMMDD', 'DMDDDDDDK', '.DDDDDDK.'],
+  ['S.......S', 'SS.....SS', '.SS...SS.', '..SS.SS..', '...SKS...', '..GG.GG..', '.G..G..G.', '.G..G..G.', '..GG.GG..'],
+  ['.PPPPP...', '.PPPPPQ..', '.PIIIPQQ.', '.PPPPPPP.', '.PIIIIIP.', '.PPPPPPP.', '.PIIIIIP.', '.PPPPPPQ.', '.PPPPPQQ.']];
+const CUF_K = { L: '#d4dce8', H: '#ffffff', M: '#a0aabc', D: '#687286', K: '#3e4658', S: '#f4f8ff', G: '#ffb83a', P: '#fffbe8', Q: '#cabd96', I: '#7c94bc' };
+const CUF_PLATE = [['#5e5480', '#2e2644', '#241c38'], ['#a8ff7a', '#1f8a3e', '#145c2a'], ['#ffa07a', '#b8202e', '#7a1020'], ['#ffe07a', '#2f5fc8', '#1c3c8a']];
+function mkCufsign(f) {
+  const g = CUF_G[f > 8 ? f - 9 : Math.floor(f / 3)], [E, B, D] = CUF_PLATE[f > 8 ? 3 : f % 3], p = PF.create(17, 20);
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const c = (x === 0 || x === 12) && (y === 0 || y === 12); if (!c) PF.px(p, x + 2, y + 2, x === 0 || y === 0 || x === 12 || y === 12 ? E : y > 9 ? D : B); }
+  for (const [x, y] of [[7, 15], [8, 15], [9, 15], [8, 16]]) PF.px(p, x, y, E);
+  g.forEach((r, y) => { for (let x = 0; x < 9; x++) if (r[x] !== '.') PF.px(p, x + 4, y + 4, CUF_K[r[x]]); });
+  return PF.outline(p);
+}
+const CUF_HIS = ['#6e7aa0', '#a8b4d4', '#d8e2f4', '#f4f8ff', '#ffffff'], CUF_DUSK = ['#1e1040', '#3c2478', '#6442b0', '#9874e4', '#d8c4ff'], CUF_SLV = [['#14285e', '#1f449a', '#2f68d0', '#5a98f4', '#a8d0ff'], ['#3a0a2a', '#6e1646', '#a82a62', '#dc5488', '#ffa8c4']], CUF_GOLD = ['#7a4208', '#c8821a', '#f4b83a', '#ffe07a', '#fff8d0'];
+const cufFinger = (p, P, S) => { for (let i = 0; i < P.length - 1; i++) PF.capsule(p, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1], P[i][2], P[i + 1][2], S, { bias: 0.2, rim: false }); };
+function mkCufhand(k) {
+  const p = PF.create(30, 36), S = CUF_HIS, I = S[0];
+  if (k === 1) { cufFinger(p, [[12, 17, 3.2], [7, 4, 2.6]], S); cufFinger(p, [[17, 17, 3.2], [22, 4, 2.6]], S); }
+  if (k === 2) for (const [x0, x1, y1] of [[9, 5, 6], [12.6, 11, 3], [16.6, 17, 3], [20, 23, 6]]) cufFinger(p, [[x0, 17, 3], [x1, y1, 2.4]], S);
+  PF.ellipse(p, 14.5, 20, 8.6, 7.6, S, { bias: 0.25, rim: false });
+  if (k === 0) { for (const x of [8.4, 12.4, 16.4, 20.4]) PF.ellipse(p, x, 14.4, 2.7, 3.6, S, { bias: 0.3, rim: false }); for (const x of [10, 14, 18]) PF.line(p, x, 12, x, 18, I); cufFinger(p, [[7, 21, 3], [15, 21.6, 2.8]], S); PF.line(p, 9, 24, 16, 24, I); }
+  if (k === 1) { cufFinger(p, [[7, 21, 2.8], [16, 20, 2.6]], S); PF.line(p, 9, 23, 17, 22, I); PF.line(p, 19, 16, 21, 20, I); }
+  if (k === 2) { cufFinger(p, [[8, 22, 3], [3, 15, 2.4]], S); PF.line(p, 11, 21, 18, 20, I); }
+  PF.box(p, 7, 27, 16, 4, CUF_GOLD, { r: 1 }); PF.box(p, 8, 31, 14, 4, CUF_SLV[0], { r: 1 });
+  return PF.outline(p);
+}
+function mkCufflick(f) {   // to the right
+  const p = PF.create(74, 58), S = f > 2 ? CUF_DUSK : CUF_HIS, V = CUF_SLV[f > 2 ? 1 : 0], q = f % 3, I = S[0], b = q === 1 ? 1 : 0;
+  cufFinger(p, [[31, 22, 5], [33 + b, 10, 4.4], [31, 3.6, 3.6]], S); cufFinger(p, [[36, 24, 5], [42 + b, 11, 4.4], [43 + b, 4.4, 3.6]], S);   // the little one and the ring finger stand up
+  PF.capsule(p, 2, 38, 18, 35, 11, 11, V, { bias: 0.2 });
+  PF.ellipse(p, 32, 34, 13.5, 13, S, { bias: 0.28, rim: false });
+  PF.box(p, 16, 23, 7, 25, CUF_GOLD, { r: 2 }); for (const y of [28, 35, 42]) { PF.px(p, 19, y, '#c8202e'); PF.px(p, 19, y + 1, '#8a1020'); PF.px(p, 20, y, '#ff8a7a'); }
+  if (q < 2) {
+    cufFinger(p, [[41, 27, 5.4], [53 + b, 24 - b, 4.8], [57 + b, 33, 4.2], [51, 37, 3.6]], S);   // tucked under the thumb
+    cufFinger(p, [[37, 42, 5.4], [49, 44, 4.8], [56 + b, 39, 4]], S); PF.line(p, 44, 39, 52, 40, I); PF.line(p, 46, 31, 51, 30, I);
+  } else {
+    cufFinger(p, [[37, 42, 5.4], [48, 46, 4.8], [54, 50, 3.8]], S);
+    cufFinger(p, [[41, 28, 5.6], [56, 27, 4.8], [69, 31, 3.6]], S); PF.line(p, 45, 33, 58, 32, I);
+  }
+  PF.line(p, 33, 30, 39, 30, I); PF.line(p, 30, 24, 34, 26, I);
+  return PF.outline(p);
+}
 // Элита-рисовальщица: `brsman0…2`, a little man out of a child's rhyme, «палка, палка, огуречик», in red, yellow and blue, four steps each; `brsbrush`, her brush, the tip in each of the colours × two tilts
 const BRSCOL = [['#6e1420', '#e8402e', '#ff8a6a', '#ffd8c4'], ['#6a4208', '#f4b41e', '#ffe06a', '#fff4c4'], ['#122c6e', '#2e86e8', '#7accff', '#d4f0ff']], BRSINK = '#1c1024';
 function mkBrsman(k, f) {
@@ -12958,6 +13004,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
   zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок
   molapple: { n: 8, make: mkMolApple }, molcap: { n: 8, make: mkMolcap },   // Молодильное яблоко

@@ -21,7 +21,7 @@ namespace Twilight.Core
         // tick; a full peel bakes a loaf: `loaf` health
         internal sealed class UhvK { public readonly double see = 58, jab = 0.14, start = 8, grip = 21, turn = 9, ease = 11, half = 8, cols = 3, gap = 9, deep = 8, pad = 6, again = 0.4, speed = 58, min = 0.7, max = 1.8, side = 70, guard = 0.35, ready = 0.5, cone = 0.7, back = 0.4, air = 0.34, fan = 0.26, daze = 0.7, share = 0.7, full = 1.5, boss = 2, slam = 4, elite = 1.4, haste = 1.1, poke = 0.6, rest = 0.4, aside = 62, shut = 0.55, blow = 0.95, gone = 1.7, burn = 2, heat = 0.1, loaf = 2; }
         internal static readonly UhvK UHV = new UhvK();
-        static bool uhvFit(Foe e) => kasFit(e);   // a plain foe on foot
+        static bool uhvFit(Game s, Foe e) => kasFit(e) && !(s.cuf != null && cufWeak(s, e));   // a plain foe on foot; «Цу-е-фа»: those he beats are left to himself
         static List<Foe> uhvOn(Game s, Uhv F) { var L = s.enemies.FindAll(e => !e.dead && e.lasso != null && e.lasso.ph == "uhv" && e.lasso.m == F.id); uhvSort(L, e => e.lasso.i, null); return L; }
         static void uhvSort(List<Foe> L, Func<Foe, double> by, Func<Foe, double> then) {   // List.Sort is not stable, the one in core.js is
           for (int i = 1; i < L.Count; i++) {
@@ -62,7 +62,7 @@ namespace Twilight.Core
             foreach (var e in met) {
               if (e.dead) continue;
               e.uhvN = F.id;
-              if (F.n < Min(cap, ws.grab) && uhvFit(e)) uhvTake(s, F, e);
+              if (F.n < Min(cap, ws.grab) && uhvFit(s, e)) uhvTake(s, F, e);
               else uhvHit(s, ws, e, 1, c, q);
             }
             uhvPlace(s, F);
@@ -89,7 +89,7 @@ namespace Twilight.Core
             if (!e.boss) { e.uhvB = s.t + UHV.guard; if (!e.elite) { e.x -= Q * side * UHV.side * dt; e.y += C * side * UHV.side * dt; } }
             if (s.t - (double.IsNaN(e.uhvAt) ? -9 : e.uhvAt) < UHV.again) continue;
             e.uhvAt = s.t;
-            if (F.n < cap && uhvFit(e)) { uhvTake(s, F, e); continue; }
+            if (F.n < cap && uhvFit(s, e)) { uhvTake(s, F, e); continue; }
             double fast = Hypot(vx - F.v * f * Q, vy + F.v * f * C) / UHV.speed;
             uhvHit(s, ws, e, (1 + ws.heavy * (n - 1)) * Max(UHV.min, Min(UHV.max, fast)), C * 0.5 - Q * side, Q * 0.5 + C * side);
           }
@@ -112,7 +112,7 @@ namespace Twilight.Core
           damageEnemy(s, e, ws.dmg * k * (e.boss ? UHV.boss : e.elite ? UHV.elite : 1), ux / l, uy / l, e.boss ? 0 : ws.kb);
         }
         static Foe uhvPrey(Game s, double R) {   // the nearest who fits on it, else the nearest of all
-          var h = s.hero; var no = new HashSet<double>(); forEnemiesNear(s, h.x, h.y, R, e => { if (!uhvFit(e)) no.Add(e.id); });
+          var h = s.hero; var no = new HashSet<double>(); forEnemiesNear(s, h.x, h.y, R, e => { if (!uhvFit(s, e)) no.Add(e.id); });
           return nearestTo(s, h.x, h.y, R, no, true) ?? nearestTo(s, h.x, h.y, R, null, true);
         }
         static void uhvLoot(Game s, double k0, int n0) {   // those felled since then: what they leave flies to him

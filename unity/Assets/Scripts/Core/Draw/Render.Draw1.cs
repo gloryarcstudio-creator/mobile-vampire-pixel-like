@@ -818,6 +818,7 @@ namespace Twilight.Core
 
         if (s.stare != null) drawStare(s, X, Y, false);   // «Око сумрака»
         if (s.chmP.Count > 0) chmGround(s, X, Y);   // «Пропасть за спиной»
+        if (s.cuf != null) cufGround(s, X, Y);   // «Цу-е-фа»
         if (s.hdg != null) hdgGround(s, X, Y);   // «Живая изгородь»
         if (s.vlt != null) vltGround(s, X, Y);   // «Чехарда»
         if (s.spud != null || s.spudBits.Count > 0) spudGround(s, X, Y);   // «Горячая картошка»

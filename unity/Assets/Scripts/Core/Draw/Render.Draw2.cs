@@ -1094,6 +1094,7 @@ namespace Twilight.Core
         if (T(s.gusN)) jigSigns(s, X, Y);   // Гусли-самогуды
         if (s.beads.Count > 0) beadGlints(s, X, Y);   // Стеклянные бусы
         foreach (var G in s.thbs) thbSigns(s, G, X, Y);   // Элита-напёрсточница
+        if (T(s.cufN)) { foreach (var f in s.fx) if (f.type.StartsWith("cuf", StringComparison.Ordinal)) cufFx(s, f, X, Y); if (s.cuf != null) cufSigns(s, X, Y); }   // «Цу-е-фа»
         if (T(s.brsN)) brsSigns(s, X, Y);   // Элита-рисовальщица
         if (T(s.skpN)) foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) skpSigns(s, e, X, Y);   // Элита со скакалкой
         if (T(s.stlN)) foreach (var e in s.enemies) if (e.stlSt == "lift" && !e.dead) stlSigns(s, e, X, Y);   // Элита на ходулях

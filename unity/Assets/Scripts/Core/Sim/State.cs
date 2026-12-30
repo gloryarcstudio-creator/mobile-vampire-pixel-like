@@ -766,6 +766,7 @@ namespace Twilight.Core
         public bool leafOn;
         public List<BurrOn> burrs;                         // Репейная элита (C264): the burrs stuck on the hero, the next spot on him,
         public double burrSpot = double.NaN, burrThrown = double.NaN, burrStuck = double.NaN, burrPeak = double.NaN, burrExtra = double.NaN, burrShed = double.NaN;   // thrown, stuck, most at once, wounds heavier by, shed by its fall
+        public CufRound cuf; public double cufT = double.NaN, cufK = double.NaN, cufId = double.NaN, cufN = double.NaN, cufWon = double.NaN, cufLost = double.NaN, cufBroke = double.NaN, cufBit = double.NaN, cufHits = double.NaN, cufBest = double.NaN, cufKills = double.NaN;   // «Цу-е-фа» (C386): the round, when the next may begin, his last sign, its number; rounds, won, lost, foes broken, bites of those that beat him, foes flicked, most at once, felled by it all
         public Hedge hdg; public double hdgT = double.NaN, hdgId = double.NaN, hdgN = double.NaN, hdgOut = double.NaN, hdgShut = double.NaN, hdgIn = double.NaN, hdgBest = double.NaN, hdgTorn = double.NaN, hdgKills = double.NaN, hdgTime = double.NaN;   // «Живая изгородь» (C377): the maze, when the next one may grow, its number; mazes so far, how often he got out, how often it closed on him, foes caught inside, most at once, hedges torn, felled by the thorns, s spent in them
         public Vault vlt; public double vltT = double.NaN, vltId = double.NaN, vltN = double.NaN, vltFoes = double.NaN, vltLeaps = double.NaN, vltOuch = double.NaN, vltMiss = double.NaN, vltTire = double.NaN, vltFew = double.NaN, vltDown = double.NaN, vltBest = double.NaN, vltKills = double.NaN;   // «Чехарда» (C368): the row, when the next one may form, its number; rows so far, foes in them, leaps, rows that struck him, that fell in a heap, that ran out of breath, that were cut down first; foes in the heaps, most in one, felled by the fall
         public Spud spud; public List<SpudBit> spudBits;   // «Горячая картошка» (C359): the potato, its pieces; when the next one comes; how many came, given away, thrown at him, caught, missed, tossed among the foes, burst in his hands, burst beside him, foes struck, felled, most at once, pieces eaten, s in his hands
@@ -1474,6 +1475,7 @@ namespace Twilight.Core
         public double yawnT = double.NaN, yawnW = double.NaN, napT = double.NaN, napD = double.NaN; public bool napF;   // Сон-трава: s of its yawn left, which yawn, s asleep yet, of how many, which way it looks
         public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
         public double sklN = double.NaN, sklF = double.NaN, sklA = double.NaN;   // Скалка: the run of a pin that has met it, till when it is flat, since when
+        public double cufAt = double.NaN;   // «Цу-е-фа»: s.t from which it can be broken again
         public double uhvN = double.NaN, uhvAt = double.NaN, uhvB = double.NaN;   // Ухват: the jab that has met it, when it was last rammed, till when it does not bite
         public double bowN = double.NaN, bowM = double.NaN;   // Тугой лук: the number of the arrow that struck it last, the one before
         public double grdAt = double.NaN, grdB = double.NaN;   // Городки: till when no pin strikes it again, the throw whose bat has struck it
@@ -2188,6 +2190,8 @@ namespace Twilight.Core
     public sealed partial class ApartMark { public double a = double.NaN, b = double.NaN, at = double.NaN; }
     public sealed partial class Soul : LureSpot { }
 
+    // s.cuf: «Цу-е-фа»: a round: what is on, s in that, his sign, points, how many he needs, which way the hand flicks, it has, where he was then
+    public sealed partial class CufRound { public double id = double.NaN; public string st; public double t = double.NaN, k = double.NaN, n = double.NaN, need = double.NaN, a = double.NaN, hit = double.NaN, x = double.NaN, y = double.NaN; }
     // s.hdg: «Живая изгородь»: the maze: its corner, the hedges that lie across and those that stand upright, the ways out, how far each cell is from the hero's, that cell, whether it has stirred, foes the thorns have found
     public sealed partial class Hedge { public double id = double.NaN; public string st; public double t = double.NaN, x0 = double.NaN, y0 = double.NaN; public List<double> H, V; public List<HdgWay> ex; public List<double> D; public double c = double.NaN; public bool said; public double n = double.NaN; }
     public sealed partial class HdgWay { public double i = double.NaN, j = double.NaN, d = double.NaN; }

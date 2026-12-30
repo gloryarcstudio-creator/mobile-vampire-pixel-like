@@ -201,6 +201,7 @@ namespace Twilight.Core
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
             if (s.chmP.Count > 0 || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+            if (s.cuf != null || cufOn(s)) cufSystem(s, dt);   // «Цу-е-фа»
             if (s.hdg != null || hdgOn(s)) hdgSystem(s, dt);   // «Живая изгородь»
             if ((s.vlt != null || vltOn(s)) && !(s.freezeT > 0)) vltSystem(s, dt);   // «Чехарда»
             if ((s.spud != null || s.spudBits.Count > 0 || spudOn(s)) && !(s.freezeT > 0)) spudSystem(s, dt);   // «Горячая картошка»
