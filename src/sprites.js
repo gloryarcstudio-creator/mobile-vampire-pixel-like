@@ -10378,6 +10378,103 @@ function mkTurnip(f) {
   if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Упала вилка. `gstfork`: a fork as tall as a house, its tines in the ground, bone and gilt; `gstspoon`: a painted wooden spoon on its bowl, black, red and gold; `gstknife`: a knife that lies
+// pointing right, its handle blue and white china; `gsthand`: the guest's hand from above, 0 open, 1 closed on something; `gstpalm`: his hand held edgewise, sweeping to the right (0–1);
+// `gstsleeve`: a length of his linen sleeve, laid end to end up to the edge of the screen; `gstcake`: a honey-cake in white icing (1: a glint)
+const GST_STEEL = ['#252c40', '#4e5a78', '#8492b2', '#bccadf', '#f0f6ff'], GST_GOLD = ['#6a3208', '#a8620e', '#e09c22', '#ffce52', '#fff2b0'], GST_BONE = ['#6e5640', '#a88a64', '#d8bd90', '#f4e2ba', '#fffaea'];
+const GST_SKIN = ['#6e2f24', '#a85638', '#d8875a', '#f4b686', '#ffdcb4'], GST_RED = ['#4a0610', '#8c1018', '#cc2a20', '#f4603c', '#ffa070'], GST_LINEN = ['#8088ac', '#aeb4d0', '#d8dcec', '#f4f6fc', '#ffffff'], GST_BLUE = ['#122458', '#1e46a0', '#3a78d8', '#7cb4f4', '#cfe6ff'];
+function gstFinger(p, P, ramp, o) {   // one smooth limb through the points [x, y, r]
+  const xs = P.map(q => q[0]), ys = P.map(q => q[1]);
+  PF.fill(p, Math.min(...xs) - 11, Math.min(...ys) - 11, Math.max(...xs) + 11, Math.max(...ys) + 11, (x, y) => {
+    let b = null, bk = 1;
+    for (let i = 1; i < P.length; i++) {
+      const [x0, y0, r0] = P[i - 1], [x1, y1, r1] = P[i], dx = x1 - x0, dy = y1 - y0, u = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy))), r = r0 + (r1 - r0) * u, vx = (x - x0 - dx * u) / r, vy = (y - y0 - dy * u) / r, k = Math.hypot(vx, vy);
+      if (k <= bk) { bk = k; b = [vx, vy, Math.sqrt(Math.max(0, 1 - k * k))]; }
+    }
+    return b;
+  }, ramp, o);
+}
+function mkGstFork() {
+  const p = PF.create(58, 112);
+  PF.capsule(p, 29, 50, 29, 64, 3.2, 4.4, GST_STEEL);   // the neck
+  PF.poly(p, [[4, 74], [8, 66], [24, 60], [34, 60], [50, 66], [54, 74], [54, 82], [4, 82]], GST_STEEL, { vShade: 0.5, bias: 0.35 });
+  for (const x of [6.5, 21.5, 36.5, 51.5]) { PF.capsule(p, x, 76, x, 107, 3.4, 1.5, GST_STEEL, { bias: 0.3 }); PF.line(p, x - 2, 78, x - 1, 102, '#f0f6ff'); }
+  for (const x of [14, 29, 44]) { PF.ellipse(p, x, 82.6, 4.2, 4.4, ['#1a2032', '#252c40'], { rim: false }); for (let y = 79; y < 90; y++) for (let q = -4; q <= 4; q++) if (y > 79 && Math.hypot(q, Math.min(0, y - 83)) < 4.2) p.px[y * p.w + Math.round(x) + q] = null; }
+  PF.capsule(p, 29, 10, 29, 48, 6.2, 4, GST_BONE);   // the handle
+  for (const y of [47, 43, 12]) { PF.capsule(p, 24.6, y, 33.4, y, 1.8, 1.8, GST_GOLD); }
+  for (let i = 0; i < 4; i++) { const y = 18 + i * 6; PF.ellipse(p, 29, y, 2, 2, GST_GOLD, { rim: false }); PF.px(p, 25, y + 3, '#c81e28'); PF.px(p, 32, y + 3, '#c81e28'); }
+  PF.ellipse(p, 29, 6, 5, 4.6, GST_GOLD, { bias: 0.3 }); PF.px(p, 27, 4, '#ffffff'); PF.px(p, 28, 4, '#ffffff');
+  return PF.outline(p);
+}
+function mkGstSpoon() {
+  const p = PF.create(52, 112);
+  PF.capsule(p, 26, 8, 26, 58, 3.6, 4.6, GST_RED);
+  PF.ellipse(p, 26, 82, 22, 26, GST_GOLD, { bias: 0.25 });
+  PF.ellipse(p, 26, 83, 18.4, 21.6, ['#0c060c', '#1c0c12', '#32161a', '#5a2a24'], { rim: false, bias: 0.35 });   // black lacquer, on it a gold branch with red berries
+  for (let i = 0; i < 26; i++) { const t = i / 25, x = 26 + Math.sin(t * 5.2) * 7, y = 67 + t * 32; PF.px(p, x, y, '#ffce52'); PF.px(p, x + 1, y, '#e09c22'); }
+  for (const [x, y, d] of [[33, 71, 1], [20, 77, -1], [32, 84, 1], [18, 90, -1], [30, 97, 1]]) { PF.ellipse(p, x + d * 3, y, 3.6, 2, ['#a8620e', '#ffce52', '#fff2b0'], { rim: false, bias: 0.5 }); PF.line(p, x, y, x + d * 6, y, '#a8620e'); }
+  for (const [x, y] of [[19, 69], [34, 77], [16, 83], [36, 91], [22, 99]]) { PF.ellipse(p, x, y, 2.6, 2.6, ['#8c1018', '#e03020', '#ff8a5c'], { rim: false, bias: 0.5 }); PF.px(p, x - 1, y - 1, '#ffffff'); }
+  for (const y of [57, 52, 16, 11]) PF.capsule(p, 22, y, 30, y, 1.7, 1.7, GST_GOLD);
+  for (let i = 0; i < 5; i++) { const y = 21 + i * 6; PF.line(p, 23, y, 29, y + 4, '#ffce52'); PF.line(p, 23, y + 4, 29, y, '#e09c22'); PF.px(p, 26, y + 2, '#0c060c'); }
+  PF.ellipse(p, 26, 6, 4.8, 4.6, GST_RED, { bias: 0.3 }); PF.px(p, 24, 4, '#ffd0b0'); PF.ellipse(p, 26, 6.6, 1.6, 1.6, GST_GOLD, { rim: false });
+  return PF.outline(p);
+}
+function mkGstKnife() {
+  const p = PF.create(194, 30);
+  PF.poly(p, [[74, 8], [168, 7], [184, 10], [191, 16], [178, 21], [150, 24], [74, 24]], GST_STEEL, { vShade: -0.5, bias: 0.35 });
+  for (let x = 76; x < 186; x++) { PF.px(p, x, 22.4 - Math.max(0, x - 150) * 0.12, '#f0f6ff'); if (x < 170) { PF.px(p, x, 11, '#4e5a78'); PF.px(p, x, 12, '#bccadf'); } }   // the edge, the fuller
+  PF.box(p, 66, 5, 9, 21, GST_GOLD, { r: 3 });
+  PF.capsule(p, 12, 15, 64, 15, 9, 7, GST_LINEN, { bias: 0.25 });   // white china, blue flowers
+  for (const x of [20, 37, 53]) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; PF.ellipse(p, x + Math.cos(a) * 3.4, 15 + Math.sin(a) * 3.2, 1.9, 1.9, GST_BLUE, { rim: false }); } PF.ellipse(p, x, 15, 1.6, 1.6, ['#cfe6ff', '#ffffff'], { rim: false }); }
+  for (const x of [28.5, 45]) { PF.line(p, x, 10, x - 2, 20, '#1e46a0'); PF.line(p, x - 3, 13, x + 1, 17, '#3a78d8'); PF.px(p, x + 2, 11, '#3a78d8'); PF.px(p, x - 4, 19, '#3a78d8'); }
+  PF.capsule(p, 5.4, 11, 5.4, 19, 3, 3, GST_GOLD);
+  return PF.outline(p);
+}
+function gstCuff(p, x, y, w, h, n) {   // white linen, a red zigzag between two red threads
+  PF.box(p, x, y, w, h, GST_LINEN, { r: 3 });
+  const m = y + Math.floor(h / 2);
+  for (let i = 3; i < w - 2; i++) { const q = Math.abs((i + n) % (n * 2) - n); PF.px(p, x + i, m - 2 + q, '#cc2a20'); if (n > 3) PF.px(p, x + i, m - 1 + q, '#8c1018'); }
+  for (const v of [y + 2, y + h - 3]) PF.line(p, x + 2, v, x + w - 2, v, '#cc2a20');
+}
+function mkGstHand(f) {
+  const p = PF.create(58, 66), S = GST_SKIN, F = P => gstFinger(p, P, S);
+  if (f) { F([[37, 32, 5.2], [43, 44, 4.6], [35, 54, 3.6]]); F([[33, 34, 5.4], [37, 48, 4.8], [30, 58, 3.6]]); }
+  else { F([[37, 32, 5.2], [45, 46, 4.6], [42, 58, 3.6]]); F([[33, 34, 5.4], [37, 50, 4.8], [35, 62, 3.6]]); }
+  PF.ellipse(p, 28, 27, 16, 15.5, S, { bias: 0.24, contrast: 0.6 });
+  if (f) { F([[18, 28, 6.4], [13, 44, 5], [24, 56, 3.8]]); F([[25, 33, 6], [31, 48, 5], [27, 57, 3.8]]); }
+  else { F([[18, 28, 6.4], [10, 45, 5], [14, 58, 3.8]]); F([[25, 33, 6], [28, 50, 5], [26, 62, 3.8]]); PF.ellipse(p, 26, 61.8, 1.8, 2, ['#f4b686', '#ffe8d0'], { rim: false }); }
+  for (const [x, y] of [[23, 32], [32, 34]]) { PF.line(p, x - 1, y, x + 2, y, S[1]); PF.line(p, x - 1, y - 1, x + 1, y - 1, S[4]); }
+  PF.box(p, 11, 0, 34, 8, GST_LINEN, { r: 1 }); gstCuff(p, 7, 6, 42, 13, 3);
+  return PF.outline(p);
+}
+function mkGstPalm(f) {
+  const p = PF.create(76, 150), S = GST_SKIN, b = f ? 3 : 0, F = P => gstFinger(p, P, S);
+  for (const [x, y, L] of [[48, 70, 62], [39, 76, 66], [29, 80, 60]]) F([[x, y, 10], [x + 5 + b * 0.4, y + L * 0.5, 8.4], [x + 12 + b, y + L * 0.92, 5.8]]);   // three fingers, curved the way it goes
+  PF.poly(p, [[14, 26], [54, 24], [61, 48], [58, 78], [48, 88], [18, 90], [10, 56]], S, { bias: 0.3, vShade: 0.1, sideShade: 0.8, rim: false });
+  F([[21, 74, 10.4], [22 + b * 0.3, 110, 8], [31 + b, 134, 5.6]]);   // the little one, nearest
+  F([[47, 38, 10.4], [63, 64, 8], [66 + b * 0.5, 88, 5.6]]);   // the thumb goes before
+  for (const [x, y] of [[21, 86], [33, 89], [43, 87]]) { PF.line(p, x - 3, y, x + 2, y - 1, S[1]); PF.line(p, x - 2, y - 2, x + 1, y - 3, S[4]); }
+  PF.line(p, 28, 44, 25, 72, S[1]); PF.line(p, 37, 46, 35, 74, S[1]);
+  for (const [x, y] of [[32 + b, 134], [42 + b, 139], [52 + b, 135], [66 + b * 0.5, 88]]) PF.ellipse(p, x, y, 2.4, 3.2, ['#f4b686', '#ffe0c4', '#fff4e8'], { rim: false });
+  PF.box(p, 9, 0, 48, 9, GST_LINEN, { r: 1 }); gstCuff(p, 5, 7, 56, 19, 5);
+  return PF.outline(p);
+}
+function mkGstSleeve(f) {   // 0 as wide as the hand, 1 as wide as the palm
+  const w = f ? 48 : 34, p = PF.create(58, 24);
+  const x0 = f ? 5 : 11;
+  for (let y = 0; y < 24; y++) for (let x = 0; x < w; x++) { const u = x / (w - 1) * 2 - 1, fold = Math.sin((x * 0.55 + Math.sin(y / 24 * Math.PI * 2) * 1.6)) * 0.35, v = Math.max(0, Math.min(3.99, 2.6 - u * 1.5 - Math.abs(u) * 0.8 + fold + ((x + y) % 2 ? 0.2 : -0.2))); PF.px(p, x0 + x, y, GST_LINEN[Math.floor(v)]); }
+  for (let y = 0; y < 24; y++) { PF.px(p, x0 - 1, y, '#2a2c48'); PF.px(p, x0 + w, y, '#2a2c48'); }
+  const c = x0 + Math.floor(w / 2); for (let y = 0; y < 24; y++) { const d = Math.abs(y % 12 - 6); PF.px(p, c - d, y, '#cc2a20'); PF.px(p, c + d, y, '#cc2a20'); if (y % 12 === 6) { PF.px(p, c, y, '#8c1018'); } PF.px(p, c - 9, y, '#cc2a20'); PF.px(p, c + 9, y, '#cc2a20'); }
+  return p;
+}
+function mkGstCake(f) {
+  const p = PF.create(28, 24), G = ['#4a200a', '#7e3e12', '#b86a24', '#e09a44', '#ffc878'];
+  PF.ellipse(p, 9.4, 9.4, 7, 6.8, G, { rim: false }); PF.ellipse(p, 18.6, 9.4, 7, 6.8, G, { rim: false }); PF.poly(p, [[3, 11.6], [25, 11.6], [14, 22]], G, { vShade: 0.5 });
+  const H = [[6, 6], [4, 9], [5, 12], [8, 15], [11, 18], [14, 20], [17, 18], [20, 15], [23, 12], [24, 9], [22, 6], [19, 4], [16, 5], [14, 8], [12, 5], [9, 4]]; H.forEach(([x, y]) => { PF.px(p, x, y, '#ffffff'); PF.px(p, x, y + 1, '#ffd8e4'); });
+  PF.ellipse(p, 14, 12.4, 3, 2.6, ['#c81e4a', '#ff5a7a', '#ffc0d0'], { rim: false, bias: 0.5 }); PF.line(p, 9, 11, 10, 13, '#ffffff'); PF.line(p, 19, 11, 18, 13, '#ffffff');
+  if (f) for (const [x, y] of [[8, 5], [9, 6], [10, 7], [9, 5], [8, 6]]) PF.px(p, x, y, '#ffffff');
+  return PF.outline(p);
+}
 // Третьи петухи. `rooster`: a red cock with a green tail on a fence stake, he looks to the right: 0–1 stands, 2 draws breath, 3–4 crows, 5–6 beats his wings; `dwnsun`: the
 // rising sun behind him, its rays turn (0–3)
 const COCK_B = ['#4e0e14', '#8e1f16', '#cc4220', '#f07a34', '#ffb860'], COCK_G = ['#7a3a08', '#c87814', '#f4b42c', '#ffe27a', '#fff6c8'], COCK_T = ['#081c28', '#0f3c42', '#1a6a5c', '#38a67c', '#9af0b4'], COCK_C = ['#6e0a18', '#c81e28', '#ff5a48'];
@@ -12538,6 +12635,13 @@ const SPRITES = {
   lgfoot:    { n: 11, make: mkLgFoot },
   snzfeather: { n: 16, make: mkSneezeFeather },
   snzpuff:   { n: 6, make: mkSneezePuff },
+  gstfork:   { n: 1, make: mkGstFork },
+  gstspoon:  { n: 1, make: mkGstSpoon },
+  gstknife:  { n: 1, make: mkGstKnife },
+  gsthand:   { n: 2, make: mkGstHand },
+  gstpalm:   { n: 2, make: mkGstPalm },
+  gstsleeve: { n: 2, make: mkGstSleeve },
+  gstcake:   { n: 2, make: mkGstCake },
   rooster:   { n: 7, make: mkRooster },
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
@@ -12951,6 +13055,10 @@ Object.assign(ICON_MAKERS, {
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
     PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
     for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
+  iOmenGuest: p => { omenSky(p);   // Упала вилка: a fork that falls, two strokes of its flight behind it
+    const C = { w: '#ffffff', s: '#c4d2ea', d: '#6c7a9c', k: '#140818', g: '#ffce52', o: '#c8780e' }, M = ['.kk.kk.kk.', '.kwkkwkkwk', '.kwkkwkkwk', '.kwkkwkkwk', '.kswsswssk', '..kdsssdk.', '...kdsdk..', '....kwk...', '....kgk...', '....kok...', '....kgk...', '....kkk...'];
+    M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, 13 - y, C[c]); }));
+    for (const [x, y] of [[3, 2], [3, 3], [13, 2], [13, 3], [13, 4]]) PF.px(p, x, y, '#ffe9a0'); },
   iOmenRooster: p => { omenSky(p);   // Третьи петухи: a crowing cock before the rising sun
     PF.ellipse(p, 10.6, 11, 4.2, 4.2, ['#ff8a3a', '#ffb84a', '#ffe08a'], { bias: 0.6, rim: false });
     const C = { r: '#ff4636', d: '#a8241a', b: '#f0603a', y: '#ffe88a', g: '#3fae84', k: '#140818' }, M = ['.....kkkk...', '....krrrrk..', '.kk.kryykkk.', 'kggk.kyyyyyk', 'kgkgkyyykkk.', 'kgkgkyyyk...', '.kkgbbyyk...', '..kdbbbdk...', '...kdddk....', '....kyk.....', '....kyyk....'];

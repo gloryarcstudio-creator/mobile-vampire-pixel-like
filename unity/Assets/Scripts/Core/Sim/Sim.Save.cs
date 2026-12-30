@@ -224,6 +224,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
             if (double.IsNaN(s.snzN)) { s.sneeze = null; s.snzSafe = -9; s.snzSnd = -9; s.snzN = 0; s.snzHits = 0; s.snzKills = 0; s.snzF = 0; s.snzBest = 0; s.snzShots = 0; s.snzBless = 0; s.snzHeal = 0; }   // C363
+            if (double.IsNaN(s.gstN)) { s.guest = null; s.gstN = 0; s.gstAuto = 0; s.gstHits = 0; s.gstKills = 0; s.gstPins = 0; s.gstMeet = 0; s.gstSwept = 0; s.gstBest = 0; s.gstMost = 0; s.gstCakes = 0; s.gstGold = 0; s.gstGems = 0; }   // before Упала вилка (C381)
             if (double.IsNaN(s.dwnN)) { s.rooster = null; s.dwnSnd = -9; s.dwnN = 0; s.dwnMet = 0; s.dwnCaught = 0; s.dwnHits = 0; s.dwnPack = 0; s.dwnKills = 0; s.dwnBest = 0; s.dwnShots = 0; s.dwnGems = 0; }   // C372
             if (double.IsNaN(s.crnN)) { s.crane = null; s.crnN = 0; s.crnMiss = 0; s.crnCaught = 0; s.crnHits = 0; s.crnKills = 0; s.crnShots = 0; s.crnRoad = 0; s.crnGems = 0; s.crnBest = 0; }   // C354
             if (double.IsNaN(s.depN)) { s.depart = null; s.depN = 0; s.depBroke = 0; s.depSat = 0; s.depBest = 0; s.depShots = 0; s.depRoads = 0; s.depPosts = 0; s.depFull = 0; s.depBack = 0; s.depHits = 0; s.depKills = 0; s.depGlow = 0; s.depMight = 0; }   // C345

@@ -72,6 +72,7 @@ namespace Twilight.Core
         if (s.grdSeq > 0 && !s.over) foreach (var w in s.weapons) if (w.figs != null) foreach (var F in w.figs) if (F.st == "set") actors.Add(new Foe { grdF = F, grdK = WEAPONS[w.id].evolved ? 1 : 0, x = F.x, y = F.y });   // Городки
         if (s.domLaid > 0 && !s.over) foreach (var w in s.weapons) if (w.doms != null) foreach (var R in w.doms) foreach (var p in R.L) if (p.f < DOMINO.drop) actors.Add(new Foe { domP = p, domR = R, domK = WEAPONS[w.id].evolved ? 1 : 0, x = p.x, y = p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
         if (s.depart != null) foreach (var p in s.depart.posts) actors.Add(new Foe { depP = p, x = p.x, y = p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+        if (s.guest != null && !s.over && s.guest.st == "lie" && s.guest.i < 2) actors.Add(new Foe { gstK = s.guest, x = s.guest.x, y = s.guest.y - CONFIG.bog.foot });   // Упала вилка: the fork, the spoon
         foreach (var k in s.kas) actors.Add(new Foe { kasP = k, x = k.x, y = k.y - CONFIG.bog.foot });   // Горшочек каши
         if (s.sau != null && !s.over) actors.Add(new Foe { sauA = s.sau, x = h.x + s.sau.x, y = s.sau.st == "bite" ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
         if (s.turnip != null) actors.Add(new Foe { turB = s.turnip, x = s.turnip.x, y = s.turnip.st == "air" ? 1e9 : (s.turnip.st == "lie" ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
@@ -578,6 +579,7 @@ namespace Twilight.Core
           if (a.bowA != null) { bowStand(s, a.bowA, X, Y); return; }   // Верная стрела
           if (a.grdF != null) { grdFigure(s, a.grdF, a.grdK, X, Y); return; }   // Городки
           if (a.domP != null) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); return; }   // Каменное домино
+          if (a.gstK != null) { gstDraw(s, a.gstK, X, Y); return; }   // Упала вилка
           if (a.depP != null) { departPole(s, a.depP, X, Y); return; }   // Присядем на дорожку
           if (a.clothK != null) { if (a.clothK.st == "tie") clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); return; }   // Скатерть-самобранка
           if (a.fernP != null) { fernPot(s, a.fernP, X, Y); return; }   // Цвет папоротника

@@ -4085,6 +4085,8 @@ function createRenderer(canvas) {
     if (L.ph === 'krs') return 7 + Math.round(Math.abs(Math.sin(L.t * 11 + L.i * 2)) * 3);   // Карусель на льду: up on the boards, hopping with glee or fright
     if (L.ph === 'skp') { const k = L.t / CONFIG.elite.traits.rope.call; return Math.round(k < 1 ? Math.abs(Math.sin(k * Math.PI * 3)) * 9 : Math.abs(Math.sin(L.t * 5)) * 2); }   // Элита со скакалкой: hopping to its place, then turning the rope
     if (L.ph === 'dvo' || L.ph === 'dvofly') return dvoLift(L);   // Двое из сумы
+    if (L.ph === 'gst') return 6 + Math.round(Math.sin(L.t * 16 + a.phase) * 1.5);   // Упала вилка: on the fork, kicking
+    if (L.ph === 'gstc') return Math.round(Math.abs(Math.sin(L.t * 15 + a.phase)) * 5);   // …hustled along by the guest's hand
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
     if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
@@ -4121,7 +4123,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
+      if (!L || e.dead || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -8864,6 +8866,129 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Упала вилка (guestStep in core.js). `gstGround`: the shadow of what hangs, in a gold ring, the knife where it lies, the band the guest's hand will sweep, the honey-cake; `gstDraw`: the fork and the spoon
+  // standing in the crowd; `gstAir`: what hangs and falls, the hands; `gstFx`: the ground broken, the ring of the spoon, the slit, crumbs
+  const gstTurn = a => Math.round(a / (Math.PI / 48)) * Math.PI / 48;
+  function gstLay(x, y, a, al) {   // the knife along `a`
+    const K = SP.gstknife[0];
+    l.save(); l.globalAlpha = al; l.translate(Math.round(x), Math.round(y)); l.rotate(gstTurn(a)); l.drawImage(K.n, -Math.floor(K.w / 2), -Math.floor(K.h / 2)); l.restore();
+  }
+  function gstNear(s, X, Y, x0, y0, x1, y1) {   // how much of it to show where it covers the hero
+    const x = X(s.hero.x), y = Y(s.hero.y) - 6, d = Math.hypot(x - Math.max(x0, Math.min(x1, x)), y - Math.max(y0, Math.min(y1, y)));
+    return 0.45 + 0.55 * Math.min(1, Math.max(0, d - 8) / 22);
+  }
+  function gstDots(x, y, r, n, turn, col, z) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + turn, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r); l.fillStyle = '#2a1030'; l.fillRect(px - 1, py, z, z); l.fillStyle = col; l.fillRect(px - 1, py - 1, z, z); } }
+  function gstMark(s, k, X, Y) {   // where it comes down
+    const C = CONFIG.omen.guest, id = GST_ITEMS[k.i], fall = k.st === 'fall', x = X(k.x), y = Y(k.y), q = fall ? 1 : Math.min(1, k.t / 0.3), on = fall || k.t >= C.ready, hot = fall || k.still > 0 && on || k.t > C.hang - 1.6 && Math.floor(s.t * 8) % 2 === 0, col = hot ? '#ff8a4a' : on ? '#ffd45a' : '#c8d4f0', z = on ? 3 : 2, p = fall ? k.t / C.fall : 0.35;
+    if (id === 'knife') {
+      const I = C.knife, c = Math.cos(k.a), n = Math.sin(k.a), L = I.half * PPU, w = (I.w + 4) * PPU;
+      l.globalAlpha = q * (0.2 + 0.25 * p); l.fillStyle = '#180a28'; l.beginPath(); l.moveTo(x - c * L - n * 9, y - n * L + c * 9); l.lineTo(x + c * L * 0.8 - n * 11, y + n * L * 0.8 + c * 11); l.lineTo(x + c * L, y + n * L); l.lineTo(x + c * L * 0.8 + n * 11, y + n * L * 0.8 - c * 11); l.lineTo(x - c * L + n * 9, y - n * L - c * 9); l.closePath(); l.fill();
+      l.globalAlpha = q * (on ? 0.95 : 0.7);
+      for (let i = 0; i <= 24; i++) { const u = (i / 24 * 2 - 1) * L; for (const m of [-1, 1]) { const px = Math.round(x + c * u - n * w * m), py = Math.round(y + n * u + c * w * m); l.fillStyle = '#2a1030'; l.fillRect(px - 1, py, z, z); l.fillStyle = (i + Math.floor(s.t * 10)) % 4 ? col : '#ffffff'; l.fillRect(px - 1, py - 1, z, z); } }
+      l.globalAlpha = 1; return;
+    }
+    const r = C[id].r * PPU, sw = id === 'fork' ? 26 : 24;
+    l.globalAlpha = q * 0.13; l.fillStyle = '#180a28'; l.beginPath(); l.arc(x, y, r, 0, Math.PI * 2); l.fill();
+    l.globalAlpha = q * (0.24 + 0.3 * p); l.beginPath();
+    if (id === 'fork') { for (let i = 0; i < 4; i++) { const px = x + (i - 1.5) * 15.3; l.moveTo(px + 5, y); l.arc(px, y, 5, 0, Math.PI * 2); } l.rect(x - sw, y - 12, sw * 2, 5); } else l.ellipse(x, y - 4, sw, 19, 0, 0, Math.PI * 2);
+    l.fill();
+    l.globalAlpha = q * (on ? 0.95 : 0.7); gstDots(x, y, r - (hot ? Math.floor(s.t * 10) % 2 * 2 : 0), Math.round(r * 0.72), s.t * 0.7, col, z);
+    l.globalAlpha = 1;
+  }
+  function gstGround(s, X, Y) {
+    const k = s.guest, C = CONFIG.omen.guest;
+    if (k.st === 'hang' || k.st === 'fall') gstMark(s, k, X, Y);
+    if (k.st === 'lie' && GST_ITEMS[k.i] === 'knife') {
+      const x = X(k.x), y = Y(k.y), c = Math.cos(k.a), n = Math.sin(k.a), L = C.knife.half * PPU; l.globalAlpha = 0.4; l.strokeStyle = '#180a28'; l.lineWidth = 16; l.beginPath(); l.moveTo(x - c * L, y - n * L + 4); l.lineTo(x + c * L * 0.92, y + n * L * 0.92 + 4); l.stroke(); l.globalAlpha = 1;
+      gstLay(x, y, k.a, 1);
+    }
+    if (k.st === 'come' || k.st === 'sweep') {   // this strip of the table
+      const q = k.st === 'come' ? Math.min(1, k.t / 0.25) : 1, y = Y(k.by), w = C.hand.w * PPU, x0 = k.st === 'sweep' ? X(k.hx) : k.dir > 0 ? 0 : W, x1 = k.dir > 0 ? W : 0, a = Math.min(x0, x1), b = Math.abs(x1 - x0);
+      if (k.st === 'come' || (x1 - x0) * k.dir > 0) {
+        l.globalAlpha = q * 0.16; l.fillStyle = '#fff2d0'; l.fillRect(Math.round(a), Math.round(y - w), Math.round(b), Math.round(w * 2));
+        for (const m of [-1, 1]) for (let i = 0; i < 40; i++) { const px = ((i * 9 + s.t * 40 * k.dir) % 360 + 360) % 360 - 20; if (px < a || px > a + b) continue; const py = Math.round(y + m * w); l.globalAlpha = q * 0.9; l.fillStyle = '#6a1020'; l.fillRect(Math.round(px), py + 1, 5, 2); l.fillStyle = '#ffffff'; l.fillRect(Math.round(px), py - 1, 5, 2); }
+        const ang = k.dir > 0 ? 0 : Math.PI;
+        for (let i = 0; i < 12; i++) { const px = ((i % 4 * 90 + s.t * 120 * k.dir) % 360 + 360) % 360 - 30, py = y + (Math.floor(i / 4) - 1) * w * 0.62; if (px < a || px > a + b) continue; l.globalAlpha = q * 0.75; craneChevron(px, py, ang, 7, '#6a1020', 5); craneChevron(px, py, ang, 7, '#ffe9a0', 2); }
+        l.globalAlpha = 1;
+      }
+    }
+    if (k.cake) {
+      const c = k.cake, u = Math.min(1, c.t / C.cake.air), x = X(c.x0 + (c.x - c.x0) * u), y = Y(c.y0 + (c.y - c.y0) * u), z = u < 1 ? 60 * 4 * u * (1 - u) : 3 + Math.sin(s.t * 4) * 2;
+      if (C.cake.t - c.t < 3 && Math.floor(s.t * 8) % 2) return;
+      shadow(x, y, 16); if (u >= 1) { l.globalAlpha = 0.9; gstDots(x, y, 15 + Math.sin(s.t * 5), 12, s.t, '#ffb36a', 2); l.globalAlpha = 1; }
+      spr('gstcake', Math.floor(s.t * 3) % 5 ? 0 : 1, x, y - 11 - z, false, false);
+    }
+  }
+  const gstHands = k => k.st === 'lie' ? Math.max(0, 1 - (CONFIG.omen.guest.lie - k.t) / 0.45) : k.st === 'lift' ? 1 : 0;
+  const GST_TOP = { gstfork: 109, gstspoon: 107 };   // from the top of the picture down to the ground
+  function gstStand(s, k, x, y, al) { const n = 'gst' + GST_ITEMS[k.i], P = SP[n][0]; l.globalAlpha = al; l.drawImage(P.n, Math.round(x - P.w / 2), Math.round(y - GST_TOP[n])); l.globalAlpha = 1; }
+  function gstDraw(s, k, X, Y) {
+    const fork = GST_ITEMS[k.i] === 'fork', x = X(k.x) + (k.t < 0.4 ? Math.sin(k.t * 48) * 4 * (1 - k.t / 0.4) : 0), y = Y(k.y), al = s.hero.y + CONFIG.bog.foot < k.y ? gstNear(s, X, Y, x - 24, y - 104, x + 24, y - 6) : 1;
+    shadow(x, y + 2, fork ? 58 : 48); gstStand(s, k, x, y, al);
+    l.globalAlpha = al;
+    for (let i = 0; i < (fork ? 4 : 7); i++) {   // earth thrown up about it
+      const px = Math.round(fork ? x + (i - 1.5) * 15.3 : x + (i - 3) * 7), py = Math.round(y + (fork ? i % 2 : 3 - Math.abs(i - 3) * 1.4)), z = fork ? 4 : 3 + i % 2;
+      l.fillStyle = '#2c1a14'; l.fillRect(px - z - 1, py - 1, z * 2 + 2, 3); l.fillRect(px - z + 1, py - 4, z * 2 - 2, 7); l.fillStyle = '#6e4a2c'; l.fillRect(px - z, py - 1, z * 2, 2); l.fillRect(px - z + 2, py - 3, z * 2 - 4, 4); l.fillStyle = '#b08450'; l.fillRect(px - z + 2, py - 3, z - 1, 1);
+    }
+    l.globalAlpha = 1;
+  }
+  function gstArm(img, x, y, slv, mid, al) {   // a hand with its upper left corner at x, y and the sleeve up from it; `mid`: where the middle of the cuff is
+    l.globalAlpha = al; const S = SP.gstsleeve[slv].n; x = Math.round(x); y = Math.round(y);
+    for (let v = y - 24; v > -24; v -= 24) l.drawImage(S, x + mid - 29, v);
+    l.drawImage(img, x, y); l.globalAlpha = 1;
+  }
+  function gstAir(s, X, Y) {
+    const k = s.guest, C = CONFIG.omen.guest, id = GST_ITEMS[k.i], x = X(k.x), y = Y(k.y), knife = id === 'knife';
+    if (k.st === 'hang' || k.st === 'fall') {
+      const u = k.st === 'fall' ? k.t / C.fall : 0, up = k.st === 'fall' ? (54 + 40 * Math.sin(Math.min(1, u * 2.4) * Math.PI) * 0.4) * (1 - u * u) : 54 + 90 * Math.pow(1 - Math.min(1, k.t / 0.5), 2) + Math.sin(s.t * 3) * 3, sw = u ? 0 : Math.sin(s.t * 2.2) * 2.5;
+      const al = (k.st === 'fall' ? 0.7 + 0.3 * u : 0.62 * Math.min(1, k.t / 0.3)) * (knife ? 1 : gstNear(s, X, Y, x - 24, y - up - 104, x + 24, y - up));
+      if (u > 0.3) { l.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) { l.globalAlpha = 0.5 * (u - 0.3); const o = knife ? (i - 2.5) * 30 : (i - 2.5) * 11; l.fillRect(Math.round(x + (knife ? Math.cos(k.a) * o : o)), Math.round(y - up - (knife ? 18 - Math.sin(k.a) * o : 116) - 30 - i % 3 * 9), 1, 30); } l.globalAlpha = 1; }
+      if (knife) gstLay(x + sw, y - up, k.a, al); else gstStand(s, k, x + sw, y - up, al);
+    }
+    if (k.st === 'hang' || k.st === 'fall') for (const e of s.enemies) {   // they gape at it
+      if (e.dead || e.under || e.id % 3 || !(e.gstU > s.t)) continue;
+      const ex = Math.round(X(e.x)), ey = Math.round(Y(e.y - e.r) - 9 - Math.abs(Math.sin(s.t * 7 + e.phase)) * 3); l.fillStyle = '#2a1030'; l.fillRect(ex - 2, ey - 1, 4, 9); l.fillStyle = '#ffe27a'; l.fillRect(ex - 1, ey, 2, 4); l.fillRect(ex - 1, ey + 5, 2, 2);
+    }
+    const hq = gstHands(k);
+    if (hq > 0) {
+      const top = knife ? 6 : id === 'fork' ? 98 : 96, u = k.st === 'lift' ? Math.max(0, (k.t - 0.18) / (C.lift - 0.18)) : 0, rise = u * u * (H + 60), hy = y - top - 57 - (1 - hq) * (1 - hq) * (H * 0.8) - rise, al = gstNear(s, X, Y, x - 24, hy - 400, x + 24, y);
+      if (k.st === 'lift') {
+        if (knife) gstLay(x, y - rise, k.a, al); else {
+          for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'gst' && e.lasso.m === k.id) { const P = SP[ENEMIES[e.type].sprite][Math.floor(s.t * 10 + e.id) % 2]; if (P) l.drawImage(P.n, Math.round(X(e.x) - P.w / 2), Math.round(Y(e.y) - P.h / 2 - 6 - rise)); }
+          gstStand(s, k, x, y - rise, al);
+        }
+      }
+      gstArm(SP.gsthand[k.st === 'lift' ? 1 : 0].n, x - 27, hy, 0, 28, al);
+    }
+    const out = k.st === 'rest' && k.n > 0 && k.n % 3 === 0 && k.t < 0.45;
+    if (k.st === 'sweep' || out) {
+      const P = SP.gstpalm[Math.floor(s.t * 8) % 2], px = X(k.hx) - (k.dir > 0 ? 62 : 14), py = Y(k.by) - 82 - (out ? k.t * k.t / 0.2 * (H * 0.8 + 90) : 0) + Math.sin(k.t * 22) * 1.5, al = gstNear(s, X, Y, px + 10, py + 10, px + 66, py + 140);
+      if (!out) for (let i = 0; i < 16; i++) { const b = (s.t * 3 + i * 0.37) % 1, d = 6 + b * 40; l.globalAlpha = (1 - b) * 0.8; l.fillStyle = ['#ffe9c0', '#d8a868', '#ffffff', '#a8784a'][i % 4]; l.fillRect(Math.round(X(k.hx) + k.dir * d), Math.round(Y(k.by) + (i / 15 * 2 - 1) * 62 - Math.sin(b * Math.PI) * 9), i % 3 ? 2 : 3, 2); }
+      gstArm(k.dir > 0 ? P.n : P.f, px, py, 1, k.dir > 0 ? 33 : 43, al);
+    }
+  }
+  function gstFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), R = f.r * PPU;
+    if (f.type === 'gstate') {
+      for (let i = 0; i < 14; i++) { const a = i * 2.399 + f.seed, d = (6 + i * 7 % 18) * e; l.globalAlpha = 1 - q; l.fillStyle = ['#ffffff', '#ffc878', '#ff9ab8', '#b86a24'][i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 14 + Math.sin(a) * d * 0.8 - 12 * e + 20 * q * q), i % 3 ? 2 : 3, 2); }
+      l.globalAlpha = 1; return;
+    }
+    if (f.type === 'gstknife') {   // a slit, a flash along it, earth off to both sides
+      const c = Math.cos(f.a), n = Math.sin(f.a);
+      if (q < 0.4) { l.globalAlpha = 1 - q / 0.4; l.strokeStyle = '#ffffff'; l.lineWidth = 4 - Math.floor(q * 8); l.beginPath(); l.moveTo(x - c * R * 1.15, y - n * R * 1.15); l.lineTo(x + c * R * 1.15, y + n * R * 1.15); l.stroke(); }
+      for (let i = 0; i < 36; i++) { const o = ((i * 37 + f.seed) % 36 / 35 * 2 - 1) * R, m = i % 2 ? 1 : -1, d = (12 + i * 13 % 20) * e; l.globalAlpha = 1 - q; l.fillStyle = ['#e8d8b4', '#a87a48', '#ffffff'][i % 3]; l.fillRect(Math.round(x + c * o - n * m * d), Math.round(y + n * o + c * m * d - Math.sin(q * Math.PI) * 8), i % 3 ? 2 : 3, 2); }
+      l.globalAlpha = 1; return;
+    }
+    const spoon = f.type === 'gstspoon';
+    for (let j = 0; j < (spoon ? 3 : 1); j++) { const u = Math.min(1, e * 1.25 - j * 0.2); if (u <= 0) continue; l.globalAlpha = (1 - q) * (1 - j * 0.2); l.strokeStyle = ['#ffffff', '#ffd45a', '#ff8a5a'][j]; l.lineWidth = 3 - j * 0.5 - q; l.beginPath(); l.arc(x, y, Math.max(1, R * u), 0, Math.PI * 2); l.stroke(); }
+    if (!spoon) for (let i = 0; i < 4; i++) {   // the ground cracks from each tine
+      const px = x + (i - 1.5) * 15.3; l.globalAlpha = 1 - q * q; l.strokeStyle = '#24101c'; l.lineWidth = 2;
+      for (let j = 0; j < 3; j++) { const a = (j - 1) * 0.8 + (i < 2 ? Math.PI : 0) + hash(i * 3 + j, 71 + f.seed) * 0.6, d = (10 + 12 * hash(i * 3 + j, 73 + f.seed)) * Math.min(1, e * 2); l.beginPath(); l.moveTo(px, y); l.lineTo(px + Math.cos(a) * d * 0.5, y + Math.sin(a) * d * 0.5 + 2); l.lineTo(px + Math.cos(a) * d, y + Math.sin(a) * d); l.stroke(); }
+    }
+    for (let i = 0; i < 26; i++) { const a = i * 2.399 + f.seed, d = R * (0.35 + i * 31 % 17 / 17 * 0.7) * e; l.globalAlpha = 1 - q; l.fillStyle = ['#e8d8b4', '#a87a48', '#fff6da'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - Math.sin(q * Math.PI) * (8 + i * 13 % 14)), i % 3 ? 2 : 4, i % 3 ? 2 : 3); }
+    l.globalAlpha = 1;
+  }
+
   // Третьи петухи. `dawnGround`: the light over the field, its line and the long shadows of those in it; `dawnAir`: smoke over the blinded, sparks at the line; `dawnCock`: the sun
   // and the cock at the edge of the screen; `dawnFx`: burns
   const dawnEnd = (s, k, X, Y) => {   // where the line crosses the hero's own way to the sun, on the screen, and how bright it all is
@@ -13318,6 +13443,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
+    if (s.guest && !s.over) gstGround(s, X, Y);   // Упала вилка
     if (s.rooster && !s.over) dawnGround(s, X, Y);   // Третьи петухи
     if (s.crane && !s.over) craneGround(s, X, Y);   // Журавлиный клин
     if (s.depart && !s.over) departGround(s, X, Y);   // Присядем на дорожку
@@ -13542,6 +13668,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.grdSeq > 0 && !s.over) for (const w of s.weapons) if (w.figs) for (const F of w.figs) if (F.st === 'set') actors.push({ grdF: F, grdK: WEAPONS[w.id].evolved ? 1 : 0, x: F.x, y: F.y });   // Городки
     if (s.domLaid > 0 && !s.over) for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) actors.push({ domP: p, domR: R, domK: WEAPONS[w.id].evolved ? 1 : 0, x: p.x, y: p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
     if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+    if (s.guest && !s.over && s.guest.st === 'lie' && s.guest.i < 2) actors.push({ gstK: s.guest, x: s.guest.x, y: s.guest.y - CONFIG.bog.foot });   // Упала вилка: the fork, the spoon
     for (const k of s.kas) actors.push({ kasP: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Горшочек каши
     if (s.sau && !s.over) actors.push({ sauA: s.sau, x: h.x + s.sau.x, y: s.sau.st === 'bite' ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
     if (s.turnip) actors.push({ turB: s.turnip, x: s.turnip.x, y: s.turnip.st === 'air' ? 1e9 : (s.turnip.st === 'lie' ? s.turnip.ly : s.turnip.y) - CONFIG.bog.foot + 1 });   // Репка
@@ -14098,6 +14225,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
       if (a.bowA) { bowStand(s, a.bowA, X, Y); continue; }   // Верная стрела
       if (a.grdF) { grdFigure(s, a.grdF, a.grdK, X, Y); continue; }   // Городки
       if (a.domP) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); continue; }   // Каменное домино
+      if (a.gstK) { gstDraw(s, a.gstK, X, Y); continue; }   // Упала вилка
       if (a.depP) { departPole(s, a.depP, X, Y); continue; }   // Присядем на дорожку
       if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
       if (a.fernP) { fernPot(s, a.fernP, X, Y); continue; }   // Цвет папоротника
@@ -15616,6 +15744,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
         if (s.sneeze && s.sneeze.st === 'itch') { const h = s.hero, r = CONFIG.omen.sneeze.cone.len * PPU, a = Math.atan2(h.dirY, h.dirX); for (const d of [0.25, 0.62]) light(X(h.x) + Math.cos(a) * r * d, Y(h.y) + Math.sin(a) * r * d, r * (0.25 + d * 0.5), 0.5); }   // Чих к правде
         if (s.rooster && s.rooster.n && s.rooster.st !== 'rest') { const [x, y, q] = dawnEnd(s, s.rooster, X, Y); d.globalAlpha = 0.85 * q; d.fillStyle = '#000'; dawnStrip(d, x, y, s.rooster, 0, 1200); }   // Третьи петухи: no night in the light
+        if (s.guest) { const k = s.guest; if (k.st === 'hang' || k.st === 'fall') light(X(k.x), Y(k.y), k.i === 1 ? 104 : 74, 0.6); else if (k.st === 'lie' || k.st === 'lift') light(X(k.x), Y(k.y) - 40, 80, 0.75); else if (k.st === 'sweep') light(X(k.hx), Y(k.by), 110, 0.8); if (k.cake) light(X(k.cake.x), Y(k.cake.y) - 10, 36, 0.85); }   // Упала вилка
         if (s.crane) { const k = s.crane; if (k.st === 'fly') light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); for (const b of k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
         if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
         if (s.china) for (const e of s.enemies) if (e.chinaT > 0 && !e.dead) light(X(e.x), Y(e.y) - 16, 20, 0.6);   // Посуда к счастью: white china shines
@@ -15836,6 +15965,7 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
+    if (s.guest && !s.over) gstAir(s, X, Y);   // Упала вилка
     if (s.rooster && !s.over) dawnAir(s, X, Y);   // Третьи петухи
     if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
     if (s.flax) flxAir(s, X, Y);   // Полудница: what she is told, her great sickle
@@ -16360,6 +16490,8 @@ const ELITE_GLOW = { rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
         sneezeFx(f, X, Y);
+      } else if (f.type.startsWith('gst')) {   // Упала вилка
+        gstFx(f, X, Y);
       } else if (f.type === 'dwnsear' || f.type === 'dwnburn' || f.type === 'dwnshot') {   // Третьи петухи
         dawnFx(f, X, Y);
       } else if (f.type === 'crnhit' || f.type === 'crnshot' || f.type === 'crncatch') {   // Журавлиный клин

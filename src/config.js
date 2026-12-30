@@ -1404,6 +1404,20 @@ const CONFIG = {
                     after: [0.55, 1.15], sway: 0.5, gen: 4, most: 80, daze: 0.35,
                     foe: { len: 42, half: 0.8, dmg: 7, kb: 150, self: 0.06 }, elite: { len: 80, half: 0.8, dmg: 16, kb: 220, self: 0.04 },
                     boss: { len: 130, half: 0.7, dmg: 40, kb: 280, self: 0.01, after: 1.6 }, bless: 10, heal: 3 },
+          // Упала вилка: a fork, a spoon or a knife has dropped from the table: a guest is on his way. `first` s after the omen, and `every` s after the last one is picked up, as soon as
+          // `need` foes are within `sees`, one of them (the fork, then the spoon, then the knife), as big as a house, hangs over the field: its shadow runs `ahead` before the hero, the way
+          // he runs, and swings round him as he turns (`turn` rad/s). Once he has stood still for `still` s (not within `ready` s of its coming) it falls where the shadow is; `hang` s after
+          // its coming it falls by itself. Plain foes within `call` of its shadow run to see it (`run` a second), stop under it and stare up (`gape` s after it has passed): they bite nobody meanwhile. It is `fall` s on its way, lies for `lie` s, and a huge hand picks it up (`lift` s). `dmg` × the foes' health growth and `part` of their health (elites and
+          // guardians only so much). The fork strikes within `r` and holds the `most` nearest plain ones on its tines, unhurt till they go up with it for good. The spoon rings: all within its `r` stand dazed. The
+          // knife falls flat along the way he runs, `half` to each side of the middle and `w` wide, and throws them off to both sides. After the third the guest himself: `wait` s later his hand
+          // sweeps the table from edge to edge (`v` a second, `w` to each side of the line where most of them are), pushes the plain ones before it (`dmg`, `part` as it meets them; `end` of their health as
+          // they drop off the edge) and all crystals on its way fly to the hero. It leaves a honey-cake: within `r` of it he eats (`heal`) and finds `coins`, each `gold`; it lies for `t` s
+          guest: { first: 5, every: 7, need: 5, sees: 130, ready: 0.6, still: 0.14, hang: 7, gape: 0.15, call: 85, run: 75, turn: 7, fall: 0.42, lie: 1.9, lift: 0.6, elite: 0.12, boss: 0.02,
+                   fork: { ahead: 42, r: 30, dmg: 12, part: 0.3, kb: 40, most: 12, daze: 0.8 },
+                   spoon: { ahead: 40, r: 54, dmg: 8, part: 0.18, kb: 50, daze: 2 },
+                   knife: { ahead: 66, half: 56, w: 10, dmg: 16, part: 0.45, kb: 130, daze: 0.5 },
+                   hand: { wait: 1.1, v: 230, w: 40, dmg: 8, part: 0.15, end: 0.5, kb: 140, daze: 1, most: 30 },
+                   cake: { r: 16, air: 0.6, t: 16, heal: 20, coins: 3, gold: [2, 4] } },
           // Третьи петухи: evil may walk till the third cock-crow. `first` s after the omen, and `every` s after the last dawn is out, as soon as `need`
           // foes are within `sees`, a cock flies up at the edge of the screen and the sun with him (`rise` s), `side` rad to one side of the way the hero
           // runs (more or less than that by `lean`). He crows three times, `gap` s apart. The first crow lets the light in: it runs (`run` a second)
@@ -3554,6 +3568,7 @@ const OMENS = {
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
   sneeze: { name: 'Чих к правде', icon: 'iOmenSneeze', text: 'Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»' },
+  guest: { name: 'Упала вилка', icon: 'iOmenGuest', text: 'Раз в 7 секунд впереди тебя виснет огромная вилка, ложка или нож, враги сбегаются под тень поглазеть. Остановись, и прибор рухнет. После третьего гость смахнёт толпу со стола' },
   rooster: { name: 'Третьи петухи', icon: 'iOmenRooster', text: 'Петух кричит трижды, и с края встаёт заря. Нечисть на свет не ступит, а кого он застал, тот слепнет и горит. Встреть на свету третий крик, и заря хлынет по всему полю' },
   crane: { name: 'Журавлиный клин', icon: 'iOmenCrane', text: 'Раз в 16 секунд летит журавлиный клин. Догони тень вожака, и журавли закружат колесом: собьют крыльями врагов и выстрелы. Потом клин умчится вперёд и расчистит дорогу' },
   cat:   { name: 'Чёрная кошка', icon: 'iOmenCat', text: 'Раз в 15 секунд чёрная кошка перебегает дорогу между тобой и врагами. Кто переступит её след, споткнётся, и 6 секунд ему не будет везти: каждый удар по нему двойной' },
@@ -3603,6 +3618,7 @@ const TIPS = {
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   sneeze: { run: true, text: 'Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее' },
+  guest: { run: true, text: 'Упала вилка — жди гостя! Тень прибора бежит впереди тебя, враги сбегаются под неё поглазеть и не кусают. Набралась толпа — остановись! Вилка накалывает, ложка оглушает, нож режет вдоль. После третьего придёт гость' },
   rooster: { run: true, text: 'Петух поёт, встаёт заря! Беги на свет: враги столпятся у его края, но не войдут. Дождись там третьего крика, и свет хлынет на всех, а больнее всего на тех, кто стоял у самой черты' },
   crane: { run: true, text: 'Летят журавли! Встань в золотой круг, в тень вожака, и крикни: «Колесом дорога!» Журавли закружат вокруг тебя, а потом клин расчистит путь туда, куда ты бежишь' },
   depart: { run: true, text: 'Узелок собран! Отпусти стик, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт', desk: 'Узелок собран! Замри, и герой присядет на дорожку, а с ним сядет и вся толпа. Высиди до третьей точки и беги прочь не сворачивая: вёрсты дают силу. Повернёшь назад, и всё пропадёт' },
@@ -3856,6 +3872,7 @@ const ACHIEVEMENTS = {
   truSneeze: { name: 'Будь здоров!', text: 'Чихни так, чтобы следом чихнули 80 врагов', stat: 'snzBest', goal: 80, gold: 120 },
   onPeel: { name: 'Рогатый кулак', text: 'Набери полный ухват 100 раз за один забег', stat: 'uhvFull', goal: 100, gold: 120 },
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
+  guestSwept: { name: 'Крошки со стола', text: 'Пусть гость смахнёт за один раз 45 врагов', stat: 'gstBest', goal: 45, gold: 120 },
   thirdCock: { name: 'До третьих петухов', text: 'Застань одной зарёй 150 врагов', stat: 'dwnBest', goal: 150, gold: 120 },
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },

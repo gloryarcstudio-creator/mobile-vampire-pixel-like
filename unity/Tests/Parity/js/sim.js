@@ -266,6 +266,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  if (s.guest && s.guest.st === 'hang' && !h.fly && s.guest.id % 4) {   // Упала вилка: of four things the first he leads round and drops, the second he drops at once, the third he leads till it falls by itself, the fourth he forgets
+    const k = s.guest, m = k.id % 4, w = m === 2 ? 0.3 : m === 1 ? 2 : 99; if (k.t > w) return { x: 0, y: 0 };
+    return { x: Math.cos(s.t * 1.5), y: Math.sin(s.t * 1.5) };
+  }
+  if (s.guest && s.guest.cake && s.guest.id % 2 && !h.fly && Math.hypot(s.guest.cake.x - h.x, s.guest.cake.y - 5 - h.y) > 2) { const c = s.guest.cake, x = c.x - h.x, y = c.y - 5 - h.y, d = Math.hypot(x, y); return { x: x / d, y: y / d }; }   // every other cake he goes for
   if (s.krs && s.krs.st === 'stand' && !h.fly && s.krs.n % 4) {   // Карусель на льду: the first and every fourth he pushes to the end, the second he lets go of after two turns, the third he turns the other way round and changes his mind once (squash 0.72, foot 5); the fourth he leaves be
     const k = s.krs, m = k.n % 4, x = h.x - k.x, y = (h.y + 5 - k.y) / 0.72, r = Math.hypot(x, y) || 1, dir = m === 3 && k.stT > 4 ? -1 : 1;
     if (!(m === 2 && k.laps >= 2) && r < 170) {

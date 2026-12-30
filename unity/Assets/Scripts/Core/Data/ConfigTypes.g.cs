@@ -3544,6 +3544,7 @@ namespace Twilight.Core
         public CfgOmenChina china;
         public CfgOmenDepart depart;
         public CfgOmenSneeze sneeze;
+        public CfgOmenGuest guest;
         public CfgOmenRooster rooster;
         public CfgOmenCrane crane;
         public CfgOmenCat cat;
@@ -3946,6 +3947,86 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double self = double.NaN;
         public double after = double.NaN;
+    }
+
+    public sealed partial class CfgOmenGuest
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double ready = double.NaN;
+        public double still = double.NaN;
+        public double hang = double.NaN;
+        public double gape = double.NaN;
+        public double call = double.NaN;
+        public double run = double.NaN;
+        public double turn = double.NaN;
+        public double fall = double.NaN;
+        public double lie = double.NaN;
+        public double lift = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public CfgOmenGuestFork fork;
+        public CfgOmenGuestSpoon spoon;
+        public CfgOmenGuestKnife knife;
+        public CfgOmenGuestHand hand;
+        public CfgOmenGuestCake cake;
+    }
+
+    public sealed partial class CfgOmenGuestFork
+    {
+        public double ahead = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double most = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgOmenGuestSpoon
+    {
+        public double ahead = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgOmenGuestKnife
+    {
+        public double ahead = double.NaN;
+        public double half = double.NaN;
+        public double w = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgOmenGuestHand
+    {
+        public double wait = double.NaN;
+        public double v = double.NaN;
+        public double w = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double end = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double most = double.NaN;
+    }
+
+    public sealed partial class CfgOmenGuestCake
+    {
+        public double r = double.NaN;
+        public double air = double.NaN;
+        public double t = double.NaN;
+        public double heal = double.NaN;
+        public double coins = double.NaN;
+        public double[] gold;
     }
 
     public sealed partial class CfgOmenRooster

@@ -3223,6 +3223,41 @@ namespace Twilight.Core
                         bless = 10.0,
                         heal = 3.0,
                     },
+                    guest = new CfgOmenGuest
+                    {
+                        first = 5.0,
+                        every = 7.0,
+                        need = 5.0,
+                        sees = 130.0,
+                        ready = 0.6,
+                        still = 0.14,
+                        hang = 7.0,
+                        gape = 0.15,
+                        call = 85.0,
+                        run = 75.0,
+                        turn = 7.0,
+                        fall = 0.42,
+                        lie = 1.9,
+                        lift = 0.6,
+                        elite = 0.12,
+                        boss = 0.02,
+                        fork = new CfgOmenGuestFork { ahead = 42.0, r = 30.0, dmg = 12.0, part = 0.3, kb = 40.0, most = 12.0, daze = 0.8 },
+                        spoon = new CfgOmenGuestSpoon { ahead = 40.0, r = 54.0, dmg = 8.0, part = 0.18, kb = 50.0, daze = 2.0 },
+                        knife = new CfgOmenGuestKnife { ahead = 66.0, half = 56.0, w = 10.0, dmg = 16.0, part = 0.45, kb = 130.0, daze = 0.5 },
+                        hand = new CfgOmenGuestHand
+                        {
+                            wait = 1.1,
+                            v = 230.0,
+                            w = 40.0,
+                            dmg = 8.0,
+                            part = 0.15,
+                            end = 0.5,
+                            kb = 140.0,
+                            daze = 1.0,
+                            most = 30.0,
+                        },
+                        cake = new CfgOmenGuestCake { r = 16.0, air = 0.6, t = 16.0, heal = 20.0, coins = 3.0, gold = new double[] { 2.0, 4.0 } },
+                    },
                     rooster = new CfgOmenRooster
                     {
                         first = 4.0,
@@ -9456,6 +9491,12 @@ namespace Twilight.Core
                     icon = "iOmenSneeze",
                     text = "Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»",
                 } },
+                { "guest", new OmenDef
+                {
+                    name = "Упала вилка",
+                    icon = "iOmenGuest",
+                    text = "Раз в 7 секунд впереди тебя виснет огромная вилка, ложка или нож, враги сбегаются под тень поглазеть. Остановись, и прибор рухнет. После третьего гость смахнёт толпу со стола",
+                } },
                 { "rooster", new OmenDef
                 {
                     name = "Третьи петухи",
@@ -9611,6 +9652,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее",
+                } },
+                { "guest", new TipDef
+                {
+                    run = true,
+                    text = "Упала вилка — жди гостя! Тень прибора бежит впереди тебя, враги сбегаются под неё поглазеть и не кусают. Набралась толпа — остановись! Вилка накалывает, ложка оглушает, нож режет вдоль. После третьего придёт гость",
                 } },
                 { "rooster", new TipDef
                 {
@@ -10889,6 +10935,14 @@ namespace Twilight.Core
                     text = "Осаль всех малышей от одного молодильного яблока 5 раз за один забег",
                     stat = "molAll",
                     goal = 5.0,
+                    gold = 120.0,
+                } },
+                { "guestSwept", new AchDef
+                {
+                    name = "Крошки со стола",
+                    text = "Пусть гость смахнёт за один раз 45 врагов",
+                    stat = "gstBest",
+                    goal = 45.0,
                     gold = 120.0,
                 } },
                 { "thirdCock", new AchDef { name = "До третьих петухов", text = "Застань одной зарёй 150 врагов", stat = "dwnBest", goal = 150.0, gold = 120.0 } },
