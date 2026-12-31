@@ -344,6 +344,7 @@ namespace Twilight.App
         static string statPct(double v) => Math.Abs(v) < 0.005 ? "0%" : (v > 0 ? "+" : "−") + rnd(Math.Abs(v) * 100) + "%";
         static string beadText(Stats st) { var C = CONFIG.hero.beads; double n = st.beads; return n > 0 ? JsNum.ToString(C.n + C.nPer * (n - 1)) : "0"; }   // Стеклянные бусы
         static string yawnText(Stats st) { var K = CONFIG.hero.yawn; double n = st.yawn; return n > 0 ? "до " + JsNum.ToString(K.most + K.mostPer * (n - 1)) + " врагов раз в " + JsNum.ToString(K.every + K.everyPer * (n - 1)) + " с" : "0"; }   // Сон-трава
+        static string uzdaText(Stats st) { var K = CONFIG.hero.uzda; double n = st.uzda; string v(double x) => JsNum.ToString(JsMath.Round(x * 10) / 10).Replace('.', ','); return n > 0 ? v(K.time + K.timePer * (n - 1)) + " с раз в " + v(K.every + K.everyPer * (n - 1)) + " с" : "нет"; }   // Уздечка
         static string zhmurText(Stats st) { var K = CONFIG.hero.zhmur; double n = st.zhmur; string v(double x) => JsNum.ToString(JsMath.Round(x * 10) / 10).Replace('.', ','); return n > 0 ? v(K.time + K.timePer * (n - 1)) + " с раз в " + v(K.every + K.everyPer * (n - 1)) + " с" : "нет"; }   // Платок для жмурок
         static string appleText(Stats st) { var K = CONFIG.hero.apple; double n = st.apple; return n > 0 ? "до " + JsNum.ToString(K.most + K.mostPer * (n - 1)) + " врагов раз в " + JsNum.ToString(JsMath.Round((K.every + K.everyPer * (n - 1)) * 10) / 10).Replace('.', ',') + " с" : "нет"; }   // Молодильное яблоко
         static string pytText(Stats st) { var K = CONFIG.hero.pyatak; double n = st.pyatak; return n > 0 ? "раз в " + JsNum.ToString(JsMath.Round((K.every + K.everyPer * (n - 1)) * 10) / 10).Replace('.', ',') + " с, до " + JsNum.ToString(K.hops + K.hopsPer * (n - 1)) + " голов" : "нет"; }   // Неразменный пятак
@@ -390,6 +391,7 @@ namespace Twilight.App
             opt(st.shell, "iShell", "Отскок", () => shellText(st));
             opt(st.plantain, "iPlantain", "Заживает", () => leafText(st));
             opt(st.beads, "iBeads", "Упали на бусинах", () => JsNum.ToString(g.beadFell));
+            opt(st.uzda, "iUzda", "Разных скакунов, потоптано и отлягано", () => JsNum.ToString(g.uzdWho != null ? g.uzdWho.Count : 0) + ", " + JsNum.ToString(g.uzdTrod + g.uzdHits));
             opt(st.zhmur, "iZhmur", "Поймано в жмурки, игр выиграно", () => JsNum.ToString(g.zhmCaught) + ", " + JsNum.ToString(g.zhmWon));
             opt(st.apple, "iApple", "Осалил малышей, всех разом", () => JsNum.ToString(g.molTags) + ", " + JsNum.ToString(g.molAll));
             opt(st.pyatak, "iPyatak", "Пятак: откупил, вернул здоровья", () => JsNum.ToString(g.pytN) + ", " + JsNum.ToString(JsMath.Round(g.pytMend)));
@@ -551,6 +553,7 @@ namespace Twilight.App
             ["plantain"] = new CardStat { name = "Заживает", v = leafText, swap = true },
             ["beads"] = new CardStat { name = "Бусин на нитке", v = beadText, swap = true },   // Стеклянные бусы
             ["yawn"] = new CardStat { name = "Заснёт", v = yawnText, swap = true },   // Сон-трава
+            ["uzda"] = new CardStat { name = "Верхом", v = uzdaText, swap = true },   // Уздечка
             ["zhmur"] = new CardStat { name = "Водит", v = zhmurText, swap = true },   // Платок для жмурок
             ["apple"] = new CardStat { name = "Молодеет", v = appleText, swap = true },   // Молодильное яблоко
             ["pyatak"] = new CardStat { name = "Откуп", v = pytText, swap = true },   // Неразменный пятак

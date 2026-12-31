@@ -15,6 +15,7 @@ namespace Twilight.Core
         internal Foe charmS, veinS, gyreS, rickS, dwS;
         internal Drake eggS;   // Драконье яйцо
         internal Sman smanS;   // Снеговик
+        internal bool uzdU;   // Уздечка: the mount under the hero
         internal Rug rugS;   // Шальной ковёр, tame
         internal Foe rugFlat;   // …and one spread on the ground
         internal bool apartS;   // «Душа нараспашку»: the soul

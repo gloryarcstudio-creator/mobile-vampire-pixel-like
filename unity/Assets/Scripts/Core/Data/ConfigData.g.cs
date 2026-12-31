@@ -280,6 +280,53 @@ namespace Twilight.Core
                         loose = 0.6,
                         up = 0.12,
                     },
+                    uzda = new CfgHeroUzda
+                    {
+                        first = 5.0,
+                        every = 36.0,
+                        everyPer = -1.5,
+                        need = 4.0,
+                        reach = 84.0,
+                        air = 0.4,
+                        hop = 0.3,
+                        time = 5.0,
+                        timePer = 0.25,
+                        slow = 0.45,
+                        v = 1.15,
+                        vMore = 0.4,
+                        rise = 1.2,
+                        turn = 5.0,
+                        quick = 28.0,
+                        least = 0.9,
+                        most = 1.2,
+                        body = 8.0,
+                        again = 0.7,
+                        dmg = 12.0,
+                        dmgPer = 4.0,
+                        up = 0.14,
+                        gal = 0.6,
+                        heft = 0.15,
+                        big = 1.4,
+                        boss = 2.0,
+                        kb = 150.0,
+                        daze = 0.5,
+                        rear = 1.9,
+                        kick = 26.0,
+                        kickPer = 9.0,
+                        kickR = 46.0,
+                        kickA = 1.05,
+                        kickKb = 260.0,
+                        kickBoss = 2.5,
+                        kickEvery = 0.8,
+                        stand = 0.24,
+                        lives = 4.0,
+                        big2 = 7.0,
+                        guard = 0.5,
+                        safe = 0.5,
+                        run = 1.0,
+                        runV = 190.0,
+                        runK = 1.5,
+                    },
                     zhmur = new CfgHeroZhmur
                     {
                         first = 5.0,
@@ -5823,6 +5870,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
                 } },
+                { "uzda", new PassiveDef
+                {
+                    name = "Уздечка",
+                    icon = "iUzda",
+                    max = 5.0,
+                    stat = "uzda",
+                    per = 1.0,
+                    text = "Сама взнуздает врага, и ты вскочишь ему на спину: он топчет своих и принимает раны на себя. Разверни его круто, и он лягнёт копытами. Рывок: спрыгнуть и пустить его в толпу",
+                } },
                 { "zhmur", new PassiveDef
                 {
                     name = "Платок для жмурок",
@@ -5904,6 +5960,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                uzda = 0.0,
                 leshy = 0.0,
                 zhmur = 0.0,
                 crock = 0.0,
@@ -10144,6 +10201,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
                 } },
+                { "uzda", new TipDef
+                {
+                    run = true,
+                    text = "Ты верхом на враге! Скачи прямо, и он разгонится и потопчет всех впереди. Развернёшь круто — лягнёт задними ногами туда, куда скакал. Раны достаются ему, а не тебе. Рывок — спрыгнуть, и он помчится дальше один",
+                } },
                 { "zhmur", new TipDef
                 {
                     run = true,
@@ -11532,6 +11594,14 @@ namespace Twilight.Core
                     text = "Набери полный ухват 100 раз за один забег",
                     stat = "uhvFull",
                     goal = 100.0,
+                    gold = 120.0,
+                } },
+                { "rider", new AchDef
+                {
+                    name = "Лихой наездник",
+                    text = "Потопчи и отлягай 50 врагов за одну скачку",
+                    stat = "uzdBest",
+                    goal = 50.0,
                     gold = 120.0,
                 } },
                 { "buffWon", new AchDef

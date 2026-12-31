@@ -60,6 +60,7 @@ namespace Twilight.Core
             if (L.ph == "lac") { if (o.lacI == L.m) lacFly(s, o, L, dt); else o.lasso = null; return; }   // Кружевница: jerked up on her thread
             if (L.ph == "krs") { if (s.krs == null || s.krs.n != L.m || s.krs.st == "gone") skpFree(o, 0.6); return; }   // Карусель на льду: riding in the sledge (krsSystem moves it)
             if (L.ph == "kol") { kolFly(s, o, L); return; }   // Колобок has knocked it over
+            if (L.ph == "uzd") { if (s.uzd == null || s.uzd.id != L.m) { o.lasso = null; o.under = false; } return; }   // Уздечка: he rides it (uzdSystem moves it)
             if (L.ph == "zhm") { if (s.zhm == null || s.zhm.id != L.m) { o.lasso = null; o.under = false; } return; }   // Платок для жмурок: he is «it» (zhmSystem moves him)
             if (L.ph == "mol") { molKid(s, o, L, dt); return; }   // Молодильное яблоко: a child for a while
             if (L.ph == "butt") { goatFly(s, o, L); return; }   // Коза-дереза has tossed it

@@ -270,7 +270,7 @@ namespace Twilight.Core
         static void heroBar(Hero h, double sx, double sy, Game s)
         {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
           double full = s != null && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
-          double bw = 20; double frac = Max(0, h.hp / full); var bx = sx - bw / 2; var by = sy + (s != null && Sim.inMortar(s) ? 28 : 16);   // under the mortar's foot while he flies
+          double bw = 20; double frac = Max(0, h.hp / full); var bx = sx - bw / 2; var by = sy + (s != null && Sim.inMortar(s) ? 28 : 16) + (s != null ? uzdLift(s) : 0);   // under the mortar's foot while he flies
           l.fillStyle = "#120a1c"; l.fillRect(bx - 1, by - 1, bw + 2, 4);
           l.fillStyle = "#5a1020"; l.fillRect(bx, by, bw, 2);
           if (full != h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
@@ -993,7 +993,7 @@ namespace Twilight.Core
         // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
         static double heroUp(Game s)
         {
-          if (!Sim.inMortar(s)) return jstLift(s);   // Призрачный турнир: in the saddle
+          if (!Sim.inMortar(s)) return jstLift(s) + uzdLift(s);   // Призрачный турнир: in the saddle
           var M = CONFIG.props.mortar; var f = s.hero.fly; double a = Min(1, (s.t - f.t0) / M.up), b = Max(0, Min(1, (f.end - s.t) / M.down));
           double rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Sin(a * PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
           return Round((M.lift * PPU + Sin(s.t * 3.1) * 2) * k);

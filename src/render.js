@@ -226,7 +226,7 @@ function createRenderer(canvas) {
   }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
-    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16);   // under the mortar's foot while he flies
+    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16) + (s ? uzdLift(s) : 0);   // under the mortar's foot while he flies
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
     l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
     if (full !== h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
@@ -1023,7 +1023,7 @@ function createRenderer(canvas) {
   // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
   // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
   function heroUp(s) {
-    if (!inMortar(s)) return jstLift(s);   // Призрачный турнир: in the saddle
+    if (!inMortar(s)) return jstLift(s) + uzdLift(s);   // Призрачный турнир: in the saddle
     const M = CONFIG.props.mortar, f = s.hero.fly, a = Math.min(1, (s.t - f.t0) / M.up), b = Math.max(0, Math.min(1, (f.end - s.t) / M.down));
     const rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Math.sin(a * Math.PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
     return Math.round((M.lift * PPU + Math.sin(s.t * 3.1) * 2) * k);
@@ -2498,6 +2498,111 @@ function createRenderer(canvas) {
         if (f.n === 2) shotBits(f, X, Y); else spr(f.n ? 'bynword' : 'bynnote', f.n ? Math.floor(f.x) & 3 : 3 + (Math.floor(f.x) & 1), x + f.tx / d * 16 * e, y + (f.n ? 10 * q * q : f.ty / d * 16 * e - 14 * e), false, false, a);
       } else if (f.type === 'bynoff') {   // the chain comes apart, its links drop
         const r = f.r * PPU; for (let i = 0; i < 24; i++) { const b = i / 24 * Math.PI * 2 + 0.7, d = r + 12 * e * hash(i, 5); l.globalAlpha = 1 - q; spr('bynlink', (i * 3 + Math.floor(q * 6)) % 16, x + Math.cos(b) * d, y + Math.sin(b) * d + q * q * 16 - Math.sin(q * Math.PI) * 6, false, false, 1 - q); } l.globalAlpha = 1;
+      }
+    }
+  }
+  // Уздечка (uzdSystem in core.js). `uzdSeat`: where one can sit on a foe's picture; `uzdBody`: the foe, its hind part and its fore part so many pixels up; `uzdGear`: the cloth on its back, the headstall and the reins; `uzdLift`: how many pixels up it carries him;
+  // `uzdUnder`: the mount under the hero, over his legs; `uzdFoe`: the same while the bridle is on its way to it, while it runs up, and while it runs on without him; `uzdGround`: where it goes, and whether it can kick; `uzdAir`: the bridle in the air, blows, falls
+  const uzdSeats = {};
+  function uzdSeat(name) {   // {z: enlarged so, man: it walks upright and he sits on its shoulders, x: the column of the seat, top: rows down to it, tops: the same for each column, mx, my: its mouth}
+    if (uzdSeats[name]) return uzdSeats[name];
+    const p = SPRITES[name].make(0), z = p.w < 20 ? 1.5 : p.w < 26 ? 1.3 : p.w < 32 ? 1.1 : 1, tops = []; let low = 0;
+    for (let x = 0; x < p.w; x++) { let y = 0; while (y < p.h && !p.px[y * p.w + x]) y++; tops.push(y); }
+    for (let y = p.h - 1; y >= 0 && !low; y--) for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x]) { low = y + 1; break; }
+    const hi = Math.min(...tops), wide = tops.filter(y => y < low - 2).length, man = low - hi > wide * 1.02, c = Math.round(p.w * (man ? 0.5 : 0.44)), near = tops.slice(Math.max(0, c - 3), c + 4).sort((a, b) => a - b), top = near[3] + (man ? 3 : 0), my = Math.min(low - 3, hi + Math.round((low - hi) * (man ? 0.24 : 0.36))); let mx = p.w - 1; while (mx > c && !p.px[my * p.w + mx]) mx--;
+    return uzdSeats[name] = { z, man, x: c, top, tops, low, w: p.w, h: p.h, mx: Math.min(mx - 1, Math.round(p.w * 0.5 + 9)), my };
+  }
+  const uzdSpr = e => e.spr || ENEMIES[e.type].sprite;
+  function uzdRock(s, P) {   // [hind, fore, both] px up: rocking as it gallops, on its hind legs as he gets on, on its forelegs as it kicks
+    const g = P.gal, w = s.t * (11 + 5 * g), go = P.st === 'run' || s.hero.moving ? 1 : 0.35, k = (s.t - P.kick) / 0.32, up = P.st === 'ride' ? Math.max(0, 1 - P.t / 0.45) : 0, v = Math.sin(w) * (1.4 + 2.6 * g) * go, q = k >= 0 && k < 1 ? Math.sin(Math.pow(k, 0.6) * Math.PI) : 0;
+    return [v + 13 * q - 2 * up, -v - 3 * q + 11 * Math.sin(up * Math.PI), Math.abs(Math.sin(w)) * (1 + 2 * g) * go];
+  }
+  function uzdAt(S0, r, x) { const k = x / S0.w; return r[0] * (1 - k) + r[1] * k + r[2]; }   // how much the column x of the picture is up
+  function uzdLift(s) {
+    if (!uzdOn(s) || s.over) return 0; const e = uzdMount(s); if (!e) return 0;
+    const S0 = uzdSeat(uzdSpr(e)), q = Math.min(1, s.uzd.t / 0.22), r = uzdRock(s, s.uzd); return Math.round(((S0.low - S0.top) * S0.z - 7) * q + Math.sin(q * Math.PI) * 14 + uzdAt(S0, r, S0.x));
+  }
+  function uzdBody(name, S0, r, fr, flip, white, x, foot) {
+    const list = SP[name], sp = list[fr % Math.min(list.length, 4)], img = flip ? white ? sp.wf : sp.f : white ? sp.wn : sp.n, z = S0.z, w = Math.round(sp.w * z), h = Math.round(sp.h * z), x0 = Math.round(x - w / 2), y0 = foot - Math.round(S0.low * z);
+    for (let a = 0; a < sp.w; a += 3) { const b = Math.min(sp.w, a + 3), u = Math.round(a * z), v = Math.round(b * z), m = (a + b) / 2; l.drawImage(img, a, 0, b - a, sp.h, x0 + u, y0 - Math.round(uzdAt(S0, r, flip ? sp.w - m : m)), v - u, h); }
+  }
+  function uzdGear(S0, r, flip, x, foot, hand, t) {   // `hand`: [x, y] of the reins' other end
+    const d = flip ? -1 : 1, z = S0.z, px = c => Math.round(x + d * (c - S0.w / 2) * z), py = (c, y) => Math.round(foot - (S0.low - y) * z - uzdAt(S0, r, c));
+    if (hand && !S0.man) for (let k = 0; k < 2; k++) for (let c = S0.x - 5; c <= S0.x + 4; c++) {   // the cloth, as the back goes
+      const y = S0.tops[c]; if (c < 0 || c >= S0.w || y > S0.top + 5) continue;
+      const u = px(c), v = py(c, Math.max(y, S0.top - 1)); if (!k) { l.fillStyle = '#2a0a14'; l.fillRect(u - 1, v, 4, 8); continue; } l.fillStyle = c % 3 ? '#e23c34' : '#a81e30'; l.fillRect(u, v, 2, 5); l.fillStyle = '#ffd45a'; l.fillRect(u, v + 5, 2, 2);
+    }
+    const mx = px(S0.mx), my = py(S0.mx, S0.my);
+    l.fillStyle = '#2a0a14'; l.fillRect(mx - (d > 0 ? 6 : 1), my - 2, 8, 5); l.fillStyle = '#e23c34'; l.fillRect(mx - (d > 0 ? 5 : 0), my - 1, 6, 3); l.fillStyle = '#ff8060'; l.fillRect(mx - (d > 0 ? 5 : 0), my - 1, 6, 1);
+    const n = 14, hx = hand ? hand[0] : mx - d * 16, hy = hand ? hand[1] : my - 3 + Math.sin(t * 15) * 5, sag = hand ? 3 : 1;
+    for (const [w, c] of [[3, '#2a0a14'], [1, '#ff8060']]) { l.fillStyle = c; for (let i = 0; i <= n; i++) { const k = i / n; l.fillRect(Math.round(mx - d * 4 + (hx - mx + d * 4) * k) - (w >> 1), Math.round(my + (hy - my) * k + Math.sin(k * Math.PI) * sag) - (w >> 1), w, w); } }
+    l.fillStyle = '#7a4210'; l.fillRect(mx - d * 4 - 2, my - 2, 5, 5); l.fillStyle = '#ffd45a'; l.fillRect(mx - d * 4 - 1, my - 1, 3, 3); l.fillStyle = '#ffffff'; l.fillRect(mx - d * 4 - 1, my - 1, 1, 1);
+  }
+  function uzdDust(x, foot, d, t, g) { for (let i = 0; i < 5; i++) { const q = (t * 2.6 + i / 5) % 1; l.globalAlpha = (1 - q) * 0.75 * g; l.fillStyle = i % 2 ? '#e6d4ae' : '#ffffff'; const z = 2 + Math.round(q * 3); l.fillRect(Math.round(x - d * (9 + q * 20) + Math.sin(i * 5) * 4), Math.round(foot - 2 - q * 7 - i % 3), z, z); } l.globalAlpha = 1; }
+  function uzdUnder(s, X, Y, al) {
+    const P = s.uzd, h = s.hero, e = uzdMount(s); if (!e) return;
+    const K = CONFIG.hero.uzda, name = uzdSpr(e), S0 = uzdSeat(name), r = uzdRock(s, P), flip = h.facing < 0, d = flip ? -1 : 1, foot = Math.round(Y(h.y + CONFIG.bog.foot)), x = X(h.x) - d * Math.round((S0.x - S0.w / 2) * S0.z), top = Math.round(foot - (S0.low - S0.top) * S0.z - uzdAt(S0, r, S0.x)), hx = Math.round(X(h.x));
+    if (P.gal > 0.3 && h.moving) uzdDust(x, foot, d, s.t, P.gal);
+    const wt = s.t - P.hit < 0.12 && P.hp < K.lives + (P.big > 1 ? 1 : 0) || P.hp === 1 && Math.floor(s.t * 6) % 4 === 0;
+    l.globalAlpha = al; uzdBody(name, S0, r, Math.floor(s.t * (h.moving ? 9 + 5 * P.gal : 3)), flip, wt, x, foot); uzdGear(S0, r, flip, x, foot, [hx + d * 5, top - 8], s.t);
+for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l.fillStyle = '#1c0c14'; l.fillRect(u - 2, top - 3, 5, 9); l.fillRect(u - 2 + m, top + 4, 7, 4); l.fillStyle = '#4d5a8c'; l.fillRect(u - 1, top - 2, 3, 4); l.fillStyle = '#8a4e28'; l.fillRect(u - 1, top + 2, 3, 4); l.fillRect(u - 1 + m, top + 5, 5, 2); l.fillStyle = '#ffd45a'; l.fillRect(u - 1, top + 2, 3, 1); }   // his near leg, or both on its breast
+    l.globalAlpha = 1;
+    const lv = Math.max(1, s.stats.uzda) - 1, n = K.lives + (P.big > 1 ? 1 : 0), w = n * 7, x0 = Math.round(hx - w / 2), by = top - 33, k = Math.max(0, 1 - P.t / (K.time + K.timePer * lv));   // over him: the wounds it can bear yet, and how long it will carry him
+    l.fillStyle = '#2a0c18'; l.fillRect(x0 - 2, by - 2, w + 3, 12);
+    for (let i = 0; i < n; i++) { const on = i < P.hp, a = x0 + i * 7; l.fillStyle = on ? '#ffc84a' : '#5c2a38'; l.fillRect(a, by, 6, 2); l.fillRect(a, by + 2, 2, 3); l.fillRect(a + 4, by + 2, 2, 3); if (on) { l.fillStyle = '#fff6c4'; l.fillRect(a, by, 3, 1); } }   // horseshoes
+    l.fillStyle = k < 0.25 && Math.floor(s.t * 10) % 2 ? '#ff5a4a' : '#ffe9c0'; l.fillRect(x0, by + 7, Math.max(1, Math.round((w - 1) * k)), 2);
+  }
+  function uzdFoe(s, e, X, Y) {
+    const P = s.uzd; if (!P || P.st === 'ride') return;
+    const name = uzdSpr(e), S0 = uzdSeat(name), run = P.st === 'run', come = P.st === 'come', flip = run ? Math.cos(P.a) < 0 : s.hero.x < e.x, d = flip ? -1 : 1, x = X(e.x), foot = Math.round(Y(e.y + CONFIG.bog.foot)), big = come ? 1 : P.st === 'throw' ? P.t / CONFIG.hero.uzda.air : 1; if (x < -50 || foot < -20 || x > W + 50 || foot > H + 60) return;
+    const Z = { ...S0, z: 1 + (S0.z - 1) * big }, r = run || come ? uzdRock(s, run ? P : { ...P, gal: 0.6, st: 'run' }) : [0, 0, 0]; shadow(x, foot, S0.w * Z.z * 0.7);
+    if (run || come) uzdDust(x, foot, d, s.t, 1);
+    if (run) for (let i = 0; i < 4; i++) { l.globalAlpha = 0.5; l.fillStyle = i % 2 ? '#ffd45a' : '#ffffff'; l.fillRect(Math.round(x - Math.cos(P.a) * (16 + i * 5) - (d > 0 ? 10 : 0)), Math.round(foot - 6 - i * 7 - Math.sin(P.a) * 14), 10, 1); } l.globalAlpha = 1;
+    uzdBody(name, Z, r, Math.floor(s.t * (run || come ? 14 : 3)), flip, P.st === 'throw' && P.t > CONFIG.hero.uzda.air - 0.06, x, foot); if (P.st !== 'throw') uzdGear(Z, r, flip, x, foot, null, s.t);
+  }
+  function uzdGround(s, X, Y) {
+    const P = s.uzd, K = CONFIG.hero.uzda, h = s.hero; if (!P || P.st !== 'ride' || s.over) return;
+    const x = X(h.x), y = Y(h.y + CONFIG.bog.foot), c = Math.cos(P.a), q = Math.sin(P.a), hot = s.t - P.kick >= K.kickEvery, e = uzdMount(s), R = (K.body + (e ? e.r : 6)) * PPU, o = (s.t * (1 + P.gal * 2)) % 1;
+    shadow(x, y, uzdSeat(e ? uzdSpr(e) : 'skeleton').w * 0.9);
+    for (const [w, col, al] of [[5, '#4a0a14', 0.55], [3, hot ? '#ffd45a' : '#b8a08c', 0.9]]) {   // chevrons where it is going: gold when it can kick that way
+      l.fillStyle = col;
+      for (let i = 0; i < 4; i++) { const f = 22 + (i + o) * 13; l.globalAlpha = al * Math.sin(Math.min(1, (i + o) / 4) * Math.PI) * (0.45 + 0.55 * P.gal); for (let j = -4; j <= 4; j++) { const g = f - Math.abs(j) * 1.3, m = j * 2.1; l.fillRect(Math.round(x + c * g - q * m - w / 2), Math.round(y - 4 + (q * g + c * m) * 0.9 - w / 2), w, w); } }
+    }
+    if (P.gal > 0.55) for (let i = -9; i <= 9; i++) { const a = P.a + i * 0.12, z = 3 - Math.floor(Math.abs(i) / 4); l.globalAlpha = (P.gal - 0.55) * 1.6 * (1 - Math.abs(i) / 11); l.fillStyle = i % 2 ? '#ffe9a0' : '#ffffff'; l.fillRect(Math.round(x + c * 8 + Math.cos(a) * (R + 5)), Math.round(y - 5 + q * 8 + Math.sin(a) * (R + 5) * 0.9), z, z); }   // the wave before its breast
+    l.globalAlpha = 1;
+  }
+  function uzdHandy(s, sx, sy) {
+    if (s.uzd || s.uzdT > 0) return;
+    const dir = s.hero.facing < 0 ? -1 : 1, x = Math.round(sx - dir * 13), y = Math.round(sy - 1 + Math.sin(s.t * 3) * 2);
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 14, 'rgba(255,170,90,A)', 0.4 + 0.12 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over'; spr('uzdloop', Math.floor(s.t * 7) & 7, x, y, dir < 0);
+  }
+  function uzdAir(s, X, Y) {
+    const P = s.uzd, K = CONFIG.hero.uzda, o = P && P.st === 'throw' && uzdMount(s);
+    if (o) {
+      const k = Math.min(1, P.t / K.air), at = k => [X(P.x0 + (o.x - P.x0) * k), Y(P.y0 + (o.y - o.r - P.y0) * k) - Math.sin(k * Math.PI) * 26], [x, y] = at(k);
+      for (let i = 1; i < 8; i++) { const u = k - i * 0.05; if (u < 0) break; const [a, b] = at(u); l.globalAlpha = 0.85 - i * 0.1; l.fillStyle = i % 2 ? '#ffd45a' : '#ff6a50'; l.fillRect(Math.round(a) - 1, Math.round(b) - 1, 3, 3); } l.globalAlpha = 1;
+      spr('uzdloop', Math.floor(P.t * 22) & 7, Math.round(x), Math.round(y), o.x < P.x0);
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'uzdup' || f.type === 'uzdoff') {
+        const n = 12, up = f.type === 'uzdup';
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, d = 8 + e * (up ? 26 : 20), z = i % 2 ? 2 : 3; l.globalAlpha = 1 - q; l.fillStyle = up ? i % 2 ? '#ffd45a' : '#ff8060' : i % 2 ? '#e6d4ae' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + 14 + Math.sin(a) * d * 0.5 - Math.sin(q * Math.PI) * 6), z, z); } l.globalAlpha = 1;
+      } else if (f.type === 'uzdtrod') {   // trodden down: a print of a hoof, dust, stars
+        const n = f.n ? 9 : 6, R = f.n > 1 ? 24 : f.n ? 18 : 13;
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + f.seed, d = R * (0.3 + 0.7 * e), z = i % 3 ? 2 : 3; l.globalAlpha = (1 - q) * 0.95; l.fillStyle = i % 3 ? '#efe0bc' : '#ffd45a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + 3 + Math.sin(a) * d * 0.6 - Math.sin(q * Math.PI) * 6), z, z); }
+        if (q < 0.4) { l.globalAlpha = 1; const m = Math.round((f.n ? 9 : 6) * (1 - q)); l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - m, Math.round(y), m * 2 + 1, 2); l.fillRect(Math.round(x), Math.round(y) - m, 2, m * 2 + 1); } l.globalAlpha = 1;
+      } else if (f.type === 'uzdkick') {   // out go the hind legs
+        const R = f.r * PPU, c = Math.cos(f.a), g = Math.sin(f.a), full = f.n > 0;
+        for (let p = 0; p < 3; p++) { const d = R * Math.min(1, 0.25 + e * 0.85) - p * 7; if (d < 8) continue; l.globalAlpha = (1 - q) * (0.95 - p * 0.28); for (let i = -14; i <= 14; i++) { const a = f.a + i / 14 * CONFIG.hero.uzda.kickA, z = p ? 2 : 4 - Math.floor(Math.abs(i) / 6); l.fillStyle = p ? '#ffb03a' : i % 3 ? '#fff6c4' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d - z / 2), Math.round(y + 6 + Math.sin(a) * d - z / 2), z, z); } }
+        l.globalAlpha = Math.min(1, (1 - q) * 2.4); for (const i of [-1, 1]) { const d = 12 + e * (R - 14), sx = x + c * d - g * i * (6 + e * 8), sy = y + 4 + g * d + c * i * (6 + e * 8); spr('uzdshoe', (Math.round(f.a / (Math.PI / 4)) + 16) & 7, Math.round(sx), Math.round(sy)); }
+        if (full && q < 0.5) for (let i = 0; i < 9; i++) { const a = f.a + (i - 4) * 0.24, d0 = 14 + e * 22, d1 = d0 + 9; l.globalAlpha = 1 - q * 2; krsBar(x + Math.cos(a) * d0, y + 5 + Math.sin(a) * d0, x + Math.cos(a) * d1, y + 5 + Math.sin(a) * d1, i % 2 ? '#ffffff' : '#ffd45a', 2); } l.globalAlpha = 1;
+      } else if (f.type === 'uzdhit') {   // a shoe lost
+        const n = 7; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.4, d = 6 + e * 18; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ff5a4a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 4 + Math.sin(a) * d * 0.8), 3, 3); }
+        l.globalAlpha = Math.min(1, (1 - q) * 2); spr('uzdshoe', Math.floor(f.t * 18) & 7, Math.round(x + 16 * e), Math.round(y - 26 - Math.sin(q * Math.PI) * 14 + q * 20)); l.globalAlpha = 1;
+      } else if (f.type === 'uzdfall') {
+        for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, d = 6 + e * (22 + i % 3 * 5), z = 5 - Math.round(q * 3); l.globalAlpha = (1 - q) * 0.9; l.fillStyle = i % 3 ? '#e6d4ae' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * d + Math.cos(f.a) * e * 10), Math.round(y + 8 + Math.sin(a) * d * 0.5 - Math.sin(q * Math.PI) * 9), z, z); }
+        l.globalAlpha = Math.min(1, (1 - q) * 2); spr('uzdloop', Math.floor(f.t * 14) & 7, Math.round(x), Math.round(y - 6 - e * 22)); l.globalAlpha = 1;
       }
     }
   }
@@ -4502,7 +4607,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -13478,6 +13583,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
+    if (s.uzd) uzdGround(s, X, Y);   // Уздечка
     if (s.zhm) zhmGround(s, X, Y);   // Платок для жмурок
     if (s.mol) molGround(s, X, Y);   // Молодильное яблоко
     if (s.pyt) pytGround(s, X, Y);   // Неразменный пятак
@@ -14548,6 +14654,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     for (const r of s.rugs) actors.push({ rugS: r, x: r.x, y: r.y - CONFIG.bog.foot - 5 });   // Шальной ковёр, tame
     const aloft = inMortar(s) && !s.over, onRug = h.fly && h.fly.rug && !s.over;   // Летучая ступа (or on Шальной ковёр): he flies over everyone's heads
     actors.push(aloft || onRug || inStride(s) && !s.over ? { flyer: true, x: h.x, y: 1e9 } : h);
+    if (uzdOn(s) && !s.over) actors.push({ uzdU: true, x: h.x, y: h.y + 0.01 });   // Уздечка: over his legs
     const frozen = s.freezeT > 0, propSpr = G.look.prop || 'lantern', lampsOn = s.omens.includes('lamps');   // Свет фонарей: lanterns marked
     actors.sort((a, b) => a.y - b.y);
     for (const a of actors) {
@@ -14557,7 +14664,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         const fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
         const fly = onRug ? 0.95 * Math.min(1, fq * 5, (1 - fq) * 5) + 0.05 * Math.sin(s.t * 6) : h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s) + uzdLift(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
         else if (onRug) rugFlight(s, sx, sy, Y(h.y));
         else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -14573,7 +14680,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
           const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
           shadow(bx, sy + 23, 36);
           spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
-        } else if (!jstOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
+        } else if (!jstOn(s) && !uzdOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
@@ -14645,6 +14752,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
         if (s.molN && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+        if (s.stats.uzda > 0 && !s.over && !blink && !aloft && veil < 0.5) uzdHandy(s, sx, sy);   // Уздечка
         if (s.stats.zhmur > 0 && !s.over && !blink && !aloft && veil < 0.5) zhmHandy(s, sx, sy);   // Платок для жмурок
         if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
         if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
@@ -15132,6 +15240,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (a.irisT > 0) continue;   // Радуга: on its way over (irisAir)
       if (a.chinaT > 0) { chinaFoe(s, a, X, Y); continue; }   // Посуда к счастью
       if (a.brsSt === 'flat') continue;   // Элита-рисовальщица, a picture on the ground (brsSheet)
+      if (a.uzdU) { uzdUnder(s, X, Y, 1); continue; }   // Уздечка: under the hero
+      if (a.lasso && a.lasso.ph === 'uzd') { uzdFoe(s, a, X, Y); continue; }
       if (a.lasso && a.lasso.ph === 'zhm') { zhmFoe(s, a, X, Y); continue; }   // Платок для жмурок: he is «it»
       if (a.lasso && a.lasso.ph === 'mol') { molFoe(s, a, X, Y); continue; }   // Молодильное яблоко: a child for a while
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
@@ -16010,6 +16120,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+        if (a.uzdU) continue;   // Уздечка: the foe under him
         if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
         if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
         if (a.sphS) { if (Math.abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
@@ -16026,7 +16137,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (heroHid > 0.03 && lift >= 0) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
         const name = heroSprite(s), list = SP[name], sp = list[fr % list.length], img = h.facing < 0 ? sp.f : sp.n;
         if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy + lift, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-        if (jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
+        if (uzdOn(s)) uzdUnder(s, X, Y, 0.75 * heroHid);   // Уздечка: and with the foe he rides
+        else if (jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
         else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy + lift - sp.h / 2) - 1); l.globalAlpha = 1; }
       }
       if (heroHid > 0.03) heroBar(h, sx, sy, s);
@@ -16421,6 +16533,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
+    if (s.uzdN) uzdAir(s, X, Y);   // Уздечка
     if (s.zhmN) { if (s.zhm) zhmHushed(s, X, Y); zhmAir(s, X, Y); }   // Платок для жмурок
     if (s.molN) molAir(s, X, Y);   // Молодильное яблоко
     if (s.pyt) pytAir(s, X, Y);   // Неразменный пятак
@@ -16608,6 +16721,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (s.fork) { const k = s.fork, r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (let i = 0; i < 3; i++) if (k.got < 0 || k.got === i) { const [x, y] = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
+        if (s.uzd) { const e = uzdMount(s); if (e) light(X(e.x), Y(e.y), 66, 0.8); }   // Уздечка
+        for (const f of s.fx) if (f.type === 'uzdkick') light(X(f.x + Math.cos(f.a) * 24), Y(f.y + Math.sin(f.a) * 24), 70, 0.9 * (1 - f.t / f.life)); else if (f.type === 'uzdup' || f.type === 'uzdfall') light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));
         if (s.zhm) { const e = s.enemies.find(o => !o.dead && o.lasso && o.lasso.ph === 'zhm'); if (e) light(X(e.x), Y(e.y), 62, 0.85); }   // Платок для жмурок
         for (const f of s.fx) if (f.type === 'zhmcatch') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life)); else if (f.type === 'zhmend' && f.w > 0) light(X(s.hero.x), Y(s.hero.y), 100, 0.9 * (1 - f.t / f.life));
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко

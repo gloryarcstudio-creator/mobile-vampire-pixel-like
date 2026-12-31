@@ -115,6 +115,7 @@ namespace Twilight.Core
         foreach (var r in s.rugs) actors.Add(new Foe { rugS = r, x = r.x, y = r.y - CONFIG.bog.foot - 5 });   // Шальной ковёр, tame
         aloft = Sim.inMortar(s) && !s.over; onRug = h.fly != null && h.fly.rug && !s.over;   // Летучая ступа (or on Шальной ковёр): he flies over everyone's heads
         heroActor.x = h.x; heroActor.y = aloft || onRug || Sim.inStride(s) && !s.over ? 1e9 : h.y; actors.Add(heroActor);
+        if (Sim.uzdOn(s) && !s.over) actors.Add(new Foe { uzdU = true, x = h.x, y = h.y + 0.01 });   // Уздечка: over his legs
         frozen = s.freezeT > 0; propSpr = Or(G.look.prop, "lantern"); lampsOn = s.omens.Contains("lamps");   // Свет фонарей: lanterns marked
         StableSort(actors, (a, b) => Cmp(a.y - b.y));
           for (var (l_a, i_a) = (actors, 0); i_a < l_a.Count; i_a++) { var a = l_a[i_a]; drawActor(s, a); }
@@ -130,7 +131,7 @@ namespace Twilight.Core
             double fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
             var fly = onRug ? 0.95 * Min(1, fq * 5, (1 - fq) * 5) + 0.05 * Sin(s.t * 6) : T(h.fly) && !h.fly.mortar ? Sin(PI * Min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
             var foxK = (s.t - s.foxAt) / 0.24; var hop = foxK >= 0 && foxK < 1 ? Round(Sin(foxK * PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s)); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
+            var sx = X(h.x) + hop; var sy = Y(h.y) - Round(fly * (Sim.inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s) + uzdLift(s)); var sail = T(s.sail) && s.sail.ride && !T(s.sail.end) ? s.sail : null;
             if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
             else if (onRug) rugFlight(s, sx, sy, Y(h.y));
             else if (T(h.fly) && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -146,7 +147,7 @@ namespace Twilight.Core
               var fl = h.facing < 0; var bx = sx + (fl ? 9 : -9);
               shadow(bx, sy + 23, 36);
               spr("sailBoat", 1 + Floor(s.t * 7) % 2, bx, sy + 4, fl);
-            } else if (!Sim.jstOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
+            } else if (!Sim.jstOn(s) && !Sim.uzdOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
             if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
               if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
               return;
@@ -218,6 +219,7 @@ namespace Twilight.Core
             if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
             if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
             if (T(s.molN) && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+            if (s.stats.uzda > 0 && !s.over && !blink && !aloft && veil < 0.5) uzdHandy(s, sx, sy);   // Уздечка
             if (s.stats.zhmur > 0 && !s.over && !blink && !aloft && veil < 0.5) zhmHandy(s, sx, sy);   // Платок для жмурок
             if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
             if (s.stats.pyatak > 0 && !s.over && !blink && !aloft && veil < 0.5) pytHand(s, sx, sy);   // Неразменный пятак
@@ -649,6 +651,8 @@ namespace Twilight.Core
           if (a.irisT > 0) return;   // Радуга: on its way over (irisAir)
           if (a.chinaT > 0) { chinaFoe(s, a, X, Y); return; }   // Посуда к счастью
           if (a.brsSt == "flat") return;   // Элита-рисовальщица, a picture on the ground (brsSheet)
+          if (a.uzdU) { uzdUnder(s, X, Y, 1); return; }   // Уздечка: under the hero
+          if (a.lasso != null && a.lasso.ph == "uzd") { uzdFoe(s, a, X, Y); return; }
           if (a.lasso != null && a.lasso.ph == "zhm") { zhmFoe(s, a, X, Y); return; }   // Платок для жмурок: he is «it»
           if (a.lasso != null && a.lasso.ph == "mol") { molFoe(s, a, X, Y); return; }   // Молодильное яблоко: a child for a while
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog

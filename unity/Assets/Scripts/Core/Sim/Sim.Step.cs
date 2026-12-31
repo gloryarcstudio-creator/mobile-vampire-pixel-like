@@ -59,6 +59,7 @@ namespace Twilight.Core
             // hero movement
             double ix = Or(input.x, 0), iy = Or(input.y, 0);
             if (s.kol != null && s.kol.R != null) (ix, iy) = kolWay(s, ix, iy, dt);   // Колобок: in a roll
+            if (uzdOn(s)) (ix, iy) = uzdWay(s, ix, iy, dt);   // Уздечка: the mount has a will of its own
             if (s.crk != null && T(s.crk.on)) { s.crk.wx = ix; s.crk.wy = iy; if (!input.dash) ix = iy = 0; }   // Горшеня: under the pot; the stick bursts it
             double il = Hypot(ix, iy);
             if (il > 1) { ix /= il; iy /= il; }
@@ -90,6 +91,7 @@ namespace Twilight.Core
                 * (s.sman != null && s.sman.push ? 1 - CONFIG.snowman.heavy * s.sman.q : 1)   // Снеговик: rolling the ball
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
                 * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
+                * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
                 * (air ? CONFIG.props.mortar.speed : 1);
@@ -291,6 +293,7 @@ namespace Twilight.Core
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
             if (s.brsMen.Count > 0 || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
+            if (s.stats.uzda > 0 || s.uzd != null) uzdSystem(s, dt);   // Уздечка
             if (s.stats.zhmur > 0 || s.zhm != null) zhmSystem(s, dt);   // Платок для жмурок
             if (s.stats.apple > 0 || s.mol != null) molSystem(s, dt);   // Молодильное яблоко
             if (s.stats.pyatak > 0 || s.pyt != null) pytSystem(s, dt);   // Неразменный пятак

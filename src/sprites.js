@@ -4198,6 +4198,12 @@ const ICON_MAKERS = {
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
+  iUzda: p => {   // Уздечка: a horseshoe in the loop of a red bridle
+    for (const [x0, y0, x1, y1] of [[2, 3, 5, 1], [5, 1, 10, 1], [10, 1, 13, 3], [13, 3, 14, 8], [14, 8, 12, 13], [2, 3, 1, 8], [1, 8, 3, 13]]) { PF.line(p, x0, y0, x1, y1, UZDRED[2]); PF.line(p, x0, y0 + 1, x1, y1 + 1, UZDRED[1]); }
+    PF.line(p, 5, 1, 10, 1, UZDRED[3]); PF.line(p, 2, 6, 13, 6, UZDRED[3]); PF.line(p, 2, 7, 13, 7, UZDRED[1]);
+    uzdShoe(p, 7.5, 9, 4, Math.PI / 2, 2.8);
+    for (const [x, y] of [[2, 6], [13, 6], [3, 13], [12, 13], [8, 1]]) for (const [u, v, c] of [[0, 0, 3], [-1, 0, 2], [1, 0, 1], [0, -1, 2], [0, 1, 1]]) PF.px(p, x + u, y + v, UZDGOLD[c]);
+  },
   iZhmur: p => {   // Платок для жмурок: a merry face with its eyes bound
     PF.ellipse(p, 8, 9, 6.6, 6.6, ['#7a3a1c', '#c8743a', '#f0ac68', '#ffd8a0', '#fff0cc']); for (const [x, y] of [[5, 12], [6, 13], [7, 14], [8, 14], [9, 14], [10, 13], [11, 12]]) PF.px(p, x, y, '#5a1c14'); PF.line(p, 7, 13, 9, 13, '#ffffff');
     for (let x = 1; x < 16; x++) { const g = Math.round((1 - (x - 8) * (x - 8) / 60) * 1.4); for (let j = 0; j < 5; j++) PF.px(p, x, 4 + j + g, j === 4 ? ZHMGOLD : j === 0 ? ZHMRED[4] : x > 12 ? ZHMRED[1] : x > 8 ? ZHMRED[2] : ZHMRED[3]); if (x % 3 === 2) PF.px(p, x, 6 + g - x % 2, ZHMDOT); }
@@ -11987,6 +11993,24 @@ function mkBrsbrush(f) {   // tip down
   for (const [y, w] of [[17, 3], [18, 3], [19, 3], [20, 3], [21, 2], [22, 1], [23, 0]]) for (let i = -w; i <= w; i++) PF.px(p, at(y) + i, y, y < 18 ? '#f0dcb0' : i === -w ? H : i > w - 2 ? D : C);
   return PF.outline(p);
 }
+// Уздечка: `uzdloop`, the bridle on its way, eight looks as it turns over; `uzdshoe`, a horseshoe struck off by a kick, eight ways round
+const UZDRED = ['#4a0a14', '#9c1a26', '#e23c34', '#ff8060'], UZDGOLD = ['#7a4210', '#e09a22', '#ffd45a', '#fff6c4'];
+function mkUzdloop(f) {   // a headstall: a loop, a strap over the nose, gold where they meet, and the reins trailing
+  const p = PF.create(28, 24), a = f / 8 * Math.PI * 2, rx = 6.6 + 1.6 * Math.cos(a), ry = 7.4 - 1.4 * Math.cos(a), cx = 17, cy = 11, at = b => [cx + Math.cos(b + a * 0.25) * rx, cy + Math.sin(b + a * 0.25) * ry];
+  for (let k = 0; k < 2; k++) { let q = null; for (let i = 0; i < 13; i++) { const x = cx - 6 - i, y = cy + (k ? 3 : -1) + Math.sin(i * 0.55 + a + k * 1.4) * (0.6 + i * 0.24); if (q) { PF.line(p, q[0], q[1], x, y, UZDRED[k ? 1 : 2]); PF.line(p, q[0], q[1] + 1, x, y + 1, UZDRED[k ? 0 : 1]); } q = [x, y]; } }
+  for (let i = 0; i < 64; i++) { const [x, y] = at(i / 64 * Math.PI * 2); for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) PF.px(p, Math.round(x) + u - 1, Math.round(y) + v - 1, UZDRED[v ? 1 : i > 32 ? 3 : 2]); }
+  { const [x0, y0] = at(0.5), [x1, y1] = at(2.7); PF.line(p, x0, y0, x1, y1, UZDRED[3]); PF.line(p, x0, y0 + 1, x1, y1 + 1, UZDRED[1]); }
+  for (const b of [0.5, 2.7, 4.7, 5.9]) { const [x, y] = at(b), X = Math.round(x), Y = Math.round(y); for (const [u, v, c] of [[0, 0, 3], [-1, 0, 2], [1, 0, 1], [0, -1, 2], [0, 1, 1]]) PF.px(p, X + u, Y + v, UZDGOLD[c]); }
+  return PF.outline(p);
+}
+function uzdShoe(p, cx, cy, r, a, w = 2.6) {   // a horseshoe, its gap at `a`
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const u = x - cx, v = y - cy, c = u * Math.cos(a) + v * Math.sin(a), q = v * Math.cos(a) - u * Math.sin(a), k = c > 0 ? Math.max(0, Math.abs(q) - 0) : Math.hypot(c, q), d = c > 0 ? Math.abs(k - r + c * 0.12) : Math.abs(k - r);
+    if (d > w / 2 || c > r * 0.95) continue;
+    const an = Math.atan2(q, c), nail = Math.abs(d) < 0.7 && Math.abs(Math.sin(an * 3 + 1.57)) > 0.93; PF.px(p, x, y, nail ? '#5a2a0c' : c > r * 0.7 ? UZDGOLD[1] : UZDGOLD[v < -r * 0.2 ? 3 : v < r * 0.5 ? 2 : 1]);
+  }
+}
+function mkUzdshoe(f) { const p = PF.create(17, 17); uzdShoe(p, 8, 8, 5.4, f * Math.PI / 4 + Math.PI, 3.4); return PF.outline(p); }
 // Платок для жмурок: `zhmband`, the kerchief over the eyes, looking right (three widths × the tails' four flutters); `zhmrag`, the same in the air, eight looks; `zhmhand`, a groping hand (open, half shut, shut)
 const ZHMRED = ['#4e0a1c', '#96182e', '#d8343c', '#f86a54', '#ffb48c'], ZHMDOT = '#fff4dc', ZHMGOLD = '#ffc84a';
 function zhmTail(p, x, y, n, k, ph) {   // a tail of the knot, blown back
@@ -13473,6 +13497,7 @@ const SPRITES = {
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
+  uzdloop: { n: 8, make: mkUzdloop }, uzdshoe: { n: 8, make: mkUzdshoe },   // Уздечка
   zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок
   molapple: { n: 8, make: mkMolApple }, molcap: { n: 8, make: mkMolcap },   // Молодильное яблоко
   nightcap: { n: 6, make: mkNightcap }, dreamherb: { n: 3, make: mkDreamherb },   // Сон-трава

@@ -14,6 +14,7 @@ namespace Twilight.Core
         {
           if (s.shaft != null && s.shaft.ride != null) return false;   // Старая штольня: underground, out of reach of every blow
           if (s.chmIn != null) return false;   // «Пропасть за спиной»: down there, or in the leap
+          if (uzdOn(s) && T(ENEMIES[by])) { uzdHurt(s); return false; }   // Уздечка: the mount takes it
           if (inMortar(s) || s.swap != null) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
           if (s.lsh != null && T(ENEMIES[by])) dmg *= 1 - CONFIG.hero.leshy.bark * s.lsh.h;   // Леший: his bark
           if (s.moonUp && T(ENEMIES[by])) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder

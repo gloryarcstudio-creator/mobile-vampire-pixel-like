@@ -226,6 +226,7 @@ namespace Twilight.Core
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
             if (a.thbS != null) { if (a.thbS.st != "drop" && a.thbS.st != "hop" && Abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
+            if (a.uzdU) continue;   // Уздечка: the foe under him
             if (a.jstS != null) continue;   // Призрачный турнир: his own horse, the low barrier
             if (a.krsS != null) { if (a.krsK == 0 && Abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
             if (a.sphS != null) { if (Abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
@@ -242,7 +243,8 @@ namespace Twilight.Core
           if (heroHid > 0.03 && lift >= 0) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
             var name = heroSprite(s); var list = SP[name]; var sp = list[fr % list.Count]; var img = h.facing < 0 ? sp.f : sp.n;
             if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy + lift, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
-            if (Sim.jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
+            if (Sim.uzdOn(s)) uzdUnder(s, X, Y, 0.75 * heroHid);   // Уздечка: and with the foe he rides
+            else if (Sim.jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
             else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy + lift - (double)sp.h / 2) - 1); l.globalAlpha = 1; }
           }
           if (heroHid > 0.03) heroBar(h, sx, sy, s);
@@ -645,6 +647,7 @@ namespace Twilight.Core
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (T(s.clewN)) clewFx(s, X, Y);   // Клубок-путеводник
         if (T(s.mitN)) mitFx(s, X, Y);   // Рукавичка
+        if (T(s.uzdN)) uzdAir(s, X, Y);   // Уздечка
         if (T(s.zhmN)) { if (s.zhm != null) zhmHushed(s, X, Y); zhmAir(s, X, Y); }   // Платок для жмурок
         if (T(s.molN)) molAir(s, X, Y);   // Молодильное яблоко
         if (s.pyt != null) pytAir(s, X, Y);   // Неразменный пятак
@@ -820,6 +823,8 @@ namespace Twilight.Core
             if (s.fork != null) { var k = s.fork; double r = forkRise(k); light(X(k.x), Y(k.y) - 10, 30, 0.7 * r); for (int i = 0; i < 3; i++) if (k.got < 0 || k.got == i) { var (x, y) = forkEnd(k, i); light(X(x), Y(y) - 8, 30, 0.8 * r); light(X((x + k.x) / 2), Y((y + k.y) / 2), 20, 0.5 * r); } }   // Распутье: its roads shine in the dark
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
+            if (s.uzd != null) { var o = uzdMount(s); if (o != null) light(X(o.x), Y(o.y), 66, 0.8); }   // Уздечка
+            foreach (var f in s.fx) if (f.type == "uzdkick") light(X(f.x + Cos(f.a) * 24), Y(f.y + Sin(f.a) * 24), 70, 0.9 * (1 - f.t / f.life)); else if (f.type == "uzdup" || f.type == "uzdfall") light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));
             if (s.zhm != null) { var o = zhmHeld(s); if (o != null) light(X(o.x), Y(o.y), 62, 0.85); }   // Платок для жмурок
             foreach (var f in s.fx) if (f.type == "zhmcatch") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life)); else if (f.type == "zhmend" && f.w > 0) light(X(s.hero.x), Y(s.hero.y), 100, 0.9 * (1 - f.t / f.life));
             if (s.mol != null) { var P = s.mol; double k = P.st == "fly" ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st == "fly" ? 46 : 90, 0.9 * Min(1, 1.5 - P.t)); foreach (var e in s.enemies) if (e.lasso != null && e.lasso.ph == "mol" && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко

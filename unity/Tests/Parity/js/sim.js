@@ -61,6 +61,7 @@ function botDash(s) {
 // `toBrush` (--to-brush): Элита-рисовальщица: up to her while she does not paint; then over the wet pictures one after another, and to and fro over her; every fourth time he lets the men get up
 // `toZhmur` (--to-zhmur): Платок для жмурок: before a game he goes to where the foes are; then he walks round him who is «it», one way or the other by its number; every fourth game he walks into his arms
 // `toCrock` (--to-crock): Горшеня: with the pot ready he walks up to the nearest foe and stops; under it, by its number: till it bursts by itself; a second and a half; hardly at all; dashes out of it
+// `toUzda` (--to-uzda): Уздечка: to the foes when it is ready; in the saddle, by the ride's number: sharp turns; straight on; off at a dash; round and round on one spot, then he stands
 // `toLeshy` (--to-leshy): Леший: by the clock, seven seconds each: into the crowd; round in circles; away from all; stands still
 // `toSieve` (--to-sieve): Решето: while a sieve hangs he, by its number, jerks to and fro; runs in zigzags; round in circles; stands still
 // `toSkalka` (--to-skalka): Скалка: while a pin comes home he, by its number, runs across its way; round in circles; stands still; runs away from it
@@ -76,7 +77,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -442,6 +443,15 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
       let b = null, bd = 1e9; for (const e of s.enemies) if (!e.dead && !e.prop && !e.lasso && !e.under) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
       if (b) return bd < 45 && P.id % 3 !== 2 ? { x: 0, y: 0 } : { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
     }
+  }
+  if (toUzda && !h.fly && s.stats.uzda > 0 && (s.uzd ? s.uzd.st === 'ride' : !(s.uzdT > 0))) {
+    const P = s.uzd, m = P ? P.id % 4 : 0, a = P ? P.id * 1.7 : 0;
+    if (P && m === 3) return P.t < 3 ? { x: Math.cos(a + P.t * 4.4), y: Math.sin(a + P.t * 4.4) } : { x: 0, y: 0 };
+    if (P && m === 1) return { x: Math.cos(a + P.t * 0.3), y: Math.sin(a + P.t * 0.3) };
+    if (P && m === 2) return { x: Math.cos(a), y: Math.sin(a), dash: P.t > 2.5 };
+    if (P) { const f = Math.floor(P.t / 1.1) % 2 ? -1 : 1; return { x: Math.cos(a) * f, y: Math.sin(a) * f }; }
+    let gx = 0, gy = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !e.under) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (d < 220) { const w = 1 / (d + 20); gx += x / d * w; gy += y / d * w; } }
+    const l = Math.hypot(gx, gy); if (l > 1e-9) return { x: gx / l, y: gy / l };
   }
   if (toLeshy && !h.fly && s.lsh) {
     const m = Math.floor(s.t / 7) % 4; if (m === 1) return { x: Math.cos(s.t * 1.8), y: Math.sin(s.t * 1.8) }; if (m === 3) return { x: 0, y: 0 };
