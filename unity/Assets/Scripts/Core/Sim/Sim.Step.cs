@@ -325,6 +325,7 @@ namespace Twilight.Core
             double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
             weaponSystem(s, wdt); if (s.uhvOvs.Count > 0) uhvOvens(s, wdt);   // Садись на лопату
             if (s.sklCuts.Count > 0) sklSlices(s, wdt);   // Яблочный рулет
+            if (s.rshW.Count > 0) rshWonders(s, wdt);   // Чудеса в решете
             if (s.stats.cuckoo > 0 && cuckooSystem(s, dt)) for (int i = 0; i < CONFIG.hero.cuckoo.extra; i++) weaponSystem(s, wdt);   // Часы с кукушкой
             if (s.fliesT > 0) fliesSystem(s, dt);
             if (s.cache != null) cacheSystem(s, dt);

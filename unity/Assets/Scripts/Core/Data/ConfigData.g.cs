@@ -4572,6 +4572,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+16 урона скалки, +34 урона рулета", mod = new WNums { dmg = 16.0, cast = 34.0 } },
                     },
                 } },
+                { "resheto", new WeaponDef
+                {
+                    name = "Решето",
+                    icon = "iResheto",
+                    kind = "resheto",
+                    max = 6.0,
+                    desc = "Зачерпывает толпу и просеивает: ослабевшие враги проваливаются сквозь сетку, остальных подбросит. Потряси сам: пока решето висит, дёргайся из стороны в сторону.",
+                    @base = new WNums { dmg = 15.0, cd = 3.8, count = 1.0, r = 31.0, cap = 9.0, hold = 2.2, beat = 0.6, wag = 4.0, mesh = 0.3, cast = 36.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+10 урона взмаха, +22 урона броска", mod = new WNums { dmg = 10.0, cast = 22.0 } },
+                        new WeaponDefLevel { text = "Решето шире, +4 врага в нём", mod = new WNums { r = 5.0, cap = 4.0 } },
+                        new WeaponDefLevel { text = "Зачерпывает чаще", mod = new WNums { cd = -0.9 } },
+                        new WeaponDefLevel { text = "Сетка крупнее: проваливаются с половины здоровья", mod = new WNums { mesh = 0.2 } },
+                        new WeaponDefLevel { text = "+26 урона взмаха, +58 урона броска", mod = new WNums { dmg = 26.0, cast = 58.0 } },
+                    },
+                } },
                 { "broom", new WeaponDef
                 {
                     name = "Помело",
@@ -5436,6 +5453,32 @@ namespace Twilight.Core
                         slice = 110.0,
                     },
                 } },
+                { "wonders", new WeaponDef
+                {
+                    name = "Чудеса в решете",
+                    icon = "iWonders",
+                    kind = "resheto",
+                    from = "resheto",
+                    needs = "pyatak",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Золотое решето полно чудес. За каждых шестерых просеянных вылетает чудо: звезда падает на сильного врага, пирожок лечит, золотая рыбка собирает кристаллы.",
+                    @base = new WNums
+                    {
+                        dmg = 74.0,
+                        cd = 2.4,
+                        count = 1.0,
+                        r = 42.0,
+                        cap = 20.0,
+                        hold = 2.2,
+                        beat = 0.5,
+                        wag = 5.0,
+                        mesh = 0.6,
+                        cast = 170.0,
+                        wonder = 6.0,
+                        snack = 3.0,
+                    },
+                } },
                 { "newbroom", new WeaponDef
                 {
                     name = "Новая метла",
@@ -5538,7 +5581,7 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka" },
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto" },
                     text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
@@ -10073,6 +10116,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
+                { "resheto", new TipDef
+                {
+                    run = true,
+                    text = "Решето накрыло толпу! Дёргай стик из стороны в сторону: от каждого рывка решето встряхнётся, слабые провалятся, а новые враги попадут внутрь. Рывки отмечены огоньками на ободе",
+                } },
                 { "skalka", new TipDef
                 {
                     run = true,
@@ -11437,6 +11485,14 @@ namespace Twilight.Core
                     text = "Осаль всех малышей от одного молодильного яблока 5 раз за один забег",
                     stat = "molAll",
                     goal = 5.0,
+                    gold = 120.0,
+                } },
+                { "fineGrind", new AchDef
+                {
+                    name = "Мелкий помол",
+                    text = "Просей решето дочиста, хотя бы с пятью врагами, 120 раз за один забег",
+                    stat = "rshClean",
+                    goal = 120.0,
                     gold = 120.0,
                 } },
                 { "rolledUp", new AchDef

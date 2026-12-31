@@ -533,6 +533,7 @@ namespace Twilight.Core
                 gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
+                rshN = 0, rshSeq = 0, rshTook = 0, rshOut = 0, rshShakes = 0, rshOwn = 0, rshHits = 0, rshKills = 0, rshTossed = 0, rshClean = 0, rshBest = 0, rshGems = 0, rshWon = 0, rshFed = 0, rshBlind = 0, rshW = new List<RshWon>(),   // Решето
                 sklN = 0, sklRolls = 0, sklSeq = 0, sklLeg = 0, sklFlat = 0, sklHits = 0, sklKills = 0, sklWound = 0, sklFull = 0, sklBest = 0, sklGems = 0, sklFed = 0, sklHop = -9, sklCuts = new List<SklCut>(),   // Скалка
                 uhvN = 0, uhvSeq = 0, uhvTaken = 0, uhvHits = 0, uhvKills = 0, uhvFlung = 0, uhvFull = 0, uhvBest = 0, uhvShots = 0, uhvGems = 0, uhvBaked = 0, uhvOn = 0, uhvOvN = 0, uhvFed = 0, uhvOvs = new List<UhvOven>(),   // Ухват
                 bowN = 0, bowFull = 0, bowGold = 0, bowSeq = 0, bowHits = 0, bowKills = 0, bowHome = 0, bowBest = 0, bowGems = 0, bowRush = 0,   // Тугой лук

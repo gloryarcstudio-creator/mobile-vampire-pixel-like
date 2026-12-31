@@ -4067,6 +4067,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iResheto: p => { rshIcon(p, 0); },   // Решето, a slime in it
+  iWonders: p => { rshIcon(p, 1); },   // Чудеса в решете: a gilt one, a star over it
   iSkalka: p => { sklIcon(p, 0); },   // Скалка over a slime, flat
   iStrudel: p => { sklIcon(p, 1); },   // Яблочный рулет: a slice, a golden apple
   iUhvat: p => { uhvIcon(p, 0); },   // Ухват, a slime between its horns
@@ -7455,6 +7457,79 @@ function uhvIcon(p, peel) {
   PF.line(p, 8, 10, 8, 15, '#a06a34'); PF.line(p, 7, 10, 7, 15, '#e8c07c');
   for (const [x, y, k] of [[6, 5, 0], [7, 4, 0], [8, 4, 0], [9, 5, 0], [6, 6, 1], [7, 5, 1], [8, 5, 1], [9, 6, 1], [7, 6, 1], [8, 6, 1]]) PF.px(p, x, y, k ? '#74c84c' : '#c8f08a');
   PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c');
+}
+// Решето and Чудеса в решете. `rshback`: RSH_R (half its width, px) × 2 looks (0 linden bast with red bands, 1 gilt and painted): the mesh with the ground seen through it, the inside of the hoop, the far edge;
+// `rshfront`: the outside of the hoop, the near edge; those in it are drawn between the two. RSH_H: how high the hoop is, RSH_F: how flat it lies. `rshwon`: a star, a pie, a golden fish; `rshheap`: a heap of flour
+const RSH_R = [46, 56, 66, 78, 92], RSH_F = 0.62, RSH_WOOD = ['#5a3012', '#8c5422', '#bc7e38', '#e0ac5c', '#f6d692', '#fff2c8'], RSH_GILT = ['#7a3606', '#b0660e', '#e09a1c', '#fcc840', '#ffe88a', '#fffbdc'], RSH_BAND = ['#5a1018', '#94202a', '#cc3c38', '#f0705a'];
+const rshH = R => 10 + Math.round(R * 0.08);
+function rshSize(f) { const R = RSH_R[f % 5], H = rshH(R); return { R, H, gold: f >= 5, w: R * 2 + 7, h: Math.round(R * RSH_F) * 2 + H + 7, cx: R + 3, cy: Math.round(R * RSH_F) + H + 3 }; }
+function mkRshBack(f) {
+  const { R, H, gold, w, h, cx, cy } = rshSize(f), p = PF.create(w, h), Q = gold ? RSH_GILT : RSH_WOOD, ry = R * RSH_F, G = 13;
+  for (let x = -R; x <= R; x++) {   // the hoop from inside, in the shade
+    const q = Math.sqrt(Math.max(0, 1 - (x / R) ** 2)), top = Math.round(cy - H - ry * q), low = Math.round(cy - ry * q), lit = x / R * 0.5 + 0.4;
+    for (let y = top; y <= low; y++) { const k = (y - top) / H; let c = Q[Math.max(0, Math.min(3, Math.floor(lit * 2.4 + (k > 0.8 ? -1 : 0.4))))]; if (gold && Math.abs(k - 0.5) < 0.16 && ((x + 400) % 12) < 6) c = '#fff2b0'; else if (!gold && ((x + 400) % 23) === 0) c = Q[0]; PF.px(p, cx + x, y, c); }
+    for (let y = top - 1; y <= top + 1; y++) PF.px(p, cx + x, y, y < top + 1 ? Q[4] : Q[2]);
+  }
+  PF.outline(p, { ink: '#24100a', amount: 0.95 });
+  for (let y = -Math.floor(ry); y <= ry; y++) for (let x = -R + 1; x < R; x++) {   // the mesh: threads over and under
+    const u = x / R, v = y / ry; if (u * u + v * v > 0.985) continue;
+    const a = Math.round(x + y / RSH_F), b = Math.round(x - y / RSH_F), i = ((a % G) + G) % G, j = ((b % G) + G) % G; if (i > 2 && j > 2) continue;
+    const over = (Math.floor(a / G) + Math.floor(b / G)) % 2 === 0, warp = i < 3 && (j > 2 || over), t = warp ? i : j;
+    PF.px(p, cx + x, cy + y, gold ? ['#fff0a0', '#ffc838', '#8a4a0a'][t] : ['#ecc890', '#b88a58', '#3c2016'][t]);
+  }
+  return p;
+}
+function mkRshFront(f) {
+  const { R, H, gold, w, h, cx, cy } = rshSize(f), p = PF.create(w, h), Q = gold ? RSH_GILT : RSH_WOOD, ry = R * RSH_F;
+  for (let x = -R; x <= R; x++) {
+    const q = Math.sqrt(Math.max(0, 1 - (x / R) ** 2)), top = Math.round(cy - H + ry * q), low = Math.round(cy + ry * q), an = Math.asin(x / R), lit = 0.72 - Math.abs(x / R + 0.3) * 0.5;
+    for (let y = top; y <= low; y++) {
+      const k = (y - top) / H; let c = Q[Math.max(0, Math.min(5, Math.floor((lit - (k > 0.85 ? 0.25 : 0)) * 6)))];
+      if (gold) {   // painted: red berries and leaves between two bands
+        const s = an * R / 11, m = s - Math.floor(s), n = Math.hypot((m - 0.5) * 11, (k - 0.5) * H);
+        if (k < 0.2 && k > 0.08 || k > 0.8) c = RSH_BAND[lit > 0.5 ? 2 : 1]; else if (n < 2.3) c = Math.floor(s) % 2 === 0 ? '#d8302c' : '#2c8a4c'; else if (n < 3.3 && k > 0.5) c = '#fff2b0';
+      } else {
+        const s = an / 0.5, m = Math.abs(s - Math.round(s)) * 0.5 * R; if (m < 3.2) c = RSH_BAND[m > 2.2 ? 0 : lit > 0.5 ? 3 : lit > 0.3 ? 2 : 1]; else if (Math.abs(k - 0.5) < 0.07) c = Q[1];   // bands of red bast, a seam
+      }
+      PF.px(p, cx + x, y, c);
+    }
+    for (let y = top - 1; y <= top + 1; y++) PF.px(p, cx + x, y, y < top ? Q[5] : y < top + 1 ? Q[4] : Q[1]);
+  }
+  return PF.outline(p, { ink: '#24100a', amount: 0.95 });
+}
+function mkRshWon(f) {
+  const p = PF.create(24, 22);
+  if (f === 0) {
+    const L = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4 : 9.6; L.push([12 + Math.cos(a) * r, 11.6 + Math.sin(a) * r]); }
+    PF.poly(p, L, ['#c86c0c', '#f4a81c', '#ffdc4c', '#fff6b8', '#ffffff'], { bias: 0.45 }); PF.ellipse(p, 11, 10, 2.4, 2.4, ['#ffe88a', '#fffbe0', '#ffffff'], { bias: 0.6 });
+  } else if (f === 1) {   // a pie, crimped along its back
+    PF.ellipse(p, 12, 12.5, 9.4, 5.6, ['#7a3a0e', '#b8661c', '#e49a3a', '#f8c870', '#ffeab4'], { bias: 0.3 });
+    for (let i = 0; i < 8; i++) { const a = Math.PI * (1.12 + i * 0.11), x = Math.round(12 + Math.cos(a) * 8.2), y = Math.round(12 + Math.sin(a) * 4.4); PF.px(p, x, y, '#fff0c0'); PF.px(p, x, y + 1, '#a85a18'); }
+    for (const [x, y] of [[9, 13], [12, 12], [15, 13]]) { PF.px(p, x, y, '#8a3a10'); PF.px(p, x + 1, y - 1, '#8a3a10'); }
+  } else {   // a golden fish
+    const Q = ['#a03c06', '#e07812', '#ffb02c', '#ffdc6c', '#fff8d0'];
+    PF.poly(p, [[6, 11], [0.8, 5.4], [2.4, 11], [0.8, 17]], Q, { bias: 0.3 }); PF.poly(p, [[10, 7], [13, 1.8], [17, 7]], Q, { bias: 0.2 }); PF.ellipse(p, 13, 11.4, 8, 5.2, Q, { bias: 0.35 });
+    for (const [x, y] of [[8, 10], [11, 9], [11, 13], [14, 11], [8, 13]]) { PF.px(p, x, y, '#e07812'); PF.px(p, x + 1, y + 1, '#fff2b0'); }
+    PF.px(p, 18, 10, '#ffffff'); PF.px(p, 18, 11, '#1a0a14'); PF.px(p, 17, 10, '#1a0a14'); PF.line(p, 13, 14, 15, 16, '#ffdc6c');
+  }
+  return PF.outline(p, { ink: '#3a1408', amount: 0.95 });
+}
+function mkRshHeap(f) {
+  const p = PF.create(20, 11), Q = f ? ['#b0660e', '#f0b030', '#ffdc6c', '#fff8d0'] : ['#a89478', '#dccaa8', '#f6ead0', '#ffffff'];
+  PF.ellipse(p, 10, 8.4, 8.4, 2, Q, { bias: 0.2 }); PF.poly(p, [[3.6, 8.6], [8, 4], [10.5, 2.2], [13, 4.4], [16.6, 8.6]], Q, { bias: 0.35 });
+  for (const [x, y] of [[2, 6], [17, 5], [5, 4], [15, 2]]) PF.px(p, x, y, Q[3]);
+  return p;
+}
+function rshIcon(p, gold) {
+  const Q = gold ? RSH_GILT : RSH_WOOD, cy = gold ? 9.6 : 7;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const u = (x + 0.5 - 8) / 7.6, v = (y + 0.5 - cy) / 4.4, r = u * u + v * v, w = (y + 0.5 - cy - 2.6) / 4.4;
+    if (r < 0.66) { if ((x + y) % 3 === 0 || (x - y + 30) % 3 === 0) PF.px(p, x, y, gold ? '#fff0a0' : '#7a4a28'); else PF.px(p, x, y, gold ? '#a8600c' : '#2c1420'); }
+    else if (r <= 1) PF.px(p, x, y, Q[v < 0 ? 3 : 4]);
+    else if (u * u + w * w <= 1 && v > 0) PF.px(p, x, y, (x === 3 || x === 8 || x === 12) ? RSH_BAND[2] : Q[x < 9 ? 2 : 1]);
+  }
+  if (gold) { for (const [x, y, c] of [[8, 0, '#ffffff'], [8, 1, '#ffffff'], [8, 2, '#fff2a0'], [8, 3, '#ffd040'], [8, 4, '#ffd040'], [6, 2, '#ffd040'], [7, 2, '#fff2a0'], [9, 2, '#fff2a0'], [10, 2, '#ffd040'], [7, 1, '#ffd040'], [9, 1, '#ffd040'], [7, 3, '#ffd040'], [9, 3, '#ffd040'], [2, 2, '#ffe88a'], [13, 3, '#ffe88a'], [12, 0, '#ff9a5a'], [3, 5, '#ff9a5a']]) PF.px(p, x, y, c); }
+  else { for (const [x, y] of [[4, 13], [7, 14], [10, 13], [12, 15], [5, 15], [9, 15]]) PF.px(p, x, y, '#fff6dc'); PF.ellipse(p, 8, 5.4, 2.6, 2.2, ['#1c4a20', '#3a8a34', '#74c84c', '#c8f08a'], { bias: 0.3 }); PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c'); }   // a slime in it, flour under it
 }
 // Скалка and Яблочный рулет, lying along x, rolling along y. `sklroll`: thickness (SKL_R, px) × 4 turns, × 2 looks (0 bare wood, then dough round it; or a crust with sugar on it), 120 long: the render puts
 // its two halves together to the length it wants; `sklgrip`: a handle, of wood, of brass; `sklslice`: a slice rolling like a wheel, 8 ways × 6 turns
@@ -13360,6 +13435,7 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  rshback: { n: 10, make: mkRshBack }, rshfront: { n: 10, make: mkRshFront }, rshwon: { n: 3, make: mkRshWon }, rshheap: { n: 2, make: mkRshHeap },   // Решето, Чудеса в решете
   sklroll: { n: 48, make: mkSklRoll }, sklgrip: { n: 2, make: mkSklGrip }, sklslice: { n: 48, make: mkSklSlice },   // Скалка, Яблочный рулет
   uhvfork: { n: 64, make: mkUhvFork }, uhvoven: { n: 9, make: mkUhvOven },   // Ухват, Садись на лопату
   bow: { n: 128, make: mkBow }, bowarrow: { n: 48, make: mkBowArrow }, bowstuck: { n: 6, make: mkBowStuck },   // Тугой лук and Верная стрела

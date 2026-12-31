@@ -2265,6 +2265,22 @@ const WEAPONS = {
       { text: '+16 урона скалки, +34 урона рулета', mod: { dmg: 16, cast: 34 } },
     ],
   },
+  // Решето: a huge sieve. Every `cd` s it flies off to the thickest knot near him (`r` wide), scoops up plain foes, `cap` at a time at most, and hangs over the ground with them for `hold` s: they do not bite. It shakes by itself
+  // every `beat` s, and at each of his own sharp turns, `wag` of them at most: `dmg` to everybody in it, whoever has no more than `mesh` of his health left falls through, and it scoops up some more. In the end those left in it are
+  // tossed into the crowd: `cast` to each, a share of it to those he lands among. An elite or a guardian under it is not taken up, but struck at each shake.
+  // Чудеса в решете (`wonder`): every so many fallen through, something flies out: a star falls on the strongest, a pie (`snack` health) for him, a golden fish brings all the crystals
+  resheto: {
+    name: 'Решето', icon: 'iResheto', kind: 'resheto', max: 6,
+    desc: 'Зачерпывает толпу и просеивает: ослабевшие враги проваливаются сквозь сетку, остальных подбросит. Потряси сам: пока решето висит, дёргайся из стороны в сторону.',
+    base: { dmg: 15, cd: 3.8, count: 1, r: 31, cap: 9, hold: 2.2, beat: 0.6, wag: 4, mesh: 0.3, cast: 36 },
+    levels: [
+      { text: '+10 урона взмаха, +22 урона броска', mod: { dmg: 10, cast: 22 } },
+      { text: 'Решето шире, +4 врага в нём', mod: { r: 5, cap: 4 } },
+      { text: 'Зачерпывает чаще', mod: { cd: -0.9 } },
+      { text: 'Сетка крупнее: проваливаются с половины здоровья', mod: { mesh: 0.2 } },
+      { text: '+26 урона взмаха, +58 урона броска', mod: { dmg: 26, cast: 58 } },
+    ],
+  },
   // Помело: a big besom sweeps `arc` rad round the hero in `dur` s, `range` long, its middle at the nearest foe, one way and
   // then the other. A plain foe no bigger than `big` that it meets is not struck but swept along: the swept pile up before
   // the twigs. At the end of the sweep the pile is flung on out (`kb`), and each foe in it, and any other within `r` of
@@ -2549,6 +2565,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Враги и яблоки в одном рулете. Докатится до тебя, и ножи нарежут его: куски покатятся колёсами во все стороны. Из толстого рулета кусок достанется и тебе.',
     base: { dmg: 44, cd: 2, count: 1, half: 22, len: 120, speed: 140, cap: 16, fill: 6, flat: 2, cast: 90, heavy: 0.04, kb: 110, slice: 110 },
   },
+  wonders: {
+    name: 'Чудеса в решете', icon: 'iWonders', kind: 'resheto', from: 'resheto', needs: 'pyatak', evolved: true, max: 1,
+    desc: 'Золотое решето полно чудес. За каждых шестерых просеянных вылетает чудо: звезда падает на сильного врага, пирожок лечит, золотая рыбка собирает кристаллы.',
+    base: { dmg: 74, cd: 2.4, count: 1, r: 42, cap: 20, hold: 2.2, beat: 0.5, wag: 5, mesh: 0.6, cast: 170, wonder: 6, snack: 3 },
+  },
   newbroom: {
     name: 'Новая метла', icon: 'iNewbroom', kind: 'broom', from: 'broom', needs: 'plantain', evolved: true, max: 1,
     desc: 'Чисто метёт: два помела проходят весь круг и сметают даже вражеские снаряды. Куча от восьми врагов лечит героя.',
@@ -2584,7 +2605,7 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka'],
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka', 'resheto'],
             text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
@@ -3715,6 +3736,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  resheto: { run: true, text: 'Решето накрыло толпу! Дёргай стик из стороны в сторону: от каждого рывка решето встряхнётся, слабые провалятся, а новые враги попадут внутрь. Рывки отмечены огоньками на ободе' },
   skalka: { run: true, text: 'Враги раскатаны в лепёшку! Скалка идёт назад по стрелкам и наматывает всех на пути. Встань так, чтобы стрелки шли через толпу: рулет прокатится под тобой и дальше' },
   uhvat: { run: true, text: 'Враг на ухвате! Он закроет от выстрелов. Беги прямо на толпу: набери полный ухват, и все полетят туда, где враги гуще всего' },
   bow: { run: true, text: 'Тугой лук: беги прямо, и тетива натянется. Блеснула золотом, сворачивай: стрела полетит назад и прошьёт всю погоню, а тебя сорвёт вперёд' },
@@ -3984,6 +4006,7 @@ const ACHIEVEMENTS = {
   onPeel: { name: 'Рогатый кулак', text: 'Набери полный ухват 100 раз за один забег', stat: 'uhvFull', goal: 100, gold: 120 },
   buffWon: { name: 'Кот, кот, на чём стоишь?', text: 'Выиграй в жмурки 12 раз за один забег: водящий ловит восьмерых и больше', stat: 'zhmWon', goal: 12, gold: 120 },
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
+  fineGrind: { name: 'Мелкий помол', text: 'Просей решето дочиста, хотя бы с пятью врагами, 120 раз за один забег', stat: 'rshClean', goal: 120, gold: 120 },
   rolledUp: { name: 'Раскатал губу', text: 'Намотай толстый рулет, от восьми врагов, 50 раз за один забег', stat: 'sklFull', goal: 50, gold: 120 },
   goldCage: { name: 'Золотая клетка', text: 'Орёл или решка: запри в одной клетке 40 врагов', stat: 'eglBest', goal: 40, gold: 120 },
   guestSwept: { name: 'Крошки со стола', text: 'Пусть гость смахнёт за один раз 45 врагов', stat: 'gstBest', goal: 45, gold: 120 },

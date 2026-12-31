@@ -823,6 +823,8 @@ namespace Twilight.Core
             if (s.mol != null) { var P = s.mol; double k = P.st == "fly" ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st == "fly" ? 46 : 90, 0.9 * Min(1, 1.5 - P.t)); foreach (var e in s.enemies) if (e.lasso != null && e.lasso.ph == "mol" && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
             if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            foreach (var w in s.weapons) if (w.rsh != null) foreach (var P in w.rsh) light(X(P.x), Y(P.y) - 8, P.r * PPU * 1.2, 0.7);   // Решето
+            foreach (var V in s.rshW) light(X(V.x0), Y(V.y0) - 20, 40, 0.8);
             foreach (var w in s.weapons) if (w.skl != null) foreach (var P in w.skl) light(X(P.x), Y(P.y), 44, 0.7);   // Скалка
             foreach (var C in s.sklCuts) light(X(C.x), Y(C.y), 24, 0.7);
             foreach (var O in s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st == 1 ? 0.6 : 0.95);   // Садись на лопату

@@ -2921,6 +2921,85 @@ function createRenderer(canvas) {
     for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.tx, m = 13 * e; l.fillStyle = i % 2 ? '#ff7ab8' : '#fff0c4'; l.fillRect(Math.round(x + Math.cos(a) * m + f.tx / d * 14 * e), Math.round(y + Math.sin(a) * m + f.ty / d * 14 * e + q * q * 8), 2, 2); }
     l.globalAlpha = 1;
   }
+  // Решето (rshAct in core.js). `rshUp`: how high over the ground it is; `rshPic`: one half of it, a side lower than the other by `tilt` px; `rshSieve`: the sieve with those in it; `rshWing`: arrows on both sides of him
+  // while he has swings left; `rshWonFly`: a wonder on its way; `rshFx`: flour, a thud, a star, the sieve flying off
+  const rshHgt = () => H;
+  const rshPick = R => { let b = 0; for (let i = 1; i < RSH_R.length; i++) if (Math.abs(RSH_R[i] - R) < Math.abs(RSH_R[b] - R)) b = i; return b; };
+  function rshUp(s, P) {
+    if (P.st === 'fly') { const k = Math.min(1, P.t / RSH.fly); return Math.round((1 - k * k) * 22 + 34 * 4 * k * (1 - k)); }
+    const k = Math.min(1, P.t / 0.22), q = (s.t - P.at) / 0.2; return Math.round((P.to ? 24 : 15) * k + (q >= 0 && q < 1 ? Math.sin(q * Math.PI) * 7 : 0));
+  }
+  function rshPic(im, x, y, tilt) {
+    if (!tilt) { l.drawImage(im, x, y); return; }
+    const Z = 8; for (let i = 0; i < im.width; i += Z) l.drawImage(im, i, 0, Math.min(Z, im.width - i), im.height, x + i, y + Math.round(((i + Z / 2) / im.width * 2 - 1) * tilt), Math.min(Z, im.width - i), im.height);
+  }
+  function rshSieve(s, w, P, X, Y) {
+    const hgt = rshHgt(), f = rshPick(P.r * PPU), R = RSH_R[f], H = rshH(R), gold = w.st.wonder ? 5 : 0, F = CONFIG.bog.foot * PPU, up = rshUp(s, P); let gx = P.x + P.ox, gy = P.y;
+    if (P.st === 'fly') { const k = Math.min(1, P.t / RSH.fly); gx = P.x0 + (P.x - P.x0) * k; gy = P.y0 + (P.y - P.y0) * k; }
+    const x = Math.round(X(gx)), y = Math.round(Y(gy) + F); if (x < -R - 20 || y < -R - 20 || x > W + R + 20 || y > hgt + R + 40) return;
+    const cx = R + 3, cy = Math.round(R * RSH_F) + H + 3, q = (s.t - P.at) / 0.24, tilt = P.st === 'fly' ? Math.round(Math.sin(P.t * 18) * 3) : q >= 0 && q < 1 ? Math.round(P.side * 5 * (1 - q)) : 0;
+    l.globalAlpha = P.st === 'fly' ? 0.2 : 0.4; pxEllipse(l, x, y, R * (P.st === 'fly' ? 0.8 : 0.96), R * RSH_F * (P.st === 'fly' ? 0.8 : 0.96), '#0c0614'); l.globalAlpha = 1;
+    if (P.st === 'hold') for (let i = 0; i < 9; i++) {   // flour through the mesh all the while
+      const k = (s.t * 2.6 + i / 9) % 1, a = hash(i, Math.floor(s.t * 2.6 + i / 9) + P.id) * Math.PI * 2, d = R * 0.85 * Math.sqrt(hash(i + 9, Math.floor(s.t * 2.6 + i / 9) + P.id));
+      l.globalAlpha = 0.85 * (1 - k * 0.5); l.fillStyle = gold ? '#ffe88a' : '#fff6dc'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * RSH_F - up * (1 - k)), 1, 2);
+    }
+    l.globalAlpha = 1; rshPic(SP.rshback[gold + f].n, x - cx, y - up - cy, tilt);
+    if (P.st === 'hold') {
+      const L = rshIn(s, P).sort((a, b) => a.lasso.v - b.lasso.v || a.id - b.id);
+      for (const e of L) {   // tossed about in it
+        const list = SP[e.spr || ENEMIES[e.type].sprite], fr = Math.floor(s.t * 9 + (e.phase || 0)), fs = list[((fr % list.length) + list.length) % Math.min(2, list.length)], flip = P.side < 0, hop = q >= 0 && q < 1.2 ? Math.round(Math.sin(Math.min(1, q / 1.2) * Math.PI) * (8 + 8 * hash(e.id, P.sh))) : 0;
+        const img = e.flash > 0 ? flip ? fs.wf : fs.wn : flip ? fs.f : fs.n, sx = x + e.lasso.u * PPU, sy = y - up + e.lasso.v * PPU * RSH_F + Math.round((e.lasso.u * PPU / R) * tilt);
+        if (!hop) { l.globalAlpha = 0.35; pxEllipse(l, sx, sy, fs.w * 0.36, 2, '#0c0614'); l.globalAlpha = 1; }
+        l.drawImage(img, Math.round(sx - fs.w / 2), Math.round(sy - fs.h + 3 - hop));
+      }
+    }
+    rshPic(SP.rshfront[gold + f].n, x - cx, y - up - cy, tilt);
+    if (P.st === 'hold' && w.st.wag > P.own && !s.over) {   // his swings, still to come: lights along the near edge
+      const n = w.st.wag - P.own; for (let i = 0; i < n; i++) { const a = Math.PI / 2 - (i - (n - 1) / 2) * 0.24, px = Math.round(x + Math.cos(a) * R), py = Math.round(y - up - H + Math.sin(a) * R * RSH_F) + 1; l.fillStyle = '#3a1408'; l.fillRect(px - 3, py - 3, 7, 7); l.fillStyle = Math.floor(s.t * 7 + i) % n === 0 ? '#ffffff' : '#ffd040'; l.fillRect(px - 2, py - 2, 5, 5); l.fillStyle = '#ff8a20'; l.fillRect(px - 1, py, 3, 2); }
+    }
+    if (gold && P.st === 'hold') for (let i = 0; i < 4; i++) { const v = Math.floor(s.t * 4 + i / 4), k = (s.t * 4 + i / 4) % 1, a = hash(i, v) * Math.PI * 2, px = Math.round(x + Math.cos(a) * R), py = Math.round(y - up - H / 2 + Math.sin(a) * R * RSH_F - k * 6), z = k < 0.3 || k > 0.7 ? 1 : 2; l.fillStyle = '#fff6b8'; l.fillRect(px - z, py, z * 2 + 1, 1); l.fillRect(px, py - z, 1, z * 2 + 1); }
+  }
+  function rshWing(s, X, Y) {
+    const h = s.hero, w = s.weapons.find(w => w.rsh && w.rsh.some(P => P.st === 'hold' && P.own < w.st.wag)); if (!w) return;
+    const x = Math.round(X(h.x)), y = Math.round(Y(h.y)) + 2, on = Math.floor(s.t * 5) % 2;
+    for (const m of [-1, 1]) for (let i = 0; i < 2; i++) {
+      const px = x + m * (17 + i * 6 + (on === (m > 0 ? 1 : 0) ? 3 : 0)); l.globalAlpha = on === (m > 0 ? 1 : 0) ? 1 : 0.5;
+      for (const [o, col] of [[1, '#3a1408'], [0, '#ffd040']]) { l.fillStyle = col; for (let j = -4; j <= 4; j++) l.fillRect(px + m * (4 - Math.abs(j)) - (m < 0 ? 1 : 0), y + j + o, 3, 1); }
+    }
+    l.globalAlpha = 1;
+  }
+  function rshWonFly(s, V, X, Y) {
+    const k = Math.min(1, V.t / RSH.won), h = s.hero, x0 = X(V.x0), y0 = Y(V.y0) - 20; let x, y;
+    if (!V.k) { const x1 = X(V.x1), y1 = Y(V.y1); if (k < 0.45) { const q = k / 0.45; x = x0 + (x1 - x0) * 0.3 * q; y = y0 - 90 * (1 - (1 - q) * (1 - q)); } else { const q = ((k - 0.45) / 0.55) ** 2; x = x0 + (x1 - x0) * (0.3 + 0.7 * q); y = y0 - 90 + (y1 - y0 + 90) * q; } const r = V.r * PPU * Math.min(1, k * 2); l.globalAlpha = 0.25 + 0.2 * k; pxEllipse(l, x1, y1 + 8, r, r * RSH_F, '#ffd040'); l.globalAlpha = 1; }
+    else { x = x0 + (X(h.x) - x0) * k; y = y0 + (Y(h.y) - 14 - y0) * k - 46 * 4 * k * (1 - k); }
+    for (let i = 1; i < 7; i++) { const a = i * 2.4 + s.t * 9; l.globalAlpha = 0.8 - i * 0.1; l.fillStyle = i % 2 ? '#fff6b8' : '#ffb02c'; const z = 4 - Math.floor(i / 2); l.fillRect(Math.round(x + Math.cos(a) * i * 2 - (x - x0) * i * 0.03), Math.round(y + Math.sin(a) * i * 1.6 + i * 2), z, z); }
+    l.globalAlpha = 1; spr('rshwon', V.k, x, y, V.k === 2 && X(h.x) < x0);
+  }
+  function rshFx(s, f, X, Y) {
+    const k = f.t / f.life, e = 1 - (1 - k) * (1 - k), F = CONFIG.bog.foot * PPU, x = X(f.x), y = Y(f.y);
+    if (f.type === 'rshfall') {   // one through the mesh: a stream of flour, then a heap of it
+      const g = f.gold ? ['#ffe88a', '#f0b030'] : ['#fff6dc', '#d8c49a'];
+      if (k < 0.2) { const q = k / 0.2; for (let i = 0; i < 12; i++) { l.fillStyle = g[i % 2]; l.fillRect(Math.round(x + (hash(i, f.seed) - 0.5) * 16 * (1 - q * 0.4)), Math.round(y - 16 * (1 - q) - hash(i + 3, f.seed) * 14 * (1 - q)), 2, 3); } }
+      l.globalAlpha = Math.min(1, (1 - k) * 2.5); if (k > 0.08) spr('rshheap', f.gold ? 1 : 0, x, y - 3);
+    } else if (f.type === 'rshland' || f.type === 'rshdust') {
+      const R = f.r * PPU, n = f.type === 'rshland' ? 16 : f.own ? 18 : 10;
+      for (let i = 0; i < n; i++) { const a = f.type === 'rshland' ? i / n * Math.PI * 2 : (hash(i, f.seed) - 0.5) * 2.2 + (f.a > 0 ? 0 : Math.PI), d = R * (0.95 + 0.35 * e * hash(i, f.seed + 5)), z = Math.max(1, Math.round((f.own ? 5 : 4) * (1 - k))); l.globalAlpha = (1 - k) * 0.9; l.fillStyle = i % 3 ? '#fff6dc' : '#d8c49a'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + F + Math.sin(a) * d * RSH_F - 14 * (f.type === 'rshdust' ? 1 : 0) - 8 * e), z, z); }
+      if (f.own) { const d = R + RSH.dust * PPU * e; for (let i = 0; i < 26; i++) { const a = i * 0.2417 + f.seed, z = i % 3 ? 3 : 4, j = d * (0.9 + 0.12 * hash(i, f.seed)); l.globalAlpha = (1 - k) * 0.6; l.fillStyle = i % 2 ? '#fff6dc' : '#e8d8b4'; l.fillRect(Math.round(x + Math.cos(a) * j), Math.round(y + F + Math.sin(a) * j * RSH_F) - 2, z, z - 1); } }   // the cloud of it round about
+      if (f.own) for (let i = 0; i < 3; i++) { l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = '#fff6dc'; l.lineWidth = 2; l.beginPath(); l.ellipse(x - f.a * (6 + i * 5 + 6 * e), y + F - 18, R, R * RSH_F, 0, f.a > 0 ? Math.PI * 0.8 : -Math.PI * 0.2, f.a > 0 ? Math.PI * 1.2 : Math.PI * 0.2); l.stroke(); }
+    } else if (f.type === 'rshup') {   // away it goes
+      const i = rshPick(f.r * PPU) + (f.gold ? 5 : 0), R = RSH_R[i % 5], H = rshH(R), py = Math.round(y + F - 15 - 54 * k * k - R * RSH_F - H - 3 - (f.a ? 0 : Math.sin(Math.min(1, k * 2.5) * Math.PI) * 14)), t = Math.round(Math.sin(k * 9) * 4); l.globalAlpha = 1 - k * k;
+      rshPic(SP.rshback[i].n, Math.round(x) - R - 3, py, t); rshPic(SP.rshfront[i].n, Math.round(x) - R - 3, py, t);
+    } else if (f.type === 'rshthud') {
+      const r = f.r * PPU; l.globalAlpha = (1 - k) * 0.9; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, r * (0.5 + 0.7 * e), r * (0.3 + 0.4 * e), 0, 0, Math.PI * 2); l.stroke();
+      for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.seed, d = r * (0.4 + 0.9 * e); l.fillStyle = i % 2 ? '#fff6dc' : '#ffd890'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.5 - Math.sin(k * Math.PI) * 7), 2, 2); }
+    } else if (f.type === 'rshstar') {
+      const r = f.r * PPU; l.globalAlpha = (1 - k) * 0.55; pxEllipse(l, x, y + 8, r * (0.4 + 0.6 * e), r * RSH_F * (0.4 + 0.6 * e), '#fff2a0'); l.globalAlpha = 1 - k;
+      for (let i = 0; i < 14; i++) { const a = i * 0.449 + f.seed, d = r * (0.3 + 0.9 * e), z = i % 3 ? 3 : 5, px = Math.round(x + Math.cos(a) * d), py = Math.round(y + 4 + Math.sin(a) * d * RSH_F - Math.sin(k * Math.PI) * 12); l.fillStyle = i % 2 ? '#ffd040' : '#ffffff'; l.fillRect(px - z, py, z * 2 + 1, 1); l.fillRect(px, py - z, 1, z * 2 + 1); }
+    } else {   // a gift reached him
+      for (let i = 0; i < 6; i++) { const q = (k * 1.4 + i / 6) % 1, px = Math.round(x - 14 + i * 6), py = Math.round(y + 12 - q * 26); l.globalAlpha = (1 - q) * (1 - k); l.fillStyle = f.k === 1 ? '#7cf08a' : '#8ad8ff'; l.fillRect(px, py - 1, 1, 3); l.fillRect(px - 1, py, 3, 1); }
+    }
+    l.globalAlpha = 1;
+  }
   // Скалка (sklAct in core.js). `sklTurn`: the frame it is drawn in: x along the pin, y the way it rolls (or against it: `m` −1), so that the light stays above; `sklGround`: the trodden lane behind it, the sheet
   // it unrolls, chevrons home; `sklPin`: the pin or the roll, with those wound on it going round; `sklFlatFoe`: one flat on the ground, up again with a wobble; `sklWheel`: a slice; `sklFx`: a flop, knives, crumbs
   function sklTurn(a) {
@@ -4332,6 +4411,7 @@ function createRenderer(canvas) {
     if (L.ph === 'gstc') return Math.round(Math.abs(Math.sin(L.t * 15 + a.phase)) * 5);   // …hustled along by the guest's hand
     if (L.ph === 'mlk') return Math.round(Math.sin(L.t * 9 + a.phase) * 1.5);   // Крынка молока: bobbing
     if (L.ph === 'uhv') return 5 + Math.round(Math.sin(L.t * 17 + a.phase) * 1.5);   // Ухват: between its horns, kicking
+    if (L.ph === 'rshfly') { const k = Math.min(1, L.t / L.air); return Math.round(15 * (1 - k) + 26 * 4 * k * (1 - k)); }   // Решето: tossed out of it
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
     if (L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
@@ -4366,7 +4446,7 @@ function createRenderer(canvas) {
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl') continue;
+      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -13327,6 +13407,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.snakeN && !s.over) snakeGround(s, X, Y);   // Золотой полоз
     if (s.kubarN && !s.over) kubarGround(s, X, Y);   // Кубарь
     if (s.grdSeq > 0 && !s.over) grdGround(s, X, Y);   // Городки
+    if (s.rshSeq && !s.over) rshWing(s, X, Y);   // Решето
     if (s.sklSeq && !s.over) sklGround(s, X, Y);   // Скалка
     if (!s.over) uhvGround(s, X, Y);   // Ухват
     if (!s.over) bowGround(s, X, Y);   // Тугой лук
@@ -14402,6 +14483,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
     for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) for (let i = 0; i < w.sweep.n; i++) actors.push({ besom: true, w, i, x: h.x, y: h.y + Math.sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * Math.PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
     for (const w of s.weapons) if (w.uhv && !s.over && !h.fly && (w.uhv.st !== 'rest' || w.uhv.id && w.uhv.t < 0.16)) actors.push({ uhvW: w, x: h.x, y: h.y + Math.min(0, Math.sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+    if (s.rshSeq && !s.over) { for (const w of s.weapons) if (w.rsh) for (const P of w.rsh) actors.push({ rshP: P, w, x: P.x, y: Math.hypot(P.x + P.ox - s.hero.x, P.y - s.hero.y) < P.r + 6 ? Math.min(P.y, s.hero.y - 0.5) : P.y + (P.to ? 2 : 0) }); for (const V of s.rshW) actors.push({ rshV: V, x: V.x1, y: V.k ? s.hero.y + 1 : V.y1 + 1 }); }   // Решето: never over him
     if (s.sklSeq && !s.over) { for (const w of s.weapons) if (w.skl) for (const P of w.skl) actors.push({ sklP: P, w, x: P.x, y: P.y }); for (const C of s.sklCuts) actors.push({ sklC: C, x: C.x, y: C.y }); }   // Скалка
     for (const O of s.uhvOvs) actors.push({ uhvO: O, x: O.x, y: O.y + 4 });   // Садись на лопату
     for (const w of s.weapons) if (w.balls && WEAPONS[w.id].kind === 'flail' && !s.over) w.balls.forEach((b, i) => actors.push({ ball: b, w, i, x: b.x, y: b.y }));   // just behind the hero when they stand on one spot
@@ -14892,6 +14974,9 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       }
       if (a.uhvW) { uhvPole(s, a.uhvW, X, Y); continue; }
       if (a.uhvO) { uhvStove(s, a.uhvO, X, Y); continue; }
+      if (a.rshP) { rshSieve(s, a.w, a.rshP, X, Y); continue; }   // Решето
+      if (a.rshV) { rshWonFly(s, a.rshV, X, Y); continue; }
+      if (a.lasso && a.lasso.ph === 'rsh') continue;   // in it
       if (a.sklP) { sklPin(s, a.w, a.sklP, X, Y); continue; }   // Скалка
       if (a.sklC) { sklWheel(s, a.sklC, X, Y); continue; }
       if (a.lasso && a.lasso.ph === 'skl') continue;   // wound on it
@@ -16466,6 +16551,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
         if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        for (const w of s.weapons) if (w.rsh) for (const P of w.rsh) light(X(P.x), Y(P.y) - 8, P.r * PPU * 1.2, 0.7);   // Решето
+        for (const V of s.rshW) light(X(V.x0), Y(V.y0) - 20, 40, 0.8);
         for (const w of s.weapons) if (w.skl) for (const P of w.skl) light(X(P.x), Y(P.y), 44, 0.7);   // Скалка
         for (const C of s.sklCuts) light(X(C.x), Y(C.y), 24, 0.7);
         for (const O of s.uhvOvs) light(X(O.x), Y(O.y) - 10, 66, O.st === 1 ? 0.6 : 0.95);   // Садись на лопату
@@ -17226,6 +17313,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         l.globalAlpha = 1;
       } else if (f.type === 'chinasmash' || f.type === 'chinawhole') {   // Посуда к счастью
         chinaFx(f, X, Y);
+      } else if (f.type === 'rshfall' || f.type === 'rshland' || f.type === 'rshdust' || f.type === 'rshup' || f.type === 'rshthud' || f.type === 'rshstar' || f.type === 'rshgift') {   // Решето
+        rshFx(s, f, X, Y);
       } else if (f.type === 'sklhit' || f.type === 'sklend' || f.type === 'sklcut' || f.type === 'sklcrumb' || f.type === 'sklsnack') {   // Скалка
         sklFx(s, f, X, Y);
       } else if (f.type === 'uhvhit' || f.type === 'uhvfling' || f.type === 'uhvland' || f.type === 'uhvblock' || f.type === 'uhvblow' || f.type === 'uhvloaf') {   // Ухват

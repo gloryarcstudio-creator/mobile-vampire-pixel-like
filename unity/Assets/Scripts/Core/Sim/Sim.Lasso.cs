@@ -74,6 +74,8 @@ namespace Twilight.Core
             }
             if (L.ph == "gstc") { if (s.guest == null || s.guest.id != L.m || s.guest.st != "sweep") skpFree(o, 0.6); return; }   // …or pushed by the guest's hand (gstSweep moves it)
             if (L.ph == "mlk") { if (!s.mlks.Exists(k => k.id == L.m)) o.lasso = null; return; }   // Крынка молока: carried off by the river (mlkSystem moves it)
+            if (L.ph == "rsh") { if (!s.weapons.Exists(w => w.rsh != null && w.rsh.Exists(P => P.id == L.m))) o.lasso = null; return; }   // Решето: in it (rshAct moves it)
+            if (L.ph == "rshfly") { rshLand(s, o, L); return; }   // …or tossed out of it
             if (L.ph == "skl") { if (!s.weapons.Exists(w => w.skl != null && w.skl.Exists(P => P.id == L.m))) { o.lasso = null; o.under = false; } return; }   // Скалка: wound on it (sklRun moves it)
             if (L.ph == "uhvin") { if (!s.uhvOvs.Exists(O => O.id == L.m && O.st < 2)) { o.lasso = null; o.under = false; } return; }   // Садись на лопату: in the stove
             if (L.ph == "uhv") { if (!s.weapons.Exists(w => w.uhv != null && w.uhv.id == L.m && w.uhv.st != "rest")) { o.lasso = null; o.under = false; } return; }   // Ухват: between its horns (uhvAct moves it)

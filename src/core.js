@@ -158,6 +158,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    rshN: 0, rshSeq: 0, rshTook: 0, rshOut: 0, rshShakes: 0, rshOwn: 0, rshHits: 0, rshKills: 0, rshTossed: 0, rshClean: 0, rshBest: 0, rshGems: 0, rshWon: 0, rshFed: 0, rshBlind: 0, rshW: [],   // Решето: throws, the number of the last sieve, foes scooped up, fallen through, shakes, of them his own, blows, foes felled, tossed, sieves sifted clean, most fallen through one, crystals sent to him, wonders, health from the pies, foes with flour in their eyes, the wonders on their way
     sklN: 0, sklRolls: 0, sklSeq: 0, sklLeg: 0, sklFlat: 0, sklHits: 0, sklKills: 0, sklWound: 0, sklFull: 0, sklBest: 0, sklGems: 0, sklFed: 0, sklHop: -9, sklCuts: [],   // Скалка: throws, rolls that came home with somebody on, the number of the last pin and of the last run of one, foes flattened, blows, foes felled, wound up, full rolls, most in one, crystals sent to him, health from the slices, when he last hopped over it, the slices
     uhvN: 0, uhvSeq: 0, uhvTaken: 0, uhvHits: 0, uhvKills: 0, uhvFlung: 0, uhvFull: 0, uhvBest: 0, uhvShots: 0, uhvGems: 0, uhvBaked: 0, uhvOn: 0, uhvOvs: [], uhvOvN: 0, uhvFed: 0,   // Ухват: jabs, the number of the last one, foes caught, blows, foes felled, flung, full forks, most flung at once, shots stopped, crystals sent to him, foes baked, till when he carries them, the stoves, their number, health from the loaves
     bowN: 0, bowFull: 0, bowGold: 0, bowSeq: 0, bowHits: 0, bowKills: 0, bowHome: 0, bowBest: 0, bowGems: 0, bowRush: 0,   // Тугой лук: shots, of them drawn to the full, of them turned at the golden gleam, the number of the next arrow, blows, foes felled, arrows that came back to him, most struck by one arrow, crystals sent to him, till when he is flung on
@@ -778,6 +779,7 @@ function stepGame(s, dt, input) {
   const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt); if (s.uhvOvs.length) uhvOvens(s, wdt);   // Садись на лопату
   if (s.sklCuts.length) sklSlices(s, wdt);   // Яблочный рулет
+  if (s.rshW.length) rshWonders(s, wdt);   // Чудеса в решете
   if (st.cuckoo > 0 && cuckooSystem(s, dt)) for (let i = 0; i < CONFIG.hero.cuckoo.extra; i++) weaponSystem(s, wdt);   // Часы с кукушкой
   if (s.fliesT > 0) fliesSystem(s, dt);
   if (s.cache) cacheSystem(s, dt);
@@ -3505,7 +3507,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -3998,7 +4000,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.skl = null; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.skl = null; w.rsh = null; w.rshG = null; w.rshT = 0; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -13422,6 +13424,8 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'dvo') { if (!s.dvo || s.dvo.id !== L.m) skpFree(o, 0.6); return; }   // Двое из сумы: the ball (dvoFly moves it)
   if (L.ph === 'dvofly') { dvoLand(s, o, L); return; }   // …and the last blow
   if (L.ph === 'mlk') { if (!s.mlks.some(k => k.id === L.m)) o.lasso = null; return; }   // Крынка молока: carried off by the river (mlkSystem moves it)
+  if (L.ph === 'rsh') { if (!s.weapons.some(w => w.rsh && w.rsh.some(P => P.id === L.m))) o.lasso = null; return; }   // Решето: in it (rshAct moves it)
+  if (L.ph === 'rshfly') { rshLand(s, o, L); return; }   // …or tossed out of it
   if (L.ph === 'skl') { if (!s.weapons.some(w => w.skl && w.skl.some(P => P.id === L.m))) { o.lasso = null; o.under = false; } return; }   // Скалка: wound on it (sklRun moves it)
   if (L.ph === 'uhvin') { if (!s.uhvOvs.some(O => O.id === L.m && O.st < 2)) { o.lasso = null; o.under = false; } return; }   // Садись на лопату: in the stove
   if (L.ph === 'uhv') { if (!s.weapons.some(w => w.uhv && w.uhv.id === L.m && w.uhv.st !== 'rest')) { o.lasso = null; o.under = false; } return; }   // Ухват: between its horns (uhvAct moves it)
@@ -13843,6 +13847,7 @@ function weaponSystem(s, dt0) {
       case 'gorodki': gorodkiAct(s, w, ws, dt); break;
       case 'uhvat': uhvAct(s, w, ws, dt); break;
       case 'skalka': sklAct(s, w, ws, dt); break;
+      case 'resheto': rshAct(s, w, ws, dt); break;
       case 'bow': bowAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
@@ -14795,6 +14800,172 @@ function dominoTips(s, w, ws, dt) {
     damageEnemy(s, e, ws.dmg * (ws.share || 0), q.ux, q.uy, ws.kb);
     if (!e.dead) dominoSlip(s, w, ws, e, q.ux, q.uy);
   }
+}
+
+// Решето: w.rsh, the sieves at work: {id, st 'fly' | 'hold' | 'gone', t s in that, x, y its middle on the ground, x0, y0 from where it flew, ox how far it has swayed aside, r, to the guardian it sits on (id), go it glides to gx, gy, n those it took, out those of
+// them fallen through, sh shakes so far, own of them his, gap till it shakes by itself, side which way it went last, at when, src}. Those in it are held in `e.lasso`: ph 'rsh' {m its id, u, v where in it}; tossed, 'rshfly'.
+// w.rshG, his swings: {a which way he ran, q how far he has turned since, e the farthest of it, d which way}: a turn back by `turn` rad is one, running in a circle is none
+// `see`: with no foe so near it waits; `far`: it hangs no farther from him (over a guardian it may), `trail`: when he runs on it is drawn after him, so far behind; `glide`: how fast it moves on to the next knot; `lip`: those so near its edge are tipped in too, `sweep`: so near at his own swing, `yank`: × the blow of it; `fly` s it is on its way; `first` s to its first shake, `gap` s between two at least; `sway` how far it goes aside, `tumble`: how fast they roll about in it; `guard`, `big`: what a
+// guardian and an elite count for in choosing the spot, `near`: one so near him counts half as much again, `knot`: for less than so much it waits, `wait` s at most; `boss`, `elite`: × the shake for them; `reach`: so far they are tossed, `spread` apart, `air` s; `splash` of the toss, `r` round, `slam`: at a guardian; `dust`: at his own swing flour flies so far beyond it into the eyes of plain foes, for `blind` s; `clean`: all fallen through, the next one comes so soon
+// Чудеса в решете: s.rshW {k 0 star | 1 pie | 2 fish, x0, y0, x1, y1, t, dmg, r, heal, src}, `won` s on its way. w.rshT: how long it has waited for a knot
+const RSH = { see: 105, far: 56, trail: 32, glide: 62, lip: 8, sweep: 24, yank: 1.5, fly: 0.36, first: 0.35, gap: 0.15, turn: 0.95, sway: 8, tumble: 9, guard: 7, big: 2, near: 40, knot: 3.5, wait: 1.2, boss: 4, elite: 1.8, reach: 105, spread: 12, air: 0.45, splash: 0.6, r: 11, slam: 4, daze: 0.8, dust: 26, blind: 0.8, clean: 0.7, least: 5, won: 0.75, star: 26 };
+const rshIn = (s, P) => s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'rsh' && e.lasso.m === P.id);
+function rshAim(s, r, all, min) {   // the spot where it takes the most: [x, y, the guardian under it]
+  const h = s.hero, L = []; let best = 0, at = null;
+  forEnemiesNear(s, h.x, h.y, RSH.see + r, e => {
+    if (!grdFair(e) || e.prop || e.lasso || !inSight(s, e) || all.some(P => Math.hypot(P.x - e.x, P.y - e.y) < P.r)) return;
+    const d = Math.hypot(e.x - h.x, e.y - h.y); if (e.boss || e.elite || mitFit(e)) L.push([e, (e.boss ? RSH.guard : e.elite ? RSH.big : 1) * (d < RSH.near ? 1.5 : 1), d]);
+  });
+  const step = Math.max(1, Math.ceil(L.length / 24));
+  for (let i = 0; i < L.length; i++) {
+    const [o, , d] = L[i]; if (i % step && !o.boss) continue;
+    const q = d > RSH.far && !o.boss ? RSH.far / d : 1, x = h.x + (o.x - h.x) * q, y = h.y + (o.y - h.y) * q; let n = 0, b = null;
+    for (const [e, v] of L) if (Math.hypot(e.x - x, e.y - y) < r * 0.92) { n += v; if (e.boss) b = e; }
+    if (n > best) { best = n; at = b ? [b.x, b.y, b.id] : [x, y, 0]; }
+  }
+  return best < min ? null : at;
+}
+function rshSwing(w, h) {   // has he just jerked back the other way
+  const a = Math.atan2(h.dirY, h.dirX), G = w.rshG || (w.rshG = { a, q: 0, e: 0, d: 0 });
+  if (!h.moving) return false;
+  let g = (a - G.a) % (Math.PI * 2); if (g > Math.PI) g -= Math.PI * 2; else if (g < -Math.PI) g += Math.PI * 2;
+  G.a = a; if (Math.abs(g) > 2.2) { G.q = G.e = G.d = 0; return true; }   // right about
+  G.q += g; if (G.d > 0 && G.q > G.e || G.d < 0 && G.q < G.e) G.e = G.q;
+  const v = G.q - G.e; if (G.d <= 0 && v >= RSH.turn || G.d >= 0 && v <= -RSH.turn) { G.d = v > 0 ? 1 : -1; G.e = G.q; return true; }
+  return false;
+}
+function rshLoot(s, k0, n0) {   // what the fallen leave flies to him
+  s.rshKills += s.kills - k0;
+  for (let i = n0; i < s.gems.length; i++) { const g = s.gems[i]; if (!g.mag) { g.mag = true; g.age = 0; s.rshGems++; } }
+}
+function rshScoop(s, ws, P, first, lip) {   // it scoops up those under it, as many as there is room for; how many there were, an elite or a guardian too
+  const near = []; let n = 0, room = ws.cap - rshIn(s, P).length;
+  forEnemiesNear(s, P.x, P.y, P.r + lip + 8, e => { const d = Math.hypot(e.x - P.x, e.y - P.y); if (grdFair(e) && !e.prop && !e.lasso && d < P.r + (e.boss || e.elite ? e.r * 0.6 : lip)) near.push([d, e]); });
+  near.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
+  for (const [, e] of near) {
+    if (e.boss || e.elite) { n++; continue; }
+    if (room <= 0 || !mitFit(e)) { if (first) e.dazeT = Math.max(e.dazeT || 0, RSH.daze * 0.5); continue; }
+    e.lasso = { ph: 'rsh', m: P.id, t: 0, u: e.x - P.x - P.ox, v: e.y - P.y, hit: [] }; e.kbx = e.kby = 0; e.slowT = 0; room--; n++; P.n++; s.rshTook++;
+  }
+  return n;
+}
+function rshTake(s, w, ws, P) {   // it has come down
+  const n = rshScoop(s, ws, P, true, RSH.lip); P.st = n ? 'hold' : 'gone'; P.t = 0; P.gap = RSH.first; rshSeek(s, ws, P);
+  addFx(s, { type: 'rshland', x: P.x, y: P.y, r: P.r, seed: P.id % 97, t: 0, life: 0.4 }); s.events.push(n ? 'rshland' : 'rshmiss');
+}
+function rshSeek(s, ws, P) {   // with room left it looks for the next knot, or for a guardian
+  if (P.to) return;
+  const at = rshIn(s, P).length < ws.cap ? rshAim(s, P.r, [], 0) : null; P.go = at ? 1 : 0;
+  if (at) { P.gx = at[0]; P.gy = at[1]; P.to = at[2]; }
+}
+function rshShake(s, w, ws, P, own) {
+  const D = ws.dmg * (own ? RSH.yank : 1); P.sh++; if (own) { P.own++; s.rshOwn++; } P.side = -P.side; P.at = s.t; P.gap = Math.max(own ? Math.min(P.gap, ws.beat) : ws.beat, RSH.gap); s.rshShakes++;
+  let fell = 0;
+  for (const e of rshIn(s, P)) {
+    damageEnemy(s, e, D, 0, 0, 0); s.rshHits++;
+    if (!e.dead && e.hp <= e.maxHp * ws.mesh) damageEnemy(s, e, e.hp * 2 + 5, 0, 0, 0);   // through the mesh
+    if (!e.dead) continue;
+    fell++; P.out++; s.rshOut++; addFx(s, { type: 'rshfall', x: e.x, y: e.y + e.r * 0.6, r: e.r, seed: e.id % 97, gold: !!ws.wonder, t: 0, life: 1.6 });
+    if (ws.wonder && s.rshOut % ws.wonder === 0) rshWonder(s, w, ws, P);
+  }
+  const near = []; forEnemiesNear(s, P.x, P.y, P.r + 24, e => { if ((e.boss || e.elite) && grdFair(e) && !e.lasso && Math.hypot(e.x - P.x, e.y - P.y) < P.r + e.r * 0.6) near.push(e); });
+  for (const e of near) if (!e.dead) { s.rshHits++; damageEnemy(s, e, D * (e.boss ? RSH.boss : RSH.elite), P.side, 0, 0); }
+  rshScoop(s, ws, P, false, own ? RSH.sweep : RSH.lip);   // and with each swing some more, with his own from farther off
+  if (own) forEnemiesNear(s, P.x, P.y, P.r + RSH.dust + 14, e => { if (Math.hypot(e.x - P.x, e.y - P.y) < P.r + RSH.dust && !(e.rshB > s.t) && mitFit(e)) { s.rshBlind++; e.rshB = s.t + RSH.blind; e.dazeT = Math.max(e.dazeT || 0, RSH.blind); } });   // his own swing: flour in the eyes of those around, they see nothing and bite nobody
+  rshSeek(s, ws, P);
+  addFx(s, { type: 'rshdust', x: P.x, y: P.y, r: P.r, a: P.side, own, seed: (P.id * 7 + P.sh) % 97, t: 0, life: 0.45 });
+  s.events.push(own ? 'rshown' + Math.min(4, P.own - 1) : 'rshake' + P.sh % 2); if (fell) s.events.push('rshfall' + Math.min(2, fell - 1));
+}
+function rshToss(s, w, ws, P) {   // heave-ho: those too big for the mesh go flying
+  const h = s.hero, on = rshIn(s, P), L = [], area = s.stats.area; let bx = P.x - h.x, by = P.y - h.y, best = 0; const d = Math.hypot(bx, by) || 1; bx = P.x + bx / d * 40; by = P.y + by / d * 40;
+  let boss = null, bd = RSH.reach * area; for (const e of s.enemies) if (e.boss && !e.dead && grdFair(e)) { const q = Math.hypot(e.x - P.x, e.y - P.y); if (q < bd) { bd = q; boss = e; } }
+  if (boss) { bx = boss.x; by = boss.y; }
+  else {
+    forEnemiesNear(s, P.x, P.y, RSH.reach * area, e => { if (grdFair(e) && !e.prop && !e.lasso && Math.hypot(e.x - h.x, e.y - h.y) > 26) L.push(e); });
+    const step = Math.max(1, Math.ceil(L.length / 20));
+    for (let i = 0; i < L.length; i += step) { let n = 0; for (const o of L) if (Math.hypot(o.x - L[i].x, o.y - L[i].y) < RSH.spread + RSH.r) n += o.elite ? 2 : 1; if (n > best) { best = n; bx = L[i].x; by = L[i].y; } }
+  }
+  on.forEach((e, i) => {
+    const a = i * 2.4, q = on.length > 1 ? RSH.spread * Math.sqrt((i + 0.5) / on.length) : 0, x1 = bx + Math.cos(a) * q, y1 = by + Math.sin(a) * q, l = Math.hypot(x1 - e.x, y1 - e.y) || 1;
+    e.lasso = { ph: 'rshfly', src: w.id, t: 0, air: RSH.air + i % 5 * 0.03, x0: e.x, y0: e.y, x1, y1, ux: (x1 - e.x) / l, uy: (y1 - e.y) / l, dmg: ws.cast, r: RSH.r * area, hit: [] }; e.under = true;
+  });
+  s.rshTossed += on.length;
+  if (on.length) s.events.push('rshtoss'); else if (P.n >= RSH.least) { s.rshClean++; w.cd = Math.min(w.cd, RSH.clean); s.events.push('rshclean'); } else s.events.push('rshend');   // sifted clean: the next one at once
+  addFx(s, { type: 'rshup', x: P.x + P.ox, y: P.y, r: P.r, a: on.length ? 0 : 1, gold: !!ws.wonder, t: 0, life: 0.4 });
+  s.rshBest = Math.max(s.rshBest, P.out); P.st = 'gone';
+}
+function rshLand(s, o, L) {   // one of them comes down
+  const k = Math.min(1, L.t / L.air); o.x = L.x0 + (L.x1 - L.x0) * k; o.y = L.y0 + (L.y1 - L.y0) * k;
+  if (k < 1) return;
+  const near = [], src = s.dmgSrc, k0 = s.kills, n0 = s.gems.length;
+  o.lasso = null; o.under = false; o.dazeT = Math.max(o.dazeT || 0, RSH.daze);
+  forEnemiesNear(s, o.x, o.y, L.r + 14, e => { if (e !== o && grdFair(e) && !e.prop && !e.lasso && Math.hypot(e.x - o.x, e.y - o.y) < L.r + e.r * 0.5) near.push(e); });
+  s.dmgSrc = L.src; damageEnemy(s, o, L.dmg, L.ux, L.uy, 20); s.rshHits++;
+  for (const e of near) {
+    if (e.dead) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy) || 1; s.rshHits++;
+    damageEnemy(s, e, L.dmg * RSH.splash * (e.boss ? RSH.slam : 1), dx / d, dy / d, e.boss ? 0 : 60);
+  }
+  s.dmgSrc = src; rshLoot(s, k0, n0);
+  addFx(s, { type: 'rshthud', x: o.x, y: o.y + o.r * 0.6, r: L.r, seed: o.id % 97, t: 0, life: 0.35 }); s.events.push('rshthud' + o.id % 2);
+}
+function rshWonder(s, w, ws, P) {   // a wonder out of the sieve: a star, a pie, a golden fish, by turns
+  const h = s.hero, k = s.rshWon++ % 3, W = { k, x0: P.x, y0: P.y, x1: P.x, y1: P.y, t: 0, dmg: 0, r: 0, heal: 0, src: w.id }; let to = null, bv = -1;
+  if (!k) {
+    forEnemiesNear(s, h.x, h.y, 120, e => { if (!grdFair(e) || e.prop || e.lasso || !inSight(s, e)) return; const v = e.hp * (e.boss ? 100 : e.elite ? 10 : 1); if (v > bv) { bv = v; to = e; } });
+    if (to) { W.x1 = to.x; W.y1 = to.y; } W.dmg = ws.cast * 1.5; W.r = RSH.star * s.stats.area;
+  } else if (k === 1) W.heal = ws.snack;
+  s.rshW.push(W); s.events.push('rshwon' + k);
+}
+function rshWonders(s, dt) {
+  const h = s.hero, k0 = s.kills, n0 = s.gems.length, src = s.dmgSrc;
+  for (const W of s.rshW) {
+    W.t += dt; if (W.t < RSH.won) continue;
+    if (!W.k) {
+      const near = []; forEnemiesNear(s, W.x1, W.y1, W.r + 14, e => { if (grdFair(e) && !e.prop && !e.lasso && Math.hypot(e.x - W.x1, e.y - W.y1) < W.r + e.r * 0.5) near.push(e); });
+      s.dmgSrc = W.src; for (const e of near) if (!e.dead) { const dx = e.x - W.x1, dy = e.y - W.y1, d = Math.hypot(dx, dy) || 1; s.rshHits++; damageEnemy(s, e, W.dmg * (e.boss ? RSH.slam : 1), dx / d, dy / d, e.boss ? 0 : 80); }
+      s.dmgSrc = src; addFx(s, { type: 'rshstar', x: W.x1, y: W.y1, r: W.r, seed: s.rshWon % 97, t: 0, life: 0.5 }); s.events.push('rshstar');
+    } else if (h.hp > 0) {
+      if (W.k === 1) { if (h.hp < h.maxHp && chMod(s, 'potions', 1, (a, v) => a * v) > 0) { const was = h.hp; h.hp = Math.min(h.maxHp, h.hp + W.heal); s.rshFed += h.hp - was; } s.events.push('rshpie'); }
+      else { for (const g of s.gems) if (!g.mag && Math.hypot(g.x - h.x, g.y - h.y) < 190) { g.mag = true; g.age = 0; s.rshGems++; } s.events.push('rshfish'); }
+      addFx(s, { type: 'rshgift', x: h.x, y: h.y, k: W.k, t: 0, life: 0.6 });
+    }
+  }
+  rshLoot(s, k0, n0); s.rshW = s.rshW.filter(W => W.t < RSH.won);
+}
+function rshAct(s, w, ws, dt) {
+  const h = s.hero, area = s.stats.area, k0 = s.kills, n0 = s.gems.length, all = w.rsh || (w.rsh = []);
+  if (h.fly || s.shaft && s.shaft.ride || h.hp <= 0) { for (const P of all) for (const e of rshIn(s, P)) { e.lasso = null; e.dazeT = Math.max(e.dazeT || 0, RSH.daze); } w.rsh = []; w.rshG = null; return; }
+  w.cd -= dt;
+  if (w.cd <= 0) {
+    let n = 0; const some = nearestTo(s, h.x, h.y, RSH.see, null, true);
+    if (some) for (let i = 0; i < Math.max(1, ws.count); i++) {
+      const at = rshAim(s, ws.r * area, all.filter(P => P.st === 'fly'), w.rshT > RSH.wait ? 0 : RSH.knot); if (!at) break; n++;
+      all.push({ id: ++s.rshSeq, st: 'fly', t: 0, x: at[0], y: at[1], x0: h.x, y0: h.y, ox: 0, r: ws.r * area, to: at[2], go: 0, gx: 0, gy: 0, n: 0, out: 0, sh: 0, own: 0, gap: 0, side: h.dirX < 0 ? 1 : -1, at: -9, src: w.id });
+    }
+    if (n) { w.cd = ws.cd * s.stats.cd; w.rshT = 0; s.rshN += n; s.events.push('rshgo'); } else { w.cd = 0.1; w.rshT = some ? (w.rshT || 0) + 0.1 : 0; }
+  }
+  const hold = all.some(P => P.st === 'hold'), swing = hold ? rshSwing(w, h) : false; if (!hold) w.rshG = null;
+  for (const P of all) {
+    P.t += dt;
+    if (P.st === 'fly') { if (P.t >= RSH.fly) rshTake(s, w, ws, P); continue; }
+    if (P.to) { const b = s.enemies.find(e => e.id === P.to && !e.dead); if (b) { const q = Math.min(1, 6 * dt); P.x += (b.x - P.x) * q; P.y += (b.y - P.y) * q; } else P.to = 0; }
+    else {
+      if (P.go) { const dx = P.gx - P.x, dy = P.gy - P.y, d = Math.hypot(dx, dy), q = d > 0.01 ? Math.min(1, RSH.glide * dt / d) : 0; P.x += dx * q; P.y += dy * q; }   // it glides to where more of them are
+      const dx = h.x - P.x, dy = h.y - P.y, d = Math.hypot(dx, dy), far = P.go ? RSH.far : RSH.trail; if (d > far) { const q = (d - far) / d * Math.min(1, 6 * dt); P.x += dx * q; P.y += dy * q; }   // …and trails after him
+    }
+    if (swing && P.own < ws.wag && s.t - P.at >= RSH.gap) rshShake(s, w, ws, P, true); else if ((P.gap -= dt) <= 0) rshShake(s, w, ws, P, false);
+    P.ox += ((s.t - P.at < 0.1 ? P.side * RSH.sway : 0) - P.ox) * Math.min(1, 20 * dt);
+    const on = rshIn(s, P);
+    for (const e of on) {   // they roll about in it
+      const L = e.lasso, a = bogHash(P.id, e.id, P.sh) * Math.PI * 2, d = Math.max(0, P.r - e.r - 3) * Math.sqrt(bogHash(P.id + 7, e.id, P.sh)), q = Math.min(1, RSH.tumble * dt);
+      if (P.sh) { L.u += (Math.cos(a) * d - L.u) * q; L.v += (Math.sin(a) * d - L.v) * q; }
+      e.x = P.x + P.ox + L.u; e.y = P.y + L.v; e.kbx = e.kby = 0;
+    }
+    if (P.t >= ws.hold * s.stats.dur) rshToss(s, w, ws, P);
+  }
+  if (all.some(P => P.st === 'gone')) w.rsh = all.filter(P => P.st !== 'gone');
+  rshLoot(s, k0, n0);
 }
 
 // Скалка: w.skl, the pins on the ground: {id, leg the number of this run of it (a foe is met once in a run), st 'out' | 'turn' | 'back' | 'on', t s in that, x, y, a which way it rolls, d how far it has
@@ -22386,6 +22557,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['rshN', 'rshSeq', 'rshTook', 'rshOut', 'rshShakes', 'rshOwn', 'rshHits', 'rshKills', 'rshTossed', 'rshClean', 'rshBest', 'rshGems', 'rshWon', 'rshFed', 'rshBlind']) s[k] = s[k] || 0; s.rshW = s.rshW || [];   // before Решето (C391)
   for (const k of ['sklN', 'sklRolls', 'sklSeq', 'sklLeg', 'sklFlat', 'sklHits', 'sklKills', 'sklWound', 'sklFull', 'sklBest', 'sklGems', 'sklFed']) s[k] = s[k] || 0; s.sklCuts = s.sklCuts || []; if (s.sklHop === undefined) s.sklHop = -9;   // before Скалка (C382)
   for (const k of ['uhvN', 'uhvSeq', 'uhvTaken', 'uhvHits', 'uhvKills', 'uhvFlung', 'uhvFull', 'uhvBest', 'uhvShots', 'uhvGems', 'uhvBaked', 'uhvOn', 'uhvOvN', 'uhvFed']) s[k] = s[k] || 0; s.uhvOvs = s.uhvOvs || [];   // before Ухват (C373)
   for (const k of ['bowN', 'bowFull', 'bowGold', 'bowSeq', 'bowHits', 'bowKills', 'bowHome', 'bowBest', 'bowGems', 'bowRush']) s[k] = s[k] || 0;   // before Тугой лук (C364)
@@ -22508,7 +22680,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, rshClean: s.rshClean || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
