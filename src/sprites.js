@@ -8657,6 +8657,123 @@ function mkSwanShade(f) {
   for (const [x, y, r, q] of [[-6, 4, 1.6, 2.2], [4, 14, 1.3, 1.1]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
   return p;
 }
+// Горностай-фигурист. `ermine`, looking right: 0, 1 he glides, pushing off with one leg and the other; 2, 3 the same towards us and away; 4, 5 cutting the ring: the swallow, a low lean; 6, 7 cutting towards us and away; 8-11 a turn in the
+// air, paws crossed: front, side, back, other side; 12, 13 the end: chin up with his paws spread, then a deep bow; 14-17 tripped, spinning on his belly like a curling stone, a quarter on each; 18, 19 on his back, blades up. `ermicon`: a skate of fish bone;
+// `ermrose`: a rose (0 red, 1 white, 2 yellow)
+const ERMW = ['#525c84', '#8e9ac6', '#c6d2ee', '#ecf2ff', '#ffffff'], ERMV = ['#300a26', '#6a1238', '#a81c44', '#d63450', '#ff7c74'], ERMK = ['#08070e', '#171522', '#302d42', '#56526c'], ERMB = ['#2c170c', '#603a1c', '#94602e', '#c08a4a'], ERMI = ['#7a6440', '#cbb27c', '#f6e8c0', '#ffffff'];
+function ermHead(p, x, y, k, tilt) {
+  const t = tilt || 0;
+  if (k === 's') {
+    PF.ellipse(p, x - 2.6, y - 4.2, 2.2, 2.3, ERMW, { rim: false, bias: 0.6 }); PF.px(p, x - 2.6, y - 4, '#e89aa8'); PF.px(p, x - 2, y - 3.4, '#e89aa8');
+    PF.ellipse(p, x, y, 5, 4.3, ERMW, { bias: 0.66 }); PF.capsule(p, x + 2, y + 0.8, x + 6.4, y + 1.6 + t, 2.5, 1.5, ERMW, { rim: false, bias: 0.72 });
+    for (const [a, b, c] of [[2.4, -1.4, '#120e1a'], [3.2, -1.4, '#120e1a'], [2.4, -0.6, '#120e1a'], [3.2, -0.6, '#120e1a'], [2.4, -1.6, '#ffffff'], [8, 0.8 + t, '#d8486a'], [7.4, 0.6 + t, '#7a2038'], [5.6, 3 + t, '#8e6a86'], [4.6, 3 + t, '#8e6a86'], [1.2, 1.6, '#ffb8c4'], [2, 1.8, '#ffb8c4']]) PF.px(p, x + a, y + b, c);
+    return;
+  }
+  for (const d of [-1, 1]) { PF.ellipse(p, x + d * 3.8, y - 4, 2.2, 2.2, ERMW, { rim: false, bias: k === 'b' ? 0.5 : 0.62 }); if (k === 'f') { PF.px(p, x + d * 3.8, y - 3.8, '#e89aa8'); PF.px(p, x + d * 3.4, y - 3.2, '#e89aa8'); } }
+  PF.ellipse(p, x, y, 5.5, 4.6, ERMW, { bias: 0.66 });
+  if (k === 'b') return;
+  PF.ellipse(p, x, y + 2, 3, 2.2, ERMW, { rim: false, bias: 0.86 });
+  for (const d of [-1, 1]) { for (const [a, b] of [[0, 0], [0.8, 0], [0, 0.9], [0.8, 0.9]]) PF.px(p, x + d * 2.4 + a - 0.4, y - 1.2 + b, '#120e1a'); PF.px(p, x + d * 2.4 - 0.4, y - 1.4, '#ffffff'); PF.px(p, x + d * 4, y + 1.4, '#ffb8c4'); }
+  PF.px(p, x, y + 1.2, '#d8486a'); PF.px(p, x + 0.8, y + 1.2, '#7a2038'); PF.px(p, x, y + 3, '#8e6a86'); PF.px(p, x + 1, y + 2.8, '#8e6a86'); PF.px(p, x - 1, y + 2.8, '#8e6a86');
+}
+function ermTail(p, x0, y0, x1, y1, x2, y2) {   // a brush, the last third of it black
+  for (let i = 0; i < 14; i++) { const u = i / 14, v = (i + 1) / 14, B = (q, a, b, c) => a * (1 - q) * (1 - q) + 2 * b * q * (1 - q) + c * q * q, r = 1.9 + Math.sin(Math.min(1, u * 1.1) * 3.1) * 1.1; PF.capsule(p, B(u, x0, x1, x2), B(u, y0, y1, y2), B(v, x0, x1, x2), B(v, y0, y1, y2), r, r, i > 8 ? ERMK : ERMW, { rim: false, bias: i > 8 ? 0.5 : 0.58 }); }
+}
+function ermLeg(p, x0, y0, x1, y1, x2, y2, a, near) {   // hip, knee, ankle; a which way the blade points
+  const c = Math.cos(a), s = Math.sin(a), at = (u, v) => [x2 + c * u - s * v, y2 + s * u + c * v];
+  PF.capsule(p, x0, y0, x1, y1, 2.7, 2, ERMW, { rim: false, bias: near ? 0.62 : 0.42 }); PF.capsule(p, x1, y1, x2, y2, 1.9, 1.5, ERMW, { rim: false, bias: near ? 0.62 : 0.42 });
+  const [bx, by] = at(1.6, 0.4); PF.capsule(p, x2, y2, bx, by, 2, 1.7, ERMB, { rim: false, bias: near ? 0.62 : 0.46 });
+  for (let i = -4; i <= 6; i++) { const [x, y] = at(i, 3.4 - (i > 4 ? (i - 4) * 1.1 : 0)); PF.px(p, x, y, ERMI[near ? 2 : 1]); if (i > -4 && i < 5) { const [u, v] = at(i, 4.2); PF.px(p, u, v, ERMI[i % 3 === 0 ? 3 : near ? 1 : 0]); } }
+  for (const i of [-1.4, 2.6]) { const [x, y] = at(i, 2.5); PF.px(p, x, y, ERMI[1]); }
+}
+function ermArm(p, x0, y0, x1, y1, x2, y2, near) {
+  PF.capsule(p, x0, y0, x1, y1, 2, 1.7, ERMV, { rim: false, bias: near ? 0.62 : 0.4 }); PF.capsule(p, x1, y1, x2, y2, 1.6, 1.3, ERMW, { rim: false, bias: near ? 0.66 : 0.46 }); PF.ellipse(p, x2, y2, 1.7, 1.6, ERMW, { rim: false, bias: near ? 0.8 : 0.6 });
+}
+function ermTrunk(p, x0, y0, x1, y1, k) {   // from hips to shoulders, the waistcoat over the upper two thirds
+  const X = u => x0 + (x1 - x0) * u, Y = u => y0 + (y1 - y0) * u, l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l;
+  PF.capsule(p, x0, y0, X(0.5), Y(0.5), 4.2, 4.2, ERMW, { bias: 0.56 }); PF.capsule(p, X(0.28), Y(0.28), X(0.92), Y(0.92), 4.7, 4.2, ERMV, { bias: 0.52 });
+  for (let i = -4; i <= 4; i++) PF.px(p, X(0.2) + nx * i, Y(0.2) + ny * i, '#ffd24a');   // gold braid along the hem
+  for (const [u, q] of [[0.42, -2], [0.42, 2], [0.62, 0], [0.8, -2], [0.8, 2]]) if (k !== 'b') PF.px(p, X(u) + nx * q, Y(u) + ny * q, '#ffe89a');
+  if (k === 'f') for (let i = 2; i < 10; i++) { PF.px(p, X(i / 10), Y(i / 10), ERMV[0]); if (i % 2) PF.px(p, X(i / 10) + 1, Y(i / 10), '#ffd24a'); }
+  if (k === 'b') for (const [u, q, c] of [[0.4, 0, '#ffd24a'], [0.52, -1, '#ffd24a'], [0.52, 1, '#ffd24a'], [0.64, 0, '#8fe8ff'], [0.64, -2, '#ffd24a'], [0.64, 2, '#ffd24a'], [0.76, -1, '#ffd24a'], [0.76, 1, '#ffd24a'], [0.88, 0, '#ffd24a']]) PF.px(p, X(u) + nx * q, Y(u) + ny * q, c);   // a snowflake in gold thread
+}
+function mkErmine(f) {
+  const w = 60, h = 52, p = PF.create(w, h);
+  if (f === 0 || f === 1) {   // gliding to the right
+    const q = f; ermTail(p, 22, 32, 11, 33 - q * 3, 7, 20 + q * 5);
+    if (q) { ermLeg(p, 26, 34, 21, 37, 13, 38, 0.55, false); ermArm(p, 32, 21, 38, 24, 43, 21, false); } else { ermLeg(p, 27, 34, 32, 38, 31, 43, 0, false); ermArm(p, 32, 21, 26, 26, 20, 24, false); }
+    ermTrunk(p, 26, 33, 33, 19);
+    if (q) { ermLeg(p, 27, 35, 33, 38, 32, 43.4, 0, true); ermArm(p, 32, 21, 26, 26, 19, 26, true); } else { ermLeg(p, 26, 35, 21, 39, 14, 41, 0.45, true); ermArm(p, 33, 21, 38, 26, 44, 24, true); }
+    PF.capsule(p, 33, 18, 36, 13, 3, 2.8, ERMW, { rim: false, bias: 0.6 }); ermHead(p, 38, 10, 's');
+    return PF.outline(p);
+  }
+  if (f === 2 || f === 3 || f === 6 || f === 7) {   // towards us, away
+    const k = f % 2 ? 'b' : 'f', cut = f > 3, T = () => ermTail(p, 30, 33, cut ? 15 : 19, 40, cut ? 9 : 14, cut ? 27 : 26);
+    if (k === 'f') T();
+    if (cut) { ermLeg(p, 28, 34, 19, 34, 11, 30, -2.7, false); ermLeg(p, 31, 34, 33, 39, 31, 43.4, 0.9, true); ermArm(p, 26, 21, 19, 19, 12, 15, true); ermArm(p, 34, 21, 41, 19, 48, 15, true); }
+    else { ermLeg(p, 28, 34, 24, 38, 23, 43, 1.9, false); ermLeg(p, 32, 34, 36, 38, 38, 42, 1.1, true); ermArm(p, 26, 21, 21, 26, 16, 24, true); ermArm(p, 34, 21, 39, 26, 44, 24, true); }
+    ermTrunk(p, 30, 33, cut ? 31 : 30, 19, k); PF.capsule(p, 30, 18, 30, 14, 3, 3, ERMW, { rim: false, bias: 0.6 }); if (k === 'b') T();
+    ermHead(p, cut ? 31 : 30, 10.5, k);
+    return PF.outline(p);
+  }
+  if (f === 4) {   // the swallow: flat over the ice, one leg out behind
+    ermTail(p, 22, 27, 14, 34, 5, 34); ermLeg(p, 21, 25, 13, 23, 6, 19, 0.35, false); ermArm(p, 34, 22, 36, 14, 41, 8, false);
+    ermTrunk(p, 22, 26, 36, 21); ermLeg(p, 24, 28, 28, 35, 27, 43.2, 0, true); ermArm(p, 34, 23, 37, 30, 44, 33, true);
+    PF.capsule(p, 36, 20, 41, 16, 3, 2.8, ERMW, { rim: false, bias: 0.6 }); ermHead(p, 44, 13, 's', -0.6);
+    return PF.outline(p);
+  }
+  if (f === 5) {   // down on one knee, the other leg out in front
+    ermTail(p, 20, 34, 10, 36, 7, 23); ermLeg(p, 24, 35, 33, 33, 42, 37, -0.12, false); ermArm(p, 30, 24, 36, 21, 43, 23, false);
+    ermTrunk(p, 23, 34, 30, 21); ermLeg(p, 24, 36, 31, 37, 26, 43.2, 0, true); ermArm(p, 30, 24, 24, 21, 17, 17, true);
+    PF.capsule(p, 31, 20, 34, 16, 3, 2.8, ERMW, { rim: false, bias: 0.6 }); ermHead(p, 36, 13, 's');
+    return PF.outline(p);
+  }
+  if (f >= 8 && f < 12) {   // turning in the air, straight as a candle
+    const k = ['f', 's', 'b', 's'][f - 8], m = f === 11 ? -1 : 1, T = () => ermTail(p, 30 - m * 2, 32, 30 - m * 13, 34, 30 - m * 12, 24);
+    if (k !== 'b') T();
+    ermLeg(p, 29, 34, 29, 38, 30, 42, 1.2, false); ermLeg(p, 31, 34, 31, 38, 30, 42.6, k === 's' ? (m > 0 ? 0.6 : 2.5) : 1.7, true);
+    ermTrunk(p, 30, 33, 30, 19, k); if (k !== 'b') { ermArm(p, 27, 21, 25, 25, 31, 24, true); ermArm(p, 33, 21, 35, 26, 29, 26, true); } else T();
+    PF.capsule(p, 30, 18, 30, 14, 3, 3, ERMW, { rim: false, bias: 0.6 }); if (m > 0) ermHead(p, 30, 10.5, k); else { const q = PF.create(w, h); ermHead(q, 30, 10.5, 's'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (q.px[j * w + i]) PF.px(p, w - i, j, q.px[j * w + i]); }
+    return PF.outline(p);
+  }
+  if (f === 12) {   // done: chin up, paws spread
+    ermTail(p, 25, 33, 13, 38, 12, 25); ermLeg(p, 29, 34, 26, 38, 22, 42.6, 2.3, false); ermLeg(p, 31, 34, 32, 39, 32, 43.2, 0.3, true); ermTrunk(p, 30, 33, 31, 19, 'f'); ermArm(p, 27, 21, 20, 17, 16, 9, true); ermArm(p, 35, 21, 42, 17, 46, 9, true);
+    PF.capsule(p, 31, 18, 31, 14, 3, 3, ERMW, { rim: false, bias: 0.6 }); ermHead(p, 31, 10, 'f');
+    return PF.outline(p);
+  }
+  if (f === 13) {   // a deep bow
+    ermTail(p, 20, 28, 10, 26, 9, 14); ermLeg(p, 23, 31, 18, 37, 14, 42.6, 0.2, false); ermArm(p, 34, 26, 27, 22, 22, 15, false); ermTrunk(p, 22, 29, 36, 27); ermLeg(p, 24, 32, 27, 38, 26, 43.2, 0, true); ermArm(p, 35, 28, 39, 35, 46, 39, true);
+    PF.capsule(p, 36, 28, 40, 31, 3, 2.8, ERMW, { rim: false, bias: 0.6 }); ermHead(p, 43, 33, 's', 1.4);
+    return PF.outline(p);
+  }
+  if (f < 18) {   // on his belly, all four out, a quarter turn a frame
+    const a = (f - 14) * Math.PI / 2 + 0.35, c = Math.cos(a), s = Math.sin(a), P = (u, v) => [30 + c * u - s * v, 30 + (s * u + c * v) * 0.66];
+    const [tx, ty] = P(-9, 1), [ux, uy] = P(-17, 7), [vx, vy] = P(-23, -1); ermTail(p, tx, ty, ux, uy, vx, vy);
+    for (const [q, d] of [[-7, -1], [-7, 1]]) { const [x0, y0] = P(q, d * 3), [x1, y1] = P(q - 5, d * 8), [x2, y2] = P(q - 10, d * 11); ermLeg(p, x0, y0, x1, y1, x2, y2, Math.atan2(y2 - y1, x2 - x1) - 0.9 * d, d > 0); }
+    const [x0, y0] = P(-8, 0), [x1, y1] = P(8, 0); ermTrunk(p, x0, y0, x1, y1, 'b');
+    for (const d of [-1, 1]) { const [ax, ay] = P(6, d * 3), [bx, by] = P(9, d * 9), [cx, cy] = P(15, d * 12); ermArm(p, ax, ay, bx, by, cx, cy, d > 0); }
+    const [hx, hy] = P(14, 0); if (s > 0.5) ermHead(p, hx, hy, 'f'); else if (s < -0.5) ermHead(p, hx, hy, 'b'); else if (c > 0) ermHead(p, hx, hy, 's'); else { const q = PF.create(w, h); ermHead(q, w - hx, hy, 's'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (q.px[j * w + i]) PF.px(p, w - i, j, q.px[j * w + i]); }
+    return PF.outline(p);
+  }
+  const k = f - 18;   // on his back, blades up
+  ermTail(p, 18, 38, 8, 42 - k * 3, 4, 34 - k * 3); ermArm(p, 34, 36, 38, 30, 44, 27 + k * 2, false); ermLeg(p, 20, 36, 15, 29, 18 - k * 2, 20, -1.3 + k * 0.4, false); ermTrunk(p, 20, 38, 35, 38); ermLeg(p, 21, 37, 24, 29, 27 + k * 2, 21, -1.5 - k * 0.4, true); ermArm(p, 33, 39, 30, 43, 24, 44, true);
+  PF.capsule(p, 36, 38, 40, 38, 3, 2.8, ERMW, { rim: false, bias: 0.6 }); PF.ellipse(p, 46, 42, 2.2, 2, ERMW, { rim: false, bias: 0.6 }); PF.ellipse(p, 44, 38, 5, 4.4, ERMW, { bias: 0.66 }); PF.capsule(p, 45, 36, 46.6, 32.6, 2.4, 1.5, ERMW, { rim: false, bias: 0.72 }); PF.px(p, 47, 31, '#d8486a');
+  for (const [a, b] of [[41, 35], [43, 37], [42, 36], [43, 35], [41, 37], [46, 37], [48, 39], [47, 38], [48, 37], [46, 39]]) PF.px(p, a, b, '#120e1a');
+  return PF.outline(p);
+}
+function mkErmIcon() {
+  const p = PF.create(24, 22);
+  PF.capsule(p, 8, 4, 8, 11, 3.2, 3.2, ERMB, { bias: 0.6 }); PF.capsule(p, 8, 11, 15, 12, 3, 2.4, ERMB, { bias: 0.56 }); for (let i = 0; i < 4; i++) { PF.px(p, 10.6, 4 + i * 2, '#ffe89a'); PF.px(p, 11.4, 4 + i * 2, '#ffe89a'); } PF.capsule(p, 5.6, 2.6, 10.6, 2.6, 1.5, 1.5, ERMW, { rim: false, bias: 0.8 });
+  for (const x of [7, 14]) { PF.px(p, x, 15.4, ERMI[1]); PF.px(p, x, 16.2, ERMI[1]); PF.px(p, x + 0.9, 15.6, ERMI[2]); PF.px(p, x + 0.9, 16.2, ERMI[2]); }
+  for (let i = 2; i <= 21; i++) { const y = 17.4 - (i > 18 ? (i - 18) * 1.4 : 0); PF.px(p, i, y, ERMI[3]); PF.px(p, i, y + 1, ERMI[i % 4 === 0 ? 1 : 2]); PF.px(p, i, y + 1.9, ERMI[0]); }
+  return PF.outline(p);
+}
+function mkErmRose(k) {
+  const p = PF.create(13, 19), C = [['#5c0a1c', '#a81430', '#e83a4c', '#ff8a86'], ['#8a8098', '#c8c4dc', '#f2f0fc', '#ffffff'], ['#8a5210', '#d08a1c', '#ffc83c', '#fff0a0']][k];
+  for (let i = 0; i < 10; i++) { PF.px(p, 6 + (i > 5 ? -1 : 0), 8 + i, '#3c7a34'); } PF.px(p, 7, 12, '#6cb44a'); PF.px(p, 8, 11, '#6cb44a'); PF.px(p, 8, 12, '#3c7a34'); PF.px(p, 4, 14, '#6cb44a'); PF.px(p, 3, 13, '#6cb44a'); PF.px(p, 4, 13, '#3c7a34');
+  PF.ellipse(p, 6, 5, 3.9, 3.6, C, { bias: 0.5 }); PF.ellipse(p, 6, 4, 2.2, 1.8, C, { rim: false, bias: 0.7 }); PF.px(p, 6, 4, C[0]); PF.px(p, 7, 3, C[0]); PF.px(p, 5, 5, C[0]); PF.px(p, 6, 5, C[1]);
+  return PF.outline(p);
+}
 // Рак-свистун. `cray`: a crayfish seen from the side, looking right. 0-3 he walks (tail first, so to the left), the clay whistle on a string at his chest; 4 + 5 L + k: upright on his tail on top of the hill, L how red he
 // has blown himself (0 mud brown .. 3 boiled), k 0 the whistle lowered, 1, 2 the cheeks full, 3, 4 blowing; 24, 25 on his back, legs in the air. `rakhill`: his hill of mud, with a tuft or two; `rakpipe`: the clay whistle, a painted
 // bird (0, 1: it hops); `rakicon`: the same, whistling
@@ -13349,6 +13466,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  ermine:    { n: 20, make: mkErmine }, ermicon: { n: 1, make: mkErmIcon }, ermrose: { n: 3, make: mkErmRose },   // Горностай-фигурист
   cray:      { n: 26, make: mkCray }, rakhill: { n: 1, make: mkRakHill }, rakpipe: { n: 2, make: mkRakPipe }, rakicon: { n: 1, make: mkRakIcon },   // Рак-свистун
   lacer:     { n: 13, make: mkLacer }, lacbob: { n: 2, make: mkLacBob }, lacicon: { n: 1, make: mkLacIcon },   // Кружевница
   lode:      { n: 9, make: mkLode }, lodscrap: { n: 6, make: mkLodScrap }, lodicon: { n: 1, make: () => mkLodScrap(4) },   // Железняк

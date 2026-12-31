@@ -66,7 +66,7 @@ namespace Twilight.Core
             s.pace = Min(1, il);   // how far the stick is pushed: a hero who creeps is heard from nearer (Слепыш)
             if (h.chillT > 0) h.chillT -= dt;
             bool air = inMortar(s), over = air || inStride(s);   // Летучая ступа: up in the air nothing on the ground holds him (nor in a stride of Сапоги-скороходы)
-            h.wade = !over && (T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot));   // knee-deep in the mire (or in a puddle a Кикимора threw)
+            h.wade = !over && (T(bogAt(s, h.x, h.y + CONFIG.bog.foot)) || (s.hazards.Count > 0 && T(muckAt(s, h.x, h.y + CONFIG.bog.foot))) || iceOpenAt(s, h.x, h.y + CONFIG.bog.foot) || (s.ermR.Count > 0 && ermWater(s, h.x, h.y + CONFIG.bog.foot)));   // knee-deep in the mire (or in a puddle a Кикимора threw)
             var B = CONFIG.omen.beast; bool beast = hasOmen(s, "beast") && h.hp > 0 && h.hp < h.maxHp * B.below;   // Загнанный зверь: wounded below half, he fights harder
             if (beast && !s.beastOn && !(s.t - s.beastAt < B.cue)) { s.beastAt = s.t; s.events.Add("beast"); }   // the growl, not again while health hovers at the line
             s.beastOn = beast;
@@ -314,6 +314,7 @@ namespace Twilight.Core
             double fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
             enemySystem(s, fdt);
             if (s.jins.Count > 0) jinSystem(s, dt);   // Джинн: his lamp, and he himself in the hero's service
+            if (s.ermR.Count > 0) ermSystem(s, dt);   // Горностай-фигурист
             if (s.rakH.Count > 0 || s.rakW.Count > 0 || s.rakP != null || s.t < s.rakTill) rakSystem(s, dt);   // Рак-свистун
             if (s.lacs.Count > 0) lacSystem(s, dt);   // Кружевница: her threads
             if (s.lods.Count > 0) lodSystem(s, dt);   // Железняк: the iron he calls, casts and leaves about

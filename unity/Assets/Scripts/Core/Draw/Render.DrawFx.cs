@@ -1310,6 +1310,8 @@ namespace Twilight.Core
               l.fillStyle = "rgba(42,64,108," + (0.7 * a).toFixed(3) + ")"; l.fillRect(px - 1, py - 1, 4, 3);
               l.fillStyle = "rgba(236,248,255," + a.toFixed(3) + ")"; l.fillRect(px, py, i % 2 != 0 ? 2 : 3, 1);
             }
+          } else if (f.type == "ermsplash" || f.type == "ermrose" || f.type == "ermmarks") {   // Горностай-фигурист: the floe goes over, flowers, the judges
+            ermFx(f, X, Y);
           } else if (f.type == "icedunk") {   // a foe falls into the water: a splash and drops
             var k = f.t / f.life; var a = 1 - k; var cx = X(f.x); var cy = Y(f.y); var t = f.t; var R = f.r * PPU;
             l.strokeStyle = "rgba(214,236,255," + (0.9 * a).toFixed(3) + ")"; l.lineWidth = 1;

@@ -5669,6 +5669,7 @@ namespace Twilight.Core
         public EnemyDefRope rope;
         public EnemyDefHowl howl;
         public EnemyDefProwl prowl;
+        public EnemyDefRink rink;
         public EnemyDefBurn burn;
         public EnemyDefBurrow burrow;
         public EnemyDefTrail trail;
@@ -6138,6 +6139,46 @@ namespace Twilight.Core
         public double hide = double.NaN;
         public double near = double.NaN;
         public double step = double.NaN;
+    }
+
+    public sealed partial class EnemyDefRink
+    {
+        public double[] keep;
+        public double near = double.NaN;
+        public double least = double.NaN;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double weave = double.NaN;
+        public double jump = double.NaN;
+        public double r = double.NaN;
+        public double big = double.NaN;
+        public double flat = double.NaN;
+        public double lead = double.NaN;
+        public double turn = double.NaN;
+        public double guard = double.NaN;
+        public double crack = double.NaN;
+        public double tip = double.NaN;
+        public double open = double.NaN;
+        public double freeze = double.NaN;
+        public double bow = double.NaN;
+        public double swim = double.NaN;
+        public double share = double.NaN;
+        public double late = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double wound = double.NaN;
+        public double chill = double.NaN;
+        public double cold = double.NaN;
+        public double six = double.NaN;
+        public double roses = double.NaN;
+        public double touch = double.NaN;
+        public double slip = double.NaN;
+        public double sv = double.NaN;
+        public double bowl = double.NaN;
+        public double bowlShare = double.NaN;
+        public double down = double.NaN;
+        public double frail = double.NaN;
+        public double max = double.NaN;
     }
 
     public sealed partial class EnemyDefBurn

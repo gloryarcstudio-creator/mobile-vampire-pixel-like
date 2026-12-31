@@ -269,6 +269,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
     return { x: x / l, y: y / l };
   }
+  if (s.ermR && !h.fly) {   // Горностай-фигурист: of four rings he stays on the floe of the first to the end, steps off the second at the last moment, runs into the skater on the third, pays the fourth no heed
+    const p = s.ermR.find(q => q.st === 'cut' || q.st === 'jump' || q.st === 'crack'), m = p ? p.n % 4 : 3, e = p && s.enemies.find(q => q.id === p.id && !q.dead);
+    if (p && m < 2) { const x = p.x - h.x, y = p.y - h.y - 5, l = Math.hypot(x, y) || 1; if (m === 1 && (p.u > 0.72 || p.st === 'crack')) return l < p.R + 14 ? { x: -x / l, y: -y / l } : { x: 0, y: 0 }; return l > 8 ? { x: x / l, y: y / l } : { x: 0, y: 0 }; }
+    if (p && m === 2 && e && e.state === 'ermcut') { const g = p.a + p.w * (p.u + 0.07) * Math.PI * 2, x = p.x + Math.cos(g) * p.R - h.x, y = p.y + Math.sin(g) * p.R * 0.74 - h.y - 5, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; }
+  }
   if (s.rakH && !h.fly) {   // Рак-свистун: of four of them he runs up the hill of the first at once and of the second after two whistles, stands still for the third, pays the fourth no heed; with the clay whistle in hand he goes for the crowd
     const p = s.rakH.find(q => q.st === 'up'), e = p && s.enemies.find(q => q.id === p.id && !q.dead), m = p ? p.id % 4 : 3;
     if (e && (m === 0 || m === 1 && e.rakN >= 2)) { const x = p.x - h.x, y = p.y - h.y - 7, l = Math.hypot(x, y) || 1; if (l < 170) return { x: x / l, y: y / l }; }

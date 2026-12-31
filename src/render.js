@@ -5325,6 +5325,105 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Горностай-фигурист (ENEMIES.ermine.rink). `ermFrame`, `ermFlip`, `ermLift`: which picture of him, which way, how high; `ermHead`: where on the ring he is and which way he goes; `ermFloe`: the floe (0 its face, 1 its wet blue belly) or the hole in the ice (2), made once a size;
+  // `ermGround`: the ring as he cuts it, dots where he has still to go, the floe turning over about its long axis, the water, the ice closing; `ermAir`: spray from the blade, streaks and stars of one tripped; `ermCard`: a judge's card
+  function ermHead(s, a) { const r = s.ermR.find(q => q.id === a.id && q.st === 'cut'); if (!r) return [1, 0]; const g = r.a + r.w * r.u * Math.PI * 2; return [-Math.sin(g) * r.w, Math.cos(g) * r.w]; }
+  function ermFrame(s, a, ice) {
+    const K = ENEMIES.ermine.rink;
+    if (!a.state) return ice ? 0 : Math.floor(s.t * 2.2 + a.phase) % 2;
+    if (a.state === 'ermjump') return 8 + Math.floor((1 - a.stateT / K.jump) * 8) % 4;
+    if (a.state === 'ermcut') { const [x, y] = ermHead(s, a); return Math.abs(x) > 0.6 ? (y > 0 ? 4 : 5) : y > 0 ? 6 : 7; }
+    if (a.state === 'ermbow') return a.stateT > K.bow * 0.55 ? 12 : 13;
+    if (a.state === 'ermslip') { const q = 1 - a.stateT / K.slip; return 14 + Math.floor(12 * (2 * q - q * q)) % 4; }
+    return 18 + (ice ? 0 : Math.floor(s.t * 5) % 2);
+  }
+  function ermFlip(s, a) { return a.state === 'ermcut' ? ermHead(s, a)[0] < 0 : a.state === 'ermjump' || a.state === 'ermslip' ? false : a.state === 'ermbow' ? a.stateT <= ENEMIES.ermine.rink.bow * 0.55 && a.cdx < 0 : a.cdx < 0; }
+  function ermLift(a) {
+    const K = ENEMIES.ermine.rink, big = a.elite ? 1.7 : 1;
+    if (a.state === 'ermjump') return Math.round(12 * big + Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - a.stateT / K.jump))) * 28);
+    return Math.round((a.state === 'ermslip' ? 3 : 12) * big);
+  }
+  const ermCache = new Map();
+  function ermFloe(rx, kind) {
+    const key = rx + '|' + kind; let c = ermCache.get(key);
+    if (c) return c;
+    const ry = Math.round(rx * ENEMIES.ermine.rink.flat), cx = rx + 4, cy = ry + 4;
+    c = document.createElement('canvas'); c.width = rx * 2 + 8; c.height = ry * 2 + 8;
+    const x = c.getContext('2d'), at = (i, k) => { const a = i * 2.4, q = Math.sqrt((i + 0.5) / k); return [Math.round(cx + Math.cos(a) * rx * 0.86 * q), Math.round(cy + Math.sin(a) * ry * 0.84 * q)]; };
+    if (kind === 2) {
+      pxEllipse(x, cx, cy, rx + 2, ry + 2, '#4a5c8c', 1); pxEllipse(x, cx, cy, rx + 1, ry + 1, '#eaf6ff', 2); pxEllipse(x, cx, cy + 2, rx - 1, ry - 2, '#6fa4cc', 3); pxEllipse(x, cx, cy + 4, rx - 2, ry - 4, '#1f4468', 4); pxEllipse(x, cx + 2, cy + 7, rx * 0.78, ry * 0.7, '#173450', 5); pxEllipse(x, cx + 3, cy + 9, rx * 0.5, ry * 0.42, '#10263e', 6);
+      for (let i = 0; i < 22; i++) { const [u, v] = at(i, 24); x.fillStyle = i % 3 ? '#2f5f88' : '#4f88b4'; x.fillRect(u - 3, v + 2, 5 + i % 3, 1); }
+      for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3, q = 0.72 + (i % 3) * 0.08, u = Math.round(cx + Math.cos(a) * rx * q), v = Math.round(cy + 2 + Math.sin(a) * ry * q); x.fillStyle = '#7fb0d6'; x.fillRect(u - 3, v + 1, 7, 2); x.fillStyle = '#eef9ff'; x.fillRect(u - 3, v - 1, 6 + i % 2, 2); x.fillRect(u - 1, v - 2, 3, 1); }   // crumbs of ice
+    } else {
+      const C = kind ? ['#24507c', '#3f7cb0', '#5c9ccc', '#8cc4e8', '#2f6494'] : ['#5f86b4', '#a4cdea', '#cbe7f8', '#f4fcff', '#8db8da'];
+      pxEllipse(x, cx, cy, rx + 1, ry + 1, C[0], 1); pxEllipse(x, cx, cy, rx, ry, C[1], 2); pxEllipse(x, cx - 1, cy - 1, rx - 3, ry - 3, C[2], 3);
+      for (let i = 0; i < 16; i++) { const [u, v] = at(i, 17); x.fillStyle = C[3]; x.fillRect(u, v, 6, 1); x.fillRect(u + 4, v - 1, 5, 1); if (i % 2) x.fillRect(u + 8, v - 2, 3, 1); }   // glints
+      for (let i = 0; i < 6; i++) { let [u, v] = at(i * 2 + 1, 13); x.fillStyle = C[4]; for (let j = 0; j < 7; j++) { x.fillRect(u, v, 3, 1); u += 2 + (i + j) % 2; v += (i + j) % 3 - 1; } }   // hairline cracks
+      if (kind) for (let i = 0; i < 7; i++) { const [u, v] = at(i + 2, 9); x.fillStyle = '#1c3a30'; x.fillRect(u, v, 1, 5); x.fillStyle = '#3c7c58'; x.fillRect(u + 1, v + 1, 1, 5); x.fillRect(u - 1, v + 2, 1, 4); }   // weed on its belly
+    }
+    ermCache.set(key, c);
+    return c;
+  }
+  function ermLine(r, x, y, u0, u1, step, f) {   // f(px, py, i, u) along the ring
+    const R = r.R * PPU, F = ENEMIES.ermine.rink.flat, n = Math.max(1, Math.round((u1 - u0) * Math.PI * 2 * R * 0.88 / step));
+    for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n, g = r.a + r.w * u * Math.PI * 2; f(Math.round(x + Math.cos(g) * R), Math.round(y + Math.sin(g) * R * F), i, u); }
+  }
+  function ermGround(s, X, Y) {
+    const K = ENEMIES.ermine.rink, h = s.hero;
+    for (const r of s.ermR) {
+      const x = Math.round(X(r.x)), y = Math.round(Y(r.y)), rx = Math.round(r.R * PPU), ry = Math.round(rx * K.flat), put = (kind, a, dx, dy) => { l.globalAlpha = Math.max(0, Math.min(1, a)); l.drawImage(ermFloe(rx, kind), x - rx - 4 + dx, y - ry - 4 + dy); l.globalAlpha = 1; };
+      if (x < -rx - 20 || x > W + rx + 20 || y < -ry - 40 || y > H + ry + 40) continue;
+      if (r.st === 'jump' || r.st === 'cut' || r.st === 'crack' || r.st === 'heal') {
+        const fade = r.st === 'heal' ? 1 - r.t / 0.8 : 1, on = r.st !== 'heal' && Math.hypot((h.x - r.x) * PPU, (h.y + CONFIG.bog.foot - r.y) * PPU / K.flat) < rx, late = r.st === 'crack' || (r.st === 'cut' && r.u > 0.6), sh = r.st === 'crack' ? (Math.floor(s.t * 40) % 2 ? 1 : -1) : 0;
+        put(0, (r.st === 'jump' ? 0.12 : r.st === 'crack' ? 0.9 : 0.2 + r.u * 0.5) * fade, sh, 0);
+        if (r.st === 'jump' || r.st === 'cut') {   // where he has still to go
+          l.fillStyle = late ? (Math.floor(s.t * 10) % 2 ? '#ff5a4a' : '#ffd0c0') : '#ffffff'; l.globalAlpha = r.st === 'jump' ? 0.5 : 0.85;
+          ermLine(r, x, y, r.u, 1, 9, (u, v) => { l.fillRect(u - 1, v - 1, 3, 2); }); l.globalAlpha = 1;
+        }
+        l.globalAlpha = fade;
+        if (r.u > 0) {
+          l.fillStyle = '#f6fdff'; ermLine(r, x + sh, y, 0, r.u, 3, (u, v, i) => { l.fillRect(u - 2, v - 3, 4, 2); if (i % 4 === 0) l.fillRect(u - 1, v - 4, 2, 1); });
+          l.fillStyle = r.st === 'heal' ? '#5c86b0' : '#16385a'; ermLine(r, x + sh, y, 0, r.u, 3, (u, v) => { l.fillRect(u - 2, v - 1, 4, 3); });
+          l.fillStyle = '#6fb2e0'; ermLine(r, x + sh, y, 0, r.u, 3, (u, v) => { l.fillRect(u - 2, v + 2, 4, 1); });
+        }
+        if (r.st === 'crack') for (let i = 0; i < 9; i++) { const g = i * 0.7 + r.n, n = Math.round(rx * 0.75 * Math.min(1, r.t / K.crack + 0.2)); l.fillStyle = '#2f5f8c'; for (let j = Math.round(rx * 0.12); j < n; j += 3) l.fillRect(Math.round(x + sh + Math.cos(g + Math.sin(j * 0.2 + i) * 0.12) * j), Math.round(y + Math.sin(g + Math.sin(j * 0.2 + i) * 0.12) * j * K.flat), 3, 1); }   // cracks run through it
+        if (on && late && r.st === 'cut' && !s.over) { l.globalAlpha = 0.25 + 0.2 * Math.sin(s.t * 20); pxEllipse(l, x, y, rx - 4, ry - 4, '#ff5a4a', 2); }
+        l.globalAlpha = 1;
+        continue;
+      }
+      const q = r.st === 'freeze' ? r.t / K.freeze : 0;
+      put(2, q > 0.6 ? (1 - q) / 0.4 : 1, 0, 0);
+      if (r.st !== 'freeze') for (let i = 0; i < 3; i++) { const k = (s.t * 0.7 + i / 3) % 1; l.globalAlpha = 0.6 * (1 - k); l.fillStyle = '#9fd0f0'; for (let j = 0; j < 14; j++) { const g = j / 14 * Math.PI * 2; if ((j + i) % 4) l.fillRect(Math.round(x + (i - 1) * rx * 0.3 + Math.cos(g) * rx * 0.3 * k), Math.round(y + 5 + ((i * 2) % 3 - 1) * ry * 0.22 + Math.sin(g) * ry * 0.3 * k), 3, 1); } l.globalAlpha = 1; }   // rings on the water
+      if (r.st === 'freeze') put(0, q > 0.6 ? (1 - q) / 0.4 : q / 0.6, 0, 0);
+      if (r.st === 'tip') {   // the floe goes over about its long axis
+        const k = Math.min(1, r.t / K.tip), g = Math.pow(k, 0.8) * Math.PI, c = Math.cos(g), img = ermFloe(rx, c > 0 ? 0 : 1), hh = Math.max(4, Math.round(img.height * Math.abs(c))), up = Math.round(Math.sin(g) * 20), thick = Math.round(3 + Math.sin(g) * 6), end = k > 0.8 ? (1 - k) / 0.2 : 1;
+        l.globalAlpha = end;
+        for (let i = thick; i > 0; i -= 2) l.drawImage(ermFloe(rx, 1), x - rx - 4, y - (hh >> 1) - up + i, img.width, hh);
+        l.drawImage(img, x - rx - 4, y - (hh >> 1) - up, img.width, hh); l.globalAlpha = 1;
+      }
+    }
+  }
+  function ermAir(s, X, Y) {
+    const K = ENEMIES.ermine.rink;
+    for (const e of s.enemies) {
+      if (e.dead || !ENEMIES[e.type].rink || !e.state) continue;
+      const x = X(e.x), y = Y(e.y) + e.r;
+      if (e.state === 'ermcut') {   // snow from under the blade
+        const [gx, gy] = ermHead(s, e);
+        for (let i = 0; i < 9; i++) { const k = (s.t * 3.4 + hash(i, 83)) % 1, d = k * (13 + i % 4 * 5); l.globalAlpha = 1 - k; l.fillStyle = i % 3 ? '#ffffff' : '#a8d8f4'; l.fillRect(Math.round(x - gx * d + gy * (i % 3 - 1) * 4 * k), Math.round(y + 2 - gy * d * 0.74 - Math.sin(k * Math.PI) * (5 + i % 3 * 3)), 2, 2); }
+      } else if (e.state === 'ermslip') {   // whirling away
+        const q = e.stateT / K.slip;
+        for (let j = -1; j <= 1; j++) for (let i = 0; i < 8; i++) { const d = 12 + i * 6 * q; l.globalAlpha = (1 - i / 8) * 0.9 * q; l.fillStyle = i % 2 ? '#8ccaf0' : '#ffffff'; l.fillRect(Math.round(x - e.ermDX * d - e.ermDY * j * 8) - 2, Math.round(y - e.ermDY * d + e.ermDX * j * 6) - 1, 4, 2); }
+        for (let i = 0; i < 10; i++) { const g = s.t * 16 + i * 0.63, R = 20 + i % 2 * 5; l.globalAlpha = 0.8 * q; l.fillStyle = i % 2 ? '#ffffff' : '#a8d8f4'; l.fillRect(Math.round(x + Math.cos(g) * R) - 1, Math.round(y + Math.sin(g) * R * 0.6) - 1, 3, 2); }
+      } else if (e.state === 'ermdown') dazeStars(x + 14, y - 22, s.t, e.elite ? 2 : 1);
+      l.globalAlpha = 1;
+    }
+  }
+  function ermCard(x, y, n, six) {   // n in tenths
+    l.fillStyle = '#1c1020'; l.fillRect(x - 1, y + 7, 3, 10); l.fillStyle = '#b07a44'; l.fillRect(x, y + 8, 1, 8);
+    l.fillStyle = '#1c1020'; l.fillRect(x - 10, y - 8, 21, 16); l.fillStyle = six ? '#ffd84a' : '#f4f0ff'; l.fillRect(x - 9, y - 7, 19, 14); l.fillStyle = six ? '#d8483c' : '#3c5aa8'; l.fillRect(x - 8, y - 6, 17, 12);
+    digits(x - 3, y - 3, Math.floor(n / 10), '#ffffff'); l.fillStyle = '#120a1c'; l.fillRect(x - 1, y + 1, 3, 4); l.fillStyle = '#ffffff'; l.fillRect(x, y + 2, 1, 2); digits(x + 5, y - 3, n % 10, '#ffffff');
+  }
   // Рак-свистун (ENEMIES.cray.whistle). `rakRise`: how far he is up, 0..1; `rakLift`: pixels; `rakFrame`; `rakMound`: his hill, u of it out of the ground (cut off at the ground line); `rakGround`: a ring round the foot of a hill he can be
   // shoved off, hills sinking; `rakRing`: a whistle on its way, three dashed rings with notes on the first; `rakAir`: the whistles, streaks behind whoever is carried off, an arrow over the hill, the clay whistle over the hero, a dot for each blast left
   const RAK_UP = 15;
@@ -14244,6 +14343,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.flxWraths) for (const e of s.enemies) if (!e.dead && e.state === 'flxup') flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
     if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
+    if (s.ermR.length) ermGround(s, X, Y);   // Горностай-фигурист
     if (s.rakH.length) rakGround(s, X, Y);   // Рак-свистун
     if (s.lacs.length) lacGround(s, X, Y);   // Кружевница: where her puppets will come down
     if (s.lods.length) lodGround(s, X, Y);   // Железняк: the iron on the floor, the lanes it will fly along
@@ -15547,6 +15647,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
       else if (d.flax) shadow(sx, sy + 10, 18);   // Полудница
+      else if (d.rink) shadow(sx, sy + 9, (a.elite ? 1.7 : 1) * (a.state === 'ermjump' ? 12 : a.state === 'ermslip' || a.state === 'ermdown' ? 30 : 20));   // Горностай-фигурист
       else if (d.whistle) { const u = rakRise(a), p = s.rakH.find(q => q.id === a.id && (q.st === 'up' || a.state === 'rakoff')); if (u > 0 && p) rakMound(Math.round(X(p.x)), Math.round(Y(p.y)) + 4, u, s.t); else shadow(sx, sy + 9, a.elite ? 40 : 28); }   // Рак-свистун: his hill
       else if (d.lode) for (const o of [-3, 0, 3]) pxEllipse(l, sx, sy + (a.elite ? 29 : 16) + o, (a.elite ? 26 : 17) - Math.abs(o), 4, 'rgba(12,8,30,0.2)');   // Железняк: a broad one
       else if (d.jinn && !a.jin) shadow(sx, sy + 10, 14);   // Джинн: a lamp stands on the ground
@@ -15624,7 +15725,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.stove ? stoveFrame(s, a, ice, fr) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.stove ? stoveFrame(s, a, ice, fr) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.rink ? ermFrame(s, a, ice) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -15644,6 +15745,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.rink ? ermLift(a) : 0)   // Горностай-фигурист: in the air on his jump
         + (d.whistle ? rakLift(a) : 0)   // Рак-свистун: up on his hill
         + (d.lode ? LODE_LIFT : 0)   // Железняк: his shell, not his jaws, is the middle of him
         + (d.flax ? NOON_LIFT - (ice ? 0 : noonBob(s, a.phase)) + (a.state === 'flxgo' ? Math.round((d.flax.bye - a.stateT) * 26) : 0) : 0)   // Полудница: afloat
@@ -15668,7 +15770,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         const doll = a.matN > 0 ? CONFIG.elite.traits.matry.n - a.matN : -1, k1 = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1);   // Элита-матрёшка: which of her shells she has on
         const k = doll >= 0 ? 1 : k1, list = SP[heave ? 'yetiHeave' : d.sprite], im = doll >= 0 ? SP.matry[doll] : list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
-        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.wepSt === 'fun' ? a.id % 2 === 1 : d.stove || d.lode || d.lace ? false : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.wepSt === 'fun' ? a.id % 2 === 1 : d.stove || d.lode || d.lace ? false : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
@@ -15848,10 +15950,10 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = d.stove || d.lode || d.lace ? false : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' && a.lasso.ph !== 'lac' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = d.stove || d.lode || d.lace ? false : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' && a.lasso.ph !== 'lac' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.rink ? ermFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -16936,6 +17038,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
           else if (ed.jinn) light(X(e.x), Y(e.y) - (e.jin ? 12 : 2), e.jin ? 40 : 22, e.jin ? 0.75 : 0.6);   // Джинн
           else if (ed.flax) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
           else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
+          else if (ed.rink) light(X(e.x), Y(e.y) - 8, e.state === 'ermcut' ? 36 : 24, 0.6);   // Горностай-фигурист
           else if (ed.whistle) light(X(e.x), Y(e.y) - (e.state && e.state !== 'rakback' ? 22 : 6), e.state ? 40 : 24, e.state ? 0.8 : 0.5);   // Рак-свистун
           else if (ed.lace) light(X(e.x), Y(e.y) - 4, e.state ? 34 : 24, e.state ? 0.7 : 0.5);   // Кружевница
           else if (ed.lode) light(X(e.x), Y(e.y) - 14, e.state === 'lodbare' ? 20 : e.state ? 40 : 24, e.state ? 0.75 : 0.5);   // Железняк
@@ -17231,6 +17334,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
+    if (s.ermSeen) ermAir(s, X, Y);   // Горностай-фигурист
     if (s.rakH.length || s.rakW.length || s.rakP || s.t < s.rakTill) rakAir(s, X, Y);   // Рак-свистун: the whistles
     if (s.lacs.length) lacAir(s, X, Y);   // Кружевница: her threads
     if (s.lods.length) lodAir(s, X, Y);   // Железняк: the iron stirring and in flight
@@ -18582,6 +18686,14 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
           l.fillStyle = `rgba(42,64,108,${(0.7 * a).toFixed(3)})`; l.fillRect(px - 1, py - 1, 4, 3);
           l.fillStyle = `rgba(236,248,255,${a.toFixed(3)})`; l.fillRect(px, py, i % 2 ? 2 : 3, 1);
         }
+      } else if (f.type === 'ermsplash') {   // Горностай-фигурист: the floe goes over, water flies up all round it
+        const t = f.t, a = 1 - t / f.life, cx = X(f.x), cy = Y(f.y), R = f.r * PPU;
+        for (let i = 0; i < 40; i++) { const g = i / 40 * Math.PI * 2, v = 60 + i % 4 * 22, px = Math.round(cx + Math.cos(g) * (R + t * (16 + i % 3 * 12))), py = Math.round(cy + Math.sin(g) * (R + t * 14) * 0.74 - v * t + 170 * t * t), z = i % 3 ? 3 : 4; l.fillStyle = i % 2 ? `rgba(236,248,255,${a.toFixed(3)})` : `rgba(86,150,204,${a.toFixed(3)})`; l.fillRect(px - 1, py - 1, z, z); }
+      } else if (f.type === 'ermrose') {   // flowers onto the ice
+        const k = Math.min(1, f.t / 0.45), a = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1, sp = SP.ermrose[f.k % 3].n; l.globalAlpha = Math.max(0, a); l.drawImage(sp, Math.round(X(f.x) - 6 + (1 - k) * (f.k % 2 ? 40 : -40)), Math.round(Y(f.y) - 14 - (1 - k * k) * 90)); l.globalAlpha = 1;
+      } else if (f.type === 'ermmarks') {   // the judges: three cards go up, one after another
+        const cx = Math.round(X(f.x)), cy = Math.round(Y(f.y));
+        for (let i = 0; i < 3; i++) { const t = f.t - i * 0.14; if (t <= 0) continue; const k = Math.min(1, t / 0.16), a = f.t > f.life - 0.35 ? Math.max(0, (f.life - f.t) / 0.35) : 1, m = f.six ? 60 : Math.min(59, Math.max(20, 32 + Math.round(f.n * 2.2) + (f.seed * 7 + i * 3) % 5 - 2)); l.globalAlpha = a; ermCard(cx + (i - 1) * 24, cy + Math.round((1 - k) * 14) - (k >= 1 && f.six ? Math.round(Math.abs(Math.sin(f.t * 7 + i)) * 4) : 0), m, f.six); l.globalAlpha = 1; }
       } else if (f.type === 'icedunk') {   // a foe falls into the water: a splash and drops
         const k = f.t / f.life, a = 1 - k, cx = X(f.x), cy = Y(f.y), t = f.t, R = f.r * PPU;
         l.strokeStyle = `rgba(214,236,255,${(0.9 * a).toFixed(3)})`; l.lineWidth = 1;

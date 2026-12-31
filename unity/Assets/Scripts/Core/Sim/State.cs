@@ -590,6 +590,8 @@ namespace Twilight.Core
         public List<StoveBit> stoveAir;   // Печь-погорелица (C334): loaves and coals on their way, the hero spat out, no other opens her door before then, counters
         public GatePrize stoveSpit;
         public double stoveT = double.NaN, stoveSeen = double.NaN, stoveBreaths = double.NaN, stoveEaten = double.NaN, stoveBites = double.NaN, stoveBaked = double.NaN, stoveLoaves = double.NaN, stoveCoals = double.NaN, stoveBurns = double.NaN, stoveFull = double.NaN, stoveStruck = double.NaN, stoveKills = double.NaN, stoveHungry = double.NaN;
+        public List<ErmRing> ermR;   // Горностай-фигурист (C397): his rings on the ice; how many came, rings begun, closed, foes sunk and felled by them, the hero sunk, marks of 6,0, most in one floe, tripped, foes bowled over, most by one
+        public double ermSeq = double.NaN, ermSeen = double.NaN, ermRings = double.NaN, ermShut = double.NaN, ermSunk = double.NaN, ermKills = double.NaN, ermHits = double.NaN, ermSix = double.NaN, ermBest = double.NaN, ermTrips = double.NaN, ermBowled = double.NaN, ermRoll = double.NaN;
         public List<RakHill> rakH; public List<RakWhistle> rakW; public RakPipe rakP; public double rakTill = double.NaN;   // Рак-свистун (C388): hills, whistles on their way, the hero's own; till when foes are carried; how many came, his whistles, foes carried by them, of these ran into the hero, shoved off, the hero's blasts, foes carried and felled by them, most carried by one
         public double rakSeq = double.NaN, rakSeen = double.NaN, rakBlown = double.NaN, rakSwept = double.NaN, rakHits = double.NaN, rakShoved = double.NaN, rakOwn = double.NaN, rakOwnSwept = double.NaN, rakKills = double.NaN, rakBest = double.NaN;
         public List<LaceThread> lacs;   // Кружевница (C379): her threads; how many came, casts, threads thrown and snapped, most in one go, tangles, leaps, leaps that hit him, foes felled by a snapped thread, foes that fell with her
@@ -1406,6 +1408,7 @@ namespace Twilight.Core
         public bool hurlHold;
         public Hurl hurl;                                  // a thrown foe: held up, or in the air
         public double vlk = double.NaN, vlkK = double.NaN, vlkCd = double.NaN, vlkL = double.NaN, vlkHit = double.NaN;   // Волкодлак: a man (0) or a wolf (1), his knife's id, how long till he acts, the length of a spring; …the last knife that struck this one
+        public double ermCd = double.NaN, ermX = double.NaN, ermY = double.NaN, ermDX = double.NaN, ermDY = double.NaN, ermG = double.NaN, ermN = double.NaN, ermI = double.NaN, ermB = double.NaN;   // Горностай-фигурист: how long till he may cut a ring, where he leapt from, which way he slides, how many bowled over, the slip's number; and on a foe: the last ring whose water it has been in, the last slip that hit it
         public double rakCd = double.NaN, rakN = double.NaN, rakT = double.NaN, rakL = double.NaN, rakX = double.NaN, rakY = double.NaN, rakO = double.NaN, rakI = double.NaN; public bool rakF;   // Рак-свистун: how long till he may dig, whistles blown from this hill; and on a foe carried off by a whistle: s left, of how many, which way, whose, its id, flung at the hero
         public double lacCd = double.NaN, lacN = double.NaN, lacB = double.NaN, lacAll = double.NaN, lacI = double.NaN; public string lacP;   // Кружевница: how long till she may throw, threads snapped and jerks in this go, threads thrown, 'walk' or 'jerk'; and on a foe the id of the thread it hangs on
         public double lodCd = double.NaN, lodN = double.NaN, lodAt = double.NaN; public bool lodHad;   // Железняк: how long till he may hum, pieces on him, when a piece last struck this one; his iron lies about already
@@ -1954,6 +1957,9 @@ namespace Twilight.Core
         public bool flip;
         public double kx = double.NaN, ky = double.NaN, tx = double.NaN, ty = double.NaN, n = double.NaN;
     }
+    // s.ermR (Горностай-фигурист): a ring on the ice, `n` its number, `id` his, x, y the middle on the ground, `R` half across, `a` where the cut begins, `w` which way round, `u` how much is cut, `t` s in this stage, `dmg` the hero's
+    // wound, `got` foes sunk, `st` jump | cut | crack | tip | open | freeze | heal
+    public sealed partial class ErmRing { public double n = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, R = double.NaN, a = double.NaN, w = double.NaN, u = double.NaN, t = double.NaN, dmg = double.NaN, got = double.NaN; public string st; }
     // s.rakH (Рак-свистун): his hill, x, y on the ground, `st` up | gone; s.rakW: a whistle on its way, `own` 0 his, 1 the hero's, `n` which in the row, `r` how far it is, `R` how far it goes, `got` foes carried, `hot` flung at the hero;
     // s.rakP: the clay whistle in the hero's hands, `n` blasts left, `t` s to the next, `i` blown
     public sealed partial class RakHill { public double id = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN; public string st; }
@@ -2477,6 +2483,7 @@ namespace Twilight.Core
 
     public sealed partial class Fx
     {
+        public bool six;   // ermmarks: all three gave 6,0
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
         public bool own;   // rshdust: he shook it himself
         public double z = double.NaN;   // eglaway: how high the eagle was

@@ -2894,6 +2894,15 @@ const ENEMIES = {
   // pale against the snow (drawn at `hide`) and leaves pawprints. So many on the map at once (`max`)
   leopard:  { name: 'Снежный барс',     sprite: 'leopard',  hp: 38,  speed: 36, dmg: 8,  r: 5,  xp: 5, from: 300, weight: 1,
               prowl: { ring: 70, band: 16, run: 66, behind: 0.6, wait: 5, crouch: 0.65, lead: 0.5, speed: 240, over: 18, far: 170, bite: 1.5, rest: 0.8, cd: 3, max: 2, hide: 0.5, near: 36, step: 0.22 } },
+  // Горностай-фигурист (pass, C397): skates about on fish-bone blades, weaving, and keeps `keep` away. With the hero nearer than `near` (and no nearer than `least`) he leaps (`jump` s, a turn in the air) to where a ring
+  // will be and cuts it round the hero, `r` across half (elites `big` ×), `flat` as deep, its middle `lead` s ahead of a hero on the move: once round in `turn` s, he takes `guard` of each shot. The ring closed, the
+  // floe shudders `crack` s and turns turtle: every foe on it goes into the water, held `swim` s: `share` of its health, elites `own`, a guardian `boss`; the hero `wound` × the skater's own blow, and he is slowed to `chill` for `cold` s.
+  // It rolls `tip` s, the water stays open `open` s (a foe that walks in loses `late`; the hero wades), then freezes over. The skater bows (`bow` s) and the judges show their marks: `six` foes in one floe are a 6,0,
+  // and `roses` crystals fly onto the ice. The hero runs into him as he cuts (within `touch`): he trips and spins off across the ice `slip` s from `sv` a second down to nothing, bowling foes over: `bowl` (grows with theirs) or
+  // `bowlShare`, elites `own`, a guardian `boss`; then lies `down` s, blows do `frail`. The ring stays open and freezes over. Again after `every` s; at most `max` of them about
+  ermine:   { name: 'Горностай-фигурист', sprite: 'ermine', hp: 76, speed: 40, dmg: 9, r: 6, xp: 8, from: 230, weight: 0.35,
+              rink: { keep: [56, 80], near: 118, least: 26, first: 1.4, every: 6.5, weave: 3.1, jump: 0.55, r: 44, big: 1.15, flat: 0.74, lead: 0.75, turn: 3.2, guard: 0.4, crack: 0.3, tip: 0.8, open: 4.5, freeze: 1, bow: 1.4, swim: 2, share: 0.7, late: 0.3, own: 0.14, boss: 0.025,
+                      wound: 2.2, chill: 0.55, cold: 1.6, six: 9, roses: 5, touch: 3, slip: 1.05, sv: 200, bowl: 14, bowlShare: 0.3, down: 2.1, frail: 1.7, max: 2 } },
   // Ash wastes
   cinder:   { name: 'Тлеющий уголёк',   sprite: 'cinder',   hp: 9,   speed: 21, dmg: 5,  r: 5,  xp: 1, from: 0,   weight: 10 },
   beetle:   { name: 'Огнежук',          sprite: 'beetle',   hp: 16,  speed: 28, dmg: 7,  r: 5,  xp: 2, from: 60,  weight: 5,
@@ -3305,6 +3314,7 @@ const LORE = {
   wisp: 'Парит над снегом и оставляет наледь: на ней герой скользит медленнее.',
   trapper: 'Охотники с перевала, что не вернулись с последней облавы. Ходят всегда вдвоём и держат между собой верёвку изо льда: заходят с двух сторон, и верёвка сама находит того, кто между ними. Кто в неё попал, тот спотыкается, а пока выпутывается, подоспевают остальные.',
   shewolf: 'Вожачка перевала, седая ещё с той зимы, когда тропу замело насовсем. Сама не нападает: кружит поодаль и водит стаю кольцом вокруг тебя. Запрокинула голову и завыла — волки припадают к снегу и разом бросаются наперерез. Сверни в последний миг, и они столкнутся лбами. Без неё стая разбегается, поджав хвосты.',
+  ermine: 'Зимой шубка у него белая, и только кончик хвоста чёрный, будто в чернильницу макнул. Ловчих он не боится, а мечтает об одном: шесть баллов от всех судей разом. Выточил коньки из рыбьей кости, надел вышитую жилетку и выписывает круги вокруг всякого, кто попадётся. Замкнёт круг, и льдина кувырком, а он раскланивается. Подставишь ему ножку, прокатится через всю толпу и долго потом лежит, глядя в небо.',
   leopard: 'Белая кошка в дымчатых пятнах, с хвостом длиннее себя. На снегу её почти не видно: держится поодаль, обходит кругом и всё норовит зайти со спины. Перед прыжком припадает к земле и глухо рычит, а по снегу к тебе бегут следы когтей: туда она и прыгнет. Шагни вбок, и она пролетит мимо.',
   frostwitch: 'Отшельница с перевала, что разговаривает со стужей. Держится поодаль, а на конце её ледяного посоха медленно закручивается белый вихрь: она отпускает его туда, где стоит герой. Вихрь летит неспешно, ранит слабо, но морозит руки: несколько секунд всё оружие героя бьёт реже, клинки вокруг него кружат медленнее. Рывок проносит сквозь вихрь, рябиновый оберег принимает его целиком.',
   shieldman: 'Воин, вмёрзший в перевал. Идёт на героя за глыбой прозрачного льда: стрелы, копья, топоры и камни, летящие ему в лицо, разбиваются о неё. После шести таких ударов лёд трескается и рассыпается, и без щита он бежит в полтора раза быстрее. Святое пламя, Вихрь секир, Лунный серп, молнии и всё, что бьёт сбоку, его щит не держит.',
@@ -3386,9 +3396,9 @@ const MAPS = {
             patch: 'patch', decor: [['tuft', 0], ['tuft', 1], ['tuft', 2], ['tuft', 0], ['flowerY', 0], ['flowerP', 0], ['flowerW', 0],
               ['stone', 0], ['stone', 1], ['mushroom', 0], ['bones', 0], ['bush', 0], ['stump', 0]], preview: ['slime', 'bat', 'skeleton'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
             sunset: '255,140,60', night: '12,6,38' } },
-  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волки и волчица, ледяные огоньки, наледь. Щитоносцы во льду, ворожеи морозят руки, ловчие ловят верёвкой, барс прыгает со спины. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит, карусель бьёт.',
+  pass: { name: 'Снежный перевал', dawn: 'над перевалом светает', difficulty: 2, desc: 'Волки и волчица, наледь. Щитоносцы во льду, ворожеи, ловчие с верёвкой, барс прыгает со спины. Горностай вырезает под тобой льдину. Сугробы гасят выстрелы, тонкий лёд не держит тяжёлых. От лавины укроют скалы. Источник лечит, карусель бьёт.',
     cost: 200, unlockAt: 600,
-    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard', 'shewolf'], from: { wraith: 150, troll: 210 },
+    roster: ['frostling', 'wolf', 'skeleton', 'wisp', 'wraith', 'troll', 'shaman', 'boar', 'yeti', 'shieldman', 'frostwitch', 'trapper', 'leopard', 'shewolf', 'ermine'], from: { wraith: 150, troll: 210 },
     swarm: ['wolf', 'wraith'], boss: 'icegolem', blizzard: true, avalanche: true, hotspring: true, banks: true, thinice: true, snowman: true, carousel: true,
     look: { ambient: 'snow', prints: ['#62729a', '#c9d5ec'], ground: '#93a4c6', blades: [['#8798bc', 150], ['#a2b2d2', 140], ['#b3c2de', 80], ['#7f90b4', 60], ['#c6d3ea', 40]], specks: '#ffffff',
             patch: 'drift', decor: [['snowTuft', 0], ['snowTuft', 1], ['snowTuft', 2], ['snowTuft', 0], ['iceShard', 0], ['snowRock', 0], ['snowRock', 1],
@@ -3875,6 +3885,7 @@ const TIPS = {
   crawler: { run: true, text: 'Жильный многоног: где кольцо отрублено, отрастает новая голова. Руби его с головы, а разрубишь посередине, и ползут двое' },
   bannerman: { run: true, text: 'Павший знаменосец ускоряет врагов у своего знамени. Он держится позади толпы: срази его первым, и толпа снова пойдёт медленно' },
   arbalist: { run: true, text: 'Самострельщик целится: красная линия показывает, куда полетит болт. Когда она замрёт, шагни в сторону. Болт пробивает и врагов на линии' },
+  ermine: { run: true, text: 'Горностай вырезает под тобой льдину. Замкнёт кольцо, и она перевернётся со всеми, кто на ней. Подожди, пока наберётся толпа, и сойди за прорезь в последний миг' },
   cray: { run: true, text: 'Рак влез на горку и сейчас свистнет: всю толпу между вами сдует прямо на тебя. Свистнет он трижды. Взбеги на горку, столкни его, и свистулька станет твоей' },
   lacer: { run: true, text: 'Кружевница накинула нитки на врагов: вздёрнет их и бросит в красные круги. Когда круги замрут, сверни. А пробежишь прямо сквозь нитку, и она лопнет, а враг рухнет. Порви три, и кружевница запутается' },
   castle: { run: true, text: 'Каменная тура ходит прямо, как в шахматах. Она прицелилась: шагни вбок с клеток, и она проедет мимо, давя врагов. Пока она стоит накренившись, удары по ней больнее' },
@@ -4112,6 +4123,7 @@ const ACHIEVEMENTS = {
   stoveFull: { name: 'Сыта по горло', text: 'Перекорми за один забег трёх Печей-погорелиц, чтобы лопнули', stat: 'stoveFull', goal: 3, gold: 150, maps: ['ash'] },
   lodeVain: { name: 'Сборщик металла', text: 'Подбери у Железняков всё железо: пусть за один забег трое прогудят впустую', stat: 'lodVain', goal: 3, gold: 150, maps: ['mines'] },
   mimeBall: { name: 'Белый танец', text: 'Води Передразниц сквозь толпу: пусть за один забег четыре разобьются о врагов', stat: 'mimeBroke', goal: 4, gold: 150, maps: ['mines'] },
+  freeSkate: { name: 'Произвольная программа', text: 'Утопи 12 врагов одной льдиной Горностая-фигуриста', stat: 'ermBest', goal: 12, gold: 150, maps: ['pass'] },
   hillKing: { name: 'Царь горы', text: 'Столкни с горки Раков-свистунов: 25 за один забег', stat: 'rakShoved', goal: 25, gold: 150, maps: ['marsh'] },
   laceTorn: { name: 'Рваное кружево', text: 'Порви нитки Кружевниц: 30 за один забег', stat: 'lacCut', goal: 30, gold: 150, maps: ['ruins'] },
   castleMate: { name: 'Шах и мат', text: 'Подставь толпу под Каменную туру: пусть за один рывок она раздавит 8 врагов', stat: 'castleBest', goal: 8, gold: 150, maps: ['ruins'] },
