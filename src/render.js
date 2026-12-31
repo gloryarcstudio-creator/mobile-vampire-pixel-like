@@ -2160,6 +2160,62 @@ function createRenderer(canvas) {
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
     }
   }
+  // Леший (lshSystem in core.js). `lshLook`: which of his five sizes; `lshRise`: how much higher its middle is, his feet staying where they are; `lshTop`: how much higher his head is; `lshGround`: his footprints, grass coming up in them,
+  // and the round path the lost ones walk; `lshAir`: the leaves he shakes off as he grows, the hoot, the marks over those led astray
+  const LSH_LOOK = [0, 2, 3, 4];
+  const lshLook = s => { const P = s.lsh; return !P || s.over ? 0 : P.small ? 1 : LSH_LOOK[P.sz]; };
+  function lshGait(s, gait) {   // a tall one's legs keep time with his steps
+    const P = s.lsh, K = CONFIG.hero.leshy, k = lshLook(s); if (k < 2 || !s.hero.moving || P.h < K.least) return k * 6 + gait;
+    const w = P.way / (K.stride * (1 + K.long * P.h)); return k * 6 + (w > 0.3 && w < 0.7 ? 0 : (w >= 0.7) === (P.foot > 0) ? 1 : 3);
+  }
+  const lshRise = k => { const im = SP.leshy[k * 6]; return 18 - Math.floor(im.h / 2); };
+  const lshTop = k => SP.leshy[k * 6].h - SP.leshy[0].h;
+  const LSH_AU = ['.##...#..#....#..#..#', '#..#..#..#....#..#..#', '####...###.##..###..#', '#..#.....#.......#...', '#..#..###.....###...#'];
+  function lshGround(s, X, Y) {
+    const P = s.lsh, h = s.hero, K = CONFIG.hero.leshy;
+    for (const f of s.fx) if (f.type === 'lshstep') {
+      const q = f.t / f.life, x = X(f.x), y = Y(f.y) + 13, c = Math.cos(f.a), n = Math.sin(f.a), z = 0.7 + f.h * 1.5, a = Math.min(1, (1 - q) * 3), e = Math.min(1, f.t / 0.32);
+      if (e < 1) { const r = f.r * PPU * (0.35 + 0.65 * e); for (const [o, w, col] of [[0, 5, '#2c1810'], [0, 3, f.n ? '#dca468' : '#9c8a68'], [-4, 1, '#f6ecd6']]) if (r + o > 2) { l.globalAlpha = (1 - e) * 0.9; l.strokeStyle = col; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r + o, (r + o) * 0.62, 0, 0, Math.PI * 2); l.stroke(); } }
+      l.globalAlpha = 0.42 * a; pxEllipse(l, Math.round(x), Math.round(y), Math.round(4 * z), Math.round(2.4 * z), '#1a1010'); for (const [u, v] of [[4.6, -1.8], [5.4, 0], [4.6, 1.8]]) pxEllipse(l, Math.round(x + (c * u - n * v) * z), Math.round(y + (n * u + c * v) * z * 0.62), Math.max(1, Math.round(1.3 * z)), Math.max(1, Math.round(0.8 * z)), '#1a1010');
+      const g = Math.min(1, Math.max(0, f.t - 0.35) / 0.5); if (g > 0) for (let i = 0; i < 5; i++) {   // grass comes up in it, now and then a flower
+        const u = Math.round(x + (hash(i, f.seed) - 0.5) * 8 * z), v = Math.round(y + (hash(i, f.seed + 7) - 0.5) * 4 * z), t = Math.round((2 + 3 * hash(i, f.seed + 3)) * g * z * 0.8);
+        l.globalAlpha = a; l.fillStyle = '#1c3a1e'; l.fillRect(u - 1, v - t, 3, t + 1); l.fillStyle = i % 2 ? '#90c84a' : '#5a9634'; l.fillRect(u, v - t + 1, 1, t); if (i === 0 && f.seed % 3 === 0 && g > 0.7) { l.fillStyle = f.seed % 2 ? '#ffffff' : '#e8505a'; l.fillRect(u - 1, v - t - 1, 3, 2); l.fillStyle = '#ffd45a'; l.fillRect(u, v - t - 1, 1, 1); }
+      }
+      l.globalAlpha = 1;
+    }
+    if (P && s.t < P.led && !s.over) {   // the path they walk
+      const x = X(h.x), y = Y(h.y) + 8, a = Math.min(1, (P.led - s.t) * 2, (s.t - P.hoot) * 4);
+      for (let i = 0; i < 26; i++) { const t = i / 26 * Math.PI * 2 + s.t * 1.3 * P.dir, r = (K.ring + 10 + (i % 3) * 9) * PPU, u = Math.round(x + Math.cos(t) * r), v = Math.round(y + Math.sin(t) * r); l.globalAlpha = a * (0.45 + 0.35 * (i % 2)); l.fillStyle = '#1c3a1e'; l.fillRect(u - 1, v - 1, 5, 4); l.fillStyle = i % 4 ? '#90c84a' : '#e8a03a'; l.fillRect(u, v, 3, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  function lshLeaf(x, y, i, a) { l.globalAlpha = a; l.fillStyle = '#1c3a1e'; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 5, 4); l.fillStyle = i % 4 === 3 ? '#e8a03a' : i % 2 ? '#ccee80' : '#90c84a'; l.fillRect(Math.round(x), Math.round(y), 3, 2); }
+  function lshAir(s, X, Y) {
+    const P = s.lsh, h = s.hero;
+    for (const e of s.enemies) if (e.lshT > s.t && !e.dead) {
+      const sx = X(e.x), sy = Y(e.y); if (sx < -20 || sy < -40 || sx > W + 20 || sy > H + 40) continue;
+      const d = ENEMIES[e.type], sp = SP[e.spr || d.sprite], top = sy - (sp ? sp[0].h : 12) / 2 - 6;
+      for (let i = 0; i < 3; i++) { const t = s.t * 7 * P.dir + i * 2.094 + e.id, u = Math.round(sx + Math.cos(t) * 6), v = Math.round(top + Math.sin(t) * 2.4); l.globalAlpha = Math.min(1, (e.lshT - s.t) * 4); l.fillStyle = '#1c3a1e'; l.fillRect(u - 1, v - 1, 4, 4); l.fillStyle = i ? '#90c84a' : '#ffffc8'; l.fillRect(u, v, 2, 2); }
+      l.globalAlpha = 1;
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(h.x), y = Y(h.y);
+      if (f.type === 'lshgrow') {   // he shoots up, the leaves fly off him
+        for (let i = 0; i < 8 + f.n * 5; i++) { const a = i * 2.4 + f.seed, d = (10 + 16 * hash(i, f.seed)) * (0.7 + f.n * 0.35) * e, z = (8 + f.n * 14) * hash(i, f.seed + 4); lshLeaf(x + Math.cos(a) * d, y + 8 - z - Math.sin(q * Math.PI) * 8 + q * q * 14, i, Math.min(1, (1 - q) * 2.5)); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'lshlow') {   // down into the grass, or out of it
+        for (let i = 0; i < 9; i++) { const a = i * 0.698, d = 7 + 9 * e; lshLeaf(X(f.x) + Math.cos(a) * d, Y(f.y) + 9 + Math.sin(a) * d * 0.5 - Math.sin(q * Math.PI) * 6, i, 1 - q); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'lshover') {   // a shot goes by over his head
+        l.globalAlpha = 1 - q; l.strokeStyle = '#ffffff'; l.lineWidth = 1; for (let i = 0; i < 3; i++) { l.beginPath(); l.ellipse(X(f.x), Y(f.y) - 6 - i * 4 * e, 9 + i * 3, 4 + i, 0, Math.PI * 1.15, Math.PI * 1.85); l.stroke(); } l.globalAlpha = 1;
+      } else if (f.type === 'lshhoot') {   // «Ау-у!» rolls out in rings
+        for (let k = 0; k < 3; k++) { const w = Math.min(1, Math.max(0, f.t - k * 0.13) / 0.55), r = f.r * PPU * w; if (w <= 0 || w >= 1) continue; for (const [o, b, c] of [[0, 4, '#1c3a1e'], [0, 2, k ? '#90c84a' : '#ffffc8']]) { l.globalAlpha = (1 - w) * 0.9; l.strokeStyle = c; l.lineWidth = b; l.beginPath(); l.ellipse(x, y, r + o, r + o, 0, 0, Math.PI * 2); l.stroke(); } }
+        const u = Math.min(1, q * 6), z = 3, ww = LSH_AU[0].length * z, tx = Math.max(2, Math.min(W - ww - 2, Math.round(x - ww / 2))), ty = Math.round(y - 96 + (1 - u) * 14 - q * 8), al = Math.min(1, (1 - q) * 4) * u;
+        for (const [o, c] of [[1, '#1c3a1e'], [0, '#ffffc8']]) { l.globalAlpha = al; l.fillStyle = c; LSH_AU.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { const w = Math.round(Math.sin(s.t * 14 + i * 0.5) * 1.4); if (o) l.fillRect(tx + i * z - 2, ty + j * z + w - 2, z + 4, z + 4); else l.fillRect(tx + i * z, ty + j * z + w, z, z); } }); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
   // Горшеня (crkSystem in core.js). `crkPose`: what stands on his back; `crkGround`: how far the burst will reach; `crkPot`: he under it, more cracked with every rap, and he looks where they rap; `crkAir`: the sherds and
   // the rest
   function crkPose(s, fr) { const P = s.crk; return P ? fr + 6 * (P.k >= 1 ? 0 : 1 + Math.min(2, Math.floor(P.k * 3))) : -1; }
@@ -13417,6 +13473,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.pave) pavGround(s, X, Y);   // Китоврас
     if (s.kol) kolGround(s, X, Y);   // Колобок
+    if (s.lsh) lshGround(s, X, Y);   // Леший
     if (s.crk) crkGround(s, X, Y);   // Горшеня
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
@@ -14532,7 +14589,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -14546,8 +14603,10 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
           l.globalAlpha = 1;
         }
         const pose = sail || aloft || onRug ? -1 : s.goat ? goatPose(s) : s.bayun ? bynPose(s) : s.pave ? pavPose(s) : -1;   // Коза-дереза, Кот учёный, Китоврас
-        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : s.crk ? crkPose(s, gait) : -1;   // Колобок, Горшеня
+        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : s.crk ? crkPose(s, gait) : s.lsh && !sail && !aloft && !onRug ? lshGait(s, gait) : -1;   // Колобок, Горшеня, Леший
         const fr = bun >= 0 ? bun : pose >= 0 ? pose : gait;   // aboard he stands
+        const wood = s.lsh && bun >= 0 ? lshLook(s) : 0, my = sy + (wood ? lshRise(wood) : 0);   // Леший: his middle is higher, the taller he is
+        if (wood > 1) { shadow(sx, sy + 12, 10 + wood * 7); l.globalAlpha = 1; }
         if (!sail && !aloft) rushWind(s, sx, sy, h);
         wardBerries(s, X, Y, true);
         poiseRing(s, sx, sy, true);
@@ -14568,20 +14627,21 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (seat) departSeat(s, sx, sy, fr);
-        else if (s.sneeze && s.sneeze.st !== 'rest' && !(veil > 0) && !aloft && !sail && pose < 0) sneezeHero(s, sx, sy, fr);   // Чих к правде
-        else if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
-        else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 || (s.apart && s.apart.st === 'out' ? 'hollow' : false));
+        else if (s.sneeze && s.sneeze.st !== 'rest' && !(veil > 0) && !aloft && !sail && pose < 0) sneezeHero(s, sx, my, fr);   // Чих к правде
+        else if (veil > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, false, 1 - 0.8 * veil);
+        else if (!blink && wood > 1) { spr(heroSprite(s), fr, sx, my, h.facing < 0, false); if (h.hurt > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, true, 0.45); }   // Леший: a white giant would be too much
+        else if (!blink) spr(heroSprite(s), fr, sx, my, h.facing < 0, h.hurt > 0 || (s.apart && s.apart.st === 'out' ? 'hollow' : false));
         if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr('quiltPile', quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Math.sin(s.t * 12) > 0.6);   // Лоскутница's scraps
         if (royal) mntCollar(sx, sy - 11, 22, 26);
         if (aloft) mortarTub(s, sx, sy, true);
-        if (veil < 0.5) heroCrown(s, sx, sy);
+        if (veil < 0.5) heroCrown(s, sx, sy - (wood > 1 ? lshTop(wood) : 0));
         if (s.grief && s.grief.st === 'neck' && !blink && !s.over) griefNeck(s, sx, sy, fr);   // «Горе верёвочкой»
         if (s.salute && veil < 0.5 && !blink && !h.fly) saluteBack(s, sx, sy);   // Потешные огни
         if (s.league && s.league.st === 'worn' && !blink && !s.over && veil < 0.5) { leagueFeet(s, sx, sy); leaguePips(s, sx, sy); }   // Сапоги-скороходы
         if (s.fern && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
         if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
         poiseRing(s, sx, sy, false);
-        if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
+        if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, my, h.facing < 0);   // Небесная кузня
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
         if (s.molN && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
@@ -15962,11 +16022,12 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (Math.abs(ax - sx) < 13 && ay > sy - 2) over++;
       }
       heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Math.min(1, fdt * 9);
-      if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
+      const lift = s.lsh && fr > 5 ? lshRise(Math.floor(fr / 6)) : 0;   // Леший: a tall one is seen over the crowd
+      if (heroHid > 0.03 && lift >= 0) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
         const name = heroSprite(s), list = SP[name], sp = list[fr % list.length], img = h.facing < 0 ? sp.f : sp.n;
-        if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
+        if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy + lift, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
         if (jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
-        else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy - sp.h / 2) - 1); l.globalAlpha = 1; }
+        else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy + lift - sp.h / 2) - 1); l.globalAlpha = 1; }
       }
       if (heroHid > 0.03) heroBar(h, sx, sy, s);
     } else heroHid = 0;
@@ -16355,6 +16416,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.pave) pavAir(s, X, Y);   // Китоврас
     if (s.kol) kolAir(s, X, Y);   // Колобок
+    if (s.lsh) lshAir(s, X, Y);   // Леший
     if (s.crk) crkAir(s, X, Y);   // Горшеня
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
@@ -16710,6 +16772,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+          else if (f.type === 'lshhoot') light(X(s.hero.x), Y(s.hero.y), 150, 0.8 * (1 - f.t / f.life));   // Леший
           else if (f.type === 'crkburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));   // Горшеня
           else if (f.type === 'kolstrike') light(X(f.x), Y(f.y), 96, 0.9 * (1 - f.t / f.life));   // Колобок
           else if (f.type === 'pavhoof') light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.9 * (1 - f.t / f.life));   // Китоврас

@@ -3099,6 +3099,55 @@ function mkBayun(f) {
   if (song) catHead(p, 10, b + (loud ? 0 : 1), 0.24, loud ? 2 : 1); else catHead(p, 10, 1 + b + (tell ? 0.4 : 0), tell ? -0.08 : 0, 0);
   return PF.outline(p);
 }
+// Леший (C392), the wood goblin: legs and arms of bark, a coat of birch bark tied with a red sash, a beard and hair of moss, two rowan twigs in it, eyes like two embers of green. Frames 0–5 (0–3 he walks, 4–5 stands) at the
+// height of a man, +6 lower than the grass, +12, +18, +24 taller and taller, on ever longer legs: moss, mushrooms and a nest grow on him. His feet stand 3 above the lower edge
+const LSHBARK = ['#2c1810', '#4c2e1c', '#74502e', '#9c7040', '#c89a62'], LSHBIRCH = ['#6a6472', '#a49e9e', '#d4cdc0', '#f4eee0', '#ffffff'], LSHMOSS = ['#1c3a1e', '#33662a', '#5a9634', '#90c84a', '#ccee80'],
+  LSHFACE = ['#7a4a2c', '#b07844', '#dca468', '#f6cc92'], LSHSASH = ['#6e1424', '#b0283a', '#e8505a'], LSHSIZE = [1, 0.62, 1.42, 1.9, 2.45];
+function mkLeshy(n) {
+  const i = Math.floor(n / 6), f = n % 6, z = LSHSIZE[i], { walk, sw: s0, b: b0, flow: f0 } = heroGait(f), tall = i > 1 ? i - 1 : 0, sw = s0 * z * 1.1, b = Math.round(b0 * (tall ? 1.3 : 1)), flow = f0 * z, ink = '#140c10';
+  const leg = 7 * z * (1 + 0.52 * Math.max(0, z - 1)), W = Math.ceil(27 * z) + 5, H = Math.ceil(leg + 23.5 * z) + 5, p = PF.create(W, H), cx = Math.round(W * 0.46), g = H - 4, hip = g - leg + b, sh = hip - 8.6 * z, hx = cx + 1.2 * z, hy = sh - 1.6 * z;
+  const lift = walk && s0 > 1 ? 1.4 * z : 0, lift2 = walk && s0 < -1 ? 1.4 * z : 0;
+  const limb = (x0, y0, x1, y1, x2, y2, r0, r1, ramp) => { PF.capsule(p, x0, y0, x1, y1, r0, (r0 + r1) / 2, ramp); PF.capsule(p, x1, y1, x2, y2, (r0 + r1) / 2, r1, ramp); };
+  const foot = (x, y, ramp) => { PF.ellipse(p, x + 0.8 * z, y - 0.5 * z, 2.5 * z, 1.3 * z, ramp); if (tall) for (const [a, l] of [[-2.2, 1.2], [1.6, 3.6], [3, 2.6]]) PF.capsule(p, x + a * 0.5 * z, y - 0.6 * z, x + l * z * Math.sign(a), y + 0.4, 0.8 * z * 0.8, 0.5, ramp); };
+  // the far arm, long as a branch, and the far leg
+  limb(cx + 3.4 * z, sh + 1.6 * z, cx + 5.6 * z - sw * 0.4, sh + 5 * z, cx + 5.4 * z - sw * 0.9, sh + 9.6 * z, 1.3 * z, 0.9 * z, LSHBARK.slice(0, 4));
+  limb(cx + 1.8 * z, hip - z, cx + 2.6 * z - sw * 0.5, hip + leg * 0.45, cx + 1.8 * z - sw, g - 1.2 * z - lift2, 1.7 * z, 1.3 * z, LSHBARK.slice(0, 4)); foot(cx + 1.8 * z - sw, g - lift2, LSHBARK.slice(0, 4));
+  // the near leg
+  limb(cx - 1.8 * z, hip - z, cx - 1 * z + sw * 0.5, hip + leg * 0.45, cx - 1.8 * z + sw, g - 1.2 * z - lift, 1.8 * z, 1.4 * z, LSHBARK); foot(cx - 1.8 * z + sw, g - lift, LSHBARK);
+  if (tall) for (let k = 0; k < 2 + tall * 2; k++) { const u = (k + 0.7) / (3 + tall * 2), x = cx + (k % 2 ? 1.9 : -1.9) * z + (k % 2 ? -1 : 1) * sw * u, y = hip + leg * u; PF.px(p, x - 0.6, y, LSHBARK[0]); PF.px(p, x - 0.6, y + 1, LSHBARK[0]); PF.px(p, x + 0.8, y + 2, LSHBARK[4]); }   // cracks in the bark
+  // the coat of birch bark, its hem in tatters
+  PF.poly(p, [[cx - 3.2 * z, sh], [cx + 3.4 * z, sh], [cx + 4.4 * z, sh + 4 * z], [cx + 5 * z + flow * 0.4, hip + 1.6 * z], [cx - 4.8 * z - flow * 0.5, hip + 1.6 * z], [cx - 4.2 * z, sh + 4 * z]], LSHBIRCH, { vShade: 0.3, bias: 0.62 });
+  for (let k = 0; k < 5 + tall * 2; k++) { const m = 5 + tall * 2, x = cx - 4.6 * z - flow * 0.5 + (9.4 * z + flow * 0.9) * (k + 0.5) / m, l = (k % 2 ? 2.6 : 1.5) * z; PF.poly(p, [[x - 4.7 * z / m, hip + 1.2 * z], [x + 4.7 * z / m, hip + 1.2 * z], [x, hip + 1.2 * z + l]], LSHBIRCH.slice(0, 4), { bias: 0.5 }); }
+  const dash = 6 + tall * 5; for (let k = 0; k < dash; k++) { const u = (k * 0.618) % 1, v = (k * 0.755 + 0.1) % 1, x = Math.round(cx - 3.4 * z + 6.6 * z * u), y = Math.round(sh + 1.2 * z + 8 * z * v), l = 1 + Math.round((0.5 + (k * 7 % 3) * 0.4) * z); for (let j = 0; j < l; j++) PF.px(p, x + j, y, '#2e2632'); if (k % 3 === 0) PF.px(p, x, y + 1, LSHBIRCH[1]); }
+  for (let k = 0; k < Math.max(1, Math.round(1.3 * z)); k++) PF.line(p, cx - 4.3 * z, hip - 2.2 * z + k, cx + 4.5 * z, hip - 2.2 * z + k, LSHSASH[k ? 1 : 2]);   // the sash, tied on the wrong side
+  PF.capsule(p, cx - 3 * z, hip - 1.6 * z, cx - 3.8 * z - flow * 0.5, hip + 2 * z, 0.8 * z, 0.5 * z, LSHSASH);
+  // hair behind, the head, the beard down to the sash
+  PF.ellipse(p, hx - 1.4 * z, hy - 1.2 * z, 4.6 * z, 4.6 * z, LSHMOSS, { bias: 0.4 });
+  for (let k = 0; k < 5; k++) PF.capsule(p, hx - 4 * z + k * 0.5 * z, hy + (k - 1) * z, hx - (6 - k * 0.5) * z - flow * 0.6, hy + (1.2 + k * 1.1) * z, 1.1 * z, 0.5 * z, LSHMOSS.slice(0, 4));
+  PF.ellipse(p, hx + 0.8 * z, hy - 0.2 * z, 3.4 * z, 3.2 * z, LSHFACE, { bias: 0.55, rim: false });
+  PF.poly(p, [[hx - 2.2 * z, hy + 0.8 * z], [hx + 4.4 * z, hy + 0.8 * z], [hx + 4 * z, hy + 4 * z], [hx + 1.8 * z - flow * 0.5, hy + 8.4 * z], [hx - 0.6 * z - flow * 0.5, hy + 6.6 * z], [hx - 2.6 * z, hy + 4.2 * z]], LSHMOSS, { bias: 0.5, vShade: 0.25 });
+  for (let k = 0; k < 4 + tall * 3; k++) { const x = hx - 1.6 * z + (k * 0.618 % 1) * 5 * z, y = hy + (1.8 + (k * 0.41 % 1) * 3.6) * z; PF.line(p, x, y, x - 0.3 * z, y + 1.4 * z, LSHMOSS[k % 2 ? 1 : 4]); }
+  // the big nose, the whiskers, the eyes that glow
+  PF.capsule(p, hx + 0.6 * z, hy + 1.2 * z, hx + 4.6 * z, hy + 1.5 * z, 1 * z, 0.7 * z, LSHMOSS.slice(1)); PF.ellipse(p, hx + 4 * z, hy + 0.2 * z, 1.6 * z, 1.2 * z, ['#a85a34', '#d88a54', '#f6bc84', '#ffe0b8']);
+  const eye = (x, y) => { const q = Math.max(1, Math.round(z * 0.95)); if (f === 5 && i !== 1) { PF.line(p, x, y + q - 1, x + q, y + q - 1, ink); return; } for (let j = 0; j < q + (z > 0.9 ? 1 : 0); j++) for (let k = 0; k < q; k++) PF.px(p, x + k, y + j, j ? '#d8ff5a' : '#ffffc8'); if (z > 1.2) { PF.px(p, x + q - 1, y + 1, '#2a4a10'); if (z > 1.7) PF.px(p, x + q - 1, y + 2, '#2a4a10'); } PF.line(p, x - 1, y - 1, x + q, y - 1, LSHFACE[0]); };
+  eye(Math.round(hx + 0.2 * z), Math.round(hy - 1.7 * z)); eye(Math.round(hx + 2.7 * z), Math.round(hy - 1.7 * z));
+  // the fringe, the twigs with rowan berries
+  PF.ellipse(p, hx - 0.4 * z, hy - 4 * z, 4.4 * z, 2 * z, LSHMOSS, { bias: 0.55 });
+  for (let k = 0; k < 5 + tall; k++) { const m = 5 + tall, x = hx - 4 * z + 7.4 * z * k / (m - 1); PF.capsule(p, x, hy - 4.2 * z, x + (k - m / 2) * 0.5 * z, hy - (5.6 + (k % 2) * 1.4) * z, 0.9 * z, 0.4 * z, LSHMOSS.slice(1)); if (k % 2) PF.capsule(p, x, hy - 3.4 * z, x + 0.4 * z, hy - 2.4 * z, 0.7 * z, 0.4 * z, LSHMOSS.slice(0, 4)); }
+  for (const [a, k] of [[-1, 0], [1, 1]]) {
+    const x0 = hx + (a < 0 ? -2.4 : 1.8) * z, y0 = hy - 5 * z, x1 = x0 + a * 2.2 * z - flow * 0.2, y1 = y0 - 3.4 * z, x2 = x1 + a * 0.4 * z, y2 = y1 - 2.4 * z;
+    PF.capsule(p, x0, y0, x1, y1, 0.7 * z, 0.55 * z, LSHBARK.slice(1)); PF.capsule(p, x1, y1, x2, y2, 0.55 * z, 0.4 * z, LSHBARK.slice(1)); PF.capsule(p, x1, y1, x1 + a * 2.2 * z, y1 - 0.8 * z, 0.5 * z, 0.35 * z, LSHBARK.slice(1));
+    PF.ellipse(p, x2, y2, 1.1 * z, 0.8 * z, LSHMOSS.slice(2)); PF.ellipse(p, x1 + a * 2.6 * z, y1 - z, 0.8 * z, 0.8 * z, LSHSASH); if (z > 0.9) PF.ellipse(p, x1 + a * 1.4 * z, y1 + 0.8 * z, 0.7 * z, 0.7 * z, LSHSASH);
+  }
+  // the near arm, twig fingers
+  const ax = cx - 3.8 * z, hx2 = ax - 1.6 * z + sw * 0.9, hy2 = sh + 9.8 * z;
+  limb(ax, sh + 1.4 * z, ax - 2 * z + sw * 0.4, sh + 5.2 * z, hx2, hy2, 1.7 * z, 1 * z, LSHBARK); PF.ellipse(p, ax, sh + 1 * z, 2.2 * z, 1.8 * z, LSHMOSS, { bias: 0.55 });
+  for (const a of [-1, 0, 1]) PF.capsule(p, hx2, hy2, hx2 + a * 1.2 * z, hy2 + 2 * z, 0.5 * z, 0.35 * z, LSHBARK.slice(1));
+  // what grows on a tall one
+  if (tall) { const mx = cx - 4.6 * z, my = sh - 0.6 * z; for (const [a, c, q] of [[0, 0, 1], [1.8, 0.6, 0.7]].slice(0, tall > 1 ? 2 : 1)) { PF.capsule(p, mx + a * z, my + c * z, mx + a * z, my + (c - 1.6 * q) * z, 0.5 * z * q, 0.5 * z * q, ['#c8b89c', '#f6ecd6']); PF.ellipse(p, mx + a * z, my + (c - 2 * q) * z, 1.7 * z * q, 1 * z * q, LSHSASH); PF.px(p, mx + a * z - 1, my + (c - 2.2 * q) * z, '#ffffff'); PF.px(p, mx + a * z + 1, my + (c - 1.8 * q) * z, '#ffffff'); } }
+  if (tall > 2) { const x = hx - 0.6 * z, y = hy - 6.4 * z; PF.ellipse(p, x, y, 2.6 * z, 1.1 * z, LSHBARK); PF.ellipse(p, x, y - 0.9 * z, 1.4 * z, 0.9 * z, ['#3a5a8a', '#6a9ad8', '#b8dcff']); PF.ellipse(p, x + 1.2 * z, y - 1.7 * z, 0.8 * z, 0.7 * z, ['#3a5a8a', '#6a9ad8', '#b8dcff']); PF.px(p, x + 1.4 * z, y - 1.8 * z, ink); PF.px(p, x + 2.2 * z, y - 1.6 * z, '#ffb03a'); }
+  return PF.outline(p, { ink });
+}
 // Горшеня (C383), the potter: a sturdy fellow in a blue-green shirt and a clay-stained apron, a straw-coloured bowl cut with a strap round it, a short beard; on his back, as tall as he is, the pot of the moment:
 // frames 0–5 (0–3 he walks, 4–5 stands) with a fired and painted one, +6 with a lump of clay, +12 with a pot half thrown, +18 with a raw one
 const CRKCLAY = ['#4e1a12', '#84301a', '#ae4c24', '#cf6c34', '#ec9654', '#ffc890'], CRKRAW = ['#3e3c4a', '#64626e', '#8e8c98', '#b6b4be', '#dedce4'], CRKSLIP = '#fff0cc', CRKBLUE = '#2f6cc0',
@@ -4111,6 +4160,13 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iLeshy: p => {   // Леший: his face among the moss, two twigs of rowan
+    for (const [a, x] of [[-1, 5.4], [1, 11.4]]) { PF.capsule(p, x, 5, x + a * 2, 1.6, 0.8, 0.6, LSHBARK.slice(1)); PF.capsule(p, x + a * 1.2, 3, x + a * 3.6, 2.8, 0.6, 0.4, LSHBARK.slice(1)); PF.ellipse(p, x + a * 4, 3, 1.1, 1.1, LSHSASH); PF.ellipse(p, x + a * 1.8, 1, 1.2, 0.8, LSHMOSS.slice(2)); }
+    PF.ellipse(p, 8.4, 8, 6, 4.8, LSHMOSS, { bias: 0.4 }); PF.ellipse(p, 8.8, 8.6, 4.6, 3.4, LSHFACE, { bias: 0.55, rim: false });
+    PF.poly(p, [[3.4, 10], [14, 10], [13, 13.6], [9.4, 16], [5, 14]], LSHMOSS, { bias: 0.55, vShade: 0.25 }); PF.ellipse(p, 8.4, 5.2, 5.6, 1.7, LSHMOSS, { bias: 0.6 }); PF.ellipse(p, 9.4, 9.8, 1.7, 1.3, ['#a85a34', '#d88a54', '#f6bc84', '#ffe0b8']);
+    for (const x of [5, 11]) { PF.px(p, x, 7, '#ffffc8'); PF.px(p, x + 1, 7, '#ffffc8'); PF.px(p, x, 8, '#d8ff5a'); PF.px(p, x + 1, 8, '#2a4a10'); }
+    for (const [x, y] of [[6, 11], [8, 13], [11, 12], [10, 14]]) PF.px(p, x, y, LSHMOSS[1]);
   },
   iGorshenya: p => {   // Горшеня: the pot over him, his eyes in the gap
     PF.poly(p, [[2, 13], [2.2, 8.6], [4.4, 3.6], [7, 2], [10, 2], [12.6, 3.6], [14.8, 8.6], [15, 13]], CRKCLAY, { bias: 0.44, vShade: 0.4 }); PF.capsule(p, 2.4, 14, 14.6, 14, 1.2, 1.2, CRKCLAY.slice(1)); PF.line(p, 6.4, 1.4, 10.6, 1.4, CRKCLAY[4]);
@@ -13428,6 +13484,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   bayun: { n: 14, make: mkBayun },   // Кот учёный
+  leshy: { n: 30, make: mkLeshy },   // Леший
   gorshenya: { n: 24, make: mkGorshenya }, crkpot: { n: 15, make: mkCrkpot }, crkbit: { n: 48, make: mkCrkbit },   // Горшеня
   kolobok: { n: 32, make: mkKolobok }, kolface: { n: 12, make: mkKolface },   // Колобок
   kitovras: { n: 12, make: mkKitovras }, pavplank: { n: 72, make: mkPavplank }, pavshoe: { n: 2, make: mkPavshoe },   // Китоврас
@@ -13839,7 +13896,8 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { gorshenya: [...CRKCLAY, ...CRKRAW, ...CRKHAIR, ...CRKAPRON, CRKSLIP, CRKBLUE, '#160c10', '#5c3416', '#a8702e', '#a8283a', '#ffd45a', '#7a4a1c', '#8a3a24', '#8a2c2c', '#f08a7a', '#6e4a22', '#a87c3e', '#dcb468', '#f0cc80'],
+const ALT_KEEP = { leshy: [...LSHBARK, ...LSHBIRCH, ...LSHFACE, ...LSHSASH, '#140c10', '#a85a34', '#d88a54', '#f6bc84', '#ffe0b8', '#ffffc8', '#d8ff5a', '#2a4a10', '#2e2632', '#3a5a8a', '#6a9ad8', '#b8dcff', '#ffb03a', '#c8b89c', '#f6ecd6', '#ffffff'],
+  gorshenya: [...CRKCLAY, ...CRKRAW, ...CRKHAIR, ...CRKAPRON, CRKSLIP, CRKBLUE, '#160c10', '#5c3416', '#a8702e', '#a8283a', '#ffd45a', '#7a4a1c', '#8a3a24', '#8a2c2c', '#f08a7a', '#6e4a22', '#a87c3e', '#dcb468', '#f0cc80'],
   kolobok: [...KOLCRUST, ...KOLBAST, ...KOLCRUMB, '#ffffff', '#fff6e0', '#d8d0e0', '#1a0c10', '#f0705a', '#e88a50', '#c8841e', '#ffd45a', '#fff0a8', '#8a9a3a', '#ffe48a', '#efe2c4', '#3a0a14', '#ff7a78'],
   kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],
   bayun: [...Object.values(CATINK), ...CATCREAM, ...CATGLASS, ...R.gold, '#0c0a12', '#d8c49c', '#f2e6c8', '#fffaf0', '#a08868', '#9a7a8a'],

@@ -621,6 +621,7 @@ namespace Twilight.Core
         public ZhmGame zhm; public double zhmT = double.NaN, zhmN = double.NaN, zhmCaught = double.NaN, zhmWon = double.NaN, zhmBest = double.NaN, zhmGot = double.NaN, zhmShots = double.NaN, zhmKills = double.NaN, zhmMend = double.NaN;   // Платок для жмурок
         public MolApple mol; public double molT = double.NaN, molYoung = double.NaN, molSnd = double.NaN, molN = double.NaN, molKids = double.NaN, molTags = double.NaN, molAll = double.NaN, molBest = double.NaN, molGrew = double.NaN, molShots = double.NaN, molMend = double.NaN;   // Молодильное яблоко
         public PytCoin pyt; public double pytT = double.NaN, pytSafe = double.NaN, pytN = double.NaN, pytSaved = double.NaN, pytFells = double.NaN, pytSlips = double.NaN, pytRolls = double.NaN, pytPicks = double.NaN, pytHits = double.NaN, pytKills = double.NaN, pytBest = double.NaN, pytMend = double.NaN, pytGold = double.NaN;   // Неразменный пятак
+        public Leshy lsh; public double lshSteps = double.NaN, lshHits = double.NaN, lshKills = double.NaN, lshHoots = double.NaN, lshLed = double.NaN, lshShots = double.NaN, lshOver = double.NaN, lshFull = double.NaN, lshBest = double.NaN;   // Леший (C392)
         public Crock crk; public System.Collections.Generic.List<CrkBit> crkBits; public double crkN = double.NaN, crkScare = double.NaN, crkRaps = double.NaN, crkShots = double.NaN, crkFull = double.NaN, crkHits = double.NaN, crkCuts = double.NaN, crkKills = double.NaN, crkBest = double.NaN, crkLeg = double.NaN;   // Горшеня
         public Kol kol; public double kolSlips = double.NaN, kolN = double.NaN, kolHits = double.NaN, kolBowl = double.NaN, kolKills = double.NaN, kolShots = double.NaN, kolStrikes = double.NaN, kolBest = double.NaN;   // Колобок
         public PaveWay pave; public double pavN = double.NaN, pavEnds = double.NaN, pavParted = double.NaN, pavHits = double.NaN, pavFollow = double.NaN, pavBest = double.NaN, pavShots = double.NaN, pavKills = double.NaN;   // Китоврас
@@ -1497,6 +1498,7 @@ namespace Twilight.Core
         public double combT = double.NaN;   // Гребень Яги: s it is still caught among the trees
         public double zhmC = double.NaN, zhmAt = double.NaN, zhmH = double.NaN, zhmR = double.NaN;   // Платок для жмурок: the game it was caught in and when, till when it holds its breath, till when it runs there
         public bool molHome;   // Молодильное яблоко: tagged, off home (nothing but its crystal is left)
+        public double lshT = double.NaN;   // Леший: till when it is led astray
         public double crkP = double.NaN, crkAt = double.NaN, crkL = double.NaN;   // Горшеня: the time he was under the pot when it came up to the clay, its last rap, the last sherd that struck it
         public double kolC = double.NaN, kolG = double.NaN, kolAt = double.NaN, kolR = double.NaN;   // Колобок: when it was closest to him, how close, when he last got away from it, the roll that struck it
         public double pavN = double.NaN, pavW = double.NaN;   // Китоврас: the last road that moved it aside, whose wave struck it
@@ -2460,6 +2462,7 @@ namespace Twilight.Core
         public double x1 = double.NaN, y1 = double.NaN;   // mntpull: where she stood when it was pulled off her
         public bool last; public double sd = double.NaN;   // solokick: the last kick of the dance, which leg
         public double rx = double.NaN, ry = double.NaN;   // Тонкий лёд: the sheet that broke
+        public double h = double.NaN;   // Леший: how tall he was at that step
         public double d = double.NaN, w = double.NaN;   // domslam: how long the fallen slab is, half its width
         public double q = double.NaN;   // skpdrop: how far round the rope was
         public double lv = double.NaN;
@@ -2576,6 +2579,7 @@ namespace Twilight.Core
     // s.hazards[]
     public sealed partial class Hazard
     {
+        public bool over;   // Леший: it has flown over him
         public string kind;
         public double x = double.NaN;
         public double y = double.NaN;
@@ -2726,6 +2730,9 @@ namespace Twilight.Core
     // s.bayun: where he was a step ago, how full the right and the left half of the chain at his feet are, when the last song and tale the chain has not used yet were, what he
     // did last ('song', 'tale', 'chain') and when, s till the next one, s till the chain runs, till when nobody can hurt him, the song on its way, the chain round him
     public sealed partial class BayunCat { public double x = double.NaN, sung = double.NaN, told = double.NaN, songAt = double.NaN, taleAt = double.NaN; public string act; public double at = double.NaN, rest = double.NaN, due = double.NaN, safe = double.NaN; public BynWave wave; public BynRing ring; }
+    // s.lsh (Леший): how tall he is, 0…1, which of the sizes that is, since when, foes counted, s with nobody near but one at most, lower than the grass now, the way since the last step, which foot, s.t of the last step, where it
+    // fell, where he was a step ago, id of the last step, the last hoot, till when they walk round him, which way round
+    public sealed partial class Leshy { public double h = double.NaN, sz = double.NaN, szAt = double.NaN, n = double.NaN, low = double.NaN, way = double.NaN, foot = double.NaN, at = double.NaN, fx = double.NaN, fy = double.NaN, px = double.NaN, py = double.NaN, id = double.NaN, hoot = double.NaN, led = double.NaN, dir = double.NaN; public bool small; }
     // s.crk (Горшеня): how much of the next pot is made, s it takes, the last of its stages told of, whether he is under it, which time, for how long, raps on it, the last one, from where, s he stays at least, where the stick
     // asks to go, h.hurt a step ago, the last burst, till when nobody can hurt him, till when he is brisk; a sherd: the way it flies, how far it has, its blow, its number, foes met, which of the three, its turn
     public sealed partial class Crock { public double k = double.NaN, need = double.NaN, st = double.NaN, on = double.NaN, id = double.NaN, t = double.NaN, n = double.NaN, at = double.NaN, ra = double.NaN, least = double.NaN, wx = double.NaN, wy = double.NaN, hurt = double.NaN, from = double.NaN, safe = double.NaN, go = double.NaN; }

@@ -215,6 +215,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.clewN)) { s.clewT = CONFIG.hero.clew.first; s.clewSnd = -9; s.clewOn = 0; s.clewN = 0; s.clewFull = 0; s.clewLost = 0; s.clewWound = 0; s.clewMend = 0; s.clewSpared = 0; s.clewTrips = 0; s.clewBump = 0; s.clewHit = 0; s.clewKills = 0; s.clewBest = 0; }   // before Клубок-путеводник (C348)
             if (double.IsNaN(s.combN)) { s.combN = 0; s.combHeld = 0; s.combShots = 0; s.combHit = 0; s.combKills = 0; s.combBest = 0; s.combHid = 0; s.combEat = 0; s.combHeal = 0; }   // before Гребень Яги (C339)
             if (double.IsNaN(s.combT)) s.combT = CONFIG.hero.comb.first; if (double.IsNaN(s.combSnd)) s.combSnd = -9;
+            if (double.IsNaN(s.lshSteps)) { s.lshSteps = 0; s.lshHits = 0; s.lshKills = 0; s.lshHoots = 0; s.lshLed = 0; s.lshShots = 0; s.lshOver = 0; s.lshFull = 0; s.lshBest = 0; }   // before Леший (C392)
             if (double.IsNaN(s.crkN)) { s.crkN = 0; s.crkScare = 0; s.crkRaps = 0; s.crkShots = 0; s.crkFull = 0; s.crkHits = 0; s.crkCuts = 0; s.crkKills = 0; s.crkBest = 0; s.crkLeg = 0; } if (s.crkBits == null) s.crkBits = new List<CrkBit>();   // before Горшеня (C383)
             if (double.IsNaN(s.kolN)) { s.kolSlips = 0; s.kolN = 0; s.kolHits = 0; s.kolBowl = 0; s.kolKills = 0; s.kolShots = 0; s.kolStrikes = 0; s.kolBest = 0; }   // before Колобок (C374)
             if (double.IsNaN(s.pavN)) { s.pavN = 0; s.pavEnds = 0; s.pavParted = 0; s.pavHits = 0; s.pavFollow = 0; s.pavBest = 0; s.pavShots = 0; s.pavKills = 0; }   // before Китоврас (C365)

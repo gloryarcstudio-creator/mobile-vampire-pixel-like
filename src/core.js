@@ -147,6 +147,7 @@ function createGame(seed, opts = {}) {
     zhm: null, zhmT: CONFIG.hero.zhmur.first, zhmN: 0, zhmCaught: 0, zhmWon: 0, zhmBest: 0, zhmGot: 0, zhmShots: 0, zhmKills: 0, zhmMend: 0,   // Платок для жмурок: the game on, s till the next; games, foes caught, games won, the most in one, times he caught the hero, shots on his arms, felled, health
     mol: null, molT: CONFIG.hero.apple.first, molYoung: -9, molSnd: -9, molN: 0, molKids: 0, molTags: 0, molAll: 0, molBest: 0, molGrew: 0, molShots: 0, molMend: 0,   // Молодильное яблоко: the apple about, s till the next, till when he is young himself; apples, foes made children, tagged, times he tagged them all, the most of one apple, grown up again, shots in the juice, health
     pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
+    lsh: null, lshSteps: 0, lshHits: 0, lshKills: 0, lshHoots: 0, lshLed: 0, lshShots: 0, lshOver: 0, lshFull: 0, lshBest: 0,   // Леший: how tall he is; steps that struck, foes struck, felled, hoots, foes led astray, shots broken by the hoot, shots that flew over him, s at his full height, most struck by a step
     crk: null, crkBits: [], crkN: 0, crkScare: 0, crkRaps: 0, crkShots: 0, crkFull: 0, crkHits: 0, crkCuts: 0, crkKills: 0, crkBest: 0, crkLeg: 0,   // Горшеня: his pot, the sherds; how often he hid, after a wound, raps, shots broken, pots rapped to the full, foes the bursts struck, the sherds struck, felled, most raps, the number of the last sherd
     kol: null, kolSlips: 0, kolN: 0, kolHits: 0, kolBowl: 0, kolKills: 0, kolShots: 0, kolStrikes: 0, kolBest: 0,   // Колобок: his song and his roll; foes he got away from, rolls, foes struck, knocked over by those, felled, shots broken, rolls that struck a dozen, most by one
     pave: null, pavN: 0, pavEnds: 0, pavParted: 0, pavHits: 0, pavFollow: 0, pavBest: 0, pavShots: 0, pavKills: 0,   // Китоврас: his run and his road; roads, of them walked to the end, foes moved aside, blows, of them at those who followed him, most by one, shots fallen, foes felled
@@ -549,6 +550,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
     * (s.kol && s.kol.R ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+    * (s.lsh && s.lsh.small ? CONFIG.hero.leshy.quick : 1)   // Леший: lower than the grass
     * (s.crk && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
     * (s.mol && s.mol.st === 'play' && s.mol.left > 0 ? CONFIG.hero.apple.chase : 1) * (s.molYoung > s.t ? CONFIG.hero.apple.young : 1)   // Молодильное яблоко: he is «it»; young himself
     * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
@@ -738,6 +740,7 @@ function stepGame(s, dt, input) {
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
   if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
+  if (s.stats.leshy > 0) lshSystem(s, dt);   // Леший
   if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
   if (s.stats.clew > 0 || s.clew || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
@@ -3246,6 +3249,8 @@ function enemySystem(s, dt) {
       [vx, vy] = thrallAct(s, e, dt, spd);
     } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
+    } else if (e.lshT > s.t) {   // Леший: led astray, round and round
+      [vx, vy] = lshWalk(s, e, dx, dy, d, spd);
     } else if (e.lost) {   // Болотный морок: lost in the murk, it goes where it last saw the hero and does nothing else
       [vx, vy] = s.hatT > 0 && e.hatN === s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
     } else if (e.huskTo > 0 || e.huskHp > 0) {   // Элита-матрёшка: after an empty shell, or in one
@@ -3507,7 +3512,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -11717,6 +11722,7 @@ function hurtHero(s, dmg, by, fx, fy) {
   if (s.shaft && s.shaft.ride) return false;   // Старая штольня: underground, out of reach of every blow
   if (s.chmIn) return false;   // «Пропасть за спиной»: down there, or in the leap
   if (inMortar(s) || s.swap) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
+  if (s.lsh && ENEMIES[by]) dmg *= 1 - CONFIG.hero.leshy.bark * s.lsh.h;   // Леший: his bark
   if (s.moonUp && ENEMIES[by]) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
   if (s.clewOn > 0 && ENEMIES[by]) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
   if (s.mitPads > 0 && s.mitWarm > 0 && ENEMIES[by]) { mitWard(s, fx, fy); return false; }   // Рукавичка: the warm mitten wards it off
@@ -11907,6 +11913,7 @@ function hazardSystem(s, dt) {
       continue;
     }
     if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
+      if (s.lsh && s.lsh.small && flyingShot(z)) { if (!z.over) { z.over = true; s.lshOver++; s.events.push('lshover'); addFx(s, { type: 'lshover', x: h.x, y: h.y, t: 0, life: 0.4 }); } continue; }   // Леший: over his head
       if (s.stats.shell > 0 && flyingShot(z) && shellTurn(s, z)) continue;   // Перламутровая раковина: it glances off
       z.dead = true;
       const hit = hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from
@@ -16516,6 +16523,64 @@ function pytChange(s, K, P) {   // and the change with it
   addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
   s.events.push('pytback');
 }
+// Леший: s.lsh {h how tall he is, 0…1, sz which of the sizes that is, 0 a man's, szAt s.t since when, n foes counted, low s with nobody near but one at most, small lower than the grass now, way since the last step, foot −1 left, 1 right, at s.t of the last step, fx, fy where it fell,
+// px, py where he was a step ago, id of the last step, hoot s.t of the last hoot, led till when they walk round him, dir which way round}. A foe has e.lshT: till when it is astray
+const LSH_KEYS = ['lshSteps', 'lshHits', 'lshKills', 'lshHoots', 'lshLed', 'lshShots', 'lshOver', 'lshFull', 'lshBest'];
+function lshSystem(s, dt) {
+  const K = CONFIG.hero.leshy, h = s.hero, P = s.lsh || (s.lsh = { h: 0, sz: 0, szAt: -9, n: 0, low: 0, small: false, way: 0, foot: 1, at: -9, fx: 0, fy: 0, px: h.x, py: h.y, id: 0, hoot: -99, led: -9, dir: 1 });
+  const x = h.x - P.px, y = h.y - P.py, d = Math.hypot(x, y), away = crkBusy(s); P.px = h.x; P.py = h.y;
+  let n = 0;
+  if (!away) forEnemiesNear(s, h.x, h.y, K.near + 34, e => { if ((goatFair(e) || e.lasso && e.lasso.ph === 'rsh' && !e.dead) && Math.hypot(e.x - h.x, e.y - h.y) - e.r < K.near) n += e.boss ? K.boss : e.elite ? K.elite : 1; });
+  P.n = n; P.low = n > 1 ? 0 : P.low + dt;
+  const to = Math.max(0, Math.min(1, (n - 1) / Math.min(K.most, K.need + K.more * s.t / 60)));
+  P.h = to > P.h ? Math.min(to, P.h + dt / K.up) : Math.max(to, P.h - dt / K.down);
+  const small = P.h < 0.02 && P.low >= K.hush && !away, up = K.sizes[P.sz];
+  if (P.sz < K.sizes.length && P.h >= up) { P.sz++; P.szAt = s.t; s.events.push('lshup' + P.sz); addFx(s, { type: 'lshgrow', x: h.x, y: h.y, n: P.sz, seed: s.lshSteps % 97, t: 0, life: 0.6 }); }
+  else if (P.sz > 0 && P.h < K.sizes[P.sz - 1] - K.slack) { P.sz--; P.szAt = s.t; s.events.push('lshdown'); }
+  if (small !== P.small) { P.small = small; s.events.push(small ? 'lshlow' : 'lshpop'); addFx(s, { type: 'lshlow', x: h.x, y: h.y, t: 0, life: 0.45 }); }
+  if (P.h >= 1) s.lshFull += dt;
+  if (away || h.dashT > 0) { P.way = 0; return; }
+  P.way = d > 12 ? 0 : P.way + d;
+  if (P.h >= K.least && d > 0.01 && P.way >= K.stride * (1 + K.long * P.h)) lshStep(s, K, P, x / d, y / d);
+  if (P.h >= 1 && s.t - P.hoot >= K.rest) lshHoot(s, K, P);
+}
+function lshStep(s, K, P, c, q) {   // his foot comes down
+  const h = s.hero, r = K.r + K.rh * P.h, w = K.side + K.wide * P.h, x = h.x + c * K.ahead * (1 + P.h) - q * w * P.foot, y = h.y + q * K.ahead * (1 + P.h) + c * w * P.foot, D = (K.dmg + K.per * P.h) * (1 + K.grow * s.t / 60), src = s.dmgSrc, k0 = s.kills, L = [];
+  forEnemiesNear(s, x, y, r + 34, e => { if (goatFair(e) && Math.hypot(e.x - x, e.y - y) < r + e.r * 0.7) L.push(e); });
+  s.dmgSrc = null; let n = 0;
+  for (const e of L) {
+    if (e.dead || e.under) continue;
+    const a = e.x - x, b = e.y - y, d = Math.hypot(a, b) || 1;
+    n++; if (!e.boss && !e.elite) e.luchT = Math.max(e.luchT || 0, K.daze);
+    damageEnemy(s, e, D * (e.boss ? K.boss2 : e.elite ? K.big : 1), a / d, b / d, K.kb);
+  }
+  s.dmgSrc = src; s.lshKills += s.kills - k0; s.lshHits += n; if (n) s.lshSteps++; s.lshBest = Math.max(s.lshBest, n);
+  P.way = 0; P.at = s.t; P.fx = x; P.fy = y; P.id++;
+  addFx(s, { type: 'lshstep', x, y, r, a: Math.atan2(q, c), n, w: P.foot, h: P.h, seed: P.id % 97, t: 0, life: 2.4 });
+  s.events.push('lshstep' + (P.h >= 0.8 ? 2 : P.h >= 0.5 ? 1 : 0)); if (n >= 3) s.events.push('lshcrush');
+  P.foot = -P.foot;
+}
+const lshFit = e => goatFair(e) && murkBlind(e, ENEMIES[e.type]) && !e.lasso && !e.bub && !e.net;
+function lshHoot(s, K, P) {   // «Ау-у!»: they lose their way
+  const h = s.hero; let n = 0;
+  P.hoot = s.t; P.led = s.t + K.lead; P.dir = -P.dir; s.lshHoots++; h.iframes = Math.max(h.iframes, K.guard);
+  forEnemiesNear(s, h.x, h.y, K.loud + 34, e => {
+    if (Math.hypot(e.x - h.x, e.y - h.y) - e.r > K.loud) return;
+    if (e.elite && !e.boss && goatFair(e)) { e.luchT = Math.max(e.luchT || 0, K.stun); return; }
+    if (!lshFit(e)) return;
+    e.lshT = s.t + K.lead * (0.85 + 0.15 * (e.id * 0.618 % 1)); e.state = null; n++;
+  });
+  for (const z of s.hazards) if (flyingShot(z) && Math.hypot(z.x - h.x, z.y - h.y) < K.loud) { z.dead = true; s.lshShots++; addFx(s, { type: 'crkshot', x: z.x, y: z.y, tx: z.x - h.x, ty: z.y - h.y, t: 0, life: 0.45 }); }
+  s.lshLed += n;
+  addFx(s, { type: 'lshhoot', x: h.x, y: h.y, r: K.loud, t: 0, life: 1.2 });
+  s.events.push('lshhoot');
+}
+function lshWalk(s, e, dx, dy, d, spd) {   // round and round him
+  const K = CONFIG.hero.leshy, P = s.lsh, v = Math.max(26, spd) * K.trot, k = P ? P.dir : 1, u = Math.max(-0.8, Math.min(0.8, (d - K.ring - e.id * 0.618 % 1 * 22) / 18));
+  let x = -dy / d * k + dx / d * u, y = dx / d * k + dy / d * u; const m = Math.hypot(x, y) || 1; x /= m; y /= m;
+  e.cdx = x; e.cdy = y; return [x * v, y * v];
+}
+
 // Горшеня: s.crk {k how much of the next pot is made (1: it stands on his back), need s it takes, st the last of its stages told of, on 1 while he is under it, id of this time, t s in it, n raps on it, at s.t of the last,
 // ra from where, least s he stays at least, wx, wy where the stick asks to go, hurt h.hurt a step ago, from s.t of the last burst, safe till when nobody can hurt him, go till when he is brisk}. A foe has e.crkP: the time he was under
 // it when it came up to the clay, e.crkAt: s.t of its last rap. s.crkBits, the sherds: {x, y, a, d, dmg, leg, n foes met, k which of them, roll}
@@ -22576,6 +22641,7 @@ function loadRun(json) {
   s.zhm = s.zhm || null; s.zhmT = s.zhmT ?? CONFIG.hero.zhmur.first; for (const k of ['zhmN', 'zhmCaught', 'zhmWon', 'zhmBest', 'zhmGot', 'zhmShots', 'zhmKills', 'zhmMend']) s[k] = s[k] || 0;   // before Платок для жмурок (C384)
   s.mol = s.mol || null; s.molT = s.molT ?? CONFIG.hero.apple.first; s.molYoung = s.molYoung ?? -9; s.molSnd = s.molSnd ?? -9; for (const k of ['molN', 'molKids', 'molTags', 'molAll', 'molBest', 'molGrew', 'molShots', 'molMend']) s[k] = s[k] || 0;   // before Молодильное яблоко (C375)
   s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
+  s.lsh = s.lsh || null; for (const k of LSH_KEYS) s[k] = s[k] || 0;   // before Леший (C392)
   s.crk = s.crk || null; s.crkBits = s.crkBits || []; for (const k of ['crkN', 'crkScare', 'crkRaps', 'crkShots', 'crkFull', 'crkHits', 'crkCuts', 'crkKills', 'crkBest', 'crkLeg']) s[k] = s[k] || 0;   // before Горшеня (C383)
   s.kol = s.kol || null; for (const k of ['kolSlips', 'kolN', 'kolHits', 'kolBowl', 'kolKills', 'kolShots', 'kolStrikes', 'kolBest']) s[k] = s[k] || 0;   // before Колобок (C374)
   s.pave = s.pave || null; for (const k of ['pavN', 'pavEnds', 'pavParted', 'pavHits', 'pavFollow', 'pavBest', 'pavShots', 'pavKills']) s[k] = s[k] || 0;   // before Китоврас (C365)

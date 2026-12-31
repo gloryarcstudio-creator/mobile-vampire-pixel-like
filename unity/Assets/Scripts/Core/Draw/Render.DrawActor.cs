@@ -162,7 +162,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -176,8 +176,10 @@ namespace Twilight.Core
               l.globalAlpha = 1;
             }
             double pose = T(sail) || aloft || onRug ? -1 : s.goat != null ? goatPose(s) : s.bayun != null ? bynPose(s) : s.pave != null ? pavPose(s) : -1;   // Коза-дереза, Кот учёный, Китоврас
-            double gait = h.moving && !T(sail) && !aloft && !onRug ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2, bun = s.kol != null && !T(sail) && !aloft && !onRug ? kolPose(s, gait) : s.crk != null ? crkPose(s, gait) : -1;   // Колобок, Горшеня
+            double gait = h.moving && !T(sail) && !aloft && !onRug ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2, bun = s.kol != null && !T(sail) && !aloft && !onRug ? kolPose(s, gait) : s.crk != null ? crkPose(s, gait) : s.lsh != null && !T(sail) && !aloft && !onRug ? lshGait(s, gait) : -1;   // Колобок, Горшеня, Леший
             var fr = bun >= 0 ? bun : pose >= 0 ? pose : gait;   // aboard he stands
+            double wood = s.lsh != null && bun >= 0 ? lshLook(s) : 0, my = sy + (T(wood) ? lshRise(wood) : 0);   // Леший: his middle is higher, the taller he is
+            if (wood > 1) { shadow(sx, sy + 12, 10 + wood * 7); l.globalAlpha = 1; }
             if (!T(sail) && !aloft) rushWind(s, sx, sy, h);
             wardBerries(s, X, Y, true);
             poiseRing(s, sx, sy, true);
@@ -198,20 +200,21 @@ namespace Twilight.Core
             if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
             if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
             if (seat) departSeat(s, sx, sy, fr);
-            else if (s.sneeze != null && s.sneeze.st != "rest" && !(veil > 0) && !aloft && !T(sail) && pose < 0) sneezeHero(s, sx, sy, fr);   // Чих к правде
-            else if (veil > 0) spr(heroSprite(s), fr, sx, sy, h.facing < 0, false, 1 - 0.8 * veil);
-            else if (!blink) spr(heroSprite(s), fr, sx, sy, h.facing < 0, h.hurt > 0 ? "white" : s.apart != null && s.apart.st == "out" ? "hollow" : null);
+            else if (s.sneeze != null && s.sneeze.st != "rest" && !(veil > 0) && !aloft && !T(sail) && pose < 0) sneezeHero(s, sx, my, fr);   // Чих к правде
+            else if (veil > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, false, 1 - 0.8 * veil);
+            else if (!blink && wood > 1) { spr(heroSprite(s), fr, sx, my, h.facing < 0, false); if (h.hurt > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, "white", 0.45); }   // Леший: a white giant would be too much
+            else if (!blink) spr(heroSprite(s), fr, sx, my, h.facing < 0, h.hurt > 0 ? "white" : s.apart != null && s.apart.st == "out" ? "hollow" : null);
             if (s.stats.quilt > 0 && s.scraps > 0 && !blink && !(veil > 0)) spr("quiltPile", quiltPile(s), sx + (h.facing < 0 ? 7 : -7), sy + 2 + (h.moving ? fr % 2 : 0), h.facing < 0, s.scraps >= CONFIG.hero.quilt.need && Sin(s.t * 12) > 0.6);   // Лоскутница's scraps
             if (royal) mntCollar(sx, sy - 11, 22, 26);
             if (aloft) mortarTub(s, sx, sy, true);
-            if (veil < 0.5) heroCrown(s, sx, sy);
+            if (veil < 0.5) heroCrown(s, sx, sy - (wood > 1 ? lshTop(wood) : 0));
             if (s.grief != null && s.grief.st == "neck" && !blink && !s.over) griefNeck(s, sx, sy, fr);   // «Горе верёвочкой»
             if (s.salute != null && veil < 0.5 && !blink && h.fly == null) saluteBack(s, sx, sy);   // Потешные огни
             if (s.league != null && s.league.st == "worn" && !blink && !s.over && veil < 0.5) { leagueFeet(s, sx, sy); leaguePips(s, sx, sy); }   // Сапоги-скороходы
             if (s.fern != null && !blink && !s.over) fernHand(s, sx, sy, fr);   // Цвет папоротника
             if (s.stats.yoke > 0 && veil < 0.5 && !blink) heroYoke(s, sx, sy, fr);   // Коромысло
             poiseRing(s, sx, sy, false);
-            if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, sy, h.facing < 0);   // Небесная кузня
+            if (s.t < s.anvTmp && !s.over && !blink && !(veil > 0)) anvTemper(s, fr, sx, my, h.facing < 0);   // Небесная кузня
             if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
             if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
             if (T(s.molN) && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко

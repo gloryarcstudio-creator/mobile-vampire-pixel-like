@@ -515,6 +515,44 @@ namespace Twilight.Core
                             daze = 0.4,
                         },
                     },
+                    leshy = new CfgHeroLeshy
+                    {
+                        near = 62.0,
+                        elite = 3.0,
+                        boss = 8.0,
+                        need = 5.0,
+                        more = 0.6,
+                        most = 14.0,
+                        up = 1.8,
+                        down = 5.0,
+                        least = 0.25,
+                        stride = 21.0,
+                        @long = 0.5,
+                        ahead = 9.0,
+                        side = 4.0,
+                        wide = 7.0,
+                        r = 13.0,
+                        rh = 15.0,
+                        dmg = 5.0,
+                        per = 10.0,
+                        grow = 0.14,
+                        big = 1.3,
+                        boss2 = 2.0,
+                        kb = 40.0,
+                        daze = 0.15,
+                        bark = 0.2,
+                        rest = 14.0,
+                        loud = 115.0,
+                        lead = 2.5,
+                        trot = 1.5,
+                        ring = 34.0,
+                        stun = 0.8,
+                        guard = 0.6,
+                        hush = 0.7,
+                        quick = 1.12,
+                        sizes = new double[] { 0.25, 0.5, 0.8 },
+                        slack = 0.06,
+                    },
                     crock = new CfgHeroCrock
                     {
                         first = 3.0,
@@ -5866,6 +5904,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                leshy = 0.0,
                 zhmur = 0.0,
                 crock = 0.0,
                 apple = 0.0,
@@ -9782,6 +9821,25 @@ namespace Twilight.Core
                     },
                     mods = new Stats { kolob = 1.0, maxHp = -15.0 },
                 } },
+                { "leshy", new HeroDef
+                {
+                    name = "Леший",
+                    sprite = "leshy",
+                    weapon = "resheto",
+                    cost = 400.0,
+                    alt = 150.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Чем гуще толпа, тем выше он вырастает, и каждый шаг бьёт врагов под ногами" },
+                        new string[]
+                        {
+                            "+",
+                            "Вырос до неба, и кричит «Ау!»: враги сбиваются с пути и бродят кругами. А без врагов он ниже травы, и выстрелы летят мимо",
+                        },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { leshy = 1.0, maxHp = -15.0 },
+                } },
                 { "gorshenya", new HeroDef
                 {
                     name = "Горшеня",
@@ -10055,6 +10113,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "leshy", new TipDef
+                {
+                    run = true,
+                    text = "Враги рядом, и Леший растёт! Не бойся толпы: иди прямо по ней, каждый шаг бьёт оземь. В полный рост он крикнет «Ау!», и враги забродят кругами",
                 } },
                 { "crock", new TipDef
                 {
@@ -11151,7 +11214,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 48.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 49.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

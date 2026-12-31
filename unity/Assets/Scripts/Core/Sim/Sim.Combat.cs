@@ -15,6 +15,7 @@ namespace Twilight.Core
           if (s.shaft != null && s.shaft.ride != null) return false;   // Старая штольня: underground, out of reach of every blow
           if (s.chmIn != null) return false;   // «Пропасть за спиной»: down there, or in the leap
           if (inMortar(s) || s.swap != null) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
+          if (s.lsh != null && T(ENEMIES[by])) dmg *= 1 - CONFIG.hero.leshy.bark * s.lsh.h;   // Леший: his bark
           if (s.moonUp && T(ENEMIES[by])) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
           if (s.clewOn > 0 && T(ENEMIES[by])) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him
           if (s.mitPads > 0 && s.mitWarm > 0 && T(ENEMIES[by])) { mitWard(s, fx, fy); return false; }   // Рукавичка: the warm mitten wards it off
@@ -217,6 +218,7 @@ namespace Twilight.Core
               continue;
             }
             if (h.iframes <= 0 && dx * dx + dy * dy < rr * rr) {
+              if (s.lsh != null && s.lsh.small && flyingShot(z)) { if (!z.over) { z.over = true; s.lshOver++; s.events.Add("lshover"); addFx(s, new Fx { type = "lshover", x = h.x, y = h.y, t = 0, life = 0.4 }); } continue; }   // Леший: over his head
               if (s.stats.shell > 0 && flyingShot(z) && shellTurn(s, z)) continue;   // Перламутровая раковина: it glances off
               z.dead = true;
               var hit = hurtHero(s, z.dmg, z.by, z.x - z.vx * z.t, z.y - z.vy * z.t);   // traced back to where it was shot from

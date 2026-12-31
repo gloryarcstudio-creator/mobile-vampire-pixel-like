@@ -82,6 +82,7 @@ namespace Twilight.Core
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.pave != null && s.pave.road != null && s.pave.road.ph == "run" ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
                 * (s.kol != null && s.kol.R != null ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+                * (s.lsh != null && s.lsh.small ? CONFIG.hero.leshy.quick : 1)   // Леший: lower than the grass
                 * (s.crk != null && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
                 * (s.mol != null && s.mol.st == "play" && s.mol.left > 0 ? CONFIG.hero.apple.chase : 1) * (s.molYoung > s.t ? CONFIG.hero.apple.young : 1)   // Молодильное яблоко: he is «it»; young himself
                 * (s.uhvOn > s.t ? UHV.haste : 1)   // Ухват: with a load on the fork he charges
@@ -285,6 +286,7 @@ namespace Twilight.Core
             if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
             if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
             if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
+            if (s.stats.leshy > 0) lshSystem(s, dt);   // Леший
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка

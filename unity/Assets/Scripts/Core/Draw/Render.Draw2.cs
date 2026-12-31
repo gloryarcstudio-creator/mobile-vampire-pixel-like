@@ -238,11 +238,12 @@ namespace Twilight.Core
             if (Abs(ax - sx) < 13 && ay > sy - 2) over++;
           }
           heroHid += ((over >= 2 ? 1 : over * 0.5) - heroHid) * Min(1, fdt * 9);
-          if (heroHid > 0.03) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
+          double lift = s.lsh != null && fr > 5 ? lshRise(Floor(fr / 6)) : 0;   // Леший: a tall one is seen over the crowd
+          if (heroHid > 0.03 && lift >= 0) {   // blinking after a blow, the body blinks and the ring stays: he is never lost
             var name = heroSprite(s); var list = SP[name]; var sp = list[fr % list.Count]; var img = h.facing < 0 ? sp.f : sp.n;
-            if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
+            if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy + lift, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
             if (Sim.jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
-            else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy - (double)sp.h / 2) - 1); l.globalAlpha = 1; }
+            else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy + lift - (double)sp.h / 2) - 1); l.globalAlpha = 1; }
           }
           if (heroHid > 0.03) heroBar(h, sx, sy, s);
         } else heroHid = 0;
@@ -639,6 +640,7 @@ namespace Twilight.Core
         if (s.bayun != null) bynAir(s, X, Y);   // Кот учёный
         if (s.pave != null) pavAir(s, X, Y);   // Китоврас
         if (s.kol != null) kolAir(s, X, Y);   // Колобок
+        if (s.lsh != null) lshAir(s, X, Y);   // Леший
         if (s.crk != null) crkAir(s, X, Y);   // Горшеня
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (T(s.clewN)) clewFx(s, X, Y);   // Клубок-путеводник
@@ -983,6 +985,7 @@ namespace Twilight.Core
               else if (f.type == "lgland") light(X(f.x), Y(f.y), f.r * PPU * 1.1, (T(f.k) ? 0.95 : 0.6) * (1 - f.t / f.life));
               else if (f.type == "grdclack") light(X(f.x), Y(f.y), T(f.n) ? 64 : 48, 0.9 * (1 - f.t / f.life));
               else if (f.type == "bynsong") { double r = Min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+              else if (f.type == "lshhoot") light(X(s.hero.x), Y(s.hero.y), 150, 0.8 * (1 - f.t / f.life));   // Леший
               else if (f.type == "crkburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));   // Горшеня
               else if (f.type == "kolstrike") light(X(f.x), Y(f.y), 96, 0.9 * (1 - f.t / f.life));   // Колобок
               else if (f.type == "pavhoof") light(X(f.x), Y(f.y), f.r * PPU * 1.3, 0.9 * (1 - f.t / f.life));   // Китоврас

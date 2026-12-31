@@ -236,6 +236,13 @@ const CONFIG = {
           // foe not for `again` s, throws it out, and shots break on it (`w`: how thick it is). `grow`: more damage by the minute; `guard`: s when nobody can hurt him as it opens
           bayun: { way: 180, rest: 0.7, grow: 0.14, guard: 0.45, song: { r: 88, v: 240, cone: 0.5, dmg: 12, kb: 95, daze: 0.4 }, tale: { r: 74, n: 6, nap: 1.8, elite: 0.5, slow: 1.6 },
                    chain: { keep: 9, wait: 0.45, r: 56, w: 7, open: 0.25, hold: 1.1, again: 0.7, dmg: 15, kb: 45, daze: 0.4 } },
+          // Леший (stat leshy), the wood goblin of the old tales, as tall as the crowd round him: foes within `near` of him count (an elite `elite`, a guardian `boss`), past the first, at `need` of them (`more` a minute later on, `most` at the most) he is at his full height. He grows from nothing to
+          // the full in `up` s, shrinks in `down` s. From the height `least` on every `stride` of his way (`long` more at the full) his foot comes down `ahead` of him, to the left, to the right: all within `r` + `rh` × his height are struck for
+          // `dmg` + `per` × his height (`grow`: more by the minute), an elite × `big`, a guardian × `boss2`, thrown `kb`, `daze` s dizzy. His bark takes up to `bark` of every wound. At the full height, every `rest` s at most, he hoots:
+          // plain foes within `loud` lose their way and walk round and round him for `lead` s (× `trot` as fast, `ring` from him) and bite nobody, shots there fall, elites stand `stun` s; `guard` s nobody can hurt him.
+          // `sizes`: the heights at which he looks taller (`slack` lower he looks smaller again). With no more than one near for `hush` s he is lower than the grass: shots fly over him, and he is × `quick` as fast
+          leshy: { near: 62, elite: 3, boss: 8, need: 5, more: 0.6, most: 14, up: 1.8, down: 5, least: 0.25, stride: 21, long: 0.5, ahead: 9, side: 4, wide: 7, r: 13, rh: 15, dmg: 5, per: 10, grow: 0.14, big: 1.3, boss2: 2, kb: 40, daze: 0.15, bark: 0.2,
+                   rest: 14, loud: 115, lead: 2.5, trot: 1.5, ring: 34, stun: 0.8, guard: 0.6, hush: 0.7, quick: 1.12, sizes: [0.25, 0.5, 0.8], slack: 0.06 },
           // Горшеня (stat crock), the potter: a big pot stands on his back `first` s into the run, and `every` s after the last one broke: the wheel turns as he walks, `idle` as fast while he stands. With it there and a foe
           // within `near` of him (from edge to edge), or a shot on its way, he only has to stand still for `stop` s, and he is under it, `r` wide: nobody can hurt him, shots break on it. A wound with the pot ready does the same. Plain foes
           // within `call` hurry there (× `haste`); each one within `reach` of the clay raps on it every `bang` s: one more, an elite `elite`, a guardian `boss`, a shot `shot`. At `full` of them, or after `t` s, it bursts by
@@ -2673,7 +2680,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { zhmur: 0, crock: 0, apple: 0, kolob: 0, pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { leshy: 0, zhmur: 0, crock: 0, apple: 0, kolob: 0, pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3646,6 +3653,13 @@ const HEROES = {
                     ['+', 'Тогда катится сквозь толпу: враги летят кеглями, снаряды ломаются, самого не достать'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { kolob: 1, maxHp: -15 } },
+  // Леший (C392), the wood goblin of the old tales: as tall as the trees in the forest and lower than the grass in the field. The thicker the crowd round him, the taller he is, and each step falls on their heads; at his full height
+  // he hoots, and they lose their way; with nobody near he is too small to be hit (`leshy`; CONFIG.hero.leshy)
+  leshy: { name: 'Леший', sprite: 'leshy', weapon: 'resheto', cost: 400, alt: 150,
+            perks: [['+', 'Чем гуще толпа, тем выше он вырастает, и каждый шаг бьёт врагов под ногами'],
+                    ['+', 'Вырос до неба, и кричит «Ау!»: враги сбиваются с пути и бродят кругами. А без врагов он ниже травы, и выстрелы летят мимо'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { leshy: 1, maxHp: -15 } },
   // Горшеня (C383), the potter of the old tales, whom nobody could outwit. He carries a pot as big as himself on his back; as he stands still among foes he hides under it, they rap on the clay, and as he
   // sets off it bursts and the sherds clear his way (`crock`; CONFIG.hero.crock)
   gorshenya: { name: 'Горшеня', sprite: 'gorshenya', weapon: 'skalka', cost: 400, alt: 190,
@@ -3724,6 +3738,7 @@ const TIPS = {
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
+  leshy:  { run: true, text: 'Враги рядом, и Леший растёт! Не бойся толпы: иди прямо по ней, каждый шаг бьёт оземь. В полный рост он крикнет «Ау!», и враги забродят кругами' },
   crock:  { run: true, text: 'Корчага готова! Остановись, когда враги рядом, и она накроет тебя: никто не достанет. Пусть стучат, трещин станет больше. Пойдёшь, и она лопнет, а черепки полетят туда, куда идёшь' },
   kolob:  { run: true, text: 'Колобок: пробеги мимо врага, не дав себя укусить, и над тобой загорится его мордочка. Соберёшь шесть, покатишься сквозь толпу. Стик поворачивает на ходу, а отпустишь, он сам найдёт, где гуще' },
   pave:   { run: true, text: 'Китоврас: беги прямо, и перед ним ляжет дорога, враги с неё уйдут. Добеги по ней до золотой подковы, не сворачивая: удар копыта побежит назад по всей дороге' },

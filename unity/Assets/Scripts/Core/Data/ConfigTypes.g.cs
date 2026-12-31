@@ -162,6 +162,7 @@ namespace Twilight.Core
         public CfgHeroClack clack;
         public CfgHeroGoat goat;
         public CfgHeroBayun bayun;
+        public CfgHeroLeshy leshy;
         public CfgHeroCrock crock;
         public CfgHeroKolob kolob;
         public CfgHeroPave pave;
@@ -854,6 +855,45 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double kb = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgHeroLeshy
+    {
+        public double near = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double need = double.NaN;
+        public double more = double.NaN;
+        public double most = double.NaN;
+        public double up = double.NaN;
+        public double down = double.NaN;
+        public double least = double.NaN;
+        public double stride = double.NaN;
+        public double @long = double.NaN;
+        public double ahead = double.NaN;
+        public double side = double.NaN;
+        public double wide = double.NaN;
+        public double r = double.NaN;
+        public double rh = double.NaN;
+        public double dmg = double.NaN;
+        public double per = double.NaN;
+        public double grow = double.NaN;
+        public double big = double.NaN;
+        public double boss2 = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double bark = double.NaN;
+        public double rest = double.NaN;
+        public double loud = double.NaN;
+        public double lead = double.NaN;
+        public double trot = double.NaN;
+        public double ring = double.NaN;
+        public double stun = double.NaN;
+        public double guard = double.NaN;
+        public double hush = double.NaN;
+        public double quick = double.NaN;
+        public double[] sizes;
+        public double slack = double.NaN;
     }
 
     public sealed partial class CfgHeroCrock
@@ -5048,6 +5088,7 @@ namespace Twilight.Core
 
     public sealed partial class Stats
     {
+        public double leshy = double.NaN;
         public double zhmur = double.NaN;
         public double crock = double.NaN;
         public double apple = double.NaN;
@@ -5166,7 +5207,7 @@ namespace Twilight.Core
         public double shove = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "zhmur", "crock", "apple", "kolob", "pyatak", "pave", "mitten", "bayun", "clew", "goat", "comb", "clack", "yawn", "gild", "beads", "tale", "vanka", "solo", "yoke", "hat", "quilt", "glass", "cuckoo", "leafHeap", "dollMelt", "horn", "augerMore", "augerSpin", "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
+        public static readonly string[] Keys = { "leshy", "zhmur", "crock", "apple", "kolob", "pyatak", "pave", "mitten", "bayun", "clew", "goat", "comb", "clack", "yawn", "gild", "beads", "tale", "vanka", "solo", "yoke", "hat", "quilt", "glass", "cuckoo", "leafHeap", "dollMelt", "horn", "augerMore", "augerSpin", "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -5175,6 +5216,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "leshy": return leshy;
                     case "zhmur": return zhmur;
                     case "crock": return crock;
                     case "apple": return apple;
@@ -5298,6 +5340,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "leshy": leshy = value; return;
                     case "zhmur": zhmur = value; return;
                     case "crock": crock = value; return;
                     case "apple": apple = value; return;
