@@ -1454,6 +1454,16 @@ const CONFIG = {
                     after: [0.55, 1.15], sway: 0.5, gen: 4, most: 80, daze: 0.35,
                     foe: { len: 42, half: 0.8, dmg: 7, kb: 150, self: 0.06 }, elite: { len: 80, half: 0.8, dmg: 16, kb: 220, self: 0.04 },
                     boss: { len: 130, half: 0.7, dmg: 40, kb: 280, self: 0.01, after: 1.6 }, bless: 10, heal: 3 },
+          // Орёл или решка: a coin found lying heads up brings luck. `first` s after the omen, and `every` s after the last toss is over, as soon as `need` foes are within `sees`, a big old coin
+          // drops from the sky (`air` s) `ahead` of the way he runs, give or take `lean` rad, and spins there for `lie` s: each side is up for `side` s, and it takes `flip` s to turn over (picked up
+          // then, it counts as the side that comes). Within `r` of it he picks it up, and the side is what he gets. If nobody does, it falls by itself with `weak` of the strength. The same side
+          // `row` times running counts `more` times as much, and the count begins again. Heads: an eagle flies out of it, `rise` s, and stoops `n` times, one in `gap` s, from `high` above, on the
+          // strongest elite or guardian within `sees` (not over `twice` times each), or where the crowd is thickest; `r` round it is struck (`dmg` × the growth of the foes' health and `part` of it).
+          // Tails: a cage comes down (`fall` s) on the thickest knot within `far`, at least `clear` from him, `r` wide (`wide` times that when it counts double). Plain foes in it stay in for `hold` s,
+          // bite nobody outside it, and every blow is worth `frail` more on them; whoever walks in between the bars doesn't get out either. Then it shuts (`shut` s) and strikes all it holds. `elite`, `boss`: so much of their health
+          eagle: { first: 5, every: 7, need: 5, sees: 130, ahead: 48, lean: 0.7, air: 0.7, lie: 9.5, side: 1, flip: 0.24, r: 14, row: 3, more: 2, weak: 0.6, elite: 0.12, boss: 0.02,
+                   bird: { rise: 0.7, n: 5, gap: 0.62, high: 46, past: 26, sees: 130, twice: 2, r: 26, dmg: 14, part: 0.3, kb: 90, daze: 0.8 },
+                   cage: { fall: 0.5, r: 42, wide: 1.3, clear: 10, far: 72, hold: 4.5, frail: 0.35, shut: 0.35, dmg: 12, part: 0.35, kb: 70, daze: 1 } },
           // Упала вилка: a fork, a spoon or a knife has dropped from the table: a guest is on his way. `first` s after the omen, and `every` s after the last one is picked up, as soon as
           // `need` foes are within `sees`, one of them (the fork, then the spoon, then the knife), as big as a house, hangs over the field: its shadow runs `ahead` before the hero, the way
           // he runs, and swings round him as he turns (`turn` rad/s). Once he has stood still for `still` s (not within `ready` s of its coming) it falls where the shadow is; `hang` s after
@@ -3658,6 +3668,7 @@ const OMENS = {
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
   sneeze: { name: 'Чих к правде', icon: 'iOmenSneeze', text: 'Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»' },
+  eagle: { name: 'Орёл или решка', icon: 'iOmenEagle', text: 'Раз в 7 секунд на дороге крутится монета. Подними её орлом, и орёл пять раз ударит по самым крепким. Решкой, и на толпу рухнет клетка. Трижды подряд одной стороной: вдвое сильнее' },
   guest: { name: 'Упала вилка', icon: 'iOmenGuest', text: 'Раз в 7 секунд впереди тебя виснет огромная вилка, ложка или нож, враги сбегаются под тень поглазеть. Остановись, и прибор рухнет. После третьего гость смахнёт толпу со стола' },
   rooster: { name: 'Третьи петухи', icon: 'iOmenRooster', text: 'Петух кричит трижды, и с края встаёт заря. Нечисть на свет не ступит, а кого он застал, тот слепнет и горит. Встреть на свету третий крик, и заря хлынет по всему полю' },
   crane: { name: 'Журавлиный клин', icon: 'iOmenCrane', text: 'Раз в 16 секунд летит журавлиный клин. Догони тень вожака, и журавли закружат колесом: собьют крыльями врагов и выстрелы. Потом клин умчится вперёд и расчистит дорогу' },
@@ -3711,6 +3722,7 @@ const TIPS = {
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   sneeze: { run: true, text: 'Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее' },
+  eagle: { run: true, text: 'Монета на счастье! Она переворачивается: подбеги и подними той стороной, какая нужна. Орёл бьёт элиту и стражей, решка запирает толпу в клетку. Третий раз подряд та же сторона, и сила двойная' },
   guest: { run: true, text: 'Упала вилка — жди гостя! Тень прибора бежит впереди тебя, враги сбегаются под неё поглазеть и не кусают. Набралась толпа — остановись! Вилка накалывает, ложка оглушает, нож режет вдоль. После третьего придёт гость' },
   rooster: { run: true, text: 'Петух поёт, встаёт заря! Беги на свет: враги столпятся у его края, но не войдут. Дождись там третьего крика, и свет хлынет на всех, а больнее всего на тех, кто стоял у самой черты' },
   crane: { run: true, text: 'Летят журавли! Встань в золотой круг, в тень вожака, и крикни: «Колесом дорога!» Журавли закружат вокруг тебя, а потом клин расчистит путь туда, куда ты бежишь' },
@@ -3973,6 +3985,7 @@ const ACHIEVEMENTS = {
   buffWon: { name: 'Кот, кот, на чём стоишь?', text: 'Выиграй в жмурки 12 раз за один забег: водящий ловит восьмерых и больше', stat: 'zhmWon', goal: 12, gold: 120 },
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
   rolledUp: { name: 'Раскатал губу', text: 'Намотай толстый рулет, от восьми врагов, 50 раз за один забег', stat: 'sklFull', goal: 50, gold: 120 },
+  goldCage: { name: 'Золотая клетка', text: 'Орёл или решка: запри в одной клетке 40 врагов', stat: 'eglBest', goal: 40, gold: 120 },
   guestSwept: { name: 'Крошки со стола', text: 'Пусть гость смахнёт за один раз 45 врагов', stat: 'gstBest', goal: 45, gold: 120 },
   thirdCock: { name: 'До третьих петухов', text: 'Застань одной зарёй 150 врагов', stat: 'dwnBest', goal: 150, gold: 120 },
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },

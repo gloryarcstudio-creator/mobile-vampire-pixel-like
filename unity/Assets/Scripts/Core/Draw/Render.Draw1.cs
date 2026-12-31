@@ -1527,6 +1527,7 @@ namespace Twilight.Core
         if (s.cat != null) catGround(s, X, Y);   // Чёрная кошка: her paw prints
         if (s.china != null || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
         if (s.sneeze != null && !s.over) sneezeGround(s, X, Y);   // Чих к правде
+        if (s.eagle != null && !s.over) eglGround(s, X, Y);   // Орёл или решка
         if (s.guest != null && !s.over) gstGround(s, X, Y);   // Упала вилка
         if (s.rooster != null && !s.over) dawnGround(s, X, Y);   // Третьи петухи
         if (s.crane != null && !s.over) craneGround(s, X, Y);   // Журавлиный клин

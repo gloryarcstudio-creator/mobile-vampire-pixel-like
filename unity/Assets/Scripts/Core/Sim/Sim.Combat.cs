@@ -296,6 +296,7 @@ namespace Twilight.Core
             * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
             * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits["toy"].frail : 1)   // Заводная элита: her spring broken, she's helpless
             * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
+            * (e.eglT > s.t ? 1 + CONFIG.omen.eagle.cage.frail : 1)   // Орёл или решка: in the cage
             * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
             * (e.napT > 0 && !s.softHit ? 1 + napDeep(s) : 1)   // Сон-трава: asleep
             * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker

@@ -10713,6 +10713,71 @@ function mkTurnip(f) {
   if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Орёл или решка. `eglcoin`: the coin turning about its upright axis, sixteen frames: 0 heads (an eagle's head on gold), 8 tails (a lattice on silver), 4 and 12 edge on; `eglbird`: the golden eagle, f = which way it
+// looks (sixteen, 0 to the right, on round with the sun) × 4 + 0 wings up, 1 level, 2 down, 3 stooping with its claws out; `eglshade`: its shadow, sixteen ways × 2 (wide, folded); `eglbar`: a bar of the golden cage (1: a glint)
+const EGL_GOLD = ['#5a2606', '#a3560c', '#e69a1e', '#ffd04e', '#fff3b4'], EGL_WING = ['#3a1608', '#7a380e', '#b8661a', '#e8a038'], EGL_HEAD = ['#b09468', '#f0e2bc', '#ffffff'], EGL_STEEL = ['#22305a', '#4a6296', '#8eaad4', '#cfe0f6', '#ffffff'];
+const EGL_FACE = ['....#######......', '...#wwwwwww##....', '..#wwwwwwwwww#...', '.#wwwwwww##www#..', '.#wwwwwww#oww##..', '#wwwwwwwwwwwyyy#.', '#wwwwwwwwwwyyyyy#', '#wwwwwwwwwyyy#yy#', '#wwwwwwwww###.#y#', '#wwwwwwwww#....#.', '#bwwwwwwwww#.....', '.#bwbwwwwbww#....', '.#bbbwbwwbbww#...', '..#bbbbwbbbbbb#..', '...#bbbbbbbbbb#..', '....##bbbbbb##...', '......######.....'], EGL_INK = { '#': '#5e2204', w: '#fffaf0', b: '#a3560c', y: '#ff8a1e', o: '#c81e28' };
+function mkEglCoin(f) {
+  const p = PF.create(29, 29), a = f / 16 * Math.PI * 2, w = Math.abs(Math.cos(a)), heads = Math.cos(a) > 0, G = heads ? EGL_GOLD : EGL_STEEL, R0 = 12.4, cx = 14.5, cy = 14.5, th = 2.6 * Math.abs(Math.sin(a)), W = Math.max(0.6, R0 * w);
+  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) {   // the edge, ribbed
+    const v = (y + 0.5 - cy) / R0; if (Math.abs(v) > 1) continue;
+    const h = Math.sqrt(1 - v * v) * W + th; if (Math.abs(x + 0.5 - cx) < h) PF.px(p, x, y, y % 2 ? '#a3560c' : '#ffd04e');
+  }
+  for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) {
+    const u = (x + 0.5 - cx) / W, v = (y + 0.5 - cy) / R0, r = Math.hypot(u, v); if (r > 1 || w < 0.12) continue;
+    const lit = -u * 0.5 - v * 0.7; let c = r > 0.84 ? G[lit > 0.2 ? 4 : lit > -0.35 ? 3 : 2] : r > 0.76 ? G[lit > 0.1 ? 1 : 2] : G[lit > 0.35 ? 3 : lit > -0.45 ? (heads ? 3 : 2) : 2];
+    if (r < 0.8) {
+      const i = Math.floor(u * R0 + 8.5), j = Math.floor(v * R0 + 8.5);
+      if (heads) { const q = (EGL_FACE[j] || '')[i]; if (EGL_INK[q]) c = q === 'w' && lit < -0.1 ? '#e4d4b0' : EGL_INK[q]; }
+      else { const m = ((i - j) % 8 + 8) % 8, n = ((i + j) % 8 + 8) % 8; if (m < 2 || n < 2) c = EGL_STEEL[0]; else if (m === 2 || n === 2) c = EGL_STEEL[4]; }
+    }
+    PF.px(p, x, y, c);
+  }
+  return PF.outline(p);
+}
+function eglBones(a, w) {   // where its joints are on the picture: `at` along it, across, up
+  const ux = Math.cos(a), uy = Math.sin(a), at = (l, m, z) => [32 + l * ux - m * uy, 32 + (l * uy + m * ux) * 0.8 - z * 0.75], p1 = [0.5, 0.14, -0.34, 0.5][w], p2 = [0.78, 0.05, -0.55, -0.1][w], L1 = w === 3 ? 8 : 11, L2 = w === 3 ? 6 : 12, b = w === 3 ? -7 : 0;
+  const wing = m => {
+    const y1 = 2 + L1 * Math.cos(p1), z1 = L1 * Math.sin(p1), y2 = y1 + L2 * Math.cos(p2), z2 = z1 + L2 * Math.sin(p2);
+    return { sh: at(6, m * 2, 0), wr: at(8 + b * 0.2, m * y1, z1), tip: at(4 + b, m * y2, z2), tb: at(-4 + b * 1.3, m * (y2 - 2), z2 - 0.5), wb: at(-7 + b * 0.7, m * y1, z1 - 0.5), bb: at(-6, m * 1.6, 0), out: q => at(3 - q * 8 + b * (1 + q * 0.3), m * (y2 + (w === 3 ? 1 : 4.4 - Math.abs(q - 0.3) * 2)), z2 + 4 * Math.sin(p2)), up: p1 };
+  };
+  return { at, wing };
+}
+function mkEglBird(f) {
+  const p = PF.create(64, 64), a = Math.floor(f / 4) / 16 * Math.PI * 2, w = f % 4, { at, wing } = eglBones(a, w), L = (q, r, c) => PF.line(p, q[0], q[1], r[0], r[1], c), far = Math.cos(a) >= 0 ? -1 : 1, mid = (q, r, t) => [q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t];
+  const c = (q, r, r0, r1, Q, o) => PF.capsule(p, q[0], q[1], r[0], r[1], r0, r1, Q, o);
+  const side = m => {
+    const W = wing(m), under = (W.up > 0) === (m === -far);
+    for (let i = 0; i < 5; i++) { const s = mid(W.tip, W.tb, i / 4), e = W.out(i / 4); c(s, e, 1.3, 0.7, EGL_WING.slice(0, 3), { rim: false, bias: 0.4 }); }   // fingers
+    PF.poly(p, [W.wr, W.tip, W.tb, W.wb], EGL_WING, { bias: under ? 0.15 : 0.4, sideShade: 0.3, vShade: 0.3 });
+    PF.poly(p, [W.sh, W.wr, W.wb, W.bb], under ? EGL_WING : EGL_GOLD.slice(1), { bias: 0.35, sideShade: 0.2, vShade: 0.3 });
+    L(W.sh, W.wr, EGL_GOLD[under ? 2 : 4]); L(W.wr, W.tip, EGL_GOLD[under ? 2 : 3]);
+    for (const q of [0.3, 0.55, 0.8]) L(mid(W.wr, W.tip, q), mid(W.wb, W.tb, q), EGL_WING[0]);
+    for (const q of [0.4, 0.75]) L(mid(mid(W.sh, W.wr, q), mid(W.bb, W.wb, q), 0.45), mid(W.bb, W.wb, q), EGL_WING[1]);
+  };
+  side(far);
+  for (const m of [-1, -0.35, 0.35, 1]) c(at(-6, m * 1.4, 0), at(-14, m * 5, -0.5), 1.6, 1.9, EGL_HEAD, { rim: false, bias: 0.4 });   // a white fan of a tail
+  if (w === 3) for (const m of [-1, 1]) { L(at(2, m * 2.4, -3), at(9, m * 3, -9), '#ffb01e'); for (const q of [-1.6, 0, 1.6]) L(at(9, m * 3, -9), at(12, m * 3 + q, -11), '#3a1608'); }   // its claws
+  c(at(-6, 0, 0), at(5, 0, 0.6), 3.4, 3.5, EGL_GOLD, { bias: 0.3 });
+  c(at(7, 0, 1.6), at(10, 0, 2), 2.7, 2.4, EGL_HEAD, { bias: 0.45 });
+  L(at(12.4, 0, 1.6), at(14.4, 0, 0.4), '#ffb01e'); const b = at(13.4, 0, 1.2), y = at(10.6, 0, 3.6); PF.px(p, Math.round(b[0]), Math.round(b[1]), '#ff8a00'); PF.px(p, Math.round(y[0]), Math.round(y[1]), '#2a0a04');
+  side(-far);
+  return PF.outline(p);
+}
+function mkEglShade(f) {
+  const p = PF.create(64, 64), a = Math.floor(f / 2) / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), k = f % 2 ? 0.55 : 1, C = ['#0c0a22', '#0c0a22', '#0c0a22'], at = (l, m) => [32 + l * ux - m * uy, 32 + (l * uy + m * ux) * 0.8];
+  for (const m of [-1, 1]) PF.poly(p, [at(6, m), at(8, m * 12 * k), at(4, m * 27 * k), at(-5, m * 25 * k), at(-7, m * 12 * k), at(-6, m)], C);
+  for (const [x, y, r, q] of [[-6, 9, 3.4, 2.4], [-14, -6, 5, 2]]) { const b = at(x, 0), e = at(y, 0); PF.capsule(p, b[0], b[1], e[0], e[1], r, q, C); }
+  return p;
+}
+function mkEglBar(f) {
+  const p = PF.create(9, 44);
+  PF.capsule(p, 4.5, 9, 4.5, 42, 1.5, 1.5, EGL_GOLD, { rim: false, bias: 0.4 });
+  PF.poly(p, [[4.5, 0.6], [7.2, 6], [4.5, 9], [1.8, 6]], EGL_GOLD, { bias: 0.5, rim: false });
+  for (const y of [11, 25, 38]) PF.ellipse(p, 4.5, y, 2.6, 1.7, EGL_GOLD, { bias: 0.4 });
+  PF.line(p, 4, 12, 4, 37, f ? '#ffffff' : '#ffd04e');
+  return PF.outline(p);
+}
 // Упала вилка. `gstfork`: a fork as tall as a house, its tines in the ground, bone and gilt; `gstspoon`: a painted wooden spoon on its bowl, black, red and gold; `gstknife`: a knife that lies
 // pointing right, its handle blue and white china; `gsthand`: the guest's hand from above, 0 open, 1 closed on something; `gstpalm`: his hand held edgewise, sweeping to the right (0–1);
 // `gstsleeve`: a length of his linen sleeve, laid end to end up to the edge of the screen; `gstcake`: a honey-cake in white icing (1: a glint)
@@ -13153,6 +13218,10 @@ const SPRITES = {
   lgfoot:    { n: 11, make: mkLgFoot },
   snzfeather: { n: 16, make: mkSneezeFeather },
   snzpuff:   { n: 6, make: mkSneezePuff },
+  eglcoin:   { n: 16, make: mkEglCoin },   // Орёл или решка
+  eglbird:   { n: 64, make: mkEglBird },
+  eglshade:  { n: 32, make: mkEglShade },
+  eglbar:    { n: 2, make: mkEglBar },
   gstfork:   { n: 1, make: mkGstFork },
   gstspoon:  { n: 1, make: mkGstSpoon },
   gstknife:  { n: 1, make: mkGstKnife },
@@ -13584,6 +13653,14 @@ Object.assign(ICON_MAKERS, {
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
     PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
     for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
+  iOmenEagle: p => { omenSky(p);   // Орёл или решка: a coin, gold with a wing on this side, silver with a lattice on that
+    for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) {
+      const u = x - 8, v = y - 8, r = Math.hypot(u, v); if (r > 6.6) continue;
+      const g = u < 0; PF.px(p, x, y, r > 5.6 ? (g ? (v < 1 ? '#fff3b4' : '#a3560c') : (v < 1 ? '#ffffff' : '#4a6296')) : g ? '#ffd04e' : '#8eaad4');
+    }
+    ['..###', '.#www', '#wwww', '#wwow', '#wwyy', '#wwyy', '#bww#', '.#bbw', '..###'].forEach((L, y) => [...L].forEach((c, x) => { if (EGL_INK[c]) PF.px(p, x + 3, y + 4, EGL_INK[c]); }));
+    for (let y = 3; y < 14; y++) for (let x = 9; x < 14; x++) if (Math.hypot(x - 8, y - 8) <= 5.4) { if ((x + y) % 4 === 0 || (x - y + 16) % 4 === 0) PF.px(p, x, y, '#22305a'); }
+    for (let y = 2; y < 15; y++) PF.px(p, 8, y, '#2a1030'); },
   iOmenGuest: p => { omenSky(p);   // Упала вилка: a fork that falls, two strokes of its flight behind it
     const C = { w: '#ffffff', s: '#c4d2ea', d: '#6c7a9c', k: '#140818', g: '#ffce52', o: '#c8780e' }, M = ['.kk.kk.kk.', '.kwkkwkkwk', '.kwkkwkkwk', '.kwkkwkkwk', '.kswsswssk', '..kdsssdk.', '...kdsdk..', '....kwk...', '....kgk...', '....kok...', '....kgk...', '....kkk...'];
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, 13 - y, C[c]); }));

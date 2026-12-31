@@ -9327,6 +9327,84 @@ function createRenderer(canvas) {
     l.globalAlpha = 1;
   }
 
+  // Орёл или решка (eagleStep in core.js). `eglGround`: the ring round the coin, gold for heads, blue for tails, going out as its time runs, the eagle's shadow, where the cage comes down; `eglCoin`: the coin;
+  // `eglBarDraw`: one bar of the cage and the hoops from it to the next; `eglAir`: the cage on its way down, its dome, the eagle; `eglFx`: sparks, the stoop, dust, the bars together
+  const EGL_N = 26, EGL_FLAP = [0, 1, 2, 1];
+  function eglTurn(k, C) { const P = C.side + C.flip, n = Math.floor(k.t / P), u = k.t - n * P; return { base: (k.s0 + n) % 2 * 8, q: u < C.side ? 0 : (u - C.side) / C.flip, left: Math.max(0, 1 - u / C.side) }; }
+  const eglR = k => k.st === 'shut' ? k.r + (8 - k.r) * Math.pow(Math.min(1, k.t / CONFIG.omen.eagle.cage.shut), 2) : k.r;
+  const eglZ = k => k.st === 'fall' ? 200 * (1 - Math.pow(Math.min(1, k.t / CONFIG.omen.eagle.cage.fall), 2)) : 0;
+  function eglRing(x, y, r, n, turn, col, part, z) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + turn, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r); l.fillStyle = '#2a1030'; l.fillRect(px - 1, py, z, z); l.fillStyle = i / n < part ? col : '#6a5a80'; l.fillRect(px - 1, py - 1, z, z); } }
+  function eglGround(s, X, Y) {
+    const k = s.eagle, C = CONFIG.omen.eagle;
+    if (k.st === 'drop' || k.st === 'spin') {
+      const x = X(k.x), y = Y(k.y), T = eglTurn(k, C), spin = k.st === 'spin', tail = eglSide(k, C), q = spin ? 1 : Math.min(1, k.t / 0.25), col = !spin ? '#ffffff' : tail ? '#9fd0ff' : '#ffd45a', R0 = C.r * PPU;
+      if (C.lie - k.t < 1.6 && spin && Math.floor(s.t * 9) % 2) l.globalAlpha = 0.4; else l.globalAlpha = q;
+      if (spin) { l.globalAlpha *= 0.2; l.fillStyle = col; l.beginPath(); l.arc(x, y, R0, 0, Math.PI * 2); l.fill(); l.globalAlpha = q; }
+      eglRing(x, y, R0, 24, -Math.PI / 2, col, spin ? (T.q ? 1 : T.left) : 1, 3); l.globalAlpha = 1;
+    }
+    if (k.st === 'bird') { l.globalAlpha = 0.34 - k.bz * 0.002; spr('eglshade', craneDir(k.ba) * 2 + (k.u > 0 && k.bz < 26 ? 1 : 0), X(k.bx), Y(k.by), false, false); l.globalAlpha = 1; }
+    if (k.st === 'fall' || k.st === 'cage' || k.st === 'shut') {
+      const x = X(k.cx), y = Y(k.cy), R0 = eglR(k) * PPU, q = k.st === 'fall' ? Math.min(1, k.t / CONFIG.omen.eagle.cage.fall) : 1;
+      l.globalAlpha = 0.12 + 0.14 * q; l.fillStyle = k.st === 'fall' ? '#180a28' : '#ffd45a'; l.beginPath(); l.arc(x, y, R0, 0, Math.PI * 2); l.fill();
+      if (k.st === 'fall') { l.globalAlpha = 1; eglRing(x, y, R0, 40, s.t * 0.8, Math.floor(s.t * 10) % 2 ? '#ffffff' : '#ffd45a', 1, 3); }
+      l.globalAlpha = 1;
+    }
+  }
+  function eglCoin(s, k, X, Y) {
+    const C = CONFIG.omen.eagle, x = X(k.x), y = Y(k.y), T = eglTurn(k, C);
+    if (k.st === 'drop') { const q = Math.min(1, k.t / C.air), z = 230 * (1 - q * q); shadow(x, y, 6 + 14 * q); spr('eglcoin', Math.floor(k.t * 34), x, y - 15 - z, false, false); return; }
+    if (C.lie - k.t < 1.6 && Math.floor(s.t * 9) % 2) return;
+    const z = T.q ? Math.sin(T.q * Math.PI) * 9 : Math.abs(Math.sin(s.t * 3)) * 2, f = T.q ? Math.round(T.q * 8) : [0, 0, 1, 0, 0, 15][Math.floor(s.t * 5) % 6];
+    shadow(x, y, 20); spr('eglcoin', (T.base + f) % 16, x, y - 15 - z, false, false);
+    if (!T.q && T.left > 0.7) { const u = (1 - T.left) / 0.3; l.globalAlpha = 1 - u; l.strokeStyle = T.base ? '#cfe0f6' : '#fff3b4'; l.lineWidth = 2; l.beginPath(); l.arc(x, y - 15 - z, 14 + u * 9, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; }
+  }
+  function eglSpot(k, i, X, Y) { const a = (i + 0.5) / EGL_N * Math.PI * 2, r = eglR(k) * PPU; return [X(k.cx) + Math.cos(a) * r, Y(k.cy) + Math.sin(a) * r]; }
+  function eglBarDraw(s, k, i, X, Y, z) {
+    const [x, y] = eglSpot(k, i, X, Y), [x2, y2] = eglSpot(k, (i + 1) % EGL_N, X, Y), sh = k.st === 'cage' && k.t < 0.3 ? Math.round(Math.sin(k.t * 60 + i) * 2 * (1 - k.t / 0.3)) : 0;
+    for (const [h, c, w] of [[8, '#3a1608', 4], [8, '#e69a1e', 2], [32, '#3a1608', 4], [32, '#ffd04e', 2]]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.moveTo(Math.round(x) + sh, Math.round(y - h - z)); l.lineTo(Math.round(x2) + sh, Math.round(y2 - h - z)); l.stroke(); }
+    spr('eglbar', (i + Math.floor(s.t * 12)) % EGL_N === 0 ? 1 : 0, x + sh, y - 19 - z, false, false);
+  }
+  function eglDome(k, X, Y, z) {
+    const x = X(k.cx), y = Y(k.cy), r = eglR(k) / k.r, top = y - 32 - z - 46 * (0.5 + 0.5 * r) - k.r * PPU * r * 0.25;
+    for (const [c, w, al] of [['#3a1608', 3, 0.45], ['#ffd04e', 1, 0.9]]) {
+      l.globalAlpha = al; l.strokeStyle = c; l.lineWidth = w;
+      for (let i = 0; i < EGL_N; i += 2) { const [bx, by] = eglSpot(k, i, X, Y); l.beginPath(); l.moveTo(bx, by - 34 - z); l.quadraticCurveTo(x + (bx - x) * 0.8, top + (by - y) * 0.3 + 4, x, top); l.stroke(); }
+    }
+    l.globalAlpha = 1; l.fillStyle = '#3a1608'; l.fillRect(Math.round(x) - 5, Math.round(top) - 7, 10, 9); l.fillStyle = '#ffd04e'; l.fillRect(Math.round(x) - 4, Math.round(top) - 6, 8, 7); l.fillStyle = '#3a1608'; l.fillRect(Math.round(x) - 2, Math.round(top) - 4, 4, 3); l.fillStyle = '#fff3b4'; l.fillRect(Math.round(x) - 4, Math.round(top) - 6, 3, 1);
+  }
+  function eglAir(s, X, Y) {
+    const k = s.eagle, C = CONFIG.omen.eagle;
+    if (k.st === 'fall') { const z = eglZ(k); for (let j = 0; j < EGL_N; j++) { const i = (EGL_N - EGL_N / 4 - 1 - (j % 2 ? (j + 1) / 2 : -j / 2) + EGL_N * 2) % EGL_N; eglBarDraw(s, k, Math.floor(i), X, Y, z); } }
+    if (k.st === 'fall' || k.st === 'cage' || k.st === 'shut') eglDome(k, X, Y, eglZ(k));
+    if (k.st !== 'bird') return;
+    const q = k.u / C.bird.gap, dive = k.u > 0 && q > 0.16 && q < 0.6, x = X(k.bx), y = Y(k.by) - 10 - k.bz * PPU, f = craneDir(k.ba) * 4 + (dive ? 3 : EGL_FLAP[Math.floor(s.t * 11) % 4]);
+    if (dive && q < 0.5) { l.fillStyle = '#fff3b4'; for (let i = 0; i < 6; i++) { const m = (i - 2.5) * 5, d = 16 + i * 7 % 11; l.globalAlpha = 0.55; for (let j = 0; j < 5; j++) l.fillRect(Math.round(x - Math.cos(k.ba) * (d + j * 5) - Math.sin(k.ba) * m), Math.round(y - Math.sin(k.ba) * (d + j * 5) * 0.8 + Math.cos(k.ba) * m - j * 5), 2, 2); } l.globalAlpha = 1; }
+    if (k.big) glow(x, y, 34, 'rgba(255,210,90,A)', 0.35);
+    spr('eglbird', f, x, y, false, false);
+  }
+  function eglFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    if (f.type === 'eglaway') { const d = 150 * q * q + 30 * q; l.globalAlpha = Math.min(1, (1 - q) * 3); spr('eglbird', craneDir(f.a) * 4 + EGL_FLAP[Math.floor(f.t * 11) % 4], x + Math.cos(f.a) * d, y - 10 - f.z * PPU + Math.sin(f.a) * d * 0.6 - 210 * q * q, false, false); l.globalAlpha = 1; return; }
+    if (f.type === 'eglburst') {   // the coin rings out: gold or silver
+      const C = f.k ? ['#ffffff', '#9fd0ff', '#4a6296'] : ['#ffffff', '#ffd04e', '#e69a1e'], R0 = f.big ? 62 : 40;
+      for (let j = 0; j < (f.big ? 3 : 2); j++) { const u = Math.min(1, e * 1.2 - j * 0.18); if (u <= 0) continue; l.globalAlpha = 1 - q; l.strokeStyle = C[j]; l.lineWidth = 3 - j; l.beginPath(); l.arc(x, y - 10, R0 * u, 0, Math.PI * 2); l.stroke(); }
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, d = (12 + i * 17 % 26) * e; l.globalAlpha = 1 - q * q; l.fillStyle = C[i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 14 + Math.sin(a) * d - Math.sin(q * Math.PI) * 16), i % 3 ? 2 : 3, i % 3 ? 2 : 3); }
+      l.globalAlpha = 1; return;
+    }
+    const R0 = f.r * PPU;
+    if (f.type === 'eglstoop') {   // three claw marks, a ring, feathers
+      l.globalAlpha = 1 - q; l.strokeStyle = '#ffffff'; l.lineWidth = 3 - 2 * q; l.beginPath(); l.arc(x, y, Math.max(1, R0 * e), 0, Math.PI * 2); l.stroke();
+      if (q < 0.7) for (const m of [-1, 0, 1]) { const c = Math.cos(f.a), n = Math.sin(f.a), h = R0 * (0.75 - Math.abs(m) * 0.15), u = Math.min(1, q * 4); for (const [col, w] of [['#5e2204', 6], ['#ffd04e', 4], ['#ffffff', 2]]) { l.globalAlpha = 1 - q / 0.7; l.strokeStyle = col; l.lineWidth = w; l.beginPath(); l.moveTo(x - c * h - n * m * 12, y - n * h + c * m * 12); l.lineTo(x - c * h - n * m * 12 + c * h * 2 * u, y - n * h + c * m * 12 + n * h * 2 * u); l.stroke(); } }
+      for (let i = 0; i < 9; i++) { const a = i * 2.399 + f.seed, d = (10 + i * 11 % 22) * e; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = ['#ffd04e', '#fffaf0', '#a3560c'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d + Math.sin(q * 9 + i) * 2), Math.round(y - 8 + Math.sin(a) * d - 12 * e + 18 * q * q), i % 2 ? 4 : 3, 2); }
+      l.globalAlpha = 1; return;
+    }
+    const slam = f.type === 'eglslam', r = slam ? R0 * (1 + 0.25 * e) : R0 * (0.2 + 0.9 * e);   // dust along the bars, or a flash from the middle
+    l.globalAlpha = (1 - q) * 0.9; l.strokeStyle = slam ? '#e8d8b4' : '#ffffff'; l.lineWidth = slam ? 4 - 3 * q : 3; l.beginPath(); l.arc(x, y, Math.max(1, r), 0, Math.PI * 2); l.stroke();
+    if (!slam) { l.globalAlpha = (1 - q) * 0.35; l.fillStyle = '#ffd04e'; l.beginPath(); l.arc(x, y, Math.max(1, r), 0, Math.PI * 2); l.fill(); }
+    for (let i = 0; i < 30; i++) { const a = i * 2.399 + f.seed, d = slam ? R0 + (4 + i * 7 % 14) * e : R0 * e * (0.3 + i * 13 % 17 / 17 * 0.9); l.globalAlpha = 1 - q; l.fillStyle = (slam ? ['#e8d8b4', '#a87a48', '#fff6da'] : ['#ffd04e', '#ffffff', '#e69a1e'])[i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - Math.sin(q * Math.PI) * (5 + i * 5 % 9)), i % 3 ? 3 : 4, i % 3 ? 2 : 3); }
+    l.globalAlpha = 1;
+  }
+
   // Упала вилка (guestStep in core.js). `gstGround`: the shadow of what hangs, in a gold ring, the knife where it lies, the band the guest's hand will sweep, the honey-cake; `gstDraw`: the fork and the spoon
   // standing in the crowd; `gstAir`: what hangs and falls, the hands; `gstFx`: the ground broken, the ring of the spoon, the slit, crumbs
   const gstTurn = a => Math.round(a / (Math.PI / 48)) * Math.PI / 48;
@@ -14063,6 +14141,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
+    if (s.eagle && !s.over) eglGround(s, X, Y);   // Орёл или решка
     if (s.guest && !s.over) gstGround(s, X, Y);   // Упала вилка
     if (s.rooster && !s.over) dawnGround(s, X, Y);   // Третьи петухи
     if (s.crane && !s.over) craneGround(s, X, Y);   // Журавлиный клин
@@ -14290,6 +14369,11 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.grdSeq > 0 && !s.over) for (const w of s.weapons) if (w.figs) for (const F of w.figs) if (F.st === 'set') actors.push({ grdF: F, grdK: WEAPONS[w.id].evolved ? 1 : 0, x: F.x, y: F.y });   // Городки
     if (s.domLaid > 0 && !s.over) for (const w of s.weapons) if (w.doms) for (const R of w.doms) for (const p of R.L) if (p.f < DOMINO.drop) actors.push({ domP: p, domR: R, domK: WEAPONS[w.id].evolved ? 1 : 0, x: p.x, y: p.y + 7 / PPU - CONFIG.bog.foot });   // Каменное домино
     if (s.depart) for (const p of s.depart.posts) actors.push({ depP: p, x: p.x, y: p.y + 8 / PPU - CONFIG.bog.foot });   // Присядем на дорожку: the milestones
+    if (s.eagle && !s.over) {   // Орёл или решка: the coin, the bars of the cage
+      const k = s.eagle, foot = CONFIG.bog.foot;
+      if (k.st === 'drop' || k.st === 'spin') actors.push({ eglC0: k, x: k.x, y: k.y - foot });
+      if (k.st === 'cage' || k.st === 'shut') for (let i = 0; i < EGL_N; i++) { const a = (i + 0.5) / EGL_N * Math.PI * 2; actors.push({ eglB: k, i, x: k.cx + Math.cos(a) * eglR(k), y: k.cy + Math.sin(a) * eglR(k) - foot }); }
+    }
     if (s.guest && !s.over && s.guest.st === 'lie' && s.guest.i < 2) actors.push({ gstK: s.guest, x: s.guest.x, y: s.guest.y - CONFIG.bog.foot });   // Упала вилка: the fork, the spoon
     for (const k of s.kas) actors.push({ kasP: k, x: k.x, y: k.y - CONFIG.bog.foot });   // Горшочек каши
     if (s.sau && !s.over) actors.push({ sauA: s.sau, x: h.x + s.sau.x, y: s.sau.st === 'bite' ? 1e9 : h.y + s.sau.y * CONFIG.props.saucer.squash - 3 });   // Яблочко на блюдечке
@@ -14855,6 +14939,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
       if (a.bowA) { bowStand(s, a.bowA, X, Y); continue; }   // Верная стрела
       if (a.grdF) { grdFigure(s, a.grdF, a.grdK, X, Y); continue; }   // Городки
       if (a.domP) { dominoSlab(a.domP, a.domR, a.domK, X, Y, s.t); continue; }   // Каменное домино
+      if (a.eglC0) { eglCoin(s, a.eglC0, X, Y); continue; }   // Орёл или решка
+      if (a.eglB) { eglBarDraw(s, a.eglB, a.i, X, Y, 0); continue; }
       if (a.gstK) { gstDraw(s, a.gstK, X, Y); continue; }   // Упала вилка
       if (a.depP) { departPole(s, a.depP, X, Y); continue; }   // Присядем на дорожку
       if (a.clothK) { if (a.clothK.st === 'tie') clothSack(s, a.clothK, X, Y); else clothRoll(s, a.clothK, X, Y); continue; }   // Скатерть-самобранка
@@ -16392,6 +16478,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         if (s.bayun && s.bayun.ring) { const r = bynReach(s, CONFIG.hero.bayun.chain, s.bayun.ring) * PPU; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Math.cos(a) * r, Y(s.hero.y) + Math.sin(a) * r, 40, 0.8); } }   // Кот учёный
         if (s.sneeze && s.sneeze.st === 'itch') { const h = s.hero, r = CONFIG.omen.sneeze.cone.len * PPU, a = Math.atan2(h.dirY, h.dirX); for (const d of [0.25, 0.62]) light(X(h.x) + Math.cos(a) * r * d, Y(h.y) + Math.sin(a) * r * d, r * (0.25 + d * 0.5), 0.5); }   // Чих к правде
         if (s.rooster && s.rooster.n && s.rooster.st !== 'rest') { const [x, y, q] = dawnEnd(s, s.rooster, X, Y); d.globalAlpha = 0.85 * q; d.fillStyle = '#000'; dawnStrip(d, x, y, s.rooster, 0, 1200); }   // Третьи петухи: no night in the light
+        if (s.eagle) { const k = s.eagle; if (k.st === 'drop' || k.st === 'spin') light(X(k.x), Y(k.y) - 12, 46, 0.9); else if (k.st === 'bird') light(X(k.bx), Y(k.by) - 8 - k.bz * PPU, 56, 0.85); else if (k.st !== 'rest') light(X(k.cx), Y(k.cy) - 10, k.r * PPU + 24, 0.75); }   // Орёл или решка
         if (s.guest) { const k = s.guest; if (k.st === 'hang' || k.st === 'fall') light(X(k.x), Y(k.y), k.i === 1 ? 104 : 74, 0.6); else if (k.st === 'lie' || k.st === 'lift') light(X(k.x), Y(k.y) - 40, 80, 0.75); else if (k.st === 'sweep') light(X(k.hx), Y(k.by), 110, 0.8); if (k.cake) light(X(k.cake.x), Y(k.cake.y) - 10, 36, 0.85); }   // Упала вилка
         if (s.crane) { const k = s.crane; if (k.st === 'fly') light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); for (const b of k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
         if (s.depart) for (const p of s.depart.posts) if (!p.st) light(X(p.x), Y(p.y) - 14, 26, 0.7);   // Присядем на дорожку: white stripes shine
@@ -16616,6 +16703,7 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
+    if (s.eagle && !s.over) eglAir(s, X, Y);   // Орёл или решка
     if (s.guest && !s.over) gstAir(s, X, Y);   // Упала вилка
     if (s.rooster && !s.over) dawnAir(s, X, Y);   // Третьи петухи
     if (s.crane && !s.over) craneAir(s, X, Y);   // Журавлиный клин
@@ -17148,6 +17236,8 @@ const ELITE_GLOW = { brush: '255,130,210', rope: '255,190,70', stilt: '255,150,6
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
         sneezeFx(f, X, Y);
+      } else if (f.type.startsWith('egl')) {   // Орёл или решка
+        eglFx(f, X, Y);
       } else if (f.type.startsWith('gst')) {   // Упала вилка
         gstFx(f, X, Y);
       } else if (f.type === 'dwnsear' || f.type === 'dwnburn' || f.type === 'dwnshot') {   // Третьи петухи

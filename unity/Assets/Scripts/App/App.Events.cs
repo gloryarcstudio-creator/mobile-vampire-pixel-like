@@ -22,6 +22,7 @@ namespace Twilight.App
         {
             ["swarm"] = new[] { "Стая налетает!", "" },
             ["snzbless2"] = new[] { "Будь здоров!", "good" },   // Чих к правде: thirty of them after one of his
+            ["eglbig"] = new[] { "Третий раз подряд: вдвое!", "good" },   // Орёл или решка
             ["gstguest"] = new[] { "Гость на порог!", "good" },   // Упала вилка
             ["dwnflood"] = new[] { "Третьи петухи! Заря!", "good" }, ["dwnmiss"] = new[] { "Заря погасла", "" },   // Третьи петухи
             ["crncatch"] = new[] { "Колесом дорога!", "good" },   // Журавлиный клин
@@ -282,7 +283,7 @@ namespace Twilight.App
             ["mimebow"] = ("mime", 0.2),
             ["rakdig"] = ("cray", 0.5), ["lacfly"] = ("lacer", 0.3),
             ["lodhum"] = ("lode", 0.2),
-            ["jinout"] = ("genie", 0.6), ["flxask"] = ("noon", 0.2), ["kastake"] = ("kasha", 0.8), ["gstup"] = ("guest", 0.8), ["btrtake"] = ("knights", 0.8), ["dvotake"] = ("suma", 0.8), ["mlktake"] = ("milk", 0.8), ["sautake"] = ("saucer", 0.8), ["snzitch"] = ("sneeze", 0.9), ["dwnup"] = ("rooster", 0.8), ["crnup"] = ("crane", 1.6),
+            ["jinout"] = ("genie", 0.6), ["flxask"] = ("noon", 0.2), ["kastake"] = ("kasha", 0.8), ["eglland"] = ("eagle", 0.3), ["gstup"] = ("guest", 0.8), ["btrtake"] = ("knights", 0.8), ["dvotake"] = ("suma", 0.8), ["mlktake"] = ("milk", 0.8), ["sautake"] = ("saucer", 0.8), ["snzitch"] = ("sneeze", 0.9), ["dwnup"] = ("rooster", 0.8), ["crnup"] = ("crane", 1.6),
             ["vlkhowl"] = ("volkodlak", 0.4),
             ["whirlup"] = ("convict", 0.1),
             ["siegeaim"] = ("arbalist", 0.1),

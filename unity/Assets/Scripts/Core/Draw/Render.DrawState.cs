@@ -67,6 +67,7 @@ namespace Twilight.Core
         internal BowArrow bowA;   // Верная стрела: one that stands in the ground
         internal GrdFig grdF; internal int grdK;   // Городки: a figure that stands, the gilded one
         internal DomSlab domP; internal DomRow domR; internal int domK;   // Каменное домино: a slab, its row, the crystal one
+        internal Eagle eglC0, eglB; internal int eglJ;   // Орёл или решка: the coin, a bar of the cage (which)
         internal Guest gstK;   // Упала вилка: the fork or the spoon where it stands
         internal DepPost depP;   // Присядем на дорожку
         internal Cloth clothK;   // Скатерть-самобранка: the roll, the knot

@@ -104,6 +104,7 @@ function createGame(seed, opts = {}) {
     tumbleN: 0, tumbleHits: 0, tumbleKills: 0, tumbleBursts: 0, tumbleBurstKills: 0, tumbleBest: 0, tumbleYoung: 0,
     china: null, chinaN: 0, chinaMiss: 0, chinaPut: 0, chinaBroke: 0, chinaTouch: 0, chinaSlip: 0, chinaHits: 0, chinaKills: 0, chinaBest: 0, chinaWhole: 0, chinaGlow: 0, chinaLuck: 0,   // Посуда к счастью (OMENS): the set about (see chinaStep), sets, looked and found nobody, stacks handed out, smashed, of them by the hero's own touch, slipped off, foes struck by the shards, felled, the longest row, whole sets, s his luck holds yet, how much of it
     sneeze: null, snzN: 0, snzHits: 0, snzKills: 0, snzF: 0, snzBest: 0, snzShots: 0, snzBless: 0, snzHeal: 0, snzSafe: -9, snzSnd: -9,   // Чих к правде: the itch in his nose now; sneezes, foes struck, felled, sneezes of theirs, most after one of his, shots blown away, «Будь здоров!», health from it
+    eagle: null, eglN: 0, eglHead: 0, eglTail: 0, eglAuto: 0, eglBig: 0, eglDive: 0, eglHits: 0, eglCaught: 0, eglBest: 0, eglKills: 0,   // Орёл или решка: the coin now; coins, heads, tails, fallen by themselves, those that counted double, stoops, blows, foes caught, the most in one cage, felled
     guest: null, gstN: 0, gstAuto: 0, gstHits: 0, gstKills: 0, gstPins: 0, gstMeet: 0, gstSwept: 0, gstBest: 0, gstMost: 0, gstCakes: 0, gstGold: 0, gstGems: 0,   // Упала вилка: what hangs or lies now; things fallen, of them by themselves, foes struck by them, felled, pinned by the fork, guests, foes swept, the most in one sweep, the most under one thing, cakes, their gold, crystals called
     rooster: null, dwnN: 0, dwnMet: 0, dwnCaught: 0, dwnHits: 0, dwnPack: 0, dwnKills: 0, dwnBest: 0, dwnShots: 0, dwnGems: 0, dwnSnd: -9,   // Третьи петухи: the dawn now; dawns, third crows met in the light, foes it caught, struck by the flood, of them at the line, felled, the most by one, shots burnt up, crystals called
     crane: null, crnN: 0, crnMiss: 0, crnCaught: 0, crnHits: 0, crnKills: 0, crnShots: 0, crnRoad: 0, crnGems: 0, crnBest: 0,   // Журавлиный клин: the flock now, how many came, passed by, wheeled, foes beaten, felled, shots swept away, flung off the road, crystals sent to him, most struck by one flock
@@ -3504,7 +3505,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.gstU > s.t) && !(e.rakT > 0) && !(def.whistle && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -12003,6 +12004,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
     * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
+    * (e.eglT > s.t ? 1 + CONFIG.omen.eagle.cage.frail : 1)   // Орёл или решка: in the cage
     * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
     * (e.napT > 0 && !s.softHit ? 1 + napDeep(s) : 1)   // Сон-трава: asleep
     * (e.psnFrail > 0 && e.psnT > 0 ? 1 + e.psnFrail * e.psn : 1)   // Грибница: the poison leaves it weaker
@@ -20742,6 +20744,7 @@ function omenSystem(s, dt) {
   if (s.iris && !s.over) irisStep(s, dt);   // Радуга
   if (s.china && !s.over) chinaStep(s, dt);   // Посуда к счастью
   if (s.crane && !s.over) craneStep(s, dt);   // Журавлиный клин
+  if (s.eagle && !s.over) eagleStep(s, dt);   // Орёл или решка
   if (s.guest && !s.over) guestStep(s, dt);   // Упала вилка
   if (s.rooster && !s.over) roosterStep(s, dt);   // Третьи петухи
   if (s.sneeze && !s.over) sneezeStep(s, dt);   // Чих к правде
@@ -21273,6 +21276,141 @@ function craneStep(s, dt) {
   }
   craneBeat(s, k, C);
   if (k.t >= C.road.form) { k.st = 'road'; k.t = 0; k.run = 0; k.x = k.birds[0].x; k.y = k.birds[0].y; s.events.push('crnroad'); }
+}
+
+// ---------- Орёл или решка: a coin spins on the road, and the side it is picked up with is what he gets ----------
+// `s.eagle` (CONFIG.omen.eagle): st 'rest' → 'drop' (it falls from the sky) → 'spin' → heads 'bird' | tails 'fall' → 'cage' → 'shut' → 'rest'; t s in it, at when the next may come, id which coin, x, y where it lies,
+// s0 the side it lands with (0 heads, 1 tails), last, row the side of the last one picked up and how many times running, big it counts double, f how much it counts, n those struck or caught. The eagle: left stoops to go, u s
+// in this one, px, py where it began, to whom it is after (id), tx, ty where, hit it has struck, bx, by, bz where it is, ba which way it looks, ux, uy its way. The cage: cx, cy, r, in_ the hero is in it. On a foe: `e.eglI`,
+// `e.eglK` the coin whose eagle has struck it and how many times, `e.eglC` the coin whose cage holds it, `e.eglT` till when
+const EGL_KEYS = ['eglN', 'eglHead', 'eglTail', 'eglAuto', 'eglBig', 'eglDive', 'eglHits', 'eglCaught', 'eglBest', 'eglKills'];
+const eglFair = e => craneFair(e) && !e.hurl;
+function eglSide(k, C) { const P = C.side + C.flip, n = Math.floor(k.t / P); return (k.s0 + n + (k.t - n * P >= C.side ? 1 : 0)) % 2; }   // which side is up, or coming up
+function eglHurt(s, e, C, dmg, part, ux, uy, kb) {
+  const src = s.dmgSrc, k0 = s.kills;
+  s.dmgSrc = null;   // not a weapon: stays out of the damage report
+  damageEnemy(s, e, e.boss ? e.maxHp * C.boss : e.elite ? e.maxHp * C.elite : dmg * enemyHpMul(s) + e.maxHp * part, ux, uy, e.boss ? 0 : e.elite ? kb * 0.4 : kb);
+  s.dmgSrc = src; s.eglKills += s.kills - k0; s.eglHits++;
+}
+function eglThrow(s, k, C) {   // the sky tosses one, on firm ground if there is any
+  const h = s.hero, a0 = Math.atan2(h.dirY, h.dirX);
+  for (let i = 0; i < 5; i++) {
+    const a = a0 + (s.rng() * 2 - 1) * (C.lean + i * 0.5); k.x = h.x + Math.cos(a) * C.ahead; k.y = h.y + CONFIG.bog.foot + Math.sin(a) * C.ahead;
+    if (!bogAt(s, k.x, k.y) && !s.mounds.some(m => Math.hypot(m.x - k.x, m.y - k.y) < m.r + 8)) break;
+  }
+  k.st = 'drop'; k.t = 0; k.id++; k.n = 0; k.s0 = s.rng() < 0.5 ? 0 : 1; s.eglN++; s.events.push('eglcoin');
+}
+function eglRest(s, k, C) { k.st = 'rest'; k.t = 0; k.at = s.t + C.every; }
+function eglTake(s, k, C, auto) {   // picked up, or fallen flat by itself
+  const side = eglSide(k, C);
+  if (auto) { k.row = 0; k.last = -1; s.eglAuto++; } else { k.row = side === k.last ? k.row + 1 : 1; k.last = side; }
+  k.big = k.row >= C.row; if (k.big) { k.row = 0; s.eglBig++; }
+  k.f = auto ? C.weak : k.big ? C.more : 1; k.t = 0; k.n = 0;
+  addFx(s, { type: 'eglburst', x: k.x, y: k.y, k: side, big: k.big, t: 0, life: 0.6 });
+  s.events.push(side ? 'egltail' : 'eglhead'); if (k.big) s.events.push('eglbig');
+  if (side) { s.eglTail++; eglCage(s, k, C); return; }
+  s.eglHead++; k.st = 'bird'; k.left = Math.max(1, Math.round(C.bird.n * k.f)); k.u = -C.bird.rise; k.hit = false; k.to = 0; k.bx = k.px = k.tx = k.x; k.by = k.py = k.ty = k.y; k.bz = 0; k.ba = Math.atan2(k.y - s.hero.y, k.x - s.hero.x); k.ux = Math.cos(k.ba); k.uy = Math.sin(k.ba);
+}
+function eglAim(s, k, C) {   // whom next: the strongest of the strong, or the thickest of the crowd
+  const B = C.bird, h = s.hero, L = [], times = e => e.eglI === k.id ? e.eglK : 0; let b = null, bv = -1e9;
+  for (const e of s.enemies) if (eglFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < B.sees) L.push(e);
+  for (const e of L) if ((e.elite || e.boss) && times(e) < B.twice && e.hp > bv) { bv = e.hp; b = e; }
+  if (!b) for (const e of L) {
+    if (e.elite || e.boss) continue;
+    let n = 0; for (const o of L) if (Math.hypot(o.x - e.x, o.y - e.y) < B.r) n += times(o) ? 0.3 : 1;
+    if (n > bv) { bv = n; b = e; }
+  }
+  k.px = k.bx; k.py = k.by; k.hit = false; if (!b) return false;
+  k.to = b.id; k.tx = b.x; k.ty = b.y + b.r * 0.6; return true;
+}
+function eglStoop(s, k, C) {   // it strikes
+  const B = C.bird, R = B.r * (k.big ? 1.2 : 1); let n = 0;
+  for (const e of s.enemies) {
+    if (!eglFair(e)) continue;
+    const x = e.x - k.bx, y = e.y + e.r * 0.6 - k.by, d = Math.hypot(x, y); if (d >= R + e.r * 0.5) continue;
+    if (e.eglI !== k.id) { e.eglI = k.id; e.eglK = 0; } e.eglK++; n++;
+    if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, B.daze * (e.elite ? 0.5 : 1));
+    eglHurt(s, e, C, B.dmg, B.part, d > 0.01 ? x / d : k.ux, d > 0.01 ? y / d : k.uy, B.kb);
+  }
+  k.n += n; s.eglDive++; addFx(s, { type: 'eglstoop', x: k.bx, y: k.by, a: k.ba, r: R, seed: (k.id * 7 + k.left) % 97, t: 0, life: 0.5 }); s.events.push('eglstoop' + k.left % 2);
+}
+function eglFly(s, k, C, dt) {
+  const B = C.bird, was = k.u; k.u += dt;
+  if (k.u < 0) { const q = 1 + k.u / B.rise; k.bz = B.high * q * (2 - q); k.bx += k.ux * 30 * dt; k.by += k.uy * 30 * dt; return; }
+  if (was < 0 && !eglAim(s, k, C)) k.left = 0;
+  const T = B.gap;
+  if (k.left > 0 && k.u < T / 2) {   // down on it
+    const q = k.u / T * 2, w = q * q * (3 - 2 * q), e = s.enemies.find(o => o.id === k.to && !o.dead); if (e) { k.tx = e.x; k.ty = e.y + e.r * 0.6; }
+    const x = k.px + (k.tx - k.px) * w, y = k.py + (k.ty - k.py) * w, dx = k.tx - k.px, dy = k.ty - k.py, d = Math.hypot(dx, dy);
+    if (d > 1) { k.ux = dx / d; k.uy = dy / d; k.ba = Math.atan2(dy, dx); } k.bx = x; k.by = y; k.bz = B.high * (1 - q * q); return;
+  }
+  if (k.left > 0 && !k.hit) { k.hit = true; k.bx = k.tx; k.by = k.ty; k.bz = 0; eglStoop(s, k, C); }
+  if (k.left > 0 && k.u < T) { const q = k.u / T * 2 - 1; k.bx = k.tx + k.ux * B.past * q; k.by = k.ty + k.uy * B.past * q; k.bz = B.high * q * (2 - q); return; }
+  if (k.left > 0 && --k.left > 0) { k.u -= T; if (eglAim(s, k, C)) return; k.left = 0; }
+  addFx(s, { type: 'eglaway', x: k.bx, y: k.by, z: k.bz, a: k.ba, t: 0, life: 1.1 }); s.events.push('eglaway'); eglRest(s, k, C);
+}
+function eglCage(s, k, C) {   // over the thickest knot, but not over him
+  const G = C.cage, h = s.hero, foot = CONFIG.bog.foot, L = s.enemies.filter(e => eglFair(e) && !e.elite && !e.boss && Math.hypot(e.x - h.x, e.y - h.y) < G.far + G.r); let bn = 0;
+  k.r = G.r * (k.big ? G.wide : 1); k.cx = h.x + h.dirX * (k.r + G.clear); k.cy = h.y + foot + h.dirY * (k.r + G.clear);
+  for (const e of L) {
+    const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1, q = Math.min(G.far, Math.max(k.r + G.clear, d)) / d, cx = h.x + x * q, cy = h.y + foot + y * q; let n = 0;
+    for (const o of L) if (Math.hypot(o.x - cx, o.y + o.r * 0.6 - cy) < k.r) n++;
+    if (n > bn) { bn = n; k.cx = cx; k.cy = cy; }
+  }
+  k.st = 'fall'; k.in_ = false;
+}
+const eglHeld = (s, k, e) => e.eglC === k.id && !e.dead && !e.under && !e.lasso;
+function eglBars(s, k, C, R) {   // whoever is in, or walks in, stays in; how many there are
+  let n = 0;
+  for (const e of s.enemies) {
+    if (e.dead || e.elite || e.boss) continue;
+    const x = e.x - k.cx, y = e.y + e.r * 0.6 - k.cy, d = Math.hypot(x, y);
+    if (e.eglC === k.id) { n++; if (!eglHeld(s, k, e)) continue; e.eglT = s.t + 0.1; const m = Math.max(2, R - e.r * 0.8); if (d > m) { e.x -= x / d * (d - m); e.y -= y / d * (d - m); } continue; }
+    if (k.st === 'cage' && d < R && eglFair(e) && lassoable(e, 99)) { e.eglC = k.id; e.eglT = s.t + 0.1; n++; s.eglCaught++; k.n++; }
+  }
+  return n;
+}
+function eagleStep(s, dt) {
+  const C = CONFIG.omen.eagle, G = C.cage, k = s.eagle, h = s.hero;
+  k.t += dt;
+  if (k.st === 'rest') {
+    if (s.t < k.at) return;
+    let n = 0; forEnemiesNear(s, h.x, h.y, C.sees, e => { if (eglFair(e) && Math.hypot(e.x - h.x, e.y - h.y) < C.sees) n++; });
+    if (n < C.need || h.fly) { k.at = s.t + 0.5; return; }
+    eglThrow(s, k, C); return;
+  }
+  if (k.st === 'drop') { if (k.t >= C.air) { k.st = 'spin'; k.t = 0; s.events.push('eglland'); } return; }
+  if (k.st === 'spin') {
+    const P = C.side + C.flip, was = k.t - dt, n0 = Math.floor((was + C.flip) / P), n1 = Math.floor((k.t + C.flip) / P);
+    if (n1 > n0) s.events.push('eglturn' + eglSide(k, C));   // it turns over
+    if (!h.fly && h.hp > 0 && Math.hypot(k.x - h.x, k.y - h.y - CONFIG.bog.foot) < C.r) { eglTake(s, k, C, false); return; }
+    if (k.t >= C.lie) eglTake(s, k, C, true);
+    return;
+  }
+  if (k.st === 'bird') { eglFly(s, k, C, dt); return; }
+  if (k.st === 'fall') {
+    if (k.t < G.fall) return;
+    k.st = 'cage'; k.t = 0;
+    for (const e of s.enemies) if ((e.elite || e.boss) && eglFair(e)) { const x = e.x - k.cx, y = e.y + e.r * 0.6 - k.cy, d = Math.hypot(x, y); if (d < k.r + e.r * 0.5) { if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, G.daze); eglHurt(s, e, C, 0, 0, d > 0.01 ? x / d : 1, d > 0.01 ? y / d : 0, G.kb); } }   // they bend the bars aside, but not for nothing
+    eglBars(s, k, C, k.r); addFx(s, { type: 'eglslam', x: k.cx, y: k.cy, r: k.r, seed: k.id % 97, t: 0, life: 0.5 }); s.events.push('eglslam');
+    return;
+  }
+  k.in_ = Math.hypot(h.x - k.cx, h.y + CONFIG.bog.foot - k.cy) < k.r;
+  if (k.st === 'cage') {
+    const n = eglBars(s, k, C, k.r), hold = G.hold * (k.f < 1 ? C.weak : 1);
+    if (n > 0 && Math.floor(k.t / 0.55) !== Math.floor((k.t - dt) / 0.55)) s.events.push('eglrattle');
+    if (k.t >= hold) { k.st = 'shut'; k.t = 0; s.events.push('eglshut'); }
+    return;
+  }
+  const q = Math.min(1, k.t / G.shut); eglBars(s, k, C, k.r + (8 - k.r) * q * q);   // the bars run together
+  if (q < 1) return;
+  for (const e of s.enemies) {
+    if (e.eglC !== k.id) continue;
+    const held = eglHeld(s, k, e); e.eglC = 0; e.eglT = 0; if (!held) continue;
+    const a = e.id * 2.4; e.dazeT = Math.max(e.dazeT || 0, G.daze); eglHurt(s, e, C, G.dmg * k.f, G.part * Math.min(k.f, 1.5), Math.cos(a), Math.sin(a), G.kb);
+  }
+  s.eglBest = Math.max(s.eglBest, k.n); addFx(s, { type: 'eglclash', x: k.cx, y: k.cy, r: k.r, seed: k.id % 97, t: 0, life: 0.55 }); s.events.push('eglclash');
+  eglRest(s, k, C);
 }
 
 // ---------- Упала вилка: a giant's fork, spoon and knife fall on the field, then his hand sweeps it ----------
@@ -21858,6 +21996,7 @@ function takeOmen(s, i) {
   if (id === 'comet') { const h = s.hero, a = Math.atan2(-h.dirY, -h.dirX); s.comet = { a, ux: Math.cos(a), uy: Math.sin(a), dir: 1, n: 0, full: 0, whip: -1, a0: 0, id: 0, kills: 0, at: s.t, rest: s.t }; s.events.push('cometup'); }   // Хвостатая звезда: her tail starts behind him
   if (id === 'iris') s.iris = { st: 'rest', t: 0, at: s.t + CONFIG.omen.iris.first, id: 0, ax: 0, ay: 0, bx: 0, by: 0, n: 0, out: 0, gulp: 0, side: 0, passed: false };   // Радуга
   if (id === 'china') s.china = { at: s.t + CONFIG.omen.china.first, id: 0, n: 0, more: 0, row: 0, last: -9, ring: 0, slip: 0, q: [] };   // Посуда к счастью
+  if (id === 'eagle') s.eagle = { st: 'rest', t: 0, at: s.t + CONFIG.omen.eagle.first, id: 0, x: 0, y: 0, s0: 0, last: -1, row: 0, big: false, f: 1, n: 0, left: 0, u: 0, px: 0, py: 0, to: 0, tx: 0, ty: 0, hit: false, bx: 0, by: 0, bz: 0, ba: 0, ux: 1, uy: 0, cx: 0, cy: 0, r: 0, in_: false };   // Орёл или решка
   if (id === 'guest') s.guest = { st: 'rest', t: 0, at: s.t + CONFIG.omen.guest.first, id: 0, i: 0, n: 0, x: 0, y: 0, a: 0, still: 0, hits: 0, dir: 1, by: 0, hx: 0, x0: 0, x1: 0, swept: 0, cake: null };   // Упала вилка
   if (id === 'rooster') s.rooster = { st: 'rest', t: 0, at: s.t + CONFIG.omen.rooster.first, id: 0, ux: 1, uy: 0, n: 0, p: 0, to: 0, p0: 0, up: 0, on: false, held: 0, hits: 0 };   // Третьи петухи
   if (id === 'crane') s.crane = { st: 'rest', t: 0, at: s.t + CONFIG.omen.crane.first, id: 0, x: 0, y: 0, ux: 1, uy: 0, run: 0, a: 0, dir: 1, n: 0, birds: [] };   // Журавлиный клин
@@ -22166,6 +22305,7 @@ function loadRun(json) {
   s.fork = s.fork || null; for (const k of ['forkAt', 'forkMight', 'forkWeak', 'forkN', 'forkTook', 'forkM', 'forkG', 'forkH', 'forkToll', 'forkHeal', 'forkCoins', 'forkHot']) s[k] = s[k] || 0;   // Распутье (C300)
   s.china = s.china || null; for (const k of ['chinaN', 'chinaMiss', 'chinaPut', 'chinaBroke', 'chinaTouch', 'chinaSlip', 'chinaHits', 'chinaKills', 'chinaBest', 'chinaWhole', 'chinaGlow', 'chinaLuck']) s[k] = s[k] || 0;   // and before Посуда к счастью (C336)
   s.sneeze = s.sneeze || null; if (s.snzSafe === undefined) s.snzSafe = s.snzSnd = -9; for (const k of ['snzN', 'snzHits', 'snzKills', 'snzF', 'snzBest', 'snzShots', 'snzBless', 'snzHeal']) s[k] = s[k] || 0;   // and before Чих к правде (C363)
+  s.eagle = s.eagle || null; for (const k of EGL_KEYS) s[k] = s[k] || 0;   // saves before Орёл или решка (C390)
   s.guest = s.guest || null; for (const k of GST_KEYS) s[k] = s[k] || 0;   // saves before Упала вилка (C381)
   s.rooster = s.rooster || null; if (s.dwnSnd === undefined) s.dwnSnd = -9; for (const k of ['dwnN', 'dwnMet', 'dwnCaught', 'dwnHits', 'dwnPack', 'dwnKills', 'dwnBest', 'dwnShots', 'dwnGems']) s[k] = s[k] || 0;   // and before Третьи петухи (C372)
   s.crane = s.crane || null; for (const k of ['crnN', 'crnMiss', 'crnCaught', 'crnHits', 'crnKills', 'crnShots', 'crnRoad', 'crnGems', 'crnBest']) s[k] = s[k] || 0;   // and before Журавлиный клин (C354)
@@ -22368,7 +22508,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, sphRight: s.sphRight || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

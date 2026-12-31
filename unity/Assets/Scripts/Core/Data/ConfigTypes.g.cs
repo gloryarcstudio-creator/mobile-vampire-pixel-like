@@ -3792,6 +3792,7 @@ namespace Twilight.Core
         public CfgOmenChina china;
         public CfgOmenDepart depart;
         public CfgOmenSneeze sneeze;
+        public CfgOmenEagle eagle;
         public CfgOmenGuest guest;
         public CfgOmenRooster rooster;
         public CfgOmenCrane crane;
@@ -4195,6 +4196,60 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double self = double.NaN;
         public double after = double.NaN;
+    }
+
+    public sealed partial class CfgOmenEagle
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double ahead = double.NaN;
+        public double lean = double.NaN;
+        public double air = double.NaN;
+        public double lie = double.NaN;
+        public double side = double.NaN;
+        public double flip = double.NaN;
+        public double r = double.NaN;
+        public double row = double.NaN;
+        public double more = double.NaN;
+        public double weak = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public CfgOmenEagleBird bird;
+        public CfgOmenEagleCage cage;
+    }
+
+    public sealed partial class CfgOmenEagleBird
+    {
+        public double rise = double.NaN;
+        public double n = double.NaN;
+        public double gap = double.NaN;
+        public double high = double.NaN;
+        public double past = double.NaN;
+        public double sees = double.NaN;
+        public double twice = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgOmenEagleCage
+    {
+        public double fall = double.NaN;
+        public double r = double.NaN;
+        public double wide = double.NaN;
+        public double clear = double.NaN;
+        public double far = double.NaN;
+        public double hold = double.NaN;
+        public double frail = double.NaN;
+        public double shut = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgOmenGuest

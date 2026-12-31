@@ -132,6 +132,8 @@ namespace Twilight.Core
         public Mirage mirage;
         public Sneeze sneeze;   // Чих к правде: the itch in his nose (null without the omen)
         public double snzN = double.NaN, snzHits = double.NaN, snzKills = double.NaN, snzF = double.NaN, snzBest = double.NaN, snzShots = double.NaN, snzBless = double.NaN, snzHeal = double.NaN, snzSafe = double.NaN, snzSnd = double.NaN;   // his sneezes, foes struck by a gust, felled, sneezes of theirs, most after one of his, shots blown away, «Будь здоров!», health from it; till when nobody can hurt him, when one of them was last heard
+        public Eagle eagle;   // Орёл или решка (C390): the coin now (null without the omen); coins, heads, tails, fallen by themselves, those that counted double, stoops, blows, foes caught, the most in one cage, felled
+        public double eglN = double.NaN, eglHead = double.NaN, eglTail = double.NaN, eglAuto = double.NaN, eglBig = double.NaN, eglDive = double.NaN, eglHits = double.NaN, eglCaught = double.NaN, eglBest = double.NaN, eglKills = double.NaN;
         public Guest guest;   // Упала вилка (C381): what hangs or lies now (null without the omen); things fallen, of them by themselves, foes struck, felled, pinned, guests, foes swept, the most in one sweep, the most under one thing, cakes, their gold, crystals called
         public double gstN = double.NaN, gstAuto = double.NaN, gstHits = double.NaN, gstKills = double.NaN, gstPins = double.NaN, gstMeet = double.NaN, gstSwept = double.NaN, gstBest = double.NaN, gstMost = double.NaN, gstCakes = double.NaN, gstGold = double.NaN, gstGems = double.NaN;
         public Rooster rooster;   // Третьи петухи: the dawn (null without the omen)
@@ -1115,6 +1117,10 @@ namespace Twilight.Core
     // sneezed after it, who caught it, those of them who have yet to sneeze; q: those felled with the itch in their nose: where, how big, which way it was blown, how many times passed on, 1 an elite 2 a guardian
     public sealed partial class Sneeze { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, ux = double.NaN, uy = double.NaN, n = double.NaN, got = double.NaN, live = double.NaN; public System.Collections.Generic.List<SneezeLate> q; }
     public sealed partial class SneezeLate { public double x = double.NaN, y = double.NaN, r = double.NaN, a = double.NaN, g = double.NaN, k = double.NaN; }
+    // s.eagle: Орёл или решка: 'rest' | 'drop' (it falls from the sky) | 'spin' | heads 'bird' | tails 'fall' | 'cage' | 'shut', how long in it, when the next may come, which coin, where it lies, the side it lands
+    // with (0 heads, 1 tails), the side of the last one picked up and how many times running, it counts double, how much it counts, those struck or caught. The eagle: stoops to go, how far into this one, where it
+    // began, after whom, where to, it has struck; where it is, which way it looks, its way. The cage: where, how wide, the hero is in it
+    public sealed partial class Eagle { public string st; public double t = double.NaN, at = double.NaN, id = double.NaN, x = double.NaN, y = double.NaN, s0 = double.NaN, last = double.NaN, row = double.NaN, f = double.NaN, n = double.NaN, left = double.NaN, u = double.NaN, px = double.NaN, py = double.NaN, to = double.NaN, tx = double.NaN, ty = double.NaN, bx = double.NaN, by = double.NaN, bz = double.NaN, ba = double.NaN, ux = double.NaN, uy = double.NaN, cx = double.NaN, cy = double.NaN, r = double.NaN; public bool big, hit, in_; }
     // s.guest: Упала вилка: 'rest' | 'hang' (its shadow runs before him) | 'fall' | 'lie' | 'lift' (the hand picks it up) | 'come' (the guest is at the door) | 'sweep', how long in it, when the next one may come,
     // how many have hung so far, which of GST_ITEMS, how many have fallen, the ground under it, the way it lies, how long he has stood, whom it struck; the hand: which way, along which line, where its edge is, from
     // where, to where, how many it has pushed; the cake he left: from where it flies, where it lies, how long
@@ -1504,6 +1510,7 @@ namespace Twilight.Core
         public double luchR = double.NaN, luchT = double.NaN;   // Театр теней: the number of the flare whose loose shadow bit it; Лучина: s it is dazzled yet
         public double jigN = double.NaN, jigT = double.NaN, jigX = double.NaN, jigY = double.NaN, jigD = double.NaN, jigA = double.NaN, jigK = double.NaN, jigS = double.NaN;   // Гусли-самогуды: the tune it dances to, s it is held yet, its hop and how long that lasts and has lasted, beats danced, the last beat that struck it
         public double snzT = double.NaN, snzD = double.NaN, snzId = double.NaN, snzG = double.NaN, snzA = double.NaN, snzAt = double.NaN, snzP = double.NaN;   // Чих к правде: s till it sneezes, of how many, the sneeze it has caught, how many times passed on, which way it was blown; till when no gust strikes it again, when it sneezed
+        public double eglI = double.NaN, eglK = double.NaN, eglC = double.NaN, eglT = double.NaN;   // Орёл или решка: the coin whose eagle has struck it, how many times; the coin whose cage holds it, till when
         public double gstF = double.NaN, gstU = double.NaN;   // Упала вилка: the sweep that has struck it, till when it stares up
         public double dwnI = double.NaN, dwnC = double.NaN, dwnB = double.NaN, dwnD = double.NaN, dwnT = double.NaN, dwnH = double.NaN, dwnF = double.NaN;   // Третьи петухи: the dawn that has caught it, when it burns next, till when it is blind and for how long, till when it squints, when it last stood at the line, the flood that has struck it
         public double crnAt = double.NaN, crnId = double.NaN;   // Журавлиный клин: till when no wing strikes it again, the flock that flung it off the road
@@ -2441,6 +2448,7 @@ namespace Twilight.Core
     public sealed partial class Fx
     {
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
+        public double z = double.NaN;   // eglaway: how high the eagle was
         public double ax = double.NaN, ay = double.NaN;   // anvhit: where the anvil stands
         public double spot = double.NaN;   // Репейная элита: where on the hero the burr that fell off sat
         public bool all;   // vankaslap: all round him, not one side

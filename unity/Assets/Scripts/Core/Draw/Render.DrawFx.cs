@@ -549,6 +549,7 @@ namespace Twilight.Core
           } else if (f.type == "bowloose" || f.type == "bowhit") { bowFx(f, X, Y);   // Тугой лук
           } else if (f.type == "grdswing" || f.type == "grdclack" || f.type == "grdstamp" || f.type == "grdshot") { grdFx(f, X, Y);   // Городки
           } else if (f.type == "snzgust" || f.type == "snzshot" || f.type == "snzbless") { sneezeFx(f, X, Y);   // Чих к правде
+          } else if (f.type.StartsWith("egl", StringComparison.Ordinal)) { eglFx(f, X, Y);   // Орёл или решка
           } else if (f.type.StartsWith("gst", StringComparison.Ordinal)) { gstFx(f, X, Y);   // Упала вилка
           } else if (f.type == "dwnsear" || f.type == "dwnburn" || f.type == "dwnshot") { dawnFx(f, X, Y);   // Третьи петухи
           } else if (f.type == "crnhit" || f.type == "crnshot" || f.type == "crncatch") { craneFx(f, X, Y);   // Журавлиный клин

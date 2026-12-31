@@ -290,6 +290,12 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  if (s.eagle && (s.eagle.st === 'drop' || s.eagle.st === 'spin') && !h.fly && s.eagle.id % 4) {   // Орёл или решка: of four coins the first he takes at once, the second with the side of the last one, the third with tails, the fourth he forgets
+    const k = s.eagle, m = k.id % 4, P = 1.24, u = k.t % P, now = (k.s0 + Math.floor(k.t / P)) % 2, want = m === 1 ? now : m === 2 ? Math.max(0, k.last) : 1, x = k.x - h.x, y = k.y - 7 - h.y, d = Math.hypot(x, y) || 1;
+    if (k.st === 'spin' && now === want && u < 0.75) return { x: x / d, y: y / d };
+    return d > 26 ? { x: x / d, y: y / d } : d < 20 ? { x: -x / d, y: -y / d } : { x: -y / d * 0.6, y: x / d * 0.6 };
+  }
+  if (s.eagle && s.eagle.st === 'cage' && s.eagle.id % 8 === 3 && !h.fly) { const k = s.eagle, x = k.cx - h.x, y = k.cy - 7 - h.y, d = Math.hypot(x, y); return d > 3 ? { x: x / d, y: y / d } : { x: 0, y: 0 }; }   // now and then he walks into the cage
   if (s.guest && s.guest.st === 'hang' && !h.fly && s.guest.id % 4) {   // Упала вилка: of four things the first he leads round and drops, the second he drops at once, the third he leads till it falls by itself, the fourth he forgets
     const k = s.guest, m = k.id % 4, w = m === 2 ? 0.3 : m === 1 ? 2 : 99; if (k.t > w) return { x: 0, y: 0 };
     return { x: Math.cos(s.t * 1.5), y: Math.sin(s.t * 1.5) };
