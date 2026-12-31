@@ -156,6 +156,7 @@ namespace Twilight.Core
           if (s.iris != null && !s.over) irisStep(s, dt);   // Радуга
           if (s.china != null && !s.over) chinaStep(s, dt);   // Посуда к счастью
           if (s.crane != null && !s.over) craneStep(s, dt);   // Журавлиный клин
+          if (s.slumber != null && !s.over) slumberStep(s, dt);   // Летал во сне
           if (s.eagle != null && !s.over) eagleStep(s, dt);   // Орёл или решка
           if (s.guest != null && !s.over) guestStep(s, dt);   // Упала вилка
           if (s.rooster != null && !s.over) roosterStep(s, dt);   // Третьи петухи
@@ -367,6 +368,7 @@ namespace Twilight.Core
           s.omens.Add(id); s.omenOffer = null; s.buildVersion++;
           if (id == "storm") s.stormT = 1;
           if (id == "place") s.placeAt = s.t + CONFIG.omen.place.first;   // Место силы: the first circle soon after
+          if (id == "slumber") s.slumber = new Slumber { st = "rest", t = 0, at = s.t + CONFIG.omen.slumber.first, id = 0, x = 0, y = 0, ux = 0, uy = 0, v = 0, ix = 0, iy = 0, dash = false, px = new List<double>(), py = new List<double>(), on = 0, ct = 0, bx = 0, by = 0, gi = 0, gx = 0, gy = 0, dir = 1, feet = 0, n = 0 };   // Летал во сне
           if (id == "eagle") s.eagle = new Eagle { st = "rest", t = 0, at = s.t + CONFIG.omen.eagle.first, id = 0, x = 0, y = 0, s0 = 0, last = -1, row = 0, big = false, f = 1, n = 0, left = 0, u = 0, px = 0, py = 0, to = 0, tx = 0, ty = 0, hit = false, bx = 0, by = 0, bz = 0, ba = 0, ux = 1, uy = 0, cx = 0, cy = 0, r = 0, in_ = false };   // Орёл или решка
           if (id == "guest") s.guest = new Guest { st = "rest", t = 0, at = s.t + CONFIG.omen.guest.first, id = 0, i = 0, n = 0, x = 0, y = 0, a = 0, still = 0, hits = 0, dir = 1, by = 0, hx = 0, x0 = 0, x1 = 0, swept = 0, cake = null };   // Упала вилка
           if (id == "rooster") s.rooster = new Rooster { st = "rest", t = 0, at = s.t + CONFIG.omen.rooster.first, id = 0, ux = 1, uy = 0, n = 0, p = 0, to = 0, p0 = 0, up = 0, on = false, held = 0, hits = 0 };   // Третьи петухи

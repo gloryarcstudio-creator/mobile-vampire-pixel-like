@@ -155,6 +155,7 @@ namespace Twilight.Core
               return;
             }
             if (s.crk != null && T(s.crk.on) && !aloft) { crkPot(s, sx, sy); return; }   // Горшеня: under his pot
+            if (s.slumber != null && s.slumber.st == "dream" && !s.over) { slmBed(s, sx, sy); return; }   // Летал во сне: he sleeps
             if (s.gild != null) { gildSnake(s, X, Y); return; }   // Змеёвка: a little snake for a moment
             if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); return; }   // Элита-несмеяна: skidding through her tears
             if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
@@ -229,6 +230,7 @@ namespace Twilight.Core
             if (s.stats.gild > 0 && !s.over && !blink) gildReady(s, sx, sy, false);
             if (s.stats.bayun > 0 && !s.over && !aloft) bynGauge(s, sx, sy, false);
             wardBerries(s, X, Y, false);
+            if (s.slumber != null && s.slumber.st == "yawn" && !s.over) slmDrowsy(s, sx, sy);   // Летал во сне
             if (s.stats.grace > 0 && h.iframes > 0 && !(h.dashT > 0) && !aloft) {   // Медный колокольчик: a gold ring holds round the hero while he can't be hurt
               double k = Min(1, h.iframes / (CONFIG.hero.iframes + s.stats.grace)); var R = 10 + (1 - k) * 5;
               l.globalAlpha = 0.2 + 0.5 * k; l.strokeStyle = "#ffd27a"; l.lineWidth = 1;

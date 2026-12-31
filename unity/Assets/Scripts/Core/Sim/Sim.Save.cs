@@ -240,6 +240,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
             if (double.IsNaN(s.snzN)) { s.sneeze = null; s.snzSafe = -9; s.snzSnd = -9; s.snzN = 0; s.snzHits = 0; s.snzKills = 0; s.snzF = 0; s.snzBest = 0; s.snzShots = 0; s.snzBless = 0; s.snzHeal = 0; }   // C363
+            if (double.IsNaN(s.slmN)) { s.slumber = null; s.slmN = 0; s.slmWay = 0; s.slmEarly = 0; s.slmHits = 0; s.slmKills = 0; s.slmBest = 0; s.slmGrew = 0; }   // before Летал во сне (C399)
             if (double.IsNaN(s.eglN)) { s.eagle = null; s.eglN = 0; s.eglHead = 0; s.eglTail = 0; s.eglAuto = 0; s.eglBig = 0; s.eglDive = 0; s.eglHits = 0; s.eglCaught = 0; s.eglBest = 0; s.eglKills = 0; }   // before Орёл или решка (C390)
             if (double.IsNaN(s.gstN)) { s.guest = null; s.gstN = 0; s.gstAuto = 0; s.gstHits = 0; s.gstKills = 0; s.gstPins = 0; s.gstMeet = 0; s.gstSwept = 0; s.gstBest = 0; s.gstMost = 0; s.gstCakes = 0; s.gstGold = 0; s.gstGems = 0; }   // before Упала вилка (C381)
             if (double.IsNaN(s.dwnN)) { s.rooster = null; s.dwnSnd = -9; s.dwnN = 0; s.dwnMet = 0; s.dwnCaught = 0; s.dwnHits = 0; s.dwnPack = 0; s.dwnKills = 0; s.dwnBest = 0; s.dwnShots = 0; s.dwnGems = 0; }   // C372

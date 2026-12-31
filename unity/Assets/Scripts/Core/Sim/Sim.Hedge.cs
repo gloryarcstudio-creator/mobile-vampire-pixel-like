@@ -191,7 +191,7 @@ namespace Twilight.Core
         {
           var C = CONFIG.hedge; var h = s.hero; var M = s.hdg; double y = h.y + CONFIG.bog.foot;
           if (M == null) {
-            if (s.t < s.hdgT || !hdgOn(s) || h.hp <= 0 || s.over || T(h.fly) || !mortarFree(s) || s.swap != null) return;
+            if (s.t < s.hdgT || !hdgOn(s) || h.hp <= 0 || s.over || T(h.fly) || slmSafe(s) || !mortarFree(s) || s.swap != null) return;
             if (hdgClear(s)) hdgGrow(s); else s.hdgT = s.t + C.again;
             return;
           }

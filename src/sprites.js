@@ -11035,6 +11035,77 @@ function mkTurnip(f) {
   if (f) for (const [x, y] of [[7, 13], [7, 12], [7, 14], [6, 13], [8, 13]]) PF.px(p, x, y, '#ffffff');
   return p;
 }
+// Летал во сне. `slmbed`: he sleeps in a featherbed under a patchwork quilt, his nightcap out, four beats of one breath; `slmpillow`: the pillow his dream-self flies on, four beats of its corners; `slmgiant`: the dream,
+// a sleepwalker as tall as the sky and made of it, six beats of his walk, to the right; `slmcloud`: the clouds round a dream (three); `slmstar`: a star of the way (0 small, 1, 2 big, 3 big and blue)
+const SLM_GOWN = ['#171048', '#2a2080', '#473eb0', '#726cd8', '#aeb0f8'], SLM_SKIN = ['#3c3694', '#6f6ad0', '#a9aaf2', '#e2e4ff'], SLM_CAP = ['#44185e', '#7a2c96', '#b452c4', '#f09ae4'], SLM_DOWN = ['#6a74a8', '#aab6dc', '#dfe8fa', '#ffffff'];
+const SLM_PATCH = [['#7a1e34', '#c23c50', '#f07878'], ['#1e4a7a', '#3a80c0', '#7cc0ec'], ['#8a5a14', '#d89a28', '#ffd866'], ['#2a6a3c', '#4aa85a', '#96dc84'], ['#5a2a7a', '#8e50b8', '#cc92ea']];
+function slmSpark(p, x, y, r, c) { PF.px(p, x, y, '#ffffff'); for (let i = 1; i <= r; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, x + a * i, y + b * i, i === r ? c : '#ffffff'); }
+function slmStripe(p, c, x0, y0, w) {   // a striped nightcap: `c` holds it in one colour
+  const W = ['#5a5490', '#9a94d0', '#d2ccf4', '#fdfaff'];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const q = PF.get(c, x, y); if (!q) continue; const i = SLM_CAP.indexOf(q), m = Math.floor((x0 + 60 - x + (y - y0) * 0.35) / w) % 2; PF.px(p, x, y, m && i >= 0 ? W[i] : q); }
+}
+function mkSlmBed(f) {
+  const p = PF.create(50, 58), up = [0, 1, 1.6, 0.8][f], cx = 24, top = 24 - up * 0.6, W = 8;
+  PF.box(p, 3, 12, 42, 41, SLM_DOWN, { r: 8, bias: 0.24 });   // the featherbed
+  PF.ellipse(p, cx, 16, 18, 10, SLM_DOWN, { bias: 0.52 }); for (const d of [-1, 1]) PF.capsule(p, cx + d * 16, 9.4, cx + d * 18.4, 7, 2, 1.4, ['#8a5a14', '#d89a28', '#ffd866'], { rim: false, bias: 0.6 });
+  const c = PF.create(50, 58), q = up * 0.5;   // his head in the cap, and its tail over the pillow
+  PF.capsule(c, cx + 9, 9.4 + q, cx + 16, 15 + q, 3, 1.6, SLM_CAP, { rim: false, bias: 0.44 }); PF.capsule(c, cx, 13, cx + 9, 9.4 + q, 6.4, 3.4, SLM_CAP, { rim: false, bias: 0.5 }); PF.ellipse(c, cx - 2, 18, 8.4, 8.4, SLM_CAP, { rim: false, bias: 0.52 });
+  PF.ellipse(p, cx - 2, 19, 10.4, 9, SLM_DOWN, { rim: false, bias: 0.1 }); slmStripe(p, c, cx, 14, 5); PF.ellipse(p, cx + 17.6, 17.6 + q, 3, 3, ['#8a5a14', '#d89a28', '#ffd866', '#fff4c0'], { rim: false, bias: 0.6 });
+  const H = (x, y) => { const u = (x - cx) / 13.5, v = (y - top) / 27; if (v < -0.2 || v > 1) return 0; return (8.5 + up * 0.9) * Math.sqrt(Math.max(0, 1 - u * u)) * (v < 0.72 ? 0.72 + 0.28 * Math.cos((v - 0.12) * 4) : 0.85 * Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.72) / 0.28, 2)))); };
+  for (let y = Math.floor(top); y < 55; y++) for (let x = 3; x < 46; x++) {   // the quilt: patches over the rise of him
+    const u = (x + 0.5 - cx) / 21.5, h = H(x + 0.5, y + 0.5), s = (H(x + 1.5, y + 0.5) - H(x - 0.5, y + 0.5)) * 0.42 + (H(x + 0.5, y + 1.5) - H(x + 0.5, y - 0.5)) * 0.3; if (Math.abs(u) > 1 - Math.pow(Math.max(0, y - 49) / 6, 2) * 0.16 || y < top + Math.sin(x * 0.7) * 0.7) continue;
+    const sx = x - 3, sy = y - Math.floor(top) + Math.round(h * 0.45), i = Math.floor(sx / W), j = Math.floor(sy / W), C = SLM_PATCH[((i * 2 + j * 3) % 5 + 5) % 5], seam = sx % W === 0 || sy % W === 0;
+    let k = s > 0.2 ? 2 : s < -0.2 || u > 0.86 || y > 51 ? 0 : 1; if (seam) k = Math.max(0, k - 1); let c2 = C[k]; if (!seam && (i + j) % 2 === 0 && sx % W === 4 && sy % W === 4) c2 = '#fff6da'; else if (seam && (sx + sy) % 3 === 0) c2 = k ? '#fff6da' : C[2];
+    PF.px(p, x, y, c2);
+  }
+  for (let x = 4; x < 45; x++) { const y = Math.round(top + Math.sin(x * 0.7) * 0.7 - H(x, top + 2) * 0.12); PF.px(p, x, y, '#ffffff'); PF.px(p, x, y + 1, '#ffffff'); PF.px(p, x, y + 2, '#dfe8fa'); PF.px(p, x, y + 3, '#aab6dc'); }   // its sheet turned back
+  return PF.outline(p);
+}
+function mkSlmPillow(f) {
+  const p = PF.create(42, 24), w = [0, 1.2, 0, -1.2][f], C = [[4, 7 - w], [38, 6 + w], [37, 17 + w], [5, 18 - w]];
+  PF.poly(p, [[C[0][0], C[0][1]], [13, 4.6 + w * 0.4], [21, 4], [29, 4.4 - w * 0.4], C[1], [36.4, 12], C[2], [28, 20.4 + w * 0.4], [21, 21], [13, 20.6 - w * 0.4], C[3], [5.8, 12]], SLM_DOWN, { bias: 0.5, sideShade: 0.25, vShade: 0.5 });
+  for (const x of [11, 17, 24, 30]) for (let y = 6; y < 20; y++) { const q = PF.get(p, x, y); if (q) PF.px(p, x + Math.round((y - 12) * (x - 20.5) * 0.012), y, '#7c9ae0'); }
+  PF.ellipse(p, 21, 11.4, 8, 3, SLM_DOWN, { rim: false, bias: 0.32 });
+  for (let i = 0; i < 4; i++) { const [x, y] = C[i], d = i % 3 ? 1 : -1; PF.capsule(p, x, y, x + d * 2.4, y + 2 + w * d * 0.5, 1.4, 1.1, ['#8a5a14', '#d89a28', '#ffd866'], { rim: false, bias: 0.6 }); }
+  return PF.outline(p);
+}
+function mkSlmGiant(f) {
+  const p = PF.create(100, 128), a = f / 6 * Math.PI * 2, bob = Math.abs(Math.cos(a)) * 3, cx = 42, y0 = 6 + bob, hip = 84 + bob, LG = SLM_SKIN;
+  const leg = (q, far) => {   // a high knee, a flat foot
+    const s = Math.sin(q), lift = Math.max(0, Math.cos(q)), hx = cx + (far ? 3 : -2), kx = hx + s * 13 + lift * 5, ky = hip + 15 - lift * 7, fx = hx + s * 19 + lift * 1, fy = 117 - lift * 13, B = far ? 0.12 : 0.42;
+    PF.capsule(p, hx, hip, kx, ky, 6.6, 5.4, LG, { bias: B }); PF.capsule(p, kx, ky, fx, fy, 5.4, 4.2, LG, { bias: B });
+    PF.capsule(p, fx - 1.4, fy + 2.6, fx + 10, fy + 3.6 - lift * 3, 4.4, 4.6, LG, { bias: B }); for (let i = 0; i < 3; i++) PF.ellipse(p, fx + 13.4 - i * 0.6, fy + 1.4 + i * 2.2 - lift * 3.4, 1.9, 1.7, LG, { rim: false, bias: B + 0.12 });
+  };
+  const arm = (y, B, dy) => { PF.capsule(p, cx + 3, y, cx + 24, y + dy, 6.6, 6, SLM_GOWN, { bias: B }); PF.capsule(p, cx + 24, y + dy, cx + 30, y + dy, 7.2, 6.8, SLM_GOWN, { bias: B + 0.05 }); PF.capsule(p, cx + 33, y + dy, cx + 40, y + dy + 1, 4.2, 4, LG, { bias: B + 0.05 }); PF.capsule(p, cx + 41, y + dy + 1.4, cx + 46, y + dy + 6, 2.6, 1.8, LG, { rim: false, bias: B + 0.1 }); PF.capsule(p, cx + 39, y + dy + 3, cx + 41, y + dy + 7, 1.8, 1.4, LG, { rim: false, bias: B }); };
+  leg(a + Math.PI, true); arm(y0 + 46, 0.16, -4 + Math.sin(a) * 1.5);
+  leg(a, false);
+  const sw = Math.sin(a) * 3;   // the nightshirt
+  PF.poly(p, [[cx - 9, y0 + 36], [cx + 9, y0 + 36], [cx + 14, y0 + 48], [cx + 16, y0 + 66], [cx + 21 + sw, hip + 12], [cx + 12 + sw * 0.7, hip + 15], [cx + 3, hip + 12], [cx - 7, hip + 15], [cx - 19 + sw * 0.6, hip + 11], [cx - 15, y0 + 64], [cx - 13, y0 + 47]], SLM_GOWN, { bias: 0.42, sideShade: 0.5, vShade: 0.2 });
+  for (const [x, y, r, c] of [[-8, 53, 2, '#ffe9a0'], [9, 60, 1, '#aee0ff'], [-10, 72, 1, '#ffffff'], [9, 76, 2, '#aee0ff'], [-2, 83, 1, '#ffe9a0'], [-12, 86, 1, '#aee0ff'], [12, 68, 0, '#ffffff'], [6, 86, 0, '#ffffff'], [-11, 63, 0, '#ffffff'], [14, 84, 0, '#ffffff']]) slmSpark(p, cx + x, Math.round(y0 + y), r, c);
+  PF.ellipse(p, cx - 2, y0 + 64, 5.4, 5.4, ['#ffe9a0', '#ffe9a0', '#fff8d8'], { rim: false }); PF.ellipse(p, cx + 0.6, y0 + 62.6, 4.8, 4.8, [SLM_GOWN[2], SLM_GOWN[2]], { rim: false });   // a moon on his breast
+  arm(y0 + 43, 0.44, -1 - Math.sin(a) * 1.5);
+  const hx = cx + 3, hy = y0 + 24;   // the head, fast asleep
+  PF.ellipse(p, hx, hy, 13, 12.4, LG, { bias: 0.5 }); PF.ellipse(p, hx + 13.4, hy + 1.8, 3.6, 3, LG, { rim: false, bias: 0.62 }); PF.ellipse(p, hx - 4.6, hy + 3, 3, 3.6, LG, { rim: false, bias: 0.3 });
+  for (const [x, y] of [[2, 0], [3, 1], [4, 2], [5, 2.4], [6, 2.4], [7, 2], [8, 1], [9, 0]]) for (const d of [0, 1]) PF.px(p, hx + x, hy + y + d, '#1c1458'); for (const [x, y] of [[3, 3], [5.5, 4.4], [8, 3]]) PF.px(p, hx + x, hy + y, '#1c1458');
+  PF.ellipse(p, hx + 9, hy + 7.4, 1.8 + f % 3 * 0.4, 1.6 + f % 3 * 0.4, ['#171048', '#2a2080'], { rim: false }); PF.ellipse(p, hx + 3, hy + 5.4, 2.4, 1.6, ['#d8a0ee', '#d8a0ee'], { rim: false });
+  const fl = Math.sin(a * 2) * 2;   // the nightcap streams behind
+  const c = PF.create(100, 128);
+  PF.capsule(c, hx - 17, hy - 13 + fl, hx - 27, hy - 5 + fl * 1.6, 4, 2.2, SLM_CAP, { rim: false, bias: 0.44 }); PF.capsule(c, hx - 3, hy - 14, hx - 17, hy - 13 + fl, 6.4, 4, SLM_CAP, { rim: false, bias: 0.5 }); PF.poly(c, [[hx - 13.6, hy - 1], [hx - 10, hy - 14], [hx, hy - 20], [hx + 8, hy - 15], [hx + 13.6, hy - 2.6]], SLM_CAP, { rim: false, bias: 0.52 });
+  slmStripe(p, c, hx, hy, 6);
+  PF.ellipse(p, hx - 29, hy - 2 + fl * 1.6, 4.8, 4.8, ['#8a5a14', '#d89a28', '#ffd866', '#fff4c0'], { rim: false, bias: 0.6 });
+  return PF.outline(p, { color: '#0e0834' });
+}
+function mkSlmCloud(f) {
+  const p = PF.create(64, 40), C = ['#5c4a9c', '#8a7ac8', '#b8acec', '#e8e2ff', '#ffffff'], L = [[[17, 23, 14, 11], [34, 17, 15, 13], [48, 25, 12, 9]], [[14, 25, 11, 8], [27, 17, 13, 12], [43, 19, 13, 11], [53, 27, 8, 6]], [[20, 21, 15, 13], [38, 24, 16, 10], [52, 27, 9, 7]]][f];
+  for (const [x, y, a, b] of L) PF.ellipse(p, x, y + 2, a, b, C, { rim: false, bias: 0.12 }); for (const [x, y, a, b] of L) PF.ellipse(p, x - 1, y - 1, a * 0.84, b * 0.8, C, { rim: false, bias: 0.5 });
+  return p;
+}
+function mkSlmStar(f) {
+  const p = PF.create(11, 11), r = [2, 3, 4, 4][f], c = f === 3 ? '#8ed0ff' : '#ffd85a', o = f === 3 ? '#e4f6ff' : '#fff4c0';
+  if (f > 1) for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) PF.px(p, 5 + a, 5 + b, o);
+  for (let i = 1; i <= r; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) PF.px(p, 5 + a * i, 5 + b * i, i > r - 1 ? c : o); PF.px(p, 5, 5, '#ffffff');
+  return p;
+}
 // Орёл или решка. `eglcoin`: the coin turning about its upright axis, sixteen frames: 0 heads (an eagle's head on gold), 8 tails (a lattice on silver), 4 and 12 edge on; `eglbird`: the golden eagle, f = which way it
 // looks (sixteen, 0 to the right, on round with the sun) × 4 + 0 wings up, 1 level, 2 down, 3 stooping with its claws out; `eglshade`: its shadow, sixteen ways × 2 (wide, folded); `eglbar`: a bar of the golden cage (1: a glint)
 const EGL_GOLD = ['#5a2606', '#a3560c', '#e69a1e', '#ffd04e', '#fff3b4'], EGL_WING = ['#3a1608', '#7a380e', '#b8661a', '#e8a038'], EGL_HEAD = ['#b09468', '#f0e2bc', '#ffffff'], EGL_STEEL = ['#22305a', '#4a6296', '#8eaad4', '#cfe0f6', '#ffffff'];
@@ -13737,6 +13808,7 @@ const SPRITES = {
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  slmbed:    { n: 4, make: mkSlmBed }, slmpillow: { n: 4, make: mkSlmPillow }, slmgiant: { n: 6, make: mkSlmGiant }, slmcloud: { n: 3, make: mkSlmCloud }, slmstar: { n: 4, make: mkSlmStar },   // Летал во сне
   koschei:   { n: 2, make: mkKoschei }, koschest: { n: 3, make: mkKosChest }, koshare: { n: 7, make: mkKosHare }, kosduck: { n: 4, make: mkKosDuck }, kosegg: { n: 5, make: mkKosEgg }, kosneedle: { n: 4, make: mkKosNeedle }, kosman: { n: 3, make: mkKosMan },   // Кощеев ларец
   knights:   { n: 3, make: mkKnights }, btrman: { n: 8, make: mkBtrMan }, btrdad: { n: 6, make: mkBtrDad }, btrcrest: { n: 4, make: mkBtrCrest },   // Тридцать три богатыря
   suma:      { n: 3, make: mkSuma }, dvolad: { n: 16, make: mkDvoLad },   // Двое из сумы
@@ -14167,6 +14239,10 @@ Object.assign(ICON_MAKERS, {
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
     PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
     for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
+  iOmenSlumber: p => { omenSky(p);   // Летал во сне: the moon in a striped nightcap
+    PF.ellipse(p, 7.4, 9.4, 4.8, 4.8, ['#c08a1e', '#f2c040', '#ffe58a', '#fff8d4'], { rim: false, bias: 0.55 }); for (const [x, y] of [[5, 9], [6, 10], [9, 9], [8, 10], [7, 12], [8, 12]]) PF.px(p, x, y, '#6a3c08');
+    PF.poly(p, [[2.6, 7.2], [4, 3.6], [7.4, 1.8], [11, 2.6], [13.4, 5], [12.6, 6.4], [10.4, 5.2], [12, 7.4]], ['#7a2c96', '#b452c4', '#f09ae4'], { rim: false, bias: 0.55 }); for (const [x, y] of [[5, 4], [5, 5], [6, 3], [4, 6], [8, 3], [8, 4], [9, 5], [9, 6], [8, 5]]) PF.px(p, x, y, '#fdfaff');
+    PF.ellipse(p, 13.2, 7.2, 1.3, 1.3, ['#ffffff', '#ffffff'], { rim: false }); },
   iOmenEagle: p => { omenSky(p);   // Орёл или решка: a coin, gold with a wing on this side, silver with a lattice on that
     for (let y = 1; y < 16; y++) for (let x = 1; x < 16; x++) {
       const u = x - 8, v = y - 8, r = Math.hypot(u, v); if (r > 6.6) continue;

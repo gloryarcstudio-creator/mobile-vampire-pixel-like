@@ -314,6 +314,11 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  if (s.slumber && s.slumber.st === 'dream' && s.slumber.id % 5) {   // Летал во сне: of five dreams the first he leads from foe to foe, the second in a ring, the third along the edge, the fourth he hardly stirs, the fifth he pays no heed
+    const k = s.slumber, m = k.id % 5; if (m === 2) return { x: Math.cos(k.t * 2.4), y: Math.sin(k.t * 2.4) }; if (m === 3) return { x: k.t < 1.2 ? 1 : k.t < 2.6 ? 0.2 : -1, y: k.t < 1.2 ? 0.3 : 1 }; if (m === 4) return k.t < 0.3 ? { x: 1, y: 0 } : { x: 0, y: 0 };
+    let b = null, bd = 1e9; for (const e of s.enemies) { if (e.dead || e.prop || Math.abs(e.x - k.bx) > 76 || Math.abs(e.y - k.by) > 100) continue; let on = false; for (let i = 0; i < k.px.length && !on; i++) on = Math.hypot(e.x - k.px[i], e.y + e.r * 0.6 - k.py[i]) < 15; if (on) continue; const d = Math.hypot(e.x - k.x, e.y - k.y); if (d < bd) { bd = d; b = e; } }
+    return b && bd > 1 ? { x: (b.x - k.x) / bd, y: (b.y - k.y) / bd } : { x: 0, y: 1 };
+  }
   if (s.eagle && (s.eagle.st === 'drop' || s.eagle.st === 'spin') && !h.fly && s.eagle.id % 4) {   // Орёл или решка: of four coins the first he takes at once, the second with the side of the last one, the third with tails, the fourth he forgets
     const k = s.eagle, m = k.id % 4, P = 1.24, u = k.t % P, now = (k.s0 + Math.floor(k.t / P)) % 2, want = m === 1 ? now : m === 2 ? Math.max(0, k.last) : 1, x = k.x - h.x, y = k.y - 7 - h.y, d = Math.hypot(x, y) || 1;
     if (k.st === 'spin' && now === want && u < 0.75) return { x: x / d, y: y / d };

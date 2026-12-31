@@ -1507,6 +1507,13 @@ const CONFIG = {
                     after: [0.55, 1.15], sway: 0.5, gen: 4, most: 80, daze: 0.35,
                     foe: { len: 42, half: 0.8, dmg: 7, kb: 150, self: 0.06 }, elite: { len: 80, half: 0.8, dmg: 16, kb: 220, self: 0.04 },
                     boss: { len: 130, half: 0.7, dmg: 40, kb: 280, self: 0.01, after: 1.6 }, bless: 10, heal: 3 },
+          // Летал во сне: who flies in his dreams is growing. `first` s after the omen, and `every` s after the last dream has come true, as soon as `need` foes are within `sees`, he yawns (`yawn` s) and
+          // drops off where he stands. He sleeps `t` s: nothing can wound him, his weapons doze too (`arms` of their pace), the foes come running to look at him and stand spellbound while it comes true, and the stick leads his dream-self, which flies over
+          // the crowd at `speed`, not over `far` from the bed to a side and up or down, and leaves a starry way, a point every `step`. The dash wakes him sooner (after `early` s). He wakes, his dream rises
+          // from the bed (`rise` s) as tall as the sky, and walks the whole way in its sleep, `pace` units a second, but not longer than `run` s: every foe within `w` of the way is struck once (`dmg` × the
+          // growth of the foes' health and `part` of it) and thrown aside (`kb`), and doesn't know where it is for `daze` s; a footfall every `foot`. For `grace` s after it nothing hurts him either. `elite`, `boss`: so much of their health. For every `per` foes his health grows by `hp` for the rest of the run, by `cap` at most
+          slumber: { first: 5, every: 12, need: 8, sees: 120, yawn: 1, t: 4, early: 0.6, speed: 118, far: [76, 100], step: 5, arms: 0.25, daze: 0.6, grace: 0.6, rise: 0.4, pace: 420, run: 1.3, w: 15, foot: 30,
+                     dmg: 20, part: 0.5, kb: 130, elite: 0.12, boss: 0.025, per: 10, hp: 1, cap: 40 },
           // Орёл или решка: a coin found lying heads up brings luck. `first` s after the omen, and `every` s after the last toss is over, as soon as `need` foes are within `sees`, a big old coin
           // drops from the sky (`air` s) `ahead` of the way he runs, give or take `lean` rad, and spins there for `lie` s: each side is up for `side` s, and it takes `flip` s to turn over (picked up
           // then, it counts as the side that comes). Within `r` of it he picks it up, and the side is what he gets. If nobody does, it falls by itself with `weak` of the strength. The same side
@@ -3761,6 +3768,7 @@ const OMENS = {
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
   sneeze: { name: 'Чих к правде', icon: 'iOmenSneeze', text: 'Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»' },
+  slumber: { name: 'Летал во сне', icon: 'iOmenSlumber', text: 'Раз в 12 секунд ты засыпаешь и летаешь во сне. Проведи путь над толпой, и твой сон, ростом до неба, пройдёт по нему и всех растопчет. Летаешь, значит растёшь: +1 здоровья за 10 врагов' },
   eagle: { name: 'Орёл или решка', icon: 'iOmenEagle', text: 'Раз в 7 секунд на дороге крутится монета. Подними её орлом, и орёл пять раз ударит по самым крепким. Решкой, и на толпу рухнет клетка. Трижды подряд одной стороной: вдвое сильнее' },
   guest: { name: 'Упала вилка', icon: 'iOmenGuest', text: 'Раз в 7 секунд впереди тебя виснет огромная вилка, ложка или нож, враги сбегаются под тень поглазеть. Остановись, и прибор рухнет. После третьего гость смахнёт толпу со стола' },
   rooster: { name: 'Третьи петухи', icon: 'iOmenRooster', text: 'Петух кричит трижды, и с края встаёт заря. Нечисть на свет не ступит, а кого он застал, тот слепнет и горит. Встреть на свету третий крик, и заря хлынет по всему полю' },
@@ -3818,6 +3826,7 @@ const TIPS = {
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   sneeze: { run: true, text: 'Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее' },
+  slumber: { run: true, text: 'Спи спокойно, во сне тебя никто не тронет. Веди себя по небу над врагами: за тобой останется звёздная дорожка. Проснёшься, и по ней пройдёт великан из твоего сна. Рывок разбудит раньше' },
   eagle: { run: true, text: 'Монета на счастье! Она переворачивается: подбеги и подними той стороной, какая нужна. Орёл бьёт элиту и стражей, решка запирает толпу в клетку. Третий раз подряд та же сторона, и сила двойная' },
   guest: { run: true, text: 'Упала вилка — жди гостя! Тень прибора бежит впереди тебя, враги сбегаются под неё поглазеть и не кусают. Набралась толпа — остановись! Вилка накалывает, ложка оглушает, нож режет вдоль. После третьего придёт гость' },
   rooster: { run: true, text: 'Петух поёт, встаёт заря! Беги на свет: враги столпятся у его края, но не войдут. Дождись там третьего крика, и свет хлынет на всех, а больнее всего на тех, кто стоял у самой черты' },
@@ -4089,6 +4098,7 @@ const ACHIEVEMENTS = {
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
   fineGrind: { name: 'Мелкий помол', text: 'Просей решето дочиста, хотя бы с пятью врагами, 120 раз за один забег', stat: 'rshClean', goal: 120, gold: 120 },
   rolledUp: { name: 'Раскатал губу', text: 'Намотай толстый рулет, от восьми врагов, 50 раз за один забег', stat: 'sklFull', goal: 50, gold: 120 },
+  growing: { name: 'Растёт не по дням', text: 'Летал во сне: растопчи 50 врагов за один сон', stat: 'slmBest', goal: 50, gold: 120 },
   goldCage: { name: 'Золотая клетка', text: 'Орёл или решка: запри в одной клетке 40 врагов', stat: 'eglBest', goal: 40, gold: 120 },
   guestSwept: { name: 'Крошки со стола', text: 'Пусть гость смахнёт за один раз 45 врагов', stat: 'gstBest', goal: 45, gold: 120 },
   thirdCock: { name: 'До третьих петухов', text: 'Застань одной зарёй 150 врагов', stat: 'dwnBest', goal: 150, gold: 120 },

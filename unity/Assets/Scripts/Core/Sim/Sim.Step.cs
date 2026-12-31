@@ -52,6 +52,7 @@ namespace Twilight.Core
         public static void stepGame(Game s, double dt, Input input)
         {
             if (s.over) return;
+            if (s.slumber != null && s.slumber.st == "dream") input = slmInput(s, input);   // Летал во сне: it is his dream-self who runs now
             s.t += dt;
             if (T(s.streak) && s.t - s.streakAt > CONFIG.streak.gap) streakEnd(s);
             var h = s.hero; var st = s.stats;
@@ -339,7 +340,7 @@ namespace Twilight.Core
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка
             if (s.fern != null || s.fernPots.Count > 0 || s.fernQ.Count > 0) fernSystem(s, dt);   // Цвет папоротника
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
-            double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+            double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1) * slmArms(s);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
             weaponSystem(s, wdt); if (s.uhvOvs.Count > 0) uhvOvens(s, wdt);   // Садись на лопату
             if (s.sklCuts.Count > 0) sklSlices(s, wdt);   // Яблочный рулет
             if (s.rshW.Count > 0) rshWonders(s, wdt);   // Чудеса в решете

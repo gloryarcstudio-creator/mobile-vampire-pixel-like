@@ -220,6 +220,7 @@ namespace Twilight.Core
             if (s.grief != null && s.grief.st == "neck") st.might *= 1 - CONFIG.grief.weak;   // «Горе верёвочкой»: it weeps on his neck
             if (s.apartLack > 0) st.might *= 1 - CONFIG.apart.weak * s.apartLack;   // «Душа нараспашку»: a soul short of its sparks
             st.maxHp = Round(st.maxHp * chMod(s, "hpMul", 1, (a, v) => a * v) * omenHp);
+            if (s.slmGrew > 0) st.maxHp += s.slmGrew;   // Летал во сне: he has grown in his sleep
             st.cd = Max(0.4, st.cd);
             s.stats = st;
             var h = s.hero;

@@ -851,6 +851,7 @@ namespace Twilight.Core
             if (s.bayun != null && s.bayun.ring != null) { double r = bynReach(s, s.bayun.ring) * PPU; for (int i = 0; i < 10; i++) { double a = i / 10.0 * PI * 2 + bynTurn(s.bayun.ring); light(X(s.hero.x) + Cos(a) * r, Y(s.hero.y) + Sin(a) * r, 40, 0.8); } }   // Кот учёный
             if (s.sneeze != null && s.sneeze.st == "itch") { var h = s.hero; double r = CONFIG.omen.sneeze.cone.len * PPU, a = Atan2(h.dirY, h.dirX); for (int i = 0; i < 2; i++) { double u = i == 0 ? 0.25 : 0.62; light(X(h.x) + Cos(a) * r * u, Y(h.y) + Sin(a) * r * u, r * (0.25 + u * 0.5), 0.5); } }   // Чих к правде
             if (s.rooster != null && s.rooster.n > 0 && s.rooster.st != "rest") { var (x, y, q) = dawnEnd(s, s.rooster, X, Y); d.globalAlpha = 0.85 * q; d.fillStyle = "#000"; dawnStrip(d, x, y, s.rooster, 0, 1200); }   // Третьи петухи: no night in the light
+            if (slmSafe(s)) { var k = s.slumber; light(X(k.bx), Y(k.by) - 8, 60, 0.8); for (int i = k.st == "walk" ? (int)Floor(k.gi) : 0; i < k.px.Count; i += 5) light(X(k.px[i]), Y(k.py[i]), 44, 0.75); if (k.st == "walk") light(X(k.gx), Y(k.gy) - 30, 90, 0.9); }   // Летал во сне
             if (s.eagle != null) { var k = s.eagle; if (k.st == "drop" || k.st == "spin") light(X(k.x), Y(k.y) - 12, 46, 0.9); else if (k.st == "bird") light(X(k.bx), Y(k.by) - 8 - k.bz * PPU, 56, 0.85); else if (k.st != "rest") light(X(k.cx), Y(k.cy) - 10, k.r * PPU + 24, 0.75); }   // Орёл или решка
             if (s.guest != null) { var k = s.guest; if (k.st == "hang" || k.st == "fall") light(X(k.x), Y(k.y), k.i == 1 ? 104 : 74, 0.6); else if (k.st == "lie" || k.st == "lift") light(X(k.x), Y(k.y) - 40, 80, 0.75); else if (k.st == "sweep") light(X(k.hx), Y(k.by), 110, 0.8); if (k.cake != null) light(X(k.cake.x), Y(k.cake.y) - 10, 36, 0.85); }   // Упала вилка
             if (s.crane != null) { var k = s.crane; if (k.st == "fly") light(X(k.x), Y(k.y), CONFIG.omen.crane.pass.reach * PPU * 1.5, 0.65); foreach (var b in k.birds) light(X(b.x), Y(b.y) - b.z * PPU, 30, 0.75); }   // Журавлиный клин: white birds
@@ -1083,6 +1084,7 @@ namespace Twilight.Core
         if (s.gate != null) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
         if (s.turnip != null) turnipOver(s, X, Y);   // Репка: where to take hold
         if (s.sneeze != null) sneezeSign(s, X, Y);   // Чих к правде
+        if (s.slumber != null && !s.over) slmAir(s, X, Y);   // Летал во сне
         if (s.eagle != null && !s.over) eglAir(s, X, Y);   // Орёл или решка
         if (s.guest != null && !s.over) gstAir(s, X, Y);   // Упала вилка
         if (s.rooster != null && !s.over) dawnAir(s, X, Y);   // Третьи петухи

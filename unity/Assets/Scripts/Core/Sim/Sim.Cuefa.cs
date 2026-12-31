@@ -38,7 +38,7 @@ namespace Twilight.Core
         static void cufSystem(Game s, double dt)
         {
           var C = CONFIG.cuf; var h = s.hero; var M = s.cuf;
-          if (M == null) { if (s.t >= s.cufT && cufOn(s) && h.hp > 0 && !s.over && !T(h.fly) && mortarFree(s) && s.swap == null) cufCall(s); return; }
+          if (M == null) { if (s.t >= s.cufT && cufOn(s) && h.hp > 0 && !s.over && !T(h.fly) && !slmSafe(s) && mortarFree(s) && s.swap == null) cufCall(s); return; }
           double was = M.t; M.t += dt;
           if (M.st == "call") {
             if (was < C.call / 3 && M.t >= C.call / 3) s.events.Add("cuftwo");

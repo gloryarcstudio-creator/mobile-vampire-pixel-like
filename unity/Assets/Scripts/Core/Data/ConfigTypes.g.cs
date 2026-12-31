@@ -4049,6 +4049,7 @@ namespace Twilight.Core
         public CfgOmenChina china;
         public CfgOmenDepart depart;
         public CfgOmenSneeze sneeze;
+        public CfgOmenSlumber slumber;
         public CfgOmenEagle eagle;
         public CfgOmenGuest guest;
         public CfgOmenRooster rooster;
@@ -4453,6 +4454,36 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double self = double.NaN;
         public double after = double.NaN;
+    }
+
+    public sealed partial class CfgOmenSlumber
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double yawn = double.NaN;
+        public double t = double.NaN;
+        public double early = double.NaN;
+        public double speed = double.NaN;
+        public double[] far;
+        public double step = double.NaN;
+        public double arms = double.NaN;
+        public double daze = double.NaN;
+        public double grace = double.NaN;
+        public double rise = double.NaN;
+        public double pace = double.NaN;
+        public double run = double.NaN;
+        public double w = double.NaN;
+        public double foot = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double per = double.NaN;
+        public double hp = double.NaN;
+        public double cap = double.NaN;
     }
 
     public sealed partial class CfgOmenEagle
