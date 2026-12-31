@@ -92,6 +92,7 @@ namespace Twilight.Core
                 }
                 if (T(e.blnSt)) { blnAct(s, e, dt); continue; }   // Надутая элита: a taut ball, flying off, or with the air rushing out
                 if (e.brsSt == "flat") { brsAct(s, e, dt); continue; }   // Элита-рисовальщица, a picture herself
+                if (wepLies(e)) { wepAct(s, e, dt); continue; }   // Элита-несмеяна, laughing on her back or drawing breath to howl
                 if (T(e.skpSt)) { skpAct(s, e, dt); continue; }   // Элита со скакалкой, turning it
                 if (T(e.stlSt)) { stlAct(s, e, dt); continue; }   // Элита на ходулях, up on them: strides, or falls
                 if (e.toySt == "spin") { toySpin(s, e, dt); continue; }   // Заводная элита with her spring broken: whirling through the crowd
@@ -123,6 +124,7 @@ namespace Twilight.Core
                     * (e.pitUp > s.t ? CONFIG.chasm.spring : e.pitRush > s.t ? CONFIG.chasm.rush : 1)   // «Пропасть за спиной»: out of the pit, and angry
                     * (e.mntRush > s.t ? CONFIG.elite.traits["mantle"].rush : 1)   // Элита в мантии: along the carpet
                     * (s.spud != null && s.spud.who == e.id ? CONFIG.spud.rush : 1)   // «Горячая картошка»: off to give it back
+                    * (e.wepSt == "cry" ? CONFIG.elite.traits["weep"].trudge : 1)   // Элита-несмеяна: with her hands to her eyes
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
                     * (s.cuf != null ? cufPace(s, e) : 1)   // «Цу-е-фа»: those he beats shuffle, those that beat him run
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run

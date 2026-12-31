@@ -571,6 +571,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                wepPuds = new List<WepPud>(), wepUx = 1, wepT = 0, wepUy = 0, wepUp = 0, wepOf = 0, wepTill = 0, wepRow = 0, wepN = 0, wepGo = 0, wepMade = 0, wepTrips = 0, wepChain = 0, wepSkids = 0, wepBowls = 0, wepBest = 0, wepFun = 0, wepGiggles = 0, wepCalm = 0, wepWails = 0, wepHits = 0, wepKills = 0, wepDied = 0,   // Элита-несмеяна
                 brsMen = new List<BrsMan>(), brsFeet = 0, brsFk = 0, brsFx = 0, brsFy = 0, brsN = 0, brsGo = 0, brsMade = 0, brsWiped = 0, brsAlive = 0, brsFlat = 0, brsRubs = 0, brsOut = 0, brsKills = 0,   // Элита-рисовальщица
                 skpN = 0, skpTurns = 0, skpBeats = 0, skpHurt = 0, skpJumps = 0, skpKnots = 0, skpHits = 0, skpWhip = 0, skpBest = 0, skpBossed = 0, skpKills = 0,
                 stlN = 0, stlUps = 0, stlSteps = 0, stlStomps = 0, stlKicks = 0, stlFalls = 0, stlHits = 0, stlBest = 0, stlBossed = 0, stlKills = 0,

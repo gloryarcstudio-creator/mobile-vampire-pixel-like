@@ -154,6 +154,7 @@ namespace Twilight.Core
             }
             if (s.crk != null && T(s.crk.on) && !aloft) { crkPot(s, sx, sy); return; }   // Горшеня: under his pot
             if (s.gild != null) { gildSnake(s, X, Y); return; }   // Змеёвка: a little snake for a moment
+            if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); return; }   // Элита-несмеяна: skidding through her tears
             if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
               var im = SP[heroSprite(s)][4];
               l.save(); l.translate(sx, sy + 3 - Round(Abs(Sin(h.tumA)) * 4)); l.rotate(Round(h.tumA / PI * 4) * PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Floor(im.w / 2.0), -Floor(im.h / 2.0)); l.restore();
@@ -833,7 +834,7 @@ namespace Twilight.Core
             int doll = a.matN > 0 ? (int)(CONFIG.elite.traits["matry"].n - a.matN) : -1; double k1 = (sz.w > 24 ? 1.5 : 2) * (Or(a.grow, 1));   // Элита-матрёшка: which of her shells she has on
             double k = doll >= 0 ? 1 : k1; var list = SP[eheave ? "yetiHeave" : d.sprite]; var im = doll >= 0 ? SP["matry"][doll] : list[((hfr % list.Count) + list.Count) % list.Count];   // Ненасытная элита grows on its meals
             bool whirl = a.toySt == "spin" && !ice;   // Заводная элита: spinning like a top
-            var eflip = whirl ? Cos(s.t * 24) < 0 : T(d.stove) || T(d.lode) || T(d.lace) ? false : T(d.whistle) ? a.cdx < 0 : T(d.rank) ? castleFrame(a, ice) >= 2 && a.cdx < 0 : T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
+            var eflip = whirl ? Cos(s.t * 24) < 0 : a.wepSt == "fun" ? a.id % 2 == 1 : T(d.stove) || T(d.lode) || T(d.lace) ? false : T(d.whistle) ? a.cdx < 0 : T(d.rank) ? castleFrame(a, ice) >= 2 && a.cdx < 0 : T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
             var img = a.flash > 0 ? (eflip ? im.wf : im.wn) : ice ? icy(eflip ? im.f : im.n) : (eflip ? im.f : im.n);
             var tr = a.trait; var tc = Or(ELITE_GLOW[tr], "255,210,80");
             glow(sx, sy, Round(26 * (Or(a.grow, 1))), ("rgba(" + (tc) + ",A)"), (tr == "volatile" ? 0.4 + Sin(s.t * 11) * 0.18 : 0.35 + Sin(s.t * 6) * 0.1));
@@ -890,12 +891,14 @@ namespace Twilight.Core
             } else if (a.stlSt == "sway") stlTopple(s, a, X, Y, img, dw, dh, sx, sy);   // Элита на ходулях: on her way down
             else if (stlLies(a)) {   // …and flat on the ground
               l.save(); l.translate(Round(sx), Round(top + dh * 0.7)); l.rotate((a.stlUx >= 0 ? 1 : -1) * PI / 2); l.drawImage(img, -Floor(dw / 2), -Floor(dh / 2), dw, dh); l.restore();
-            } else if (a.mntFell > s.t) {   // Элита в мантии: pulled off her feet, she lies on her back
+            } else if (a.wepSt == "fun") wepLying(s, a, img, sx, top, dw, dh, k, eflip, ice);   // Элита-несмеяна: rolling with laughter
+            else if (a.mntFell > s.t) {   // Элита в мантии: pulled off her feet, she lies on her back
               double q = Min(1, (CONFIG.elite.traits["mantle"].fell - a.mntFell + s.t) / 0.22);
               l.save(); l.translate(Round(sx), Round(top + dh * (0.5 + 0.25 * q) - Sin(q * PI) * 14)); l.rotate((eflip ? 1 : -1) * Round(q * 4) / 4 * PI / 2); l.drawImage(img, -Floor(dw / 2), -Floor(dh / 2), dw, dh); l.restore();
             } else
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
             if (tr == "mantle" && !a.mntOff) mntCollar(sx, top, dw, dh);
+            if (tr == "weep" && a.wepSt != "fun") wepGear(s, a, sx, top, dw, dh, k, eflip, ice);
             if (bk > 0 && a.blnSt != "kick" && a.blnSt != "zip") blnSkin(s, a, sx, top, dw, dh, bD);
             l.globalAlpha = 1;
             if (T(d.stove)) stoveOver(s, a, sx, top + dh / 2, ice, k);
@@ -984,6 +987,7 @@ namespace Twilight.Core
               }
             }
             if (T(s.skpN)) skpBound(s, a, sx, top, dh);   // Элита со скакалкой: wound up in it
+            if (a.wepSt == "fun") return;   // Элита-несмеяна: her kokoshnik is crown enough
             if (a.stlSt == "sway") return;   // Элита на ходулях: her crown comes down with her
             // crown marker, and the gift's sign beside it
             l.fillStyle = "#ffd54a"; var cy0 = top - 5;

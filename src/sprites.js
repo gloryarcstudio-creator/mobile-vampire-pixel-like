@@ -11986,6 +11986,43 @@ function mkBrsman(k, f) {
   for (const [x, y] of [[9, 5], [9, 6], [14, 5], [14, 6], [12, 7], [12, 8], [9, 9], [10, 10], [11, 10], [12, 10], [13, 10], [14, 9]]) PF.px(p, x, y + b, BRSINK);   // dot, dot, comma, a crooked smile
   return PF.outline(p);
 }
+// Элита-несмеяна: `wepkok`, a princess's kokoshnik (0 as she walks, 1 it glitters); `wepface0…5`, her mood from floods of tears to helpless laughter; `weptear`, one of her great tears; `wepha`, «ХА»
+function mkWepkok(f) {
+  const p = PF.create(29, 18), dot = (x, y, c) => PF.px(p, x, y, c);
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 29; x++) {
+    const u = Math.abs(x - 14), top = u < 1 ? 0 : 1 + Math.round(u * u * 0.042 + (u > 11 ? (u - 11) * 1.6 : 0)), bot = 13 - Math.round(Math.max(0, 5 - u) * 0.5) + (u > 9 ? 1 : 0);
+    if (y < top || y > bot) continue;
+    const e = y === top || u === 14, r = Math.hypot(u, (y - 13) * 1.15);
+    dot(x, y, e ? '#ffe08a' : r < 5.6 ? '#fff4dc' : r < 6.8 ? '#e8b04a' : y > bot - 1 ? '#c07a24' : u + y < 13 ? '#4a7ae0' : '#2a4aa8');
+  }
+  for (const [x, y] of [[14, 4], [9, 6], [19, 6], [5, 9], [23, 9]]) { dot(x, y, f ? '#ffffff' : '#ffd0e4'); dot(x, y - 1, '#ffffff'); dot(x - 1, y, '#e88ab4'); dot(x + 1, y, '#e88ab4'); dot(x, y + 1, '#b84a80'); }
+  for (let x = 2; x < 27; x += 3) { const u = Math.abs(x - 14); dot(x, 14 + (u > 9 ? 1 : 0), '#ffffff'); if (u > 7) { dot(x, 15 + (u > 9 ? 1 : 0), '#d8e8ff'); if (u > 10) dot(x, 17, '#ffffff'); } }   // strings of pearls
+  return PF.outline(p);
+}
+function mkWepface(k) {
+  const p = PF.create(17, 17), G = [['#bcd4f4', '#8aaee0'], ['#cfe0f4', '#9cbae0'], ['#f0e4d4', '#ccb8a0'], ['#ffe8c4', '#e4c090'], ['#ffe49a', '#eeb850'], ['#ffd85a', '#f09a2a']][k], I = '#2a1830', dot = (x, y, c) => PF.px(p, x, y, c);
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) { const r = Math.hypot(x - 8, y - 8); if (r < 8.2) dot(x, y, r > 6.6 && y > 7 ? G[1] : G[0]); }
+  if (k > 3) for (const x of [3, 4, 12, 13]) dot(x, 9, '#ff9a8a');
+  if (k === 0) { for (const m of [-1, 1]) { dot(8 + m * 5, 5, I); dot(8 + m * 4, 5, I); dot(8 + m * 3, 6, I); dot(8 + m * 2, 5, I); for (let y = 7; y < 14; y++) { dot(8 + m * 4, y, y % 3 ? '#3a96f4' : '#ffffff'); dot(8 + m * 3, y, '#2a6ed0'); } } for (let x = 6; x < 11; x++) for (let y = 10; y < 14; y++) if (!((x === 6 || x === 10) && y === 10)) dot(x, y, y === 13 ? '#e05a6a' : I); }   // howling
+  else if (k < 5) {
+    for (const m of [-1, 1]) for (let y = 5; y < 8; y++) { dot(8 + m * 3, y, I); if (k < 4) dot(8 + m * 3 - 1, y, I); }
+    if (k === 4) for (const m of [-1, 1]) { dot(8 + m * 4, 6, I); dot(8 + m * 2, 6, I); dot(8 + m * 3, 6, G[0]); dot(8 + m * 3, 7, G[0]); dot(8 + m * 4, 7, I); dot(8 + m * 2, 7, I); }
+    if (k === 1) { dot(12, 8, '#3a96f4'); dot(12, 9, '#3a96f4'); dot(12, 10, '#ffffff'); }
+    const M = k === 1 ? [13, 12, 11, 11, 11, 12, 13] : k === 2 ? [12, 12, 12, 12, 12, 12, 12] : k === 3 ? [11, 12, 12, 12, 12, 12, 11] : [10, 11, 12, 12, 12, 11, 10];
+    M.forEach((y, i) => { dot(5 + i, y, I); if (k === 4 && i > 0 && i < 6) for (let v = 10; v < y; v++) dot(5 + i, v, I); });
+  } else {   // she laughs, eyes shut
+    for (const m of [-1, 1]) { dot(8 + m * 5, 5, I); dot(8 + m * 4, 6, I); dot(8 + m * 3, 7, I); dot(8 + m * 4, 7, I); dot(8 + m * 5, 8, I); dot(8 + m * 6, 7, '#3a96f4'); }
+    for (let x = 4; x < 13; x++) for (let y = 9; y < 14; y++) if (Math.hypot((x - 8) / 4.6, (y - 9) / 4.8) <= 1) dot(x, y, y === 9 ? '#ffffff' : y > 11 ? '#ff6a7a' : I);
+  }
+  return PF.outline(p);
+}
+function mkWeptear(f) {
+  const p = PF.create(13, 17); for (let y = 0; y < 17; y++) for (let x = 0; x < 13; x++) { const v = y < 9 ? (y / 9) * 5.4 * (0.35 + 0.65 * y / 9) : Math.sqrt(Math.max(0, 1 - ((y - 9) / 7.2) ** 2)) * 5.6, u = Math.abs(x - 6 + (f ? 0.4 : 0)); if (u <= v) PF.px(p, x, y, u > v - 1.3 ? '#1e5ac0' : x > 6 && y > 9 ? '#3a8ae8' : '#6ab4ff'); }
+  for (const [x, y] of [[4, 8], [4, 9], [4, 10], [5, 7], [5, 12]]) PF.px(p, x, y, '#ffffff'); return PF.outline(p);
+}
+function mkWepha(f) {
+  const p = PF.create(13, 9), C = ['#fff4c4', '#ffd23c'][f], L = ['1..1..11.', '1..1.1..1', '.11..1..1', '.11..1111', '1..1.1..1', '1..1.1..1']; L.forEach((r, y) => [...r].forEach((c, x) => { if (c === '1') PF.px(p, 2 + x, 1 + y, C); })); return PF.outline(p);
+}
 function mkBrsbrush(f) {   // tip down
   const p = PF.create(17, 26), [D, C, H] = BRSCOL[f >> 1], m = f % 2 ? 1 : -1, at = y => 8 + m * Math.round((20 - y) * 0.16);
   for (let y = 1; y < 14; y++) { const x = at(y); PF.px(p, x - 1, y, '#e8b06a'); PF.px(p, x, y, '#b87434'); PF.px(p, x + 1, y, '#7a4420'); if (y < 3) PF.px(p, x, y, '#f05a4a'); }
@@ -13496,6 +13533,7 @@ const SPRITES = {
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
+  wepkok: { n: 2, make: mkWepkok }, wepface: { n: 6, make: mkWepface }, weptear: { n: 2, make: mkWeptear }, wepha: { n: 2, make: mkWepha },   // Элита-несмеяна
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
   uzdloop: { n: 8, make: mkUzdloop }, uzdshoe: { n: 8, make: mkUzdshoe },   // Уздечка
   zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок

@@ -22,6 +22,7 @@ for (const g of sc.give) {
   if (id === 'find') { S.CONFIG.props.drops = [[lv, 1]]; S.CONFIG.props.first = 5; S.CONFIG.props.every = 8; S.CONFIG.props.max = 5; continue; }
   if (id === 'trait') { for (const k of Object.keys(S.CONFIG.elite.traits)) if (k !== lv && k !== 'ward') delete S.CONFIG.elite.traits[k]; continue; }
   if (id === 'soon') { S.ENEMIES[lv].from = 5; S.ENEMIES[lv].weight *= 4; continue; }
+  if (id === 'tough') { S.CONFIG.elite.hpMul = +lv; continue; }
   if (id === 'often') { S.CONFIG.elite.every = +lv; s.nextElite = +lv; continue; }
   for (let l = kind === 'weapon' ? 1 : +lv || 1; l <= (+lv || 1); l++) S.applyUpgrade(s, { kind, id, level: l });
 }

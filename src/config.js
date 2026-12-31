@@ -404,6 +404,7 @@ const CONFIG = {
   //   mantle   — a royal mantle with a long train: she throws it out at the hero like a red carpet and her court runs along it; step on it, and everybody falls, and the mantle is his for a while
   //   thimble  — plays the shell game: three great thimbles come down, one over her, two over foes beside her, and trade places; touch the right one, or get a punch on the nose
   //   brush    — paints three little men round the hero that get up when the paint is dry; he smears them by running over them, and with all three gone she is a picture herself, to be rubbed out
+  //   weep     — weeps three streams: her tears lie in puddles round the hero, and whoever treads in one goes flying, he too; enough tumbles make her laugh till she drops, too few and she howls
   //   rope     — she and one of the crowd turn a long skipping rope over the hero; he runs under it three times between the beats, and it winds them both up and lashes out at the crowd
   //   stilt    — climbs onto tall stilts and stamps after the hero: while one stilt is in the air he runs into the other and knocks it out, and she comes down like a tree on whoever is there
   elite: { first: 120, every: 100, hpMul: 6, xpMul: 5,
@@ -570,6 +571,13 @@ const CONFIG = {
              // run, ahead of him or back, whichever way there are more of them, `len` long and `half` to each side: the foes there lose `crush` of their health (`dmg` at least) and reel for `reel` s, a guardian loses `boss` of hers; she loses `own` and lies for `daze` s
              stilt:    { name: 'Элита на ходулях', first: 1.6, every: 6, retry: 0.4, far: 120, leave: 190, up: 0.7, lift: 0.72, lock: 0.32, rest: 0.28, off: 0.35, reach: 60, gap: 15, r: 13, hurt: 1.5,
                          foe: 0.25, guard: 0.6, steps: 12, touch: 5, sway: 0.42, len: 88, half: 15, crush: 0.45, dmg: 16, boss: 0.5, own: 0.28, kb: 90, reel: 0.8, daze: 2.4 },
+             // Царевна-Несмеяна of the tales, whom nobody could make laugh. Seeing him within `far` she weeps: `n` great tears, `gap` s apart, fly for `air` s and lie as puddles `r` round, `ring` from him all about, for `life` s; she herself goes at `trudge` of
+             // her speed. A plain foe that treads in one goes over: it lies `lie` s, sliding on for `slide` and losing `trip` of its health (at least `tripMin`), and takes `fan` more along, theirs too, `chain` deep; it keeps its feet for `again` s after. He slips
+             // as well: `skid` s straight on, × `v` as fast, no steering, and bowls over all within `bowl` of him; then he keeps his feet for `grip` s. Each foe down cheers her up by 1, his own slip by `own`. With need + needPer × minutes of it she
+             // laughs till she drops: `cut` of her health gone, on her back for `fun` s, blows `frail` heavier, the foes within `catch` laugh with her for `giggle` s, and he gets `gift` gold. All the puddles dry first, and with less than half of it she
+             // stands, draws breath for `wind` s and howls: within `wail` he is wounded by her bite × `hurt` and slides off, away from her. She weeps again `every` s later
+             weep:     { name: 'Элита-несмеяна', first: 1.6, every: 8, retry: 0.4, far: 115, n: 4, ring: 46, gap: 0.3, air: 0.55, r: 15, life: 7, trudge: 0.55, lie: 1.3, slide: 26, trip: 0.1, tripMin: 4, fan: 1, chain: 2, again: 2,
+                         skid: 0.45, v: 1.7, bowl: 7, grip: 1.2, own: 3, need: 9, needPer: 0.5, fun: 4, cut: 0.25, frail: 0.5, catch: 85, giggle: 2.2, gift: 8, wind: 1.1, wail: 72, hurt: 1.2 },
              // Seeing him within `far` she sends her brush to paint `n` little men in a ring of `ring` round him, one after another, `line` s each. The paint is wet for `dry` s more; then the man gets up and goes
              // for him: a skeleton's strength with `hp` of its health, `quick` × as fast, and never over `most` of them about. Whoever runs over a picture, within `w` of its middle, smears it: the foes within `blot` of it
              // have paint in their eyes for `blind` s. All `n` smeared, and the brush has painted her: flat on the ground she lies for `flat` s, a picture herself, no weapon finds her, those who stand on her step back `gap` from her edge, and the foes within `spray` stare for
@@ -3892,6 +3900,7 @@ const TIPS = {
   swap:    { run: true, text: 'Элита протянула к тебе две нити? Сейчас вы поменяетесь местами, и ты окажешься в её толпе. Рывок рвёт нити и оглушает её. А если окружили тебя самого, постой: пусть в толпе останется она' },
   toy:     { run: true, text: 'У элиты в спине медный ключ, и удары по ней звенят! Беги вокруг неё, пока дуга на земле не дойдёт до красной метки: пружина лопнет, и она волчком полетит по своей же толпе' },
   door:    { run: true, text: 'Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом' },
+  weep: { run: true, text: 'Элита-несмеяна! Плачет в три ручья, и на лужах слёз все поскальзываются. Веди толпу через лужи и катись по ним сам: шлёпнется достаточно народу, и она захохочет до упаду. Не рассмешишь, жди рёва!' },
   brush: { run: true, text: 'Элита-рисовальщица! Кисть рисует вокруг тебя человечков, и когда краска высохнет, они оживут. Беги прямо по рисункам, пока сырые: размажешь всех трёх, и она сама станет картинкой. Бегай по ней, стирай!' },
   rope: { run: true, text: 'Элита со скакалкой! Пробегай поперёк верёвки, пока она вверху: трижды проскочишь, и верёвка спеленает элиту и хлестнет по толпе' },
   stilt: { run: true, text: 'Элита на ходулях! Пока одна ходуля в воздухе, беги на ту, что стоит: выбьешь её, и элита рухнет прямо на толпу' },

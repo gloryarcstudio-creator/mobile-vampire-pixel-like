@@ -298,6 +298,7 @@ namespace Twilight.Core
             * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
             * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
             * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits["toy"].frail : 1)   // Заводная элита: her spring broken, she's helpless
+            * (e.wepSt == "fun" ? 1 + CONFIG.elite.traits["weep"].frail : 1)   // Элита-несмеяна: helpless with laughter
             * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
             * (e.eglT > s.t ? 1 + CONFIG.omen.eagle.cage.frail : 1)   // Орёл или решка: in the cage
             * (e.gildT > 0 ? 1 + CONFIG.hero.gild.frail : 1)   // Змеёвка: gold is soft
@@ -547,6 +548,7 @@ namespace Twilight.Core
           if (e.gildT > 0) gildCrack(s, e);   // Змеёвка: a golden one flies to pieces
           if (e.fernT > 0) { e.fernT = 0; s.fernQ.Add(new FernBud { x = e.x, y = e.y, t = CONFIG.props.fern.fuse }); }   // Цвет папоротника: felled in the ferns, the flower bursts all the same
           if (T(e.blnSt)) { double bk0 = s.kills; blnBang(s, e); s.blnKills += s.kills - bk0; }   // Надутая элита: felled taut, she bursts
+          if (e.wepSt == "fun") { s.wepDied++; s.events.Add("wepdie"); }   // Элита-несмеяна: laughed to death
           if (T(e.brs)) s.brsKills++;   // Элита-рисовальщица: one of her men
           if (T(e.skpSt)) skpOff(s, e, CONFIG.elite.traits["rope"]);   // Элита со скакалкой: felled, the rope falls
           if (T(e.stlSt)) stlFelled(s, e);   // Элита на ходулях: felled up there, she comes down on the crowd all the same

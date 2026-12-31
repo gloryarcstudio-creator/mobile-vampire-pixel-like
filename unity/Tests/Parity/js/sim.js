@@ -61,6 +61,7 @@ function botDash(s) {
 // `toBrush` (--to-brush): Элита-рисовальщица: up to her while she does not paint; then over the wet pictures one after another, and to and fro over her; every fourth time he lets the men get up
 // `toZhmur` (--to-zhmur): Платок для жмурок: before a game he goes to where the foes are; then he walks round him who is «it», one way or the other by its number; every fourth game he walks into his arms
 // `toCrock` (--to-crock): Горшеня: with the pot ready he walks up to the nearest foe and stops; under it, by its number: till it bursts by itself; a second and a half; hardly at all; dashes out of it
+// `toWeep` (--to-weep): Элита-несмеяна: up to her while she does not weep; then, by the fit's number: skids through her puddles; stands and lets the crowd come through them; runs off from the crowd and lets her howl, in the ring
 // `toUzda` (--to-uzda): Уздечка: to the foes when it is ready; in the saddle, by the ride's number: sharp turns; straight on; off at a dash; round and round on one spot, then he stands
 // `toLeshy` (--to-leshy): Леший: by the clock, seven seconds each: into the crowd; round in circles; away from all; stands still
 // `toSieve` (--to-sieve): Решето: while a sieve hangs he, by its number, jerks to and fro; runs in zigzags; round in circles; stands still
@@ -77,7 +78,7 @@ function botDash(s) {
 // `toStilt` (--to-stilt): Элита на ходулях, by her number: he knocks a stilt out at once, or after three steps, or stands under it till the fifth, or keeps clear of her
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -443,6 +444,19 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
       let b = null, bd = 1e9; for (const e of s.enemies) if (!e.dead && !e.prop && !e.lasso && !e.under) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
       if (b) return bd < 45 && P.id % 3 !== 2 ? { x: 0, y: 0 } : { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
     }
+  }
+  if (toWeep && !h.fly && s.wepN) {
+    const to = (x, y) => { const X = x - h.x, Y = y - h.y, d = Math.hypot(X, Y) || 1; return { x: X / d, y: Y / d }; }, m = s.wepGo % 3;
+    let e = null, bd = 1e9; for (const q of s.enemies) if (!q.dead && q.trait === 'weep') { const d = Math.hypot(q.x - h.x, q.y - h.y) - (q.wepSt ? 500 : 0); if (d < bd) { bd = d; e = q; } }
+    if (e && e.wepSt === 'wail') return bd + 500 > 50 ? to(e.x, e.y) : { x: 0, y: 0 };
+    if (e && e.wepSt === 'fun') return bd + 500 > 30 ? to(e.x, e.y) : { x: 0, y: 0 };
+    if (e && e.wepSt === 'cry') {
+      if (m === 2) return { x: 0, y: 0 };
+      if (m === 0) return Math.hypot(e.x - h.x, e.y - h.y) > 40 ? to(e.x, e.y) : { x: Math.cos(s.t), y: Math.sin(s.t) };
+      let p = null, pd = 1e9; for (const q of s.wepPuds) if (q.t > -0.3) { const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < pd) { pd = d; p = q; } }
+      if (p && !(s.wepUp - s.t > 0.4)) return to(p.x, p.y - 5);
+    }
+    if (e && !e.wepSt && bd > 70 && bd < 260) return to(e.x, e.y);
   }
   if (toUzda && !h.fly && s.stats.uzda > 0 && (s.uzd ? s.uzd.st === 'ride' : !(s.uzdT > 0))) {
     const P = s.uzd, m = P ? P.id % 4 : 0, a = P ? P.id * 1.7 : 0;

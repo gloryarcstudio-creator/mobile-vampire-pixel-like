@@ -137,6 +137,12 @@ namespace Twilight.Core
                 if (G != null) { h.x += Cos(G.a) * v * dt; h.y += Sin(G.a) * v * dt; h.tumA += v * dt / 7 * (Cos(G.a) < -0.1 ? -1 : 1); }
                 h.tumT = G != null ? Max(0, h.tumT - dt) : 0;
             }
+            else if (s.wepT > 0 && !(h.dashT > 0))
+            {   // Элита-несмеяна: his heels go from under him in a puddle of her tears, and he skids straight on
+                var W = CONFIG.elite.traits["weep"]; double k = Min(dt, s.wepT), v = CONFIG.hero.speed * st.speed * W.v * (0.5 + 0.5 * Min(1, s.wepT / W.skid * 1.4));
+                if (h.snareT > 0) s.wepT = 0; else { h.x += s.wepUx * v * k; h.y += s.wepUy * v * k; s.wepT = Max(0, s.wepT - dt); }
+                if (T(grip)) { h.vx = s.wepUx * v; h.vy = s.wepUy * v; h.slip = 0; }
+            }
             else if (h.dashT > 0)
             {   // mid-dash the stick, the mire and the wind do not count
                 var D = CONFIG.dash; double k = Min(dt, h.dashT), v = h.fly != null && !air ? h.fly.v : D.dist / D.dur;   // Гейзеры: thrown by the steam, slower and longer
@@ -293,6 +299,7 @@ namespace Twilight.Core
             if (s.stats.clew > 0 || s.clew != null || s.clewOn > 0) clewSystem(s, dt);   // Клубок-путеводник
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
             if (s.brsMen.Count > 0 || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
+            if (s.wepPuds.Count > 0 || s.wepT > 0 || s.wepTill > s.t) wepSystem(s, dt);   // Элита-несмеяна
             if (s.stats.uzda > 0 || s.uzd != null) uzdSystem(s, dt);   // Уздечка
             if (s.stats.zhmur > 0 || s.zhm != null) zhmSystem(s, dt);   // Платок для жмурок
             if (s.stats.apple > 0 || s.mol != null) molSystem(s, dt);   // Молодильное яблоко

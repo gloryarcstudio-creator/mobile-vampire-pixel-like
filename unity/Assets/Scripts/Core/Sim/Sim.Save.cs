@@ -110,6 +110,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (s.wepPuds == null) s.wepPuds = new List<WepPud>();
+            if (double.IsNaN(s.wepN)) { s.wepUx = 1; s.wepT = 0; s.wepUy = 0; s.wepUp = 0; s.wepOf = 0; s.wepTill = 0; s.wepRow = 0; s.wepN = 0; s.wepGo = 0; s.wepMade = 0; s.wepTrips = 0; s.wepChain = 0; s.wepSkids = 0; s.wepBowls = 0; s.wepBest = 0; s.wepFun = 0; s.wepGiggles = 0; s.wepCalm = 0; s.wepWails = 0; s.wepHits = 0; s.wepKills = 0; s.wepDied = 0; }   // saves before Элита-несмеяна (C394)
             if (s.brsMen == null) s.brsMen = new List<BrsMan>();
             if (double.IsNaN(s.brsN)) { s.brsFeet = 0; s.brsFk = 0; s.brsFx = 0; s.brsFy = 0; s.brsN = 0; s.brsGo = 0; s.brsMade = 0; s.brsWiped = 0; s.brsAlive = 0; s.brsFlat = 0; s.brsRubs = 0; s.brsOut = 0; s.brsKills = 0; }   // saves before Элита-рисовальщица (C385)
             if (double.IsNaN(s.skpN)) { s.skpN = 0; s.skpTurns = 0; s.skpBeats = 0; s.skpHurt = 0; s.skpJumps = 0; s.skpKnots = 0; s.skpHits = 0; s.skpWhip = 0; s.skpBest = 0; s.skpBossed = 0; s.skpKills = 0; }   // saves before Элита со скакалкой (C376)
