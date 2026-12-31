@@ -531,6 +531,9 @@ namespace Twilight.Core
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
         public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
+        public double trlT = double.NaN;   // Вагонетки (C396): the next, the track now; tracks, trains, his throws of the lever, foes struck, most by one train, felled by them, times he was struck, heaps smashed, crystals and gold spilt, tracks that gave no gold
+        public Trolley trl;
+        public double trlN = double.NaN, trlTrains = double.NaN, trlFlips = double.NaN, trlHits = double.NaN, trlBest = double.NaN, trlKills = double.NaN, trlOuch = double.NaN, trlSmash = double.NaN, trlGems = double.NaN, trlGold = double.NaN, trlEmpty = double.NaN;
         public double jstT = double.NaN;   // Призрачный турнир (C387): the next, the one now; how many came, those he mounted for, passes, blows on the shield, blows he took, passes lost far off, tourneys won, lost, won without a pass lost; foes ridden down, thrown by the blows, felled by it all, harm spared in the saddle
         public Joust jst;
         public double jstN = double.NaN, jstRode = double.NaN, jstPass = double.NaN, jstHits = double.NaN, jstOuts = double.NaN, jstMiss = double.NaN, jstWon = double.NaN, jstLost = double.NaN, jstClean = double.NaN, jstTrod = double.NaN, jstRing = double.NaN, jstKills = double.NaN, jstEased = double.NaN;
@@ -1472,6 +1475,7 @@ namespace Twilight.Core
         public double rollV = double.NaN, rollA = double.NaN, rileT = double.NaN, hotT = double.NaN, hotK = double.NaN, gateT = double.NaN, gateN = double.NaN;   // «Спящий великан»: how fast it rolls down the slope (0: on its feet), how far it has turned over, s it is angry yet
         public double pitT = double.NaN, pitAt = double.NaN, pitUp = double.NaN, pitRush = double.NaN, pitX = double.NaN, pitY = double.NaN;   // «Пропасть за спиной»: s down in the pit yet; no wound from it till, in the air till, angry till; where it sits
         public double grfN = double.NaN;   // «Горе верёвочкой»: the time round that struck it last
+        public double trlAt = double.NaN;   // Вагонетки: from when it can be struck again
         public double jstAt = double.NaN;   // Призрачный турнир: till when it is not ridden down again
         public double krsAt = double.NaN, krsGot = double.NaN;   // Карусель на льду: till when it is not struck again, which carousel has struck it
         public double sphT = double.NaN;   // Каменный сфинкс: till when it is stone
@@ -1987,6 +1991,19 @@ namespace Twilight.Core
     {
         public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
         public string st;
+    }
+    // s.trl (Вагонетки): `x`, `y` the points, on the ground; `uy` 1: the trains go down the screen, -1: up; `side` the live branch (-1, 1); `st` up, calm, warn, go, tip, gone, `stT` s in that; `k` trains gone, `head` how far beyond the points the first cart is, `len` carts in this one, `flip` s.t of the last throw of the points,
+    // `arm` the lever can be thrown again, `now` foes struck by this train, `got` by all, `his` he has been struck by this one, `tip` the loose cart: `f` where, `v` how fast, `q` how far over; `sum` crystals it spilt
+    public sealed partial class Trolley
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, uy = double.NaN, side = double.NaN, t = double.NaN, stT = double.NaN, k = double.NaN, head = double.NaN, len = double.NaN, flip = double.NaN, now = double.NaN, got = double.NaN, sum = double.NaN, seed = double.NaN;
+        public string st;
+        public bool arm, his;
+        public TrolleyTip tip;
+    }
+    public sealed partial class TrolleyTip
+    {
+        public double f = double.NaN, v = double.NaN, q = double.NaN;
     }
     // s.jst (Призрачный турнир): `x`, `y` the middle of the barrier, `st` up, call, set, run, turn, win, gone, `stT` s in that; `side` his end at first (-1 the left), `on` he is in the saddle, `kx` where the knight is, `kd` which way he faces, `kv` how fast he goes, `met` this pass is decided,
     // `v` how fast the hero goes along the barrier, `px` where he was, `won`, `lost` passes, `hop` s.t of the last blow, `last` how it ended (1 his, -1 the knight's, 0 missed), `till` when the horse is gone, `clop` way till the next hoofbeat, `hx`, `hy`, `hd` where his horse is and which way it faces

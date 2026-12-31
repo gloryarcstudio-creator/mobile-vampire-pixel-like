@@ -44,6 +44,7 @@ namespace Twilight.Core
         if (s.hut != null) actors.Add(new Foe { hutS = s.hut, x = s.hut.x, y = s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
         if (s.btr != null) btrActors(s, actors);   // Тридцать три богатыря
         if (s.dvo != null) dvoActors(s, actors);   // Двое из сумы
+        if (s.trl != null) trlActors(s, actors);   // Вагонетки
         if (s.jst != null) jstActors(s, actors);   // Призрачный турнир
         if (s.krs != null) krsActors(s, actors);   // Карусель на льду
         if (s.sph != null) actors.Add(new Foe { sphS = s.sph, x = s.sph.x, y = s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
@@ -474,6 +475,7 @@ namespace Twilight.Core
           if (a.vankaS != null) { drawVanka(s, a.vankaS, X, Y); return; }   // Ванька-встанька
           if (a.btrK != null || a.btrD || a.btrC) { btrDraw(s, a, X, Y); return; }   // Тридцать три богатыря
           if (a.dvoL != null) { dvoDraw(s, a, X, Y); return; }   // Двое из сумы
+          if (a.trlS != null) { trlDraw(s, a, X, Y); return; }   // Вагонетки
           if (a.jstS != null) { jstDraw(s, a, X, Y); return; }   // Призрачный турнир
           if (a.krsS != null) { krsDraw(s, a, X, Y); return; }   // Карусель на льду
           if (a.sphS != null) { drawSph(s, a.sphS, X, Y); return; }   // Каменный сфинкс

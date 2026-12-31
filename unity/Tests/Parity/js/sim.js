@@ -309,6 +309,14 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     return { x: Math.cos(s.t * 1.5), y: Math.sin(s.t * 1.5) };
   }
   if (s.guest && s.guest.cake && s.guest.id % 2 && !h.fly && Math.hypot(s.guest.cake.x - h.x, s.guest.cake.y - 5 - h.y) > 2) { const c = s.guest.cake, x = c.x - h.x, y = c.y - 5 - h.y, d = Math.hypot(x, y); return { x: x / d, y: y / d }; }   // every other cake he goes for
+  if (s.trl && !h.fly && (s.trl.n + Math.floor(s.trl.seed * 4)) % 4 !== 3) {   // Вагонетки, by the track's number and seed: between the branches, off to the side of the live one while a train goes; on the live rails all the while; to the lever and away from it again and again; the third he leaves be (wide 44, bend 64, lever 15, foot 7)
+    const M = s.trl, m = (M.n + Math.floor(M.seed * 4)) % 4, go = (tx, ty) => { const l = Math.hypot(tx, ty); return l < 2 ? { x: 0, y: 0 } : { x: tx / l, y: ty / l }; }, y = h.y + 7;
+    if (M.st !== 'gone' && Math.hypot(h.x - M.x, y - M.y) < 320) {
+      if (m === 1) return go(M.x - h.x, M.y + M.uy * 70 - y);
+      if (m === 2) return go(M.x + M.side * 44 - h.x, M.y + M.uy * (M.st === 'tip' ? 60 : 90) - y);
+      return go(M.x + 15 + (M.arm ? 0 : 60) - h.x, M.y - y);
+    }
+  }
   if (s.jst && !h.fly && s.jst.n % 4 !== 3) {   // Призрачный турнир: the first and every fourth he rides to win, the second he stands still in the first pass, the fourth he rides off after the first; the third he leaves be (half 80, lane 15, foot 7)
     const M = s.jst, m = M.n % 4, lane = M.y + 15 - 7, go = (tx, ty) => { const l = Math.hypot(tx, ty); return l < 1 ? { x: 0, y: 0 } : { x: tx / l, y: ty / l }; };
     if (M.st === 'up' || M.st === 'call') { const tx = M.x + M.side * 80 - h.x, ty = lane - h.y; if (Math.hypot(tx, ty) < 170) return h.y + 7 < M.y + 6 && Math.abs(h.x - M.x) < 88 ? go(M.side * 40, 0) : go(tx, ty); }

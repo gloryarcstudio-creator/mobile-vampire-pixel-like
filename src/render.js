@@ -8602,6 +8602,84 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
     l.globalAlpha = 1;
   }
+  // Вагонетки (trlSystem in core.js). `trlUp`: how much of the track is out of the floor; `trlHot`: are the live rails alight; `trlGround`: the track, the way the next train will take; `trlActors`: the lever, the carts, each at its depth in the crowd; `trlDraw`: one of them;
+  // `trlAir`: over the crowd: the beam of the lamp, an arrow over the lever, dust; `trlFx`: blows, a heap smashed, the ore that is spilt
+  const trlUp = M => M.st === 'up' ? Math.min(1, M.stT / CONFIG.trolley.rise) : M.st === 'gone' ? Math.max(0, 1 - M.stT / CONFIG.trolley.gone) : 1;
+  function trlSeen(s, M) { return M.st === 'warn' || M.st === 'go'; }
+  function trlGround(s, X, Y) {
+    const M = s.trl, C = CONFIG.trolley, q = trlUp(M), px = Math.round(X(M.x)), py = Math.round(Y(M.y)), hot = trlSeen(s, M), up = M.uy < 0, R = Math.round(q * (C.to + 8) * PPU), wide = Math.round(C.wide * PPU), jig = hot && Math.floor(s.t * 30) % 2;
+    l.save(); l.beginPath(); l.rect(px - wide - 30, py - R, wide * 2 + 60, R * 2); l.clip();
+    const tile = (n, x, i, al) => { const y = up ? py - 109 - i * 40 - 40 : py + 109 + i * 40; if (y > H || y < -40) return; l.globalAlpha = al; l.drawImage(SP.trlRail[n].n, x - 15, y); };
+    for (let i = 0; i < 9; i++) { const y = up ? py + i * 40 : py - i * 40 - 40; if (y > H || y < -40) continue; l.globalAlpha = i > 7 ? 0.5 : 1; l.drawImage(SP.trlRail[hot ? 3 : 0].n, px - 15, y); }
+    for (const sd of [-M.side, M.side]) {
+      const live = sd === M.side, im = SP.trlRail[(live ? 3 : 0) + (up ? 2 : 1)]; for (let i = 0; i < 8; i++) tile(live ? 3 : 0, px + sd * wide, i, live ? i > 6 ? 0.5 : 1 : i > 6 ? 0.35 : 0.7);
+      l.globalAlpha = live ? 1 : 0.7; l.drawImage(sd > 0 ? im.n : im.f, sd > 0 ? px - 15 : px - 90, up ? py - 109 : py);
+    }
+    if (M.st !== 'gone' && q >= 1 && M.k < C.trains) for (let i = 0; i < 12; i++) {   // that way it goes: arrow heads run along between the live rails
+      const u = (i + s.t * (hot ? 2.4 : 0.9) % 1) / 12, f = u * 150 + 4, [gx, gy] = trlAt(M, f, M.side), [g2] = trlAt(M, f + 3, M.side), dx = (g2 - gx) / 3, L = Math.hypot(dx, 1), ux = dx / L, uz = M.uy / L, cx = X(gx), cy = Y(gy);
+      l.globalAlpha = Math.min(1, u * 8, (1 - u) * 4) * (hot ? 1 : 0.8);
+      for (let p = 0; p < 2; p++) { l.fillStyle = p ? hot ? '#ff4a34' : '#ffd458' : '#2a0c08'; for (let j = 0; j < 6; j++) for (const e of j ? [-1, 1] : [1]) l.fillRect(Math.round(cx - ux * j * 1.1 - uz * j * e) - (p ? 1 : 2), Math.round(cy - uz * j * 1.1 + ux * j * e) - (p ? 1 : 2), p ? 3 : 5, p ? 3 : 5); }
+    }
+    l.restore();
+    if (q < 1) for (let i = 0; i < 26; i++) {   // earth thrown up where it is coming out
+      const e = i % 2 ? 1 : -1, b = (s.t * 2.6 + hash(i, 3)) % 1, y = py + e * R, sd = i % 4 > 1 ? 1 : -1, x = px + (e * M.uy > 0 ? sd * Math.min(1, R / 109) * wide : 0) + (hash(i, 5) - 0.5) * 34; if (R < 4) break;
+      l.globalAlpha = (1 - b) * 0.9; l.fillStyle = i % 3 ? '#8a7a9a' : '#d8cce4'; l.fillRect(Math.round(x), Math.round(y - Math.sin(b * Math.PI) * 14), 3, 3);
+    }
+    if (jig || M.st === 'go') for (let i = 0; i < 30; i++) {   // the floor trembles: pebbles hop between the rails
+      const f = (hash(i, 7) * 2 - 0.8) * 130, [gx, gy] = trlAt(M, f, M.side), b = Math.abs(Math.sin(s.t * (17 + i % 5) + i * 1.7)); l.globalAlpha = 0.95; l.fillStyle = i % 2 ? '#c8bcd8' : '#8a7e9c'; l.fillRect(Math.round(X(gx) + (hash(i, 9) - 0.5) * 30), Math.round(Y(gy) - b * 6), 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function trlActors(s, actors) {
+    const M = s.trl, C = CONFIG.trolley, foot = CONFIG.bog.foot; actors.push({ trlS: M, k: -1, x: M.x + C.lever, y: M.y - foot });
+    if (M.st === 'go') for (let i = 0; i < M.len; i++) { const f = M.head - i * C.gap; if (f < -C.from || f > C.to) continue; const [x, y] = trlAt(M, f, M.side); actors.push({ trlS: M, k: i, f, x, y: y - foot + 0.05 }); }
+    if (M.tip) { const [x, y] = trlAt(M, M.tip.f, M.side); actors.push({ trlS: M, k: 9, f: M.tip.f, x, y: y - foot + 0.05 }); }
+  }
+  function trlDraw(s, a, X, Y) {
+    const M = a.trlS, C = CONFIG.trolley, q = trlUp(M), x = Math.round(X(a.x)), y = Math.round(Y(a.y + CONFIG.bog.foot)), up = M.uy < 0 ? 5 : 0;
+    if (a.k < 0) {   // the lever
+      const sh = Math.round((1 - q) * 42), hot = trlSeen(s, M) ? Math.floor(s.t * 8) % 2 : 1, t = s.t - M.flip, k = t < 0.22 && Math.floor(t * 30) % 2 ? 1 : 0;
+      if (q < 1) { l.save(); l.beginPath(); l.rect(x - 20, y - 60, 40, 62); l.clip(); } else shadow(x, y, 24);
+      l.drawImage(SP.trlLever[(M.side > 0 ? 1 : 0) + (M.k < C.trains && hot ? 2 : 0)].n, x - 15 + k, y - 37 + sh); if (q < 1) l.restore(); return;
+    }
+    const loose = a.k === 9, over = loose && M.tip.q > 0, g = loose && M.st === 'gone' ? q : loose ? 1 : Math.min(1, (C.to - a.f) / 24, (a.f + C.from) / 16), kind = loose ? 1 : a.k ? 1 + a.k % 2 : 0;
+    l.globalAlpha = Math.max(0, g);
+    if (over) {   // it goes over on its side, away from the hero's half
+      const t = M.tip.q, im = SP.trlCart[30 + (up ? 4 : 0) + Math.min(3, Math.floor(t * 4))], d = -M.side, hop = Math.round(Math.sin(t * Math.PI) * 5); shadow(x + d * 8, y, 34); l.drawImage(d > 0 ? im.n : im.f, d > 0 ? x - 14 : x - 32, y - 30 - hop); l.globalAlpha = 1; return;
+    }
+    const e = a.f > 0 && a.f < C.bend ? a.f / C.bend : 0, sl = C.wide * 6 * e * (1 - e) / C.bend, k = Math.min(4, Math.round(Math.atan(sl) / 0.21)), im = SP.trlCart[kind * 10 + up + k], run = !loose || M.tip.f < C.stop, hop = run && hash(Math.floor(s.t * 18), a.k + 3) > 0.6 ? 1 : 0;
+    shadow(x, y, 28); l.drawImage(M.side > 0 ? im.n : im.f, x - 23, y - 30 - hop);
+    const hard = loose && run, n = hard ? 16 : k > 1 ? 9 : 3; if (run) for (let i = 0; i < n; i++) {   // sparks from under the wheels
+      const b = (s.t * 5 + hash(i, a.k + 11)) % 1, w = i % 2 ? 1 : -1; l.globalAlpha = (1 - b) * Math.max(0, g); l.fillStyle = b < 0.3 ? '#ffffff' : i % 3 ? '#ffd458' : '#ff8a3a'; l.fillRect(Math.round(x + w * (9 + b * 13 * hash(i, 5))), Math.round(y - M.uy * b * (hard ? 26 : 17) - Math.sin(b * Math.PI) * 7), b < 0.5 ? 3 : 2, 2);
+    }
+    l.globalAlpha = 1;
+  }
+  function trlAir(s, X, Y) {
+    const M = s.trl, C = CONFIG.trolley;
+    if (M.st === 'go' && M.head > -C.from && M.head < C.to) {   // the beam of the lamp before it
+      const [x, y] = trlAt(M, M.head, M.side), [x2, y2] = trlAt(M, M.head + 5, M.side), L = Math.hypot(x2 - x, y2 - y), ux = (x2 - x) / L, uy = (y2 - y) / L; l.fillStyle = '#ffe9a0';
+      const n = Math.round(88 * Math.abs(uy)), g = Math.abs(uy), sg = Math.sign(uy); for (let i = 0; i < n; i++) { const d = 16 + i / g, w = 4 + (d - 16) * 0.2; l.globalAlpha = 0.26 * (1 - i / n); l.fillRect(Math.round(X(x) + ux * d - w), Math.round(Y(y) - 6 + uy * 16 + sg * i), Math.round(w * 2), 1); }
+    }
+    if (!s.trlFlips && (M.st === 'calm' || M.st === 'warn') && !s.over) {   // touch it!
+      const ax = Math.round(X(M.x + C.lever)), ay = Math.round(Y(M.y)) - 48 + Math.round(Math.sin(s.t * 6) * 3); for (let p = 0; p < 2; p++) { l.fillStyle = p ? '#ffd458' : '#140a10'; const o = p ? 0 : 1; l.fillRect(ax - 2 - o, ay - 9 - o, 5 + o * 2, 9 + o); for (let i = 0; i < 6; i++) l.fillRect(ax - 6 + i - o, ay + i - (p ? 0 : 1), 13 - i * 2 + o * 2, p ? 1 : 3); }
+    }
+    l.globalAlpha = 1;
+  }
+  function trlFx(f, X, Y) {
+    const q = f.t / f.life, x = X(f.x), y = Y(f.y), e = 1 - (1 - q) * (1 - q);
+    if (f.type === 'trlhit') {   // a bump: a star, a few stars more flying off
+      if (q < 0.5) { const r = 15 * Math.min(1, 0.4 + q * 3); l.globalAlpha = 1; for (let p = 0; p < 2; p++) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + f.n, m = (i % 2 ? 0.5 : 1) * r * (p ? 0.6 : 1); for (let j = 0; j < m; j++) { const z = Math.max(1, Math.round((1 - j / m) * (p ? 3 : 5))); l.fillStyle = p ? '#ffffff' : '#ffb02c'; l.fillRect(Math.round(x + Math.cos(a) * j - z / 2), Math.round(y - 10 + Math.sin(a) * j - z / 2), z, z); } } }
+      for (let i = 0; i < 5; i++) { const a = i * 1.26 + f.n * 0.7, d = 6 + e * 22; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffffff' : '#ffd458'; const bx = Math.round(x + Math.cos(a) * d), by = Math.round(y - 10 + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 8); l.fillRect(bx - 1, by, 3, 1); l.fillRect(bx, by - 1, 1, 3); }
+      l.globalAlpha = 1; return;
+    }
+    const ore = f.type === 'trlspill', n = ore ? 14 + Math.min(20, f.n * 2) : 22, R = ore ? 34 : 38;
+    for (let i = 0; i < 12; i++) { const a = i * 0.524, d = R * (0.3 + 0.7 * e) * (0.8 + 0.4 * hash(i, 2)), z = Math.round((ore ? 6 : 8) * (1 - q * 0.6)); l.globalAlpha = (1 - q) * 0.6; l.fillStyle = i % 2 ? '#b8acc8' : '#8a7e9c'; l.fillRect(Math.round(x + (ore ? f.a * 10 : 0) + Math.cos(a) * d - z / 2), Math.round(y + Math.sin(a) * d * 0.55 - z / 2 - e * 6), z, z); }   // dust
+    for (let i = 0; i < n; i++) {   // lumps
+      const a = ore ? (hash(i, 3) - 0.5) * 2.4 + (f.a > 0 ? 0 : Math.PI) : hash(i, 3) * 6.28, d = (12 + 42 * hash(i, 5)) * e, z = Math.abs(Math.sin(Math.min(1, q * 1.3) * Math.PI * 1.6)) * (1 - q) * (16 + 20 * hash(i, 8)), w = 3 + i % 3; l.globalAlpha = Math.min(1, (1 - q) * 3);
+      const bx = Math.round(x + Math.cos(a) * d), by = Math.round(y + Math.sin(a) * d * 0.6 - z); l.fillStyle = '#140a10'; l.fillRect(bx - 1, by - 1, w + 2, w + 2); l.fillStyle = ore && i % 3 ? i % 3 === 1 ? '#f0b02c' : '#54d0f4' : '#8c869c'; l.fillRect(bx, by, w, w); l.fillStyle = '#ffffff'; l.fillRect(bx, by, 2, 1);
+    }
+    l.globalAlpha = 1;
+  }
   // Каменный сфинкс: the sand it came out of, the ring in which nobody hurries, its slabs
   const SPH_Y = 37, SPH_PIC = { most: 0, least: 1, tough: 2, quick: 3, bite: 4 };   // its picture's middle over its base; the bubble's picture for each question
   function sphUp(k) { const C = CONFIG.sphinx, q = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.gone) : Math.min(1, k.t / C.rise); return q * (2 - q); }
@@ -13363,6 +13441,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
     if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
+    if (s.trl) trlGround(s, X, Y);   // Вагонетки: the track
     if (s.jst) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
     if (s.krs) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
     if (s.sph) sphGround(s, X, Y);   // Каменный сфинкс: its slabs, under the crystals
@@ -14747,6 +14826,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
     if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
+    if (s.trl) trlActors(s, actors);   // Вагонетки
     if (s.jst) jstActors(s, actors);   // Призрачный турнир
     if (s.krs) krsActors(s, actors);   // Карусель на льду
     if (s.sph) actors.push({ sphS: s.sph, x: s.sph.x, y: s.sph.y - CONFIG.bog.foot });   // Каменный сфинкс
@@ -15222,6 +15302,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
       if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
+      if (a.trlS) { trlDraw(s, a, X, Y); continue; }   // Вагонетки
       if (a.jstS) { jstDraw(s, a, X, Y); continue; }   // Призрачный турнир
       if (a.krsS) { krsDraw(s, a, X, Y); continue; }   // Карусель на льду
       if (a.sphS) { drawSph(s, a.sphS, X, Y); continue; }   // Каменный сфинкс
@@ -16290,6 +16371,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.uzdU) continue;   // Уздечка: the foe under him
+        if (a.trlS) continue;   // Вагонетки: low, and gone at once
         if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
         if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
         if (a.sphS) { if (Math.abs(X(a.x) - sx) < 34 && Y(a.y) > sy - 2 && Y(a.y) < sy + 58 && sphUp(a.sphS) > 0.6) over += 2; continue; }   // Каменный сфинкс: he shows through the statue
@@ -16798,6 +16880,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.trl) { const M = s.trl, C = CONFIG.trolley, q = trlUp(M); light(X(M.x + C.lever), Y(M.y) - 26, 46, 0.9 * q); if (M.k < C.trains) for (let i = 1; i < 6; i++) { const [x, y] = trlAt(M, i * 24, M.side); light(X(x), Y(y), 30, (trlSeen(s, M) ? 0.8 : 0.5) * q); } if (M.st === 'go') for (const f of [M.head + 26, M.head - 20]) { const [x, y] = trlAt(M, f, M.side); light(X(x), Y(y) - 8, 60, 0.95); } if (M.tip) { const [x, y] = trlAt(M, M.tip.f, M.side); light(X(x), Y(y) - 8, 46, 0.8 * q); } }   // Вагонетки: the lamps
         if (s.jst) { const M = s.jst, q = M.st === 'gone' ? Math.max(0, 1 - M.stT) : Math.min(1, M.t); light(X(M.hx), Y(M.hy) - 20, 62, 0.95 * q); if (M.st !== 'win') { light(X(M.kx), Y(M.y - CONFIG.joust.lane) - 24, 62, 0.95 * q); for (const d of [-1, 1]) light(X(M.x + d * CONFIG.joust.half), Y(M.y) - 34, 44, 0.8 * jstUp(M)); light(X(M.x), Y(M.y) - 20, 50, 0.7 * jstUp(M)); } }   // Призрачный турнир: ghosts shine, lamps at the flags
         if (s.krs) { const k = s.krs, q = krsUp(k), [kx, ky] = krsSled(k); light(X(k.x), Y(k.y) - 40, 70, 0.9 * q); if (!krsGone(k) || k.st === 'fly') light(X(kx), Y(ky) - 8, 40, 0.7 * q); }   // Карусель на льду: the sun on the post, the sledge
         if (s.sph) {   // Каменный сфинкс: its eyes, the slabs, the answer
@@ -17158,6 +17241,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
     if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
+    if (s.trlN) { if (s.trl) trlAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('trl')) trlFx(f, X, Y); }   // Вагонетки
     if (s.jstN) { if (s.jst) jstAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('jst')) jstFx(f, X, Y); }   // Призрачный турнир
     if (s.krsN) { if (s.krs) krsAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krs')) krsFx(f, X, Y); }   // Карусель на льду
     if (s.sph) sphAir(s, X, Y);   // Каменный сфинкс: the tablets, the question, the paw
@@ -20260,6 +20344,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.trl && !s.over) { const M = s.trl; if (M.st === 'warn') edgeArrow(M.x, M.y - M.uy * 170, '#ff5a4a', 30, 'trlIcon'); else if (M.st === 'up' || M.st === 'calm') edgeArrow(M.x + CONFIG.trolley.lever, M.y - 14, '#ffd458', 30, 'trlIcon'); }   // Вагонетки off screen
     if (s.jst && !s.over) { const M = s.jst, C = CONFIG.joust; if (M.st === 'up' || M.st === 'call') edgeArrow(M.hx, M.hy - 14, '#8af0ff', 30, 'jstIcon'); else if (M.on && M.st === 'turn') edgeArrow(M.x + M.kd * C.half, M.y + C.lane, '#ffd84a', 30, 'jstIcon'); else if (M.st === 'run' && !M.met) edgeArrow(M.kx, M.y - C.lane - 14, '#ff5a4a', 30, 'jstIcon'); }   // Призрачный турнир off screen
     if (s.krs && (s.krs.st === 'up' || s.krs.st === 'stand') && !s.over) edgeArrow(s.krs.x, s.krs.y - 8, '#ffd84a', 30, 'krsIcon');   // Карусель на льду off screen
     if (s.sph && (s.sph.st === 'up' || s.sph.st === 'ask') && !s.over) edgeArrow(s.sph.x, s.sph.y + 10, '#ffe0a0', 30, 'sphicon', 0.8);   // Каменный сфинкс off screen

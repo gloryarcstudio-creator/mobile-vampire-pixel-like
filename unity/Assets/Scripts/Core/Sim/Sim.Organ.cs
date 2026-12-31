@@ -137,6 +137,7 @@ namespace Twilight.Core
         static void organHold(Game s, double t)
         {   // the map's other events wait for the end of the music, and then come one after another
           s.caveT = Max(s.caveT, s.t + t); s.veinT = Max(s.veinT, s.t + t + 3); s.gasT = Max(s.gasT, s.t + t + 7); s.shaftT = Max(s.shaftT, s.t + t + 11);
+          if (s.trl == null) s.trlT = Max(s.trlT, s.t + t + 15);
         }
     }
 }

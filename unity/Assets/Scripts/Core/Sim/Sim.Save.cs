@@ -147,6 +147,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.smanT)) s.smanT = MAPS[s.mapId].snowman ? s.t + 30 : 1e9;   // and before the snowman (C297)
             s.smanBalls = s.smanBalls ?? new List<SmanBall>();
             if (double.IsNaN(s.smanN)) { s.smanN = 0; s.smanRolled = 0; s.smanUp = 0; s.smanBig = 0; s.smanLost = 0; s.smanShots = 0; s.smanYeti = 0; s.smanNudge = 0; s.smanThrows = 0; s.smanHits = 0; s.smanKills = 0; s.smanSpoilt = 0; s.smanBest = 0; }
+            if (double.IsNaN(s.trlT)) s.trlT = MAPS[s.mapId].trolley ? s.t + 30 : 1e9;   // before Вагонетки (C396)
+            if (double.IsNaN(s.trlN)) { s.trlN = 0; s.trlTrains = 0; s.trlFlips = 0; s.trlHits = 0; s.trlBest = 0; s.trlKills = 0; s.trlOuch = 0; s.trlSmash = 0; s.trlGems = 0; s.trlGold = 0; s.trlEmpty = 0; }
             if (double.IsNaN(s.jstT)) s.jstT = MAPS[s.mapId].joust ? s.t + 30 : 1e9;   // before Призрачный турнир (C387)
             if (double.IsNaN(s.jstN)) { s.jstN = 0; s.jstRode = 0; s.jstPass = 0; s.jstHits = 0; s.jstOuts = 0; s.jstMiss = 0; s.jstWon = 0; s.jstLost = 0; s.jstClean = 0; s.jstTrod = 0; s.jstRing = 0; s.jstKills = 0; s.jstEased = 0; }
             if (double.IsNaN(s.krsT)) s.krsT = MAPS[s.mapId].carousel ? s.t + 30 : 1e9;   // and before Карусель на льду (C378)

@@ -104,6 +104,7 @@ namespace Twilight.Core
         public CfgSnowman snowman;
         public CfgCarousel carousel;
         public CfgJoust joust;
+        public CfgTrolley trolley;
         public CfgBarkhan barkhan;
         public CfgHut hut;
         public CfgDrake drake;
@@ -3549,6 +3550,47 @@ namespace Twilight.Core
         public double tread = double.NaN;
         public double coin = double.NaN;
         public double trample = double.NaN;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgTrolley
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double rise = double.NaN;
+        public double up = double.NaN;
+        public double wide = double.NaN;
+        public double bend = double.NaN;
+        public double trains = double.NaN;
+        public double calm = double.NaN;
+        public double warn = double.NaN;
+        public double n = double.NaN;
+        public double gap = double.NaN;
+        public double speed = double.NaN;
+        public double from = double.NaN;
+        public double to = double.NaN;
+        public double lever = double.NaN;
+        public double reach = double.NaN;
+        public double away = double.NaN;
+        public double body = double.NaN;
+        public double kb = double.NaN;
+        public double again2 = double.NaN;
+        public double hit = double.NaN;
+        public double dmg = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double daze = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin = double.NaN;
+        public double stop = double.NaN;
+        public double tip = double.NaN;
+        public double gems = double.NaN;
+        public double per = double.NaN;
+        public double most = double.NaN;
+        public double xp = double.NaN;
+        public double gold = double.NaN;
+        public double goldMost = double.NaN;
         public double gone = double.NaN;
     }
 
@@ -7166,6 +7208,7 @@ namespace Twilight.Core
         public bool gas;
         public bool vein;
         public bool shaft;
+        public bool trolley;
         public bool organ;
         public bool funnel;
         public bool sail;

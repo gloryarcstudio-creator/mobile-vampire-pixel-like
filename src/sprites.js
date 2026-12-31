@@ -9673,6 +9673,71 @@ function mkJstIcon() {   // for the book, the arrow and the wounds: a shield and
   for (let y = 0; y < 13; y++) { const ww = y < 6 ? 5.4 : 5.4 * Math.sqrt(Math.max(0, 1 - ((y - 6) / 7) ** 2)); for (let x = -5; x <= 5; x++) if (Math.abs(x) <= ww) PF.px(p, 9.5 + x, 4 + y, y === 0 || Math.abs(x) >= ww - 1 || y > 11 ? '#ffc83a' : x < 0 ? '#3a78f0' : '#e02c40'); }
   return PF.outline(p);
 }
+// Вагонетки: `trlCart`, an ore cart reckoned point by point: ten headings a load (five from straight down to the right, five from straight up; the left ones are mirrored), the first with a lamp before it and rock, then gold ore, then crystals; from 30 on the one that comes loose goes over to the right, four
+// steps rolling down the screen, four up it; `trlRail`: a length of straight track, the branch to the right going down, the same going up; from 3 on the live one, its rails alight; `trlLever`: the lever beside the points with its disc, left, right, from 2 on lit; `trlIcon`
+const TRL_IRON = ['#3a1a14', '#7a3420', '#b85a2c', '#e68a44', '#ffc27a'], TRL_STEEL = ['#1e222e', '#4a5264', '#8c98ac', '#d8e2ee', '#ffffff'], TRL_ORE = [['#3c3848', '#625c72', '#8c869c', '#bcb6c8', '#ece8f4'], ['#6a3a10', '#b8741a', '#f0b02c', '#ffe070', '#fffbd0'], ['#1c4a8a', '#2e8ad0', '#54d0f4', '#a8f4ff', '#ffffff']];
+function mkTrlCart(f) {
+  const w = 46, h = 46, p = PF.create(w, h), Z = new Float64Array(w * h).fill(-1e9), tip = f >= 30, up = tip ? f >= 34 : f % 10 > 4, kd = tip ? 1 : Math.floor(f / 10), k = tip ? (f - 30) % 4 : f % 5;
+  const a = up ? -Math.PI / 2 + k * (tip ? 0 : 0.21) : Math.PI / 2 - k * (tip ? 0 : 0.21), ca = Math.cos(a), sa = Math.sin(a), roll = tip ? [0.45, 0.95, 1.4, 1.62][k] : 0, cr = Math.cos(roll), sr = Math.sin(roll), sg = up ? 1 : -1, q = 0.5;   // sg: which of its sides is the right one on the screen
+  const nz = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7 + kd * 17) * 43758.5453; return v - Math.floor(v); };
+  const turn = (v, z) => { const r = v * sg - 8.5; return [(8.5 + r * cr + z * sr) * sg, -r * sr + z * cr]; };
+  const dot = (u, v, z, pal, c) => { const [V, H] = roll ? turn(v, z) : [v, z], x = Math.round((tip ? 14 : 23) + u * ca - V * sa - 0.5), gy = (u * sa + V * ca) * 0.74, y = Math.round(30 + gy - H * 0.9), d = gy + H * 0.4; if (x < 0 || y < 0 || x >= w || y >= h || d < Z[y * w + x]) return; Z[y * w + x] = d; PF.px(p, x, y, pal[Math.max(0, Math.min(4, c))]); };
+  const lit = (nu, nv, n) => { const [V, H] = roll ? [nv * cr + n * sr * sg, -nv * sg * sr + n * cr] : [nv, n], l = (nu * ca - V * sa) * -0.5 + (nu * sa + V * ca) * 0.35 + H * 0.65; return l > 0.5 ? 3 : l > 0.12 ? 2 : l > -0.3 ? 1 : 0; };
+  for (const u of [-7, 7]) for (const s of [-1, 1]) for (let r = 0; r <= 3.4; r += 0.45) for (let i = 0; i < 26; i++) { const b = i / 26 * 6.283; for (const t of [7.6, 8.6]) dot(u + Math.cos(b) * r, s * t, 3.3 + Math.sin(b) * r, TRL_STEEL, r > 2.6 ? 3 : r < 1 ? 4 : Math.floor(b * 1.6) % 2 ? 1 : 0); }   // the wheels
+  for (let u = -14; u <= 14; u += q) for (const s of [-1, 1]) for (let z = 3.4; z < 5.4; z += q) dot(u, s * 4.6, z, TRL_STEEL, 1);   // the frame, a buffer at each end
+  for (const u of [-14.5, 14.5]) for (let v = -5.5; v <= 5.5; v += q) for (let z = 3; z < 6; z += q) dot(u, v, z, TRL_STEEL, z > 5 ? 3 : 2);
+  const full = !tip || k < 2, B = 5, T = 16;
+  for (let z = B; z <= T; z += q) {   // the trough: plates of iron, riveted, a bright rim
+    const t = (z - B) / (T - B), L = 8.5 + 4 * t, W = 5.5 + 4 * t, rim = z > T - 1.6, low = z < B + 1.4;
+    for (let v = -W; v <= W; v += q) for (const s of [-1, 1]) { const riv = !rim && Math.abs(Math.abs(v) - W + 1.6) < 0.5 && Math.floor(z) % 3 === 0; dot(s * L, v, z, TRL_IRON, (rim ? 3 : low ? 0 : 1) + lit(s * 0.92, 0, -0.38) + (riv ? 2 : 0) - (rim ? 1 : 1)); if (t > 0.35) dot(s * (L - 1.1), v * 0.94, z, TRL_IRON, 0); }
+    for (let u = -L; u <= L; u += q) for (const s of [-1, 1]) { const rib = Math.abs(Math.abs(u) - 4.5) < 0.6, riv = !rim && !rib && Math.floor(u + 40) % 4 === 0 && Math.floor(z) % 4 === 1; dot(u, s * W, z, TRL_IRON, (rim ? 3 : low ? 0 : rib ? 2 : 1) + lit(0, s * 0.92, -0.38) + (riv ? 1 : 0) - 1); if (t > 0.35) dot(u * 0.94, s * (W - 1.1), z, TRL_IRON, 0); }
+  }
+  for (let u = -11.4; u <= 11.4; u += q) for (let v = -8.4; v <= 8.4; v += q) {   // what is in it
+    const e = 1 - Math.max((u / 11.8) ** 2, (v / 8.8) ** 2), cu = Math.floor((u + 40) / 3.2), cv = Math.floor((v + 40 + cu % 2 * 1.6) / 3.2), n = nz(cu, cv), z = full ? 14.5 + e * 3.4 + n * 3 : 6;
+    if (!full) { if (Math.abs(u) < 8.4 && Math.abs(v) < 5.4) dot(u, v, z, TRL_IRON, 0); continue; }
+    const fu = ((u + 40) / 3.2) % 1, fv = ((v + 40 + cu % 2 * 1.6) / 3.2) % 1, gem = kd === 0 ? n > 0.86 ? 1 : 0 : n > (kd === 1 ? 0.45 : 0.3) ? kd : 0;
+    for (let zz = z - 2.2; zz <= z; zz += q) dot(u, v, zz, TRL_ORE[gem], zz < z - 0.6 ? 1 : (fu + fv < 0.7 ? 4 : fu + fv < 1.3 ? 3 : 2) - (gem ? 0 : 1));
+  }
+  if (kd === 0 && !tip) for (let i = -2.6; i <= 2.6; i += q) for (let j = -2.6; j <= 2.6; j += q) { const r = Math.hypot(i, j); if (r < 2.8) for (let u = 13; u < 16; u += q) dot(u, i, 11 + j, u < 15 || r > 2 ? TRL_STEEL : TRL_ORE[1], u < 15 || r > 2 ? 2 : 4); }   // the lamp
+  const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && Z[y * w + x] > -1e8;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) PF.px(p, x, y, '#140a10');
+  return p;
+}
+function mkTrlRail(f) {
+  const hot = f > 2, v = f % 3, up = v === 2, W = v ? 105 : 30, H = v ? 109 : 40, p = PF.create(W, H), nz = (x, y) => { const t = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return t - Math.floor(t); };
+  const WOOD = ['#2a1a16', '#4e3226', '#75503a', '#966c4c'], ST = hot ? ['#5a2a08', '#e08a1c', '#ffd458', '#fffbd8'] : ['#1a1c28', '#565f74', '#98a4b8', '#d6deea'];
+  const at = t => { const q = Math.max(0, Math.min(1, t / 108.8)); return v ? [15 + 74.8 * q * q * (3 - 2 * q), up ? H - 1 - t : t] : [15, t]; };
+  const dir = t => { const [ax, ay] = at(Math.max(0, t - 0.5)), [bx, by] = at(Math.min(H, t + 0.5)), l = Math.hypot(bx - ax, by - ay) || 1; return [(bx - ax) / l, (by - ay) / l]; };
+  let run = 0; for (let t = 0, last = -7; t < H; t += 0.5) {   // the sleepers, one every ten pixels of the way
+    const [x, y] = at(t), [dx, dy] = dir(t); run += v ? 0.5 / Math.max(0.3, Math.abs(dy)) : 0.5; if (run - last < 10 || t > H - 3) continue; last = v ? run : Math.round(run);
+    const n = Math.floor(run / 10), j = (nz(n, f % 3) - 0.5) * 2.4;
+    for (let i = -13 + j; i <= 13 + j; i += 0.5) for (let k = -2; k <= 3; k += 0.5) PF.px(p, x - dy * i + dx * k, y + dx * i + dy * k, k > 2.4 || Math.abs(i - j) > 12.4 ? '#120a0c' : WOOD[k < -1.2 ? 3 : nz(Math.round(i / 3), n) > 0.75 ? 0 : k < 0.8 ? 2 : 1]);
+  }
+  for (const s of [-8, 8]) for (let pass = 0; pass < 2; pass++) for (let t = v && !hot ? 14 : 0; t < H; t += 0.4) {   // the rails; the dead branch begins a little way off
+    const [x, y] = at(t), [dx, dy] = dir(t), X = x - dy * s, Y = y + dx * s;
+    if (!pass) { PF.px(p, X - 2, Y, ST[0]); PF.px(p, X + 2, Y, ST[0]); continue; }
+    PF.px(p, X + 1, Y, ST[1]); PF.px(p, X, Y, ST[2]); PF.px(p, X - 1, Y, ST[3]);
+  }
+  return p;
+}
+function mkTrlLever(f) {
+  const w = 30, h = 40, p = PF.create(w, h), d = f % 2 ? 1 : -1, hot = f > 1, I = '#140a10', bx = 14.5;
+  for (let y = 30; y < 38; y++) for (let x = 5; x < 25; x++) { const e = y === 30 || y === 37 || x === 5 || x === 24; PF.px(p, x, y, e ? I : TRL_STEEL[y < 32 ? 3 : y < 35 ? 2 : 1]); }   // the iron foot
+  for (const x of [8, 20]) { PF.px(p, x, 33, TRL_STEEL[0]); PF.px(p, x + 1, 33, TRL_STEEL[0]); }
+  for (let y = 14; y < 31; y++) for (let x = 12; x < 17; x++) PF.px(p, x, y, x === 12 || x === 16 ? I : TRL_STEEL[x === 13 ? 3 : x === 14 ? 2 : 1]);   // the post
+  for (let i = 0; i <= 26; i++) { const x = bx + d * (1 + i * 0.42), y = 31 - i * 0.62; for (let j = -2; j <= 2; j++) PF.px(p, x + j, y, Math.abs(j) > 1 ? I : TRL_IRON[j < 0 ? 4 : 3]); }   // the arm, thrown over
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const r = Math.hypot(x, y); if (r < 4.3) PF.px(p, bx + d * 12.4 + x, 14 + y, r > 3.3 ? I : x + y < -2 ? '#ffb0a0' : x + y > 3 ? '#a01c24' : '#e83a3a'); }
+  for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const r = Math.hypot(x, y); if (r < 8.4) PF.px(p, bx + x, 8.5 + y, r > 7.3 ? I : r > 6 ? '#fff6d8' : hot ? '#ffb41c' : '#6a4a2a'); }   // the disc: that way
+  const A = ['....1..', '....11.', '1111111', '1111111', '....11.', '....1..']; A.forEach((r, y) => { for (let x = 0; x < 7; x++) if (r[x] === '1') PF.px(p, d > 0 ? 11 + x : 18 - x, y + 6, hot ? '#3a1408' : '#ffe9b0'); });
+  return p;
+}
+function mkTrlIcon() {   // for the book, the arrow and the wounds: a cart heaped with ore
+  const G = ['.....2..4...', '..4.232.444.', '.44423244524', '666666666666', '.7888888887.', '.7898989897.', '.7888888887.', '..78888887..', '..77777777..', '.111....111.', '.131....131.', '.111....111.'], p = PF.create(20, 18);
+  const P = { 1: '#8c98ac', 2: '#54d0f4', 3: '#ffffff', 4: '#f0b02c', 5: '#fffbd0', 6: '#ffc27a', 7: '#7a3420', 8: '#c8642e', 9: '#ffc27a' };
+  G.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ((G[y + b] || '')[x + a] === undefined || (G[y + b] || '')[x + a] === '.') PF.px(p, x + a + 4, y + b + 3, '#140a10'); } });
+  G.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') PF.px(p, x + 4, y + 3, P[r[x]]); });
+  return p;
+}
 function mkStake(v, hot) {
   const wear = v % 3, lean = v >= 3 ? 1 : 0, p = PF.create(11, 23);
   const AX = y => 5 + lean * (20 - y) * 0.1;   // the axis: leaning, the top sits further right
@@ -13541,6 +13606,10 @@ const SPRITES = {
   krsPost: { n: 1, make: mkKrsPost },
   bagel: { n: 1, make: mkKrsRing },
   krsIcon: { n: 1, make: mkKrsIcon },
+  trlCart: { n: 38, make: mkTrlCart },   // Вагонетки
+  trlRail: { n: 6, make: mkTrlRail },
+  trlLever: { n: 4, make: mkTrlLever },
+  trlIcon: { n: 1, make: mkTrlIcon },
   jstHorse: { n: 16, make: mkJstHorse },   // Призрачный турнир
   jstRider: { n: 3, make: mkJstRider },
   jstFlag: { n: 8, make: mkJstFlag },
