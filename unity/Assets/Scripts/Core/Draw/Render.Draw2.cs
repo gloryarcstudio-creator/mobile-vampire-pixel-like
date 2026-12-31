@@ -871,6 +871,7 @@ namespace Twilight.Core
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
             if (s.league != null) light(X(s.league.st == "solo" ? s.league.x : h.x), Y(s.league.st == "solo" ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
             foreach (var k in s.kas) if (k.st != "done") light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+            if (s.kos != null) { var D = s.kos; double z = D.st == "duck" || D.st == "egg" ? D.z : 6; light(X(D.x), Y(D.y - z), D.st == "bend" || D.st == "snap" ? 110 : 52, 0.85); foreach (var e in s.enemies) if (e.kosM == D.id && !e.dead) light(X(e.x), Y(e.y) - 8, 20, 0.5); }   // Кощеев ларец
             if (s.btr != null) { var D = s.btr; if (D.st == "wave") light(X(D.wx + Cos(D.a) * D.r), Y(D.wy + Sin(D.a) * D.r), 90, 0.6 * btrFade(D)); else { light(X(D.cx), Y(D.cy) - 26, 34, 0.7); foreach (var k in D.L) if (k.i % 3 == 0) light(X(k.x), Y(k.y) - 8, 34, 0.55); } }   // Тридцать три богатыря: their scales burn
             if (s.dvo != null) foreach (var P in s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
             foreach (var k in s.mlks) if (k.st != "dry") for (int i = 0; i < k.P.Count; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
@@ -1099,6 +1100,7 @@ namespace Twilight.Core
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
         if (s.mlks.Count > 0) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+        if (T(s.kosN)) { if (s.kos != null) kosAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("kos", StringComparison.Ordinal)) kosFx(f, X, Y); }   // Кощеев ларец
         if (T(s.btrN)) foreach (var f in s.fx) if (f.type.StartsWith("btr", StringComparison.Ordinal)) btrFx(f, X, Y);   // Тридцать три богатыря
         if (T(s.dvoN)) { dvoAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("dvo", StringComparison.Ordinal)) dvoFx(f, X, Y); }   // Двое из сумы
         if (T(s.trlN)) { if (s.trl != null) trlAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("trl", StringComparison.Ordinal)) trlFx(f, X, Y); }   // Вагонетки

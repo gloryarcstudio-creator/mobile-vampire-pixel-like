@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
+const FIND_ARROW = { koschei: '#7affc4', knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -8391,6 +8391,92 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
     l.globalAlpha = 1;
   }
+  // Кощеев ларец (kosSystem in core.js). `kosGround`: where the hare comes down, the duck's shadow, where the egg will fall, the smashed one; `kosActors`, `kosDraw`: the casket on its chains, the hare; `kosAir`, over the
+  // night: a needle over everyone whose death is on it, the duck, the egg, the needle in his hand, the threads from it, the shade of Кощей; `kosFx`
+  const KOS_GREEN = ['#0c4a3c', '#1e9a72', '#5cecac', '#d8fff0'];
+  function kosRing(x, y, r, fl, n, col, w) { for (let p = 0; p < 2; p++) { l.fillStyle = p ? col : '#0a1e24'; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(a) * r) - (w >> 1), Math.round(y + Math.sin(a) * r * fl) + 1 - p, w + 1, 1 + p); } } }
+  function kosGround(s, X, Y) {
+    const D = s.kos, C = CONFIG.props.koschei, foot = CONFIG.bog.foot, x = X(D.x), y = Y(D.y + foot);
+    if (D.st === 'chest') { const q = Math.min(1, D.t / C.land), g = Math.max(0, D.t - C.land); l.globalAlpha = 0.5 * q; l.fillStyle = '#0a0612'; l.fillRect(x - Math.round(15 * q), y - 3, Math.round(30 * q), 5); if (g > 0) { l.globalAlpha = Math.max(0, 1 - g * 2.4); kosRing(x, y, 14 + g * 70, 0.6, 34, '#d6d6ea', 3); } l.globalAlpha = 1; }
+    else if (D.st === 'hare') {
+      const H = C.hare, late = D.t > H.t - H.late && s.t * 6 % 1 < 0.5; if (D.up) { const k = D.u / H.air, tx = X(D.x1), ty = Y(D.y1 + foot); l.globalAlpha = 0.35 + 0.5 * k; kosRing(tx, ty, H.r * PPU * (1.25 - 0.25 * k), 0.7, 30, late ? '#ff8a7a' : KOS_GREEN[2], 2); l.globalAlpha = 1; }
+      else { l.globalAlpha = Math.max(0, 0.8 - D.u * 3); kosRing(x, y, H.r * PPU * (1 + D.u), 0.7, 30, KOS_GREEN[3], 2); l.globalAlpha = 1; }
+    } else if (D.st === 'duck') { const r = C.duck.r * PPU; l.globalAlpha = 0.4; l.fillStyle = '#0a1a18'; for (let j = -4; j <= 4; j++) { const w = Math.round(Math.sqrt(1 - j * j / 22) * 11); l.fillRect(x - w, y + j, w * 2, 1); } l.globalAlpha = 0.45 + 0.25 * Math.sin(s.t * 9); kosRing(x, y, r, 0.7, 26, KOS_GREEN[2], 2); l.globalAlpha = 1; }
+    else if (D.st === 'egg') {
+      const q = Math.min(1, D.t / C.egg.fall), r = C.egg.catch * PPU; l.globalAlpha = 0.9; kosRing(x, y, r, 0.7, 30, '#ffffff', 2); kosRing(x, y, r * (1 - q), 0.7, 22, KOS_GREEN[2], 2); l.globalAlpha = 0.3 + 0.3 * q; l.fillStyle = '#0a1a18'; l.fillRect(x - 2 - Math.round(q * 3), y - 1, 5 + Math.round(q * 6), 3); l.globalAlpha = 1;
+    } else if (D.st === 'lie') { const im = SP.kosegg[4]; l.drawImage(im.n, x - 13, y - 13); l.globalAlpha = 0.5 + 0.4 * Math.sin(s.t * 8); kosRing(x, y, C.egg.grab * PPU, 0.7, 28, '#ffe08a', 2); l.globalAlpha = 1; }
+    else if (D.st === 'bend' || D.st === 'snap') { const q = D.st === 'bend' ? Math.min(1, D.t / 0.3) : Math.max(0, 1 - D.t / 0.4), g = D.st === 'snap' ? D.t * 160 : 0; l.globalAlpha = 0.7 * q; kosRing(x, y, 30 + g, 0.62, 44, KOS_GREEN[2], 3); kosRing(x, y, 24 + g * 0.8, 0.62, 30, KOS_GREEN[1], 2); l.globalAlpha = 1; }
+  }
+  function kosActors(s, actors) {
+    const D = s.kos;
+    if (D.st === 'chest' || D.st === 'hare' && D.t < 1.5) actors.push({ kosA: 'chest', x: D.cx, y: D.cy });
+    if (D.st === 'hare' || D.st === 'dug' && !D.r) actors.push({ kosA: 'hare', x: D.x, y: D.y });
+  }
+  function kosDraw(s, a, X, Y) {
+    const D = s.kos, C = CONFIG.props.koschei, foot = CONFIG.bog.foot, x = Math.round(X(a.x)), y = Math.round(Y(a.y + foot));
+    if (a.kosA === 'chest') {   // it hangs on two chains out of nowhere, and goes back up on them
+      const open = D.st === 'hare', q = open ? Math.max(0, D.t - 0.7) / 0.8 : 1 - Math.min(1, D.t / C.land), z = Math.round(q * q * 190), sh = !open && D.t > C.land + 0.12 ? Math.round(Math.sin(s.t * 70) * 1.4) : 0, im = SP.koschest[open ? 2 : sh ? 1 : 0];
+      l.fillStyle = KOS_GREEN[2]; for (const d of [-9, 9]) for (let j = 0; j < 22; j++) { const Y0 = y - 24 - z - j * 5; l.globalAlpha = Math.max(0, 1 - j / 22); l.fillStyle = j % 2 ? '#a8a2bc' : '#464058'; l.fillRect(x + d + sh, Y0, j % 2 ? 1 : 3, 4); } l.globalAlpha = 1;
+      if (!z) shadow(x, y, 28); l.drawImage(im.n, x - 19 + sh, y - 33 - z);
+      if (open && D.t < 0.7) { l.globalAlpha = 0.5 * (1 - D.t / 0.7); l.fillStyle = KOS_GREEN[2]; for (let j = 0; j < 34; j++) { const w = 11 + j * 0.45; l.fillRect(Math.round(x - w), y - 16 - j, Math.round(w * 2), 1); } l.globalAlpha = 1; }
+      return;
+    }
+    if (D.st === 'dug') { const q = Math.min(1, D.t / C.gone); l.save(); l.beginPath(); l.rect(x - 24, y - 40, 48, 41); l.clip(); sprPut('koshare', 6, D.dir, x, y + Math.round(q * 20)); l.restore(); return; }
+    const H = C.hare, z = Math.round(D.z * PPU), k = D.u / H.air, f = D.up ? (k < 0.22 ? 3 : k < 0.72 ? 4 : 5) : D.u < 0.07 ? 5 : D.n < 1 || D.u > H.rest[0] && D.t < H.t - H.late ? (Math.floor(s.t * 3) % 2) : 2;
+    shadow(x, y, D.up ? 12 : 16); glow(x, y - z - 9, 24, 'rgba(90,240,170,A)', 0.55 + 0.15 * Math.sin(s.t * 8)); sprPut('koshare', f, D.dir, x, y - z);
+    if (D.up) { l.fillStyle = KOS_GREEN[3]; for (let i = 1; i < 5; i++) { const q = Math.max(0, k - i * 0.09), px = X(D.x0 + (D.x1 - D.x0) * q), py = Y(D.y0 + (D.y1 - D.y0) * q + foot) - Math.sin(q * Math.PI) * H.lift * PPU - 9; l.globalAlpha = 0.5 - i * 0.1; l.fillRect(Math.round(px) - 2, Math.round(py), 4, 2); } l.globalAlpha = 1; }
+  }
+  function sprPut(k, f, d, x, y) { const im = SP[k][f]; l.drawImage(d < 0 ? im.f : im.n, x - (im.w >> 1), y - im.h + 4); }   // its feet four rows above the edge
+  function kosPin(x, y, a) {   // a little needle, an eye at its top
+    l.globalAlpha = a * 0.9; l.fillStyle = '#08231c'; l.fillRect(x - 2, y - 1, 5, 6); l.fillRect(x - 1, y + 5, 3, 5); l.globalAlpha = a; l.fillStyle = KOS_GREEN[3]; l.fillRect(x - 1, y, 3, 1); l.fillRect(x - 1, y + 3, 3, 1); l.fillRect(x - 1, y, 1, 4); l.fillRect(x + 1, y, 1, 4); l.fillStyle = KOS_GREEN[2]; l.fillRect(x, y + 4, 1, 5); l.globalAlpha = 1;
+  }
+  const kosHead = e => Math.round(e.r * 2.5) + 14;
+  function kosAir(s, X, Y) {
+    const D = s.kos, C = CONFIG.props.koschei, foot = CONFIG.bog.foot, h = s.hero, x = Math.round(X(D.x)), y = Math.round(Y(D.y + foot)), hold = D.st === 'bend' || D.st === 'snap', taut = D.st === 'bend' ? Math.min(1, D.t / 0.35) : 0, nx = x + (h.dirX < 0 ? -5 : 5), ny = y - 40;
+    if (hold) {   // the shade of Кощей
+      const up = D.st === 'bend' ? Math.min(1, D.t / 0.4) : 1, q = D.st === 'snap' ? D.t / C.gone : 0, im = SP.kosman[D.st === 'snap' ? 2 : D.t > 0.42 ? 1 : 0], Y0 = y - 132 + Math.round((1 - up) * 26 + Math.sin(s.t * 3) * 2);
+      l.globalAlpha = Math.max(0, 0.8 * up * (1 - q));
+      if (D.st === 'bend') { const sh = D.t > 0.42 ? Math.round(Math.sin(s.t * 60)) : 0; l.drawImage(im.n, x - 42 + sh, Y0); }
+      else for (let i = 0; i < 7; i++) l.drawImage(im.n, i * 12, 0, 12, im.h, Math.round(x - 42 + i * 12 + (i - 3) * q * 9), Math.round(Y0 + q * q * (24 + i * 37 % 40)), 12, im.h);
+      l.globalAlpha = 1;
+    }
+    for (const e of s.enemies) {
+      if (e.kosM !== D.id || e.dead) continue; const ex = Math.round(X(e.x)), ey = Math.round(Y(e.y)) - kosHead(e) + Math.round(Math.sin(s.t * 5 + e.id) * 1.4);
+      if (hold) {   // a thread from the needle to each
+        const dx = ex - nx, dy = ey + 4 - ny, n = Math.max(2, Math.round(Math.hypot(dx, dy) / 3)), sag = (1 - taut) * 16, f = s.t * 26; for (let i = 0; i <= n * (D.st === 'bend' ? Math.min(1, D.t / 0.2) : 1); i++) { const u = i / n; l.globalAlpha = 0.85; l.fillStyle = KOS_GREEN[(i + Math.floor(f)) % 5 ? 2 : 3]; l.fillRect(Math.round(nx + dx * u), Math.round(ny + dy * u + Math.sin(u * Math.PI) * sag), i % 2 ? 1 : 2, 1); }
+        l.globalAlpha = 1;
+      }
+      kosPin(ex, ey, 1);
+    }
+    if (D.st === 'duck') { const im = SP.kosduck[Math.floor(s.t * 14) % 4], z = Math.round(D.z * PPU); l.drawImage(D.ux < 0 ? im.f : im.n, x - 20, y - z - 20); }
+    else if (D.st === 'egg') {
+      const im = SP.kosegg[Math.floor(D.t * 11) % 4], z = Math.round(D.z * PPU), ay = y - z - 22 + Math.round(Math.sin(s.t * 10) * 2); l.drawImage(im.n, x - 9, y - z - 13);
+      for (let p = 0; p < 2; p++) { l.fillStyle = p ? '#ffffff' : '#08231c'; const o = p ? 0 : 1; l.fillRect(x - 1 - o, ay - 8 - o, 3 + o * 2, 6 + o); for (let j = 0; j < 4; j++) l.fillRect(x - 3 + j - o, ay - 2 + j, 7 - j * 2 + o * 2, 1 + o); }
+    } else if (D.st === 'lie') { const im = SP.kosneedle[0]; l.drawImage(im.n, x - 8, y - 30 + Math.round(Math.sin(s.t * 4) * 1.5)); }
+    else if (hold) {
+      const f = D.st === 'snap' ? 3 : D.t < 0.3 ? 0 : D.t < 0.58 ? 1 : 2, im = SP.kosneedle[f], q = D.st === 'snap' ? D.t / C.gone : 0; glow(nx, ny, 26, 'rgba(120,255,200,A)', D.st === 'snap' ? 0.7 * (1 - q) : 0.35 + 0.4 * D.t);
+      if (f < 3) l.drawImage(im.n, nx - 8, ny - 16); else if (q < 1) { l.globalAlpha = 1 - q; l.drawImage(im.n, 0, 0, 8, 28, Math.round(nx - 8 - q * 16), Math.round(ny - 16 + q * q * 34 - q * 14), 8, 28); l.drawImage(im.n, 8, 0, 8, 28, Math.round(nx + q * 16), Math.round(ny - 16 + q * q * 30 - q * 20), 8, 28); l.globalAlpha = 1; }
+      if (D.st === 'snap' && D.t < 0.12) { l.fillStyle = '#ffffff'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 8 + D.t * 220; for (let j = 0; j < 5; j++) l.fillRect(Math.round(nx + Math.cos(a) * (r + j * 3)), Math.round(ny + Math.sin(a) * (r + j * 3)), 2, 2); } }
+    }
+  }
+  function kosFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = Math.round(X(f.x)), y = Math.round(Y(f.y)), foot = CONFIG.bog.foot * PPU;
+    if (f.type === 'kosmark') {   // his death leaves him, a green spark that turns into a needle
+      l.globalAlpha = 1 - q; for (let i = 0; i < 9; i++) { const a = i * 2.399 + f.k, r = 13 * (1 - e) + 2; l.fillStyle = KOS_GREEN[2 + i % 2]; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 6 - e * 14 + Math.sin(a) * r), 2, 2); }
+    } else if (f.type === 'koswisp') {
+      const x1 = X(f.x1), y1 = Y(f.y1); for (let i = 0; i < 6; i++) { const u = Math.max(0, e - i * 0.07); l.globalAlpha = 0.9 - i * 0.14; l.fillStyle = KOS_GREEN[i < 2 ? 3 : 2]; const w = i < 2 ? 3 : 2; l.fillRect(Math.round(x + (x1 - x) * u) - 1, Math.round(y - 12 + (y1 - y) * u - Math.sin(u * Math.PI) * 14), w, w); }
+    } else if (f.type === 'kosfur') {
+      l.globalAlpha = 1 - q * q; for (let i = 0; i < 26; i++) { const a = i * 2.399, r = (6 + i * 7 % 22) * e, w = i % 3 ? 2 : 4; l.fillStyle = i % 4 ? '#f8f8ff' : '#a4a2c0'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + foot - 10 + Math.sin(a) * r * 0.8 - Math.sin(q * Math.PI) * 8 + q * 6), w, w - 1); }
+    } else if (f.type === 'kossplat') {
+      l.globalAlpha = 1 - q; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + i % 3, r = (5 + i * 5 % 15) * e, z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (6 + i * 3 % 11); l.fillStyle = ['#ffd850', '#ffffff', '#f0a020'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + foot + Math.sin(a) * r * 0.6 - z), 2, 2); }
+    } else if (f.type === 'kosfree') kosPin(x, y - 26 - Math.round(e * 16), 1 - q);
+    else {   // kosrip: the thread snaps, his shade flies up out of him and is gone
+      const H = Math.round(14 + f.r * 3); l.globalAlpha = 1 - q; for (let i = 0; i < 22; i++) { const u = i / 22, w = Math.max(1, Math.round((1 - u) * f.r * 1.5 * (1 - q * 0.6))), sw = Math.round(Math.sin(u * 6 + q * 9 + f.k) * 3 * e); l.fillStyle = KOS_GREEN[u < 0.35 ? 3 : u < 0.7 ? 2 : 1]; if ((i + f.k) % 5) l.fillRect(x - w + sw, Math.round(y + foot - u * H - e * 20), w * 2, 2); }
+      l.fillStyle = '#ffffff'; for (const d of [-1, 1]) l.fillRect(x + d * 3 - 1, Math.round(y + foot - H * 0.55 - e * 20), 2, 2);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + f.k; l.fillStyle = i % 2 ? KOS_GREEN[3] : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * 16 * e), Math.round(y + Math.sin(a) * 11 * e), 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
   // Тридцать три богатыря (btrSystem in core.js). `btrGround`: the pool the sea left, the way they will go, the water behind the wave; `btrActors`, `btrDraw`: the men, old Chernomor, the wave and those who ride it, in the
   // crowd; `btrFx`: the splash, foam where a man was, sparks off a shield, drops, the surf that breaks at last
   function btrPt(D, j, m) { const W = CONFIG.props.knights.wave, w = W.w + W.more * D.n, sd = m > 1 ? (j / (m - 1) * 2 - 1) * w : 0, f = D.r - 0.0035 * sd * sd, ux = Math.cos(D.a), uy = Math.sin(D.a); return [D.wx + ux * f - uy * sd, D.wy + uy * f + ux * sd, sd]; }
@@ -13538,6 +13624,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     }
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+    if (s.kos) kosGround(s, X, Y);   // Кощеев ларец
     if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
     if (s.trl) trlGround(s, X, Y);   // Вагонетки: the track
@@ -13611,6 +13698,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'koschei') glow(px, py, 21, 'rgba(90,240,170,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Кощеев ларец
       if (p.kind === 'knights') glow(px, py, 21, 'rgba(110,200,255,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Тридцать три богатыря
       if (p.kind === 'suma') glow(px, py, 20, 'rgba(255,206,120,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);   // Двое из сумы
       if (p.kind === 'milk') glow(px, py, 20, 'rgba(255,190,214,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
@@ -13640,7 +13728,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' || p.kind === 'koschei' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -14924,6 +15012,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.kos) kosActors(s, actors);   // Кощеев ларец
     if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
     if (s.trl) trlActors(s, actors);   // Вагонетки
@@ -15400,6 +15489,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.kosA) { kosDraw(s, a, X, Y); continue; }   // Кощеев ларец
       if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
       if (a.trlS) { trlDraw(s, a, X, Y); continue; }   // Вагонетки
@@ -17118,6 +17208,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
         for (const k of s.kas) if (k.st !== 'done') light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+        if (s.kos) { const D = s.kos, z = D.st === 'duck' || D.st === 'egg' ? D.z : 6; light(X(D.x), Y(D.y - z), D.st === 'bend' || D.st === 'snap' ? 110 : 52, 0.85); for (const e of s.enemies) if (e.kosM === D.id && !e.dead) light(X(e.x), Y(e.y) - 8, 20, 0.5); }   // Кощеев ларец
         if (s.btr) { const D = s.btr; if (D.st === 'wave') light(X(D.wx + Math.cos(D.a) * D.r), Y(D.wy + Math.sin(D.a) * D.r), 90, 0.6 * btrFade(D)); else { light(X(D.cx), Y(D.cy) - 26, 34, 0.7); for (const k of D.L) if (k.i % 3 === 0) light(X(k.x), Y(k.y) - 8, 34, 0.55); } }   // Тридцать три богатыря: their scales burn
         if (s.dvo) for (const P of s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
         for (const k of s.mlks) if (k.st !== 'dry') for (let i = 0; i < k.P.length; i += 4) light(X(k.P[i][0]), Y(k.P[i][1]), 36, 0.42);   // Крынка молока: white in the dark
@@ -17343,6 +17434,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+    if (s.kosN) { if (s.kos) kosAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('kos')) kosFx(f, X, Y); }   // Кощеев ларец
     if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
     if (s.trlN) { if (s.trl) trlAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('trl')) trlFx(f, X, Y); }   // Вагонетки

@@ -1605,6 +1605,7 @@ namespace Twilight.Core
         public CfgPropsKasha kasha;
         public CfgPropsSuma suma;
         public CfgPropsKnights knights;
+        public CfgPropsKoschei koschei;
         public CfgPropsMilk milk;
         public CfgPropsCloth cloth;
         public CfgPropsFern fern;
@@ -1998,6 +1999,66 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKoschei
+    {
+        public double land = double.NaN;
+        public double up = double.NaN;
+        public double side = double.NaN;
+        public double most = double.NaN;
+        public double pass = double.NaN;
+        public double third = double.NaN;
+        public CfgPropsKoscheiHare hare;
+        public CfgPropsKoscheiDuck duck;
+        public CfgPropsKoscheiEgg egg;
+        public double bend = double.NaN;
+        public double rip = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double per = double.NaN;
+        public double coins = double.NaN;
+        public double[] gold;
+        public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKoscheiHare
+    {
+        public double t = double.NaN;
+        public double first = double.NaN;
+        public double len = double.NaN;
+        public double air = double.NaN;
+        public double lift = double.NaN;
+        public double[] rest;
+        public double tire = double.NaN;
+        public double ring = double.NaN;
+        public double shy = double.NaN;
+        public double grab = double.NaN;
+        public double r = double.NaN;
+        public double fright = double.NaN;
+        public double late = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKoscheiDuck
+    {
+        public double t = double.NaN;
+        public double first = double.NaN;
+        public double ring = double.NaN;
+        public double squash = double.NaN;
+        public double spin = double.NaN;
+        public double lag = double.NaN;
+        public double high = double.NaN;
+        public double r = double.NaN;
+        public double scare = double.NaN;
+    }
+
+    public sealed partial class CfgPropsKoscheiEgg
+    {
+        public double fall = double.NaN;
+        public double @catch = double.NaN;
+        public double lie = double.NaN;
+        public double leak = double.NaN;
+        public double grab = double.NaN;
     }
 
     public sealed partial class CfgPropsMilk

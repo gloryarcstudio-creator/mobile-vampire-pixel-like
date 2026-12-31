@@ -599,7 +599,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 3], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 7], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 5]],
+           drops: [['coin', 2], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 5], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 4], ['koschei', 4]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -711,6 +711,19 @@ const CONFIG = {
            knights: { t: 13, n: 33, each: 0.024, cols: 11, side: 8.6, row: 9, ahead: 38, bow: 0.011, run: 125, turn: 3.2, still: 0.3, ring: { gap: 8, min: 18, squash: 0.85, hold: 12, out: 150 }, r: 5, outw: 1.3, heavy: 0.5, giant: 0.2,
                       hp: 5, bite: 1.1, gash: 2, crush: 5, reach: 11, every: 0.7, dmg: 8, part: 0.12, elite: 0.02, boss: 0.004, kb: 40, stab: 0.24, shot: 8, few: 10, end: 0.6,
                       wave: { v: 150, len: 82, w: 24, more: 1.3, band: 16, carry: 0.8, dmg: 14, part: 0.12, full: 0.2, elite: 0.06, boss: 0.012, kb: 120, daze: 0.9 }, gone: 0.5 },
+           // Кощеев ларец: «смерть его на конце иглы, игла в яйце, яйцо в утке, утка в зайце, заяц в сундуке». The casket comes down on chains beside him (`land` s), shakes and bursts (`up` s), and out leaps a
+           // hare. It hops from head to head, `hare.len` at a leap (`air` s, then `rest` s: from the first to the last over `tire` leaps), to where the most foes stand, but keeps `shy` away from the hero and within `ring` of him: so he drives it
+           // before him. Whoever stands within `r` of the place it comes down on has his death on the needle now (`most` at most), and freezes with fright for `fright` s. When one of them falls,
+           // his place goes to the nearest foe within `pass`, and every `third` such death takes hold of one more: his weapons make it grow. The hero lays hands on the hare (`grab`, not before `first` s; it digs itself in after `t` s, and all is lost), and a duck
+           // flies out of it: round him, `ring` away, `spin` a second for `t` s, `high` up, and takes whoever is within `r` of its shadow. Its time out, or the hero under it (`scare`, after `first` s), it drops
+           // an egg: down in `fall` s; he is within `catch` of the spot, and he has it. If not, it is smashed, and the needle lies there `lie` s, losing a death every `leak` s, till he picks it up (`grab`).
+           // Then he bends it (`bend` s, nobody whose death is on it stirs) and it snaps: they fall one after another (`rip` s for every unit from him), plain ones whatever health they had, an elite loses `elite`
+           // of hers, a guardian `boss`. For every `per` of them a coin of Кощей's gold, `coins` at most. Another casket meanwhile: the hare is fresh again, or the next one comes down when the needle is broken
+           koschei: { land: 0.3, up: 0.9, side: 20, most: 40, pass: 110, third: 3,
+                      hare: { t: 11, first: 0.8, len: 40, air: 0.36, lift: 15, rest: [0.12, 0.42], tire: 12, ring: 76, shy: 44, grab: 13, r: 24, fright: 0.9, late: 2.5 },
+                      duck: { t: 3.4, first: 0.8, ring: 56, squash: 0.85, spin: 2.1, lag: 30, high: 27, r: 20, scare: 13 },
+                      egg: { fall: 1.3, catch: 14, lie: 5, leak: 0.2, grab: 13 },
+                      bend: 0.8, rip: 0.005, elite: 0.3, boss: 0.06, per: 4, coins: 6, gold: [2, 4], gone: 0.6 },
            // Крынка молока: «молочная река, кисельные берега». He runs, and the milk pours out of the jug behind him (on a `rope` of slack, a point every
            // `gap`) till `len` of the river is poured or `lay` s are up. It runs back the way he came (`flow` a second) between banks of kissel: milk to `w` from
            // its middle, kissel `bank` wider, `squash` as deep as wide, spreading in `grow` s. Kissel is sticky: whoever walks into it goes at `stick` of his pace
@@ -3813,6 +3826,7 @@ const TIPS = {
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   kasha: { run: true, text: 'Горшочек, вари! Каша растекается, и пешие враги в ней вязнут. Чем дольше варится, тем крепче, но ждать до конца нельзя: убежит. Вернись, тронь горшочек, и каша втянется обратно со всеми, кто в ней стоит, а потом выплеснется. Поспевшая каша прибавит сил' },
   suma: { run: true, text: 'Двое из сумы! Один молодец бежит впереди тебя, другой позади, и перекидывают врага друг другу сквозь толпу. Поворачивай: линия между ними повернётся за тобой. Чем больше передач, тем больше «мячей»' },
+  koschei: { run: true, text: 'Кощеев ларец! Заяц скачет по головам, и смерть каждого, кого он задел, теперь на конце иглы. Гони его через толпу, потом поймай. Из зайца вылетит утка, из утки выпадет яйцо: лови его и сломай иглу' },
   knights: { run: true, text: 'Тридцать три богатыря! Беги, и они идут стеной впереди. Остановись, и они сомкнут щиты вокруг тебя. Чем больше их уцелеет, тем сильнее волна, которой они уйдут' },
   milk: { run: true, text: 'Молочная река, кисельные берега! Беги, и она разольётся за тобой. Враги вязнут в киселе, а молоко уносит их назад и выплёскивает там, где лежала крынка. Встань в реку сам: молоко лечит' },
   saucer: { run: true, text: 'Катись, яблочко, по блюдечку! Беги, и блюдечко накренится: яблоко покатится вперёд. Повернёшь или встанешь, и оно полетит назад, прямо в погоню. Чем быстрее катится, тем больнее бьёт. Собьёт 24 врагов, нальётся соком и лучше вылечит' },
@@ -4081,6 +4095,7 @@ const ACHIEVEMENTS = {
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },
   sumaPlay: { name: 'Сыгранная пара', text: 'Двое из сумы: сбей 50 врагов за один раз', stat: 'dvoBest', goal: 50, gold: 120 },
+  needleEnd: { name: 'На конце иглы', text: 'Кощеев ларец: сломай иглу, на которой смерть сразу 20 врагов', stat: 'kosBest', goal: 20, gold: 120 },
   allAlike: { name: 'Все равны, как на подбор', text: 'Тридцать три богатыря: сбей 80 врагов одним отрядом', stat: 'btrBest', goal: 80, gold: 120 },
   milkRun: { name: 'Реки молочные', text: 'Унеси одной молочной рекой 30 врагов', stat: 'mlkBest', goal: 30, gold: 120 },
   appleRoll: { name: 'Катись, яблочко', text: 'Сбей одним яблоком на блюдечке 30 врагов', stat: 'sauBest', goal: 30, gold: 120 },

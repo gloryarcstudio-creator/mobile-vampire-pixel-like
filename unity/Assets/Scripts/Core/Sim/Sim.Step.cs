@@ -333,6 +333,7 @@ namespace Twilight.Core
             if (s.mlks.Count > 0) mlkSystem(s, dt);   // Крынка молока
             if (s.dvo != null) dvoSystem(s, dt);   // Двое из сумы
             if (s.btr != null) btrSystem(s, dt);   // Тридцать три богатыря
+            if (s.kos != null) kosSystem(s, dt);   // Кощеев ларец
             if (s.sau != null) sauSystem(s, dt);   // Яблочко на блюдечке
             if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка

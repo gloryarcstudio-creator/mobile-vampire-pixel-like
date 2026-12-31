@@ -1429,7 +1429,7 @@ namespace Twilight.Core
                     gem = 5.0,
                     drops = new CfgPropsDrop[]
                     {
-                        new CfgPropsDrop { _0 = "coin", _1 = 3.0 },
+                        new CfgPropsDrop { _0 = "coin", _1 = 2.0 },
                         new CfgPropsDrop { _0 = "turnip", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "cloth", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "fern", _1 = 4.0 },
@@ -1439,7 +1439,7 @@ namespace Twilight.Core
                         new CfgPropsDrop { _0 = "mortar", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "mirage", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "ward", _1 = 4.0 },
-                        new CfgPropsDrop { _0 = "potion", _1 = 7.0 },
+                        new CfgPropsDrop { _0 = "potion", _1 = 5.0 },
                         new CfgPropsDrop { _0 = "gem", _1 = 3.0 },
                         new CfgPropsDrop { _0 = "saucer", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "chalk", _1 = 4.0 },
@@ -1453,7 +1453,8 @@ namespace Twilight.Core
                         new CfgPropsDrop { _0 = "kasha", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "milk", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "suma", _1 = 4.0 },
-                        new CfgPropsDrop { _0 = "knights", _1 = 5.0 },
+                        new CfgPropsDrop { _0 = "knights", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "koschei", _1 = 4.0 },
                     },
                     scroll = 0.5,
                     freeze = 4.0,
@@ -1748,6 +1749,52 @@ namespace Twilight.Core
                             daze = 0.9,
                         },
                         gone = 0.5,
+                    },
+                    koschei = new CfgPropsKoschei
+                    {
+                        land = 0.3,
+                        up = 0.9,
+                        side = 20.0,
+                        most = 40.0,
+                        pass = 110.0,
+                        third = 3.0,
+                        hare = new CfgPropsKoscheiHare
+                        {
+                            t = 11.0,
+                            first = 0.8,
+                            len = 40.0,
+                            air = 0.36,
+                            lift = 15.0,
+                            rest = new double[] { 0.12, 0.42 },
+                            tire = 12.0,
+                            ring = 76.0,
+                            shy = 44.0,
+                            grab = 13.0,
+                            r = 24.0,
+                            fright = 0.9,
+                            late = 2.5,
+                        },
+                        duck = new CfgPropsKoscheiDuck
+                        {
+                            t = 3.4,
+                            first = 0.8,
+                            ring = 56.0,
+                            squash = 0.85,
+                            spin = 2.1,
+                            lag = 30.0,
+                            high = 27.0,
+                            r = 20.0,
+                            scare = 13.0,
+                        },
+                        egg = new CfgPropsKoscheiEgg { fall = 1.3, @catch = 14.0, lie = 5.0, leak = 0.2, grab = 13.0 },
+                        bend = 0.8,
+                        rip = 0.005,
+                        elite = 0.3,
+                        boss = 0.06,
+                        per = 4.0,
+                        coins = 6.0,
+                        gold = new double[] { 2.0, 4.0 },
+                        gone = 0.6,
                     },
                     milk = new CfgPropsMilk
                     {
@@ -10506,6 +10553,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Двое из сумы! Один молодец бежит впереди тебя, другой позади, и перекидывают врага друг другу сквозь толпу. Поворачивай: линия между ними повернётся за тобой. Чем больше передач, тем больше «мячей»",
                 } },
+                { "koschei", new TipDef
+                {
+                    run = true,
+                    text = "Кощеев ларец! Заяц скачет по головам, и смерть каждого, кого он задел, теперь на конце иглы. Гони его через толпу, потом поймай. Из зайца вылетит утка, из утки выпадет яйцо: лови его и сломай иглу",
+                } },
                 { "knights", new TipDef
                 {
                     run = true,
@@ -11876,6 +11928,14 @@ namespace Twilight.Core
                 } },
                 { "potStop", new AchDef { name = "Горшочек, не вари!", text = "Втяни в один горшочек каши 20 врагов", stat = "kasBest", goal = 20.0, gold = 120.0 } },
                 { "sumaPlay", new AchDef { name = "Сыгранная пара", text = "Двое из сумы: сбей 50 врагов за один раз", stat = "dvoBest", goal = 50.0, gold = 120.0 } },
+                { "needleEnd", new AchDef
+                {
+                    name = "На конце иглы",
+                    text = "Кощеев ларец: сломай иглу, на которой смерть сразу 20 врагов",
+                    stat = "kosBest",
+                    goal = 20.0,
+                    gold = 120.0,
+                } },
                 { "allAlike", new AchDef
                 {
                     name = "Все равны, как на подбор",

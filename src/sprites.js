@@ -11296,6 +11296,105 @@ function mkSneezePuff(f) {
   if (f > 1) for (const [x, y] of [[-0.55, -0.3], [0.45, 0.5], [0.1, 0]].slice(0, f - 1)) PF.ellipse(p, 10 + x * r, 10 + y * r, r * 0.22, r * 0.22, ['#c4f0e6', '#c4f0e6', '#c4f0e6'], { rim: false });
   return PF.outline(p);
 }
+// Кощеев ларец. `koschei`: the find, a black iron casket on a chain (f 1: it glints). `koschest`: the casket that comes down: 0 shut, 1 shaken from within, 2 burst open. `koshare`, looking right: 0 sits up, 1 sits, an ear down, 2 crouches
+// before the leap, 3 pushes off, 4 stretched out in the air, 5 comes down on his forepaws, 6 digs. `kosduck`, flying right: the wings up, level, down, level. `kosegg`: 0-3 it tumbles, 4 smashed, the needle in the yolk.
+// `kosneedle`: 0 whole, 1, 2 bent, 3 broken. `kosman`: the shade of Кощей himself, 0 he looms, 1 clutches at his heart, 2 falls to pieces
+const KOSI = ['#0e0c16', '#262234', '#464058', '#726a88', '#a8a2bc'], KOSG = ['#4a2a08', '#96601a', '#dca43c', '#ffe08a'], KOSH = ['#3c3850', '#6c6888', '#a4a2c0', '#d6d6ea', '#f8f8ff'], KOSN = ['#0c4a3c', '#1e9a72', '#5cecac', '#d8fff0'], KOSB = ['#5a4c34', '#a2946e', '#dcd2a8', '#fbf6dc'];
+const KOSD = ['#2e1c12', '#5e3c22', '#946438', '#c8965a', '#ecc890'], KOSDG = ['#06281e', '#0c5238', '#1c8a5a', '#58cc8c'], KOSR = ['#140a1c', '#28123a', '#46205a', '#6e3a86'];
+function kosBox(p, x, y, W, H, open) {   // the casket, x, y the middle of its bottom
+  const x0 = x - W / 2, y0 = y - H; PF.poly(p, [[x0, y0], [x0 + W, y0], [x0 + W - 1, y], [x0 + 1, y]], KOSI, { bias: 0.42 });
+  if (open) {   // the lid thrown back, a green light from within
+    PF.poly(p, [[x0 + 1, y0 - 0.5], [x0 + W - 1, y0 - 0.5], [x0 + W - 3, y0 - 3], [x0 + 3, y0 - 3]], KOSN, { rim: false, bias: 0.8 });
+    PF.poly(p, [[x0 + 1, y0 - 3], [x0 + W - 1, y0 - 3], [x0 + W - 2, y0 - H * 0.75 - 2], [x0 + W / 2, y0 - H * 0.95 - 2], [x0 + 2, y0 - H * 0.75 - 2]], KOSI, { bias: 0.3 });
+  } else PF.poly(p, [[x0 - 1, y0 + 1], [x0, y0 - H * 0.42], [x0 + W * 0.25, y0 - H * 0.62], [x0 + W * 0.75, y0 - H * 0.62], [x0 + W, y0 - H * 0.42], [x0 + W + 1, y0 + 1]], KOSI, { bias: 0.56 });
+  for (const u of [0.16, 0.84]) for (let j = open ? 0 : -H * 0.5; j < H; j++) { PF.px(p, x0 + W * u, y0 + j, KOSG[j < 2 ? 3 : 2]); PF.px(p, x0 + W * u + 1, y0 + j, KOSG[1]); }
+  for (let i = 0; i <= W; i++) PF.px(p, x0 + i, y0 + 1, KOSG[i % 4 ? 1 : 2]);
+  // a skull for a lock
+  PF.ellipse(p, x, y0 + 3.4, 2.9, 2.7, KOSB, { rim: false, bias: 0.66 }); PF.px(p, x - 1.4, y0 + 3.4, '#120a18'); PF.px(p, x + 0.8, y0 + 3.4, '#120a18'); for (const d of [-1, 0.6]) PF.px(p, x + d, y0 + 6, KOSB[2]); PF.px(p, x - 0.2, y0 + 4.8, '#4a3c2a');
+}
+function mkKoschei(f) {
+  const p = PF.create(26, 28);
+  for (let i = 0; i < 5; i++) { const y = 1 + i * 2.2; if (i % 2) { PF.px(p, 13, y, KOSI[4]); PF.px(p, 13, y + 1, KOSI[2]); } else { for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1.4]]) PF.px(p, 13 + a, y + b, KOSI[a ? 3 : 4]); } }
+  kosBox(p, 13, 25, 19, 9); for (const [x, y] of [[4, 20], [21, 20]]) PF.px(p, x, y, KOSN[2]);
+  if (f) for (const [x, y] of [[0, 0], [0, -1], [0, -2], [0, 1], [0, 2], [-1, 0], [-2, 0], [1, 0], [2, 0]]) PF.px(p, 7 + x, 13 + y, '#ffffff');
+  return PF.outline(p, { color: '#0a0612' });
+}
+function mkKosChest(f) {
+  const p = PF.create(38, 36); if (f === 1) { kosBox(p, 19.6, 32, 26, 12); for (let i = 0; i < 26; i++) PF.px(p, 6.6 + i, 19.6 + (i % 3 ? 0 : 1), KOSN[i % 2 ? 2 : 3]); } else kosBox(p, 19, 32, 26, 12, f === 2);
+  if (f === 2) for (let i = 0; i < 9; i++) PF.px(p, 9 + i * 2.4, 17 - (i * 5 % 7), KOSN[2 + i % 2]);
+  return PF.outline(p, { color: '#0a0612' });
+}
+function kosEar(p, x, y, a, L, near) { const c = Math.cos(a), s = Math.sin(a); PF.capsule(p, x, y, x + c * L, y + s * L, 1.6, 1.1, KOSH, { rim: false, bias: near ? 0.66 : 0.44 }); PF.px(p, x + c * L * 0.5, y + s * L * 0.5, '#e0a0b4'); PF.px(p, x + c * L * 0.7, y + s * L * 0.7, '#e0a0b4'); PF.px(p, x + c * (L + 0.6), y + s * (L + 0.6), '#1c1826'); PF.px(p, x + c * L, y + s * L, '#1c1826'); }
+function kosHareHead(p, x, y, ears, up) {
+  kosEar(p, x - 1.6, y - 2, ears[1], 8, false); PF.ellipse(p, x, y, 3.9, 3.3, KOSH, { bias: 0.66 }); PF.capsule(p, x + 1.4, y + 0.6, x + 3.8, y + 1 - (up || 0), 2.1, 1.5, KOSH, { rim: false, bias: 0.74 }); kosEar(p, x - 0.6, y - 2.4, ears[0], 8.4, true);
+  PF.px(p, x + 1.2, y - 0.8, KOSN[2]); PF.px(p, x + 2, y - 0.8, KOSN[3]); PF.px(p, x + 1.2, y - 1.6, KOSN[1]); PF.px(p, x + 2, y - 1.6, KOSN[1]); PF.px(p, x + 5.2, y + 0.4 - (up || 0), '#d86a8a'); PF.px(p, x + 4, y + 2.6 - (up || 0), KOSH[4]);
+}
+function mkKosHare(f) {
+  const p = PF.create(38, 32), g = 28, leg = (x0, y0, x1, y1, x2, y2, r, b) => { PF.capsule(p, x0, y0, x1, y1, r, r * 0.7, KOSH, { rim: false, bias: b }); PF.capsule(p, x1, y1, x2, y2, r * 0.7, 1.1, KOSH, { rim: false, bias: b + 0.1 }); }, tail = (x, y) => PF.ellipse(p, x, y, 2.3, 2.1, ['#a4a2c0', '#e8e8f6', '#ffffff'], { rim: false, bias: 0.75 });
+  if (f < 2) {
+    tail(10.6, g - 4); PF.ellipse(p, 15, g - 5.4, 5.2, 5.2, KOSH, { bias: 0.5 }); PF.capsule(p, 16, g - 6, 18.8, g - 12, 3.8, 3, KOSH, { bias: 0.56 }); leg(14, g - 4, 17.6, g - 2.6, 20.4, g - 1, 2.8, 0.52); leg(19.4, g - 9, 21.6, g - 7, 22.4, g - 5.4, 1.7, 0.6);
+    kosHareHead(p, 20.6, g - 15, f ? [-1.9, -2.9] : [-1.75, -2.05]);
+  } else if (f === 2) {
+    tail(8.8, g - 5); PF.capsule(p, 13, g - 5, 20.6, g - 5.6, 4.8, 3.6, KOSH, { bias: 0.5 }); leg(12.4, g - 4.4, 15.6, g - 2.4, 18.4, g - 1, 2.9, 0.54); leg(21, g - 4.4, 23, g - 2.4, 25, g - 1, 1.6, 0.58); kosHareHead(p, 25, g - 9, [-2.7, -2.95]);
+  } else if (f === 3) {
+    leg(12.4, g - 7, 8.6, g - 4, 5.6, g - 0.8, 2.7, 0.36); tail(9.4, g - 10.6); PF.capsule(p, 13.6, g - 9.4, 22, g - 14, 4.4, 3.4, KOSH, { bias: 0.52 }); leg(13, g - 7.4, 10.8, g - 3.6, 8, g - 0.8, 2.9, 0.54); leg(23, g - 12, 26.4, g - 11.4, 29, g - 13, 1.6, 0.58); kosHareHead(p, 27, g - 18.4, [-2.75, -2.95], 0.6);
+  } else if (f === 4) {
+    leg(11, g - 12, 6, g - 10.4, 1.8, g - 9.6, 2.5, 0.36); tail(8.6, g - 15.6); PF.capsule(p, 12.6, g - 13.6, 23, g - 14, 4, 3.3, KOSH, { bias: 0.52 }); leg(11.6, g - 11.6, 7, g - 8.6, 3, g - 7, 2.7, 0.54); leg(24, g - 12.4, 28.6, g - 11, 32, g - 10.8, 1.6, 0.42); leg(24, g - 12, 28, g - 9.6, 31.4, g - 8.8, 1.6, 0.6); kosHareHead(p, 28, g - 17, [-2.95, -3.1]);
+  } else if (f === 5) {
+    leg(12, g - 12.4, 8.6, g - 10, 7.4, g - 6.4, 2.6, 0.36); tail(9.4, g - 16.6); PF.capsule(p, 13.2, g - 13.6, 21.6, g - 8, 4.2, 3.4, KOSH, { bias: 0.5 }); leg(12.6, g - 11.6, 11.4, g - 8, 13, g - 5, 2.8, 0.54); leg(22.6, g - 6.6, 24.4, g - 3.6, 25.4, g - 0.8, 1.6, 0.44); leg(23.6, g - 6.6, 26.6, g - 3.4, 28.6, g - 0.8, 1.6, 0.6); kosHareHead(p, 26.4, g - 11.4, [-2.3, -2.6]);
+  } else {
+    for (let i = 0; i < 12; i++) PF.ellipse(p, 20 + i * 1.3, g - 1 + (i % 3 ? 0 : -1), 1.8, 1.4, ['#2a1c14', '#54382a', '#84603e'], { rim: false, bias: 0.5 }); tail(12.6, g - 13.6); PF.capsule(p, 15, g - 10.6, 22.4, g - 4, 4.4, 3.2, KOSH, { bias: 0.48 }); leg(14, g - 9, 12.6, g - 4, 11.4, g - 0.8, 2.8, 0.54); kosEar(p, 23, g - 5, -2.4, 7, true); kosEar(p, 22, g - 5, -2.8, 7, false);
+    for (const [x, y] of [[9, -8], [6, -5], [5, -11], [8, -14], [3, -8]]) PF.px(p, x, g + y, '#84603e');
+  }
+  return PF.outline(p, { color: '#181226' });
+}
+function mkKosDuck(f) {
+  const p = PF.create(40, 34), cx = 18, y = 17 + [0.8, 0, -0.8, 0][f], wing = (b, k) => {
+    const D = b ? 0.34 : 0.58, tip = [[-6, -13], [-9, -4], [-5, 10], [-9, 2]][f], q = b ? 1.8 : 0;
+    PF.poly(p, [[cx + 4 + q, y - 2], [cx - 3 + q, y - 1], [cx + tip[0] - 1 + q, y + tip[1] + k], [cx + tip[0] + 3 + q, y + tip[1] - 1.6 + k], [cx + 1 + q, y + tip[1] * 0.45 - 2]], KOSD, { bias: D });
+    for (let i = 0; i < 5; i++) { const u = 0.35 + i * 0.13; PF.px(p, cx - 3 + (tip[0] + 2) * u + q, y - 1 + tip[1] * u, i % 2 ? '#3a6cc8' : '#86b8f8'); }
+  };
+  wing(1, 0.6);
+  PF.poly(p, [[cx - 7, y - 1.6], [cx - 13, y - 3.6], [cx - 13.6, y - 0.4], [cx - 12, y + 1.6], [cx - 7, y + 2.6]], KOSD, { bias: 0.62 }); PF.px(p, cx - 12, y - 4.4, KOSD[0]); PF.px(p, cx - 11, y - 5, KOSD[0]);
+  PF.ellipse(p, cx - 1, y + 0.6, 8, 4.4, KOSD, { bias: 0.56 }); for (let i = 0; i < 9; i++) PF.px(p, cx - 6 + i * 1.3, y + 1.4 + (i * 5 % 3), KOSD[i % 2 ? 1 : 3]); PF.ellipse(p, cx + 5, y, 3.4, 3.6, ['#4a1c10', '#843420', '#b85a38'], { rim: false, bias: 0.5 });
+  PF.capsule(p, cx + 6, y - 1, cx + 10, y - 3.6, 2.3, 2, KOSDG, { rim: false, bias: 0.5 }); for (let j = -2; j < 3; j++) PF.px(p, cx + 7.4 + j * 0.4, y - 1.6 + j, '#ffffff'); PF.ellipse(p, cx + 11.4, y - 4.4, 3.2, 2.9, KOSDG, { bias: 0.62 });
+  PF.capsule(p, cx + 14, y - 3.8, cx + 17.6, y - 3.2, 1.3, 1, ['#8a5a10', '#e0a020', '#ffd860'], { rim: false, bias: 0.6 }); PF.px(p, cx + 12, y - 5.2, KOSN[3]); PF.px(p, cx + 12.8, y - 5.2, KOSN[2]);
+  wing(0, 0); return PF.outline(p, { color: '#120c16' });
+}
+function mkKosEgg(f) {
+  if (f === 4) {
+    const p = PF.create(26, 18); PF.ellipse(p, 13, 13, 9.5, 3.4, ['#c8d8d0', '#ecf6ee', '#ffffff'], { rim: false, bias: 0.6 }); PF.ellipse(p, 12, 12.4, 4.6, 2.4, ['#c86a10', '#f0a020', '#ffd850', '#fff4b0'], { bias: 0.62 });
+    for (const [x, y, w] of [[3, 11, 4], [19, 10, 4], [17, 14, 3], [6, 15, 3]]) PF.poly(p, [[x, y], [x + w, y - 1], [x + w * 0.6, y - 3], [x + w * 0.3, y - 1.6]], KOSB, { bias: 0.7 }); return PF.outline(p, { color: '#241a14' });
+  }
+  const p = PF.create(18, 18), a = f * Math.PI / 4 - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); PF.capsule(p, 9 - c * 1.6, 9 - s * 1.6, 9 + c * 2.4, 9 + s * 2.4, 4.6, 3.3, ['#8aa89a', '#bcd8c8', '#e6f6ea', '#ffffff'], { bias: 0.62 });
+  for (const [u, v] of [[-3, 1], [0, -2], [1, 2], [3, 0], [-1, -1], [4, -1]]) PF.px(p, 9 + c * u - s * v, 9 + s * u + c * v, u % 2 ? '#5a9a80' : '#7ab89c'); return PF.outline(p, { color: '#1a2a26' });
+}
+function mkKosNeedle(f) {
+  const p = PF.create(16, 28), N = ['#5a7a8a', '#b8d8e4', '#ffffff'], b = [0, 2.2, 4.4, 0][f];
+  if (f === 3) { for (let i = 0; i < 9; i++) { PF.px(p, 4 - i * 0.16, 24 - i, N[i % 3 ? 1 : 2]); PF.px(p, 5 - i * 0.16, 24 - i, N[0]); PF.px(p, 11 + i * 0.3, 13 - i, N[i % 3 ? 1 : 2]); PF.px(p, 12 + i * 0.3, 13 - i, N[0]); } return PF.outline(p, { color: '#0c2a24' }); }
+  for (let i = 0; i < 22; i++) { const x = 7 + Math.sin(i / 21 * Math.PI) * b; PF.px(p, x, 25 - i, N[i > 18 ? 2 : i % 4 ? 1 : 2]); if (i < 19) PF.px(p, x + 1, 25 - i, N[0]); }
+  for (const [x, y] of [[-1, 23], [2, 23], [-1, 24], [2, 24], [-1, 25], [2, 25], [0, 26], [1, 26], [0, 22], [1, 22]]) PF.px(p, 7 + x, y, N[1]); PF.px(p, 7, 24, '#0c2a24'); PF.px(p, 8, 24, '#0c2a24'); return PF.outline(p, { color: '#0c2a24' });
+}
+function mkKosMan(f) {
+  const p = PF.create(84, 92), cx = 42, top = 20, claw = (x, y, a, b) => { PF.ellipse(p, x, y, 2.7, 2.5, KOSB, { rim: false, bias: b }); for (let i = -2; i < 2; i++) { const q = a + (i + 0.5) * 0.36; PF.capsule(p, x + Math.cos(q) * 2, y + Math.sin(q) * 2, x + Math.cos(q + 0.16) * 8, y + Math.sin(q + 0.16) * 8, 1, 0.6, KOSB, { rim: false, bias: b + 0.1 }); } };
+  // the cloak, rags at the hem
+  PF.poly(p, [[cx - 8, top + 14], [cx + 8, top + 14], [cx + 18, top + 26], [cx + 21, top + 50], [cx + 15, top + 62], [cx + 11, top + 56], [cx + 5, top + 68], [cx, top + 58], [cx - 6, top + 69], [cx - 10, top + 57], [cx - 16, top + 63], [cx - 21, top + 50], [cx - 18, top + 26]], KOSR, { bias: 0.4 });
+  for (let i = 0; i < 5; i++) for (const d of [-1, 1]) PF.capsule(p, cx + d * 1.4, top + 21 + i * 3.6, cx + d * (7.4 - i * 0.7), top + 22.6 + i * 3.8, 0.9, 0.7, KOSB, { rim: false, bias: 0.52 }); PF.capsule(p, cx, top + 14, cx, top + 42, 1.5, 1.2, KOSB, { rim: false, bias: 0.5 });
+  PF.ellipse(p, cx + 3, top + 26, 3, 3.2, f === 2 ? ['#201028', '#38203c'] : KOSN, { rim: false, bias: f ? 0.8 : 0.6 });
+  // the arms
+  const arm = (d, ex, ey, hx, hy, a, b) => { PF.capsule(p, cx + d * 13, top + 21, ex, ey, 5, 3.4, KOSR, { bias: b }); PF.capsule(p, ex, ey, hx, hy, 3.4, 3.8, KOSR, { bias: b }); claw(hx + Math.cos(a) * 3, hy + Math.sin(a) * 3, a, 0.62); };
+  if (f === 1) { arm(-1, cx - 21, top + 33, cx - 6, top + 31, -0.3, 0.44); arm(1, cx + 22, top + 32, cx + 11, top + 26, 3.3, 0.5); } else if (f === 2) { arm(-1, cx - 27, top + 14, cx - 33, top + 1, -1.8, 0.44); arm(1, cx + 27, top + 14, cx + 33, top + 1, -1.3, 0.5); } else { arm(-1, cx - 27, top + 26, cx - 32, top + 38, 1.9, 0.44); arm(1, cx + 27, top + 26, cx + 32, top + 38, 1.2, 0.5); }
+  // the head: gaunt, a long beard of cobweb, a crown of iron thorns
+  const hy = top + (f === 1 ? 7 : 5), jaw = f === 2 ? 4 : f === 1 ? 2.4 : 0;
+  PF.poly(p, [[cx - 4.6, hy + 5], [cx + 4.6, hy + 5], [cx + 3.4, hy + 18 + jaw], [cx + 0.6, hy + 27], [cx - 1, hy + 21], [cx - 3.6, hy + 17 + jaw]], ['#5c5870', '#9a96ac', '#d0cede', '#f4f4fc'], { bias: 0.52 });
+  PF.ellipse(p, cx, hy, 7.6, 7.4, KOSB, { bias: 0.62 }); PF.poly(p, [[cx - 5, hy + 3], [cx + 5, hy + 3], [cx + 3.6, hy + 8.6 + jaw], [cx - 3.6, hy + 8.6 + jaw]], KOSB, { rim: false, bias: 0.54 });
+  for (const d of [-1, 1]) { PF.ellipse(p, cx + d * 3.2, hy - 0.2, 2.2, 2, ['#0a0612', '#0a0612'], { rim: false }); PF.px(p, cx + d * 3.2 - 0.5, hy - 0.2, KOSN[f === 2 ? 1 : 2]); PF.px(p, cx + d * 3.2 + 0.4, hy - 0.2, KOSN[f === 2 ? 2 : 3]); PF.capsule(p, cx + d * 1.4, hy - 2.4, cx + d * 5.4, hy - 3.8 + (f ? 2 : 0), 0.8, 0.8, ['#8a8698', '#d0cede'], { rim: false }); }
+  PF.poly(p, [[cx - 0.8, hy + 0.6], [cx + 1, hy + 0.6], [cx + 1.6, hy + 4], [cx - 1.4, hy + 4]], ['#5a4c34', '#a2946e'], { rim: false, bias: 0.5 }); for (let i = -3; i <= 3; i++) { PF.px(p, cx + i, hy + 5.6, i % 2 ? '#fbf6dc' : '#4a3c2a'); if (jaw) for (let j = 1; j <= jaw; j++) PF.px(p, cx + i, hy + 5.6 + j, '#0a0612'); }
+  for (let i = -3; i <= 3; i++) { const h = i % 2 ? 5 : i ? 8 : 11; PF.poly(p, [[cx + i * 2.6 - 1.5, hy - 4.6 + Math.abs(i) * 0.5], [cx + i * 2.6 + 1.5, hy - 4.6 + Math.abs(i) * 0.5], [cx + i * 3.1, hy - 5 - h]], KOSI, { bias: 0.62 }); } for (let i = -8; i <= 8; i++) { PF.px(p, cx + i, hy - 4 + Math.abs(i) * 0.14, KOSI[3]); PF.px(p, cx + i, hy - 3 + Math.abs(i) * 0.14, KOSI[1]); } PF.px(p, cx, hy - 5, KOSN[3]); PF.px(p, cx, hy - 6, KOSN[2]);
+  PF.outline(p, { color: '#0a0612' });
+  if (f === 2) for (let i = 0; i < 5; i++) { let x = 20 + i * 11, y = 10; for (let j = 0; j < 80; j++) { PF.px(p, x, y + j, null); PF.px(p, x + 1, y + j, null); x += [1, 1, -1, 0, -1, 1, -1][(j + i * 3) % 7]; } }
+  return p;
+}
 // Тридцать три богатыря. `btrman`: one of the thirty-three, all alike, facing right: scales of burning gold, a pointed silver helmet, a sea-blue cloak, a tall shield with a sun on it, a spear: 0-3 he
 // marches, the spear on his shoulder, 4 he stands on guard, the spear levelled, 5 he thrusts, 6 he takes a blow on the shield, 7 he comes up out of the water, the spear on high. `btrdad`: old Chernomor, a white beard to his
 // belt, a sea-green coat, a golden helmet, a staff with a pearl: 0-3 he walks, 4 he stands, 5 he lifts the staff. `knights`: the find, a wave with a helmet and two spears in it (f 1: it glints), 2 the pool it leaves.
@@ -13638,6 +13737,7 @@ const SPRITES = {
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  koschei:   { n: 2, make: mkKoschei }, koschest: { n: 3, make: mkKosChest }, koshare: { n: 7, make: mkKosHare }, kosduck: { n: 4, make: mkKosDuck }, kosegg: { n: 5, make: mkKosEgg }, kosneedle: { n: 4, make: mkKosNeedle }, kosman: { n: 3, make: mkKosMan },   // Кощеев ларец
   knights:   { n: 3, make: mkKnights }, btrman: { n: 8, make: mkBtrMan }, btrdad: { n: 6, make: mkBtrDad }, btrcrest: { n: 4, make: mkBtrCrest },   // Тридцать три богатыря
   suma:      { n: 3, make: mkSuma }, dvolad: { n: 16, make: mkDvoLad },   // Двое из сумы
   milk:      { n: 2, make: mkMilk },

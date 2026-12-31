@@ -286,6 +286,17 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (m === 1) return { x: 0, y: 0 };
     if (m === 2) { const o = s.enemies.find(q => !q.dead && q.lasso && q.lasso.ph === 'lac' && Math.hypot(h.x - q.lasso.x1, h.y - q.lasso.y1) < 24); if (o) { const x = h.x - o.lasso.x1, y = h.y - o.lasso.y1, l = Math.hypot(x, y); return l > 0.01 ? { x: x / l, y: y / l } : { x: 1, y: 0 }; } }
   }
+  if (s.kos && !h.fly && s.kos.id % 5) {   // Кощеев ларец: of five caskets with the first he is after the hare at once and catches the egg, with the second after 5 s and under the duck, with the third he lets the egg fall and picks the needle up late, with the fourth
+    // he catches the hare and leaves the needle in the yolk, with the fifth he goes where he was going
+    const D = s.kos, m = D.id % 5, go = (x, y) => { const d = Math.hypot(x - h.x, y - h.y); return d > 2 ? { x: (x - h.x) / d, y: (y - h.y) / d } : { x: 0, y: 0 }; };
+    if (D.st === 'hare' && (m !== 2 || D.t > 5)) return D.up ? go(D.x1, D.y1) : go(D.x, D.y);
+    if (D.st === 'duck' && m === 2 && D.t > 1.2) { const a = D.a + D.dir * 0.5; return go(D.cx + Math.cos(a) * D.r, D.cy + Math.sin(a) * D.r * 0.85); }
+    if (D.st === 'egg' && m < 3 || D.st === 'lie' && (m < 3 || m === 3 && D.t > 1.5)) return go(D.x, D.y);
+  }
+  if (!h.fly && s.pickups.some(p => p.kind === 'koschei')) {   // in sight: that way
+    let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'koschei') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
+  }
   if (s.btr && !h.fly && s.btr.id % 4) {   // Тридцать три богатыря: of four squads the first he leads into the nearest foe and stands every other 2 s, with the second he runs a ring, with the third he stands, with the fourth he goes where he was going
     const m = s.btr.id % 4; if (m === 3 || m === 1 && s.t % 4 < 2) return { x: 0, y: 0 };
     if (m === 2) return { x: Math.cos(s.t * 0.9), y: Math.sin(s.t * 0.9) };
