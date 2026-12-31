@@ -921,6 +921,15 @@ const CONFIG = {
   // Time over, it flicks him on the forehead: `hurt` + `perMin` a minute (that `soft` of it if he was all but there), pushed off at `push`; either way the hand is gone `gone` s later
   cuf: { first: 25, rest: 8, near: 200, least: 6, again: 1.5, call: 1.35, play: 12, warn: 3, touch: 3, hit: 0.6, dmg: 16, kb: 150, daze: 0.8, again2: 1.2, own: 0.12, boss: 0.02, meek: 0.85, left: 0.35, rush: 1.25, bite: 1.5,
     part: 0.3, few: 3, many: 6, eliteFor: 2, bossFor: 3, aim: 0.5, reach: 130, cone: 0.7, flick: 0.45, flickDmg: 18, flickOwn: 0.15, flickBoss: 0.04, flickKb: 330, hurt: 14, perMin: 1, soft: 0.5, push: 190, gone: 0.6 },
+  // Испытание «Кто кого перетянет»: tug of war over a puddle of mud. At `first` s, and then `rest` s after each bout, with `n` foes that have a back to bend within `far` of him and in sight (else `again` s later) and no guardian within `awe`, a puddle opens `half`
+  // from the hero toward the thickest of them, a rope falls over it, and `n` + `perMin` a minute of them, `most` at most, take its other end, `gap` apart, in `call` s. From then on his weapons deal those `guard` of a blow and fell none, the rest of the crowd
+  // looks on, walking at `meek` of its pace (a guardian halfway to that), and his weapons pick others and he can go no further from the puddle than his end of the rope is long; they shift round after him, `turn` rad a second. Over and over they catch their breath `breath` s, draw it in for `cue` s and heave for `heave` s.
+  // While they do not heave he hauls, running away from the puddle: `pull` of his pace; a slack rope they take in at `reel`, all but `ease`. A heave drags him `heft` + `per` for each of them, `grow` more each time, `brace` less if he holds
+  // against it. But if the rope hangs `loose` slack (at most `near` of the way he has left to the mud) as they heave (or within `late` s of it), they sit down for `sit` s, and he hauls `free` × as well. Whoever is at the edge of the puddle (`pool` its radius, `edge` more) loses.
+  // They: one after another, `lag` s apart, they slide in, in `slip` s: `crush` of the health (`dmg` at least, grows with theirs), dizzy `daze` s when it is over, `lie` s later; the wave throws the others within `wave` back at `kb`, for `spray` of
+  // their health, and washes the crystals within `sweep` to him. He: `hurt` + `perMin2` a minute, `mud` of his pace for `mudT` s, and they laugh for `laugh` s. A rope `snap` too short is torn; when a guardian comes within `scare` they drop it
+  knt: { first: 25, rest: 14, awe: 190, scare: 80, again: 1.5, far: 150, n: 4, perMin: 0.25, most: 7, half: 36, gap: 10, call: 1.2, guard: 0.2, meek: 0.4, turn: 1, breath: 1.15, cue: 0.55, heave: 0.45, pull: 0.04, reel: 16, ease: 3, heft: 5.5, per: 0.8, grow: 0.07,
+    brace: 0.25, loose: 6, near: 0.5, late: 0.18, sit: 1.5, free: 1.7, pool: 13, edge: 2, lag: 0.1, slip: 0.35, crush: 0.45, dmg: 18, daze: 1.6, lie: 0.7, wave: 62, kb: 240, spray: 0.12, sweep: 190, hurt: 20, perMin2: 1.2, mud: 0.6, mudT: 2, laugh: 1.2, snap: 40 },
   // Испытание «Живая изгородь»: a maze of hedges. At `first` s, and then `every` s after the last one fell, `cols` × `rows` cells of `cell` units spring up round the hero, he in the middle one
   // (something solid stands in the way: `again` s later). The outer hedge is up `out` s later, the inner ones `grown` s; each is `w` to either side of its line. A way leads from every cell to every
   // other, and `loops` hedges fewer than that would need; `gates` openings in the outer one, each `path` cells off at least by the shortest way, `apart` units from one another. Foes on foot go round and through by the ways too (inside at `slow` of their speed: twigs catch at them), flyers
@@ -3835,6 +3844,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  knt:    { run: true, text: 'Канат через лужу! Беги прочь от неё, пока ватага переводит дух. Услышишь «и-и-и», шагни к луже: дёрнут впустую и сядут, вот тогда тяни изо всех сил' },
   cuf:    { run: true, text: 'Цу-е-фа! Зелёных оружие почти не берёт, зато об тебя они ломаются: беги прямо на них. От красных держись подальше. Наберёшь полный счёт, и щелбан достанется толпе, не успеешь, тебе' },
   hedge:  { run: true, text: 'Живая изгородь! Вокруг вырос лабиринт. Доберись до любого выхода с фонарями: изгородь захлопнется, и шипы достанутся врагам внутри. Не успеешь, достанутся тебе. Элита и стражи ломятся напролом' },
   vault:  { run: true, text: 'Чехарда! Враги скачут друг через друга прямо на тебя, и спины у них крепкие. Подпусти их поближе, а как стрелки покраснеют, поверни вбок: проскочат мимо и повалятся в кучу, тут и бей' },
@@ -4023,6 +4033,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonKnt:    { name: 'Эй, ухнем!', text: 'Победи Владыку в испытании «Кто кого перетянет»', stat: 'wonKnt', goal: 1, gold: 200, chal: 'knt' },
   wonCuf:    { name: 'Лёгкая рука', text: 'Победи Владыку в испытании «Цу-е-фа»', stat: 'wonCuf', goal: 1, gold: 200, chal: 'cuf' },
   wonHedge:  { name: 'Без путеводной нити', text: 'Победи Владыку в испытании «Живая изгородь»', stat: 'wonHedge', goal: 1, gold: 200, chal: 'hedge' },
   wonVault:  { name: 'Прыг да мимо', text: 'Победи Владыку в испытании «Чехарда»', stat: 'wonVault', goal: 1, gold: 200, chal: 'vault' },
@@ -4182,6 +4193,8 @@ const CHALLENGES = {
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
   // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
   spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
+  // `knt`: tug of war with a gang of foes over a puddle, bout after bout (CONFIG.knt)
+  knt:    { name: 'Кто кого перетянет', text: 'Канат через лужу: тяни в такт и перетяни ватагу', gold: 0.3, mods: { knt: 1 } },
   // `cuf`: stone, scissors, paper with the whole crowd, round after round (CONFIG.cuf)
   cuf:    { name: 'Цу-е-фа',          text: 'Камень, ножницы, бумага: ломай слабых, беги от сильных', gold: 0.3, mods: { cuf: 1 } },
   // `hedge`: a maze of hedges springs up round the hero over and over (CONFIG.hedge)

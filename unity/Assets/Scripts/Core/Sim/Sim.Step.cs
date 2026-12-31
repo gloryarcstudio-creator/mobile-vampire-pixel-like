@@ -93,6 +93,7 @@ namespace Twilight.Core
                 * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
+                * (s.kntMud > s.t ? CONFIG.knt.mud : 1)   // «Кто кого перетянет»: muddy to the ears
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
                 * (air ? CONFIG.props.mortar.speed : 1);
             if (s.dashCd > 0) s.dashCd -= dt;
@@ -212,6 +213,7 @@ namespace Twilight.Core
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
             if (s.chmP.Count > 0 || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+            if ((s.knt != null || kntOn(s)) && !(s.freezeT > 0)) kntSystem(s, dt);   // «Кто кого перетянет»
             if (s.cuf != null || cufOn(s)) cufSystem(s, dt);   // «Цу-е-фа»
             if (s.hdg != null || hdgOn(s)) hdgSystem(s, dt);   // «Живая изгородь»
             if ((s.vlt != null || vltOn(s)) && !(s.freezeT > 0)) vltSystem(s, dt);   // «Чехарда»

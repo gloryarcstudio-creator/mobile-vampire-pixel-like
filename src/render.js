@@ -4563,6 +4563,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
   const GOAT_PEAK = 13, LASSO_PEAK = 30, SPIN_LIFT = 8, ROPE = ['#3a2412', '#b8925a', '#dcbc84'];
   function lassoLift(a) {
     const L = a.lasso;
+    if (L.ph === 'knt') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Кто кого перетянет»: running to the rope
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
     if (L.ph === 'lac') return lacLift(L);   // Кружевница: jerked up on her thread, then in the leap
     if (L.ph === 'krs') return 7 + Math.round(Math.abs(Math.sin(L.t * 11 + L.i * 2)) * 3);   // Карусель на льду: up on the boards, hopping with glee or fright
@@ -4607,7 +4608,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -11481,6 +11482,84 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // «Кто кого перетянет» (kntSystem in core.js). `kntGround`: the puddle, and two chalk lines: the rag over his, and he has won, over theirs, and he is in the mud; `kntFoe`: one of the gang at the rope: it leans back, draws in, heaves, sits down, hops
+  // for joy, flies into the puddle, is up to the waist in it; `kntAir`: over the crowd, the rope with the rag on its middle, what they shout, arrowheads at his feet: whither to run now; `kntFx`: mud flying, dust
+  const KNT_ROPE = ['#2a1608', '#f2d8a0', '#d6ac6a', '#a0723a', '#d6ac6a'], KNT_CLOD = ['#24140c', '#94683a', '#c89c62', '#6e4826'];
+  const kntOwn = e => !e.dead && !!e.lasso && e.lasso.ph === 'knt';
+  function kntGround(s, X, Y) {
+    const C = CONFIG.knt, R = s.knt;
+    for (const f of s.fx) if (f.type === 'kntdry') spr('kntmud', f.t < f.life * 0.5 ? 1 : 0, X(f.x), Y(f.y), false);
+    if (!R) return;
+    const x = X(R.x), y = Y(R.y), u = C.half - C.pool - C.edge;
+    if (R.st === 'rest' || R.st === 'cue' || R.st === 'heave' || R.st === 'sit') for (const [a, c] of [[R.a, '150,220,255'], [R.b, '255,140,120']]) {
+      const vx = Math.cos(a), vy = Math.sin(a);
+      for (let i = -8; i <= 8; i++) { l.fillStyle = `rgba(${c},${i % 2 ? '0.35' : '0.75'})`; l.fillRect(Math.round(x + (vx * u - vy * i * 1.1) * PPU) - 1, Math.round(y + (vy * u + vx * i * 1.1) * PPU) - 1, 3, 2); }
+    }
+    spr('kntmud', R.st === 'call' && R.t < 0.12 ? 0 : R.st === 'call' && R.t < 0.26 ? 1 : 2 + Math.floor(s.t * 2.5) % 2, x, y, false);
+  }
+  function kntFoe(s, a, sx, sy, sz, ice) {
+    const R = s.knt, C = CONFIG.knt, L = a.lasso; if (!R) return;
+    const flip = L.k ? L.i % 2 === 1 : R.x < a.x, [fs, im] = vltPic(a, ice, flip), foot = Math.round(sy + sz.h / 2 - 1), sd = R.x < a.x ? 1 : -1, t = ice ? 0 : s.t; let lean = 0.2 + Math.sin(t * 5 + L.i) * 0.04, up = 0, back = 0;
+    if (L.k === 3) {   // in he goes
+      const q = Math.max(0, Math.min(1, L.t / L.air)); lean = L.t < 0 ? -0.3 : -Math.round(q * 12) / 12 * Math.PI * 1.5; up = Math.sin(q * Math.PI) * 20;
+    } else if (L.k === 4) {   // up to the waist
+      l.drawImage(im, Math.round(sx - fs.w / 2), Math.round(foot - fs.h * 0.62 + Math.sin(t * 7 + L.i * 2)));
+      const w = Math.round(fs.w * 0.5) + 2; pxEllipse(l, Math.round(sx), foot + 3, w + 2, Math.round(fs.h * 0.26) + 2, KNT_CLOD[0]); pxEllipse(l, Math.round(sx), foot + 3, w, Math.round(fs.h * 0.26), KNT_CLOD[3]); l.fillStyle = KNT_CLOD[2]; l.fillRect(Math.round(sx) - 5, foot + 1, 5, 1); l.fillRect(Math.round(sx) + 3, foot + 3, 3, 1);
+      return;
+    } else if (R.st === 'cue') { lean = 0.2 - 0.42 * Math.min(1, R.t / (C.cue * 0.8)); back = -2; }
+    else if (R.st === 'heave') { lean = 0.5 + 0.06 * Math.sin(t * 40 + L.i); back = 2; }
+    else if (R.st === 'sit') { const q = Math.min(1, R.t / 0.18), z = Math.max(0, (R.t - C.sit + 0.25) / 0.25); lean = (0.5 + 0.9 * q) * (1 - z) + 0.2 * z; up = Math.sin(q * Math.PI) * 6; back = 3 * (1 - z); }
+    else if (R.st === 'lost') { lean = 0.1 * Math.sin(t * 13 + L.i); up = Math.abs(Math.sin(t * 11 + L.i * 1.3)) * 8; }
+    pxEllipse(l, Math.round(sx), foot, Math.round(fs.w * 0.42), 2, 'rgba(10,6,20,0.45)');
+    l.save(); l.translate(Math.round(sx + sd * back), Math.round(foot - up)); l.rotate(sd * lean); l.drawImage(im, -Math.floor(fs.w / 2), -fs.h + 2); l.restore();
+    if (!ice && (R.st === 'heave' || R.st === 'rest' && R.t < 0.2)) { l.fillStyle = 'rgba(236,222,196,0.8)'; for (let i = 0; i < 3; i++) l.fillRect(Math.round(sx - sd * (4 + i * 4)), foot - (Math.floor(s.t * 20) + i) % 3 * 2, 3, 2); }   // their heels plough the ground
+    if (!ice && R.st === 'sit' && !L.k) dazeStars(Math.round(sx + sd * fs.h * 0.4), foot - 11, s.t * 5 + L.i, 1);
+  }
+  function kntLine(P, drop) {   // the rope along these points: its edge, then its twist
+    for (let pass = 0; pass < 2; pass++) {
+      let n = 0;
+      for (let i = 1; i < P.length; i++) {
+        const [x0, y0] = P[i - 1], [x1, y1] = P[i], m = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 2));
+        for (let j = 0; j < m; j++, n++) { const x = Math.round(x0 + (x1 - x0) * j / m), y = Math.round(y0 + (y1 - y0) * j / m - drop); if (x < -4 || y < -4 || x > W + 4 || y > H + 4) continue; if (pass) { l.fillStyle = KNT_ROPE[1 + n % 4]; l.fillRect(x - 1, y - 1, 3, 3); } else { l.fillStyle = KNT_ROPE[0]; l.fillRect(x - 2, y - 2, 5, 5); } }
+      }
+    }
+  }
+  function kntAir(s, X, Y) {
+    const C = CONFIG.knt, R = s.knt, h = s.hero, hx = X(h.x), hy = Y(h.y), ca = Math.cos(R.a), sa = Math.sin(R.a), G = s.enemies.filter(e => kntOwn(e) && e.lasso.m === R.id).sort((p, q) => p.lasso.i - q.lasso.i);
+    if (R.st === 'lie' || !G.length) return;
+    const call = R.st === 'call', far = G.map(e => { const [x, y] = call ? kntAt(R, e.lasso.i) : [e.x, e.y]; return [X(x) + (R.x < x ? -3 : 3), Y(y) + (R.st === 'sit' ? 4 : 0)]; }), z = far[far.length - 1], cb = Math.cos(R.b), sb = Math.sin(R.b), tail = [[z[0] + cb * 9, z[1] + sb * 7 + 4], [z[0] + cb * 15, z[1] + sb * 11 + 7]];
+    if (R.st === 'won') { const x = X(R.x), y = Y(R.y); kntLine([[hx - ca * 2, hy - 2], [hx - ca * 12, hy + 6 - sa * 8], [x + ca * 12, y + sa * 9]], 0); return; }
+    if (R.st === 'lost') { kntLine([[X(R.x) + cb * 14, Y(R.y) + sb * 10], ...far, ...tail], 0); return; }
+    const d = Math.hypot(h.x - R.x, h.y - R.y), sag = 1 + Math.min(18, Math.max(0, R.A - d) * 1.6), P = [[hx + ca * 15, hy + sa * 11 + 7], [hx + ca * 8, hy + sa * 6 + 3]], F = far[0], shake = R.st === 'heave' ? 1.6 : R.st === 'cue' ? 0.7 : 0, A0 = [hx - ca * 4, hy - 1];
+    for (let i = 0; i <= 14; i++) { const u = i / 14; P.push([A0[0] + (F[0] - A0[0]) * u, A0[1] + (F[1] - A0[1]) * u + 4 * u * (1 - u) * sag + Math.sin(s.t * 70 + u * 11) * shake * Math.sin(u * Math.PI)]); }
+    const drop = call ? (1 - Math.min(1, R.t / 0.35)) ** 2 * 130 : 0;
+    kntLine([...P, ...far.slice(1), ...tail], drop);
+    spr('kntrib', Math.floor(s.t * (R.st === 'heave' ? 16 : 7)) % 4, Math.round(P[9][0]), Math.round(P[9][1] - drop) + 5, false);
+    if (call) return;
+    const cue = R.st === 'cue' || R.st === 'heave' && R.t < C.late, go = R.st === 'sit' ? 2 : R.st === 'rest' ? 1 : 0;   // whither to run now: to the puddle as they draw it in, else away from it
+    if (cue || go) for (let i = 0; i < 3; i++) {
+      const sg = cue ? -1 : 1, q = (i + s.t * (go === 1 ? 1.6 : 3) % 1) / 3, ux = ca * sg, uy = sa * sg, r = 13 + q * 30, x = hx + ux * r, y = hy + uy * r + 5, al = Math.min(1, q * 5, (1 - q) * 3) * (go === 1 ? 0.6 : 1);
+      for (let pass = 0; pass < 2; pass++) { l.fillStyle = pass ? `rgba(${cue ? '255,226,90' : go === 2 ? '130,255,130' : '210,240,255'},${(0.95 * al).toFixed(3)})` : `rgba(30,16,10,${(0.55 * al).toFixed(3)})`; for (let j = 0; j < 6; j++) for (const sd of j ? [-1, 1] : [1]) l.fillRect(Math.round(x - ux * j * 1.4 - uy * sd * j * 1.6) - 1, Math.round(y - uy * j * 1.4 + ux * sd * j * 1.6) - (pass ? 1 : 0), 3, 3); }
+    }
+    const w = R.st === 'cue' ? (R.t < C.cue * 0.3 ? 0 : R.t < C.cue * 0.62 ? 1 : 2) : R.st === 'heave' || R.st === 'rest' && R.t < 0.15 && R.n && R.d ? 3 : R.st === 'sit' && R.t < 0.9 ? 4 : -1, m = far[far.length >> 1];
+    if (w >= 0) { const sp = SP.kntword[w], jx = w === 3 ? Math.round(Math.sin(s.t * 55) * 1.5) : 0; spr('kntword', w, Math.round(Math.max(sp.w / 2 + 3, Math.min(W - sp.w / 2 - 3, m[0]))) + jx, Math.round(Math.max(94, Math.min(H - 30, m[1] - 30))), false); }
+  }
+  function kntMuddy(s, X, Y) {   // blots on him, dripping
+    const h = s.hero, q = Math.min(1, (s.kntMud - s.t) / 0.4), x = Math.round(X(h.x)), y = Math.round(Y(h.y)); l.globalAlpha = q;
+    for (const [u, v, w, k] of [[-5, -9, 4, 0], [2, -12, 3, 1], [-1, -3, 5, 2], [4, -5, 3, 3], [-6, 2, 4, 4], [2, 3, 4, 5]]) { l.fillStyle = KNT_CLOD[0]; l.fillRect(x + u - 1, y + v - 1, w + 2, 5); l.fillStyle = KNT_CLOD[k % 2 ? 3 : 1]; l.fillRect(x + u, y + v, w, 3); const d = (s.t * 1.7 + k * 0.37) % 1; l.fillRect(x + u + 1, y + v + 3 + Math.round(d * 7), 1, 2); }
+    l.globalAlpha = 1;
+  }
+  function kntClods(x, y, r, q, n, seed, up) { const e = 1 - (1 - q) * (1 - q); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + hash(seed, i), d = r * (0.45 + 0.6 * hash(seed + i, 4)) * e, z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * up * (0.5 + hash(i, 8)), g = i % 3 ? 3 : 5; l.globalAlpha = Math.min(1, (1 - q) * 2.6); l.fillStyle = KNT_CLOD[0]; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.8 - z) - 1, g + 2, g + 2); l.fillStyle = KNT_CLOD[1 + i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8 - z), g, g); } l.globalAlpha = 1; }
+  function kntFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    const ring = L => { for (const [r0, w, c, k] of L) { const r = r0 * e; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r * k, 0, 0, Math.PI * 2); l.stroke(); } } l.globalAlpha = 1; l.lineWidth = 1; };
+    if (f.type === 'kntplop') { ring([[24, 3, '#c89c62', 0.7], [17, 2, '#f0d8a8', 0.7]]); kntClods(x, y, 24, q, 12, f.seed, 34); return; }
+    if (f.type === 'kntwave') { const r = f.r * PPU; ring([[r, 8, '#4a2c18', 1], [r, 4, '#c89c62', 1], [r * 0.82, 3, '#f0d8a8', 1], [r * 0.6, 2, '#94683a', 1]]); kntClods(x, y, r, q, 34, f.n, 44); return; }
+    if (f.type === 'kntflop') { ring([[42, 5, '#4a2c18', 0.75], [42, 3, '#c89c62', 0.75], [28, 2, '#f0d8a8', 0.75]]); kntClods(x, y, 38, q, 24, 7, 46); return; }
+    if (f.type !== 'kntsit') return;
+    for (let i = 0; i < f.n; i++) { const d = i * CONFIG.knt.gap * PPU, u = x + Math.cos(f.a) * d, v = y + Math.sin(f.a) * d + 8; for (let j = 0; j < 4; j++) { const g = Math.round(6 * (1 - q)); l.globalAlpha = 0.7 * (1 - q); if (g > 0) pxEllipse(l, Math.round(u + (j - 1.5) * 9 * e), Math.round(v - e * 5 * (1 + j % 2)), g, g, j % 2 ? '#e8dcc4' : '#c8b894'); } } l.globalAlpha = 1;
+  }
+
   // «Цу-е-фа» (cufSystem in core.js). `cufGround`: a ring under each foe that matters, green or red; `cufSigns`: over the crowd and the night, the tags of the foes, his fist as it swings, then his own tag, the points and the
   // time; the giant hand; `cufFx`: his sign shown, a foe broken, a point lost, the flick, the one on his own forehead
   const CUF_RING = [['#0c3a1c', '#8af06a'], ['#4a0a14', '#ff6a5a']], CUF_BITS = [['#d4dce8', '#a0aabc', '#fffbe8'], ['#f4f8ff', '#ffb83a', '#d4dce8'], ['#fffbe8', '#cabd96', '#ffffff']];
@@ -13775,6 +13854,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
     if (s.cuf) cufGround(s, X, Y);   // «Цу-е-фа»
     if (s.hdg) hdgGround(s, X, Y);   // «Живая изгородь»
+    if (s.kntN) kntGround(s, X, Y);   // «Кто кого перетянет»
     if (s.vlt) vltGround(s, X, Y);   // «Чехарда»
     if (s.spud || s.spudBits.length) spudGround(s, X, Y);   // «Горячая картошка»
     if (s.apart && s.apart.st === 'out' && !s.over) apartGround(s, X, Y);   // «Душа нараспашку»
@@ -15672,6 +15752,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         continue;
       }
       if (a.lasso && (a.lasso.ph === 'dvo' || a.lasso.ph === 'dvofly' || a.lasso.ph === 'butt' || a.lasso.ph === 'kol' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
+      if (a.lasso && a.lasso.ph === 'knt' && a.lasso.k !== 1) { kntFoe(s, a, sx, sy, sz, ice); continue; }   // «Кто кого перетянет»: at the rope
       if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
@@ -17037,6 +17118,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
     if (s.hdgN) { if (s.hdg) hdgSigns(s, X, Y); for (const f of s.fx) if (f.type.startsWith('hdg')) hdgFx(s, f, X, Y); }   // «Живая изгородь»
+    if (s.kntN) { if (s.kntMud > s.t) kntMuddy(s, X, Y); if (s.knt) kntAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('knt')) kntFx(f, X, Y); }   // «Кто кого перетянет»
     if (s.vltN) { if (s.vlt) vltAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('vlt')) vltFx(f, X, Y); }   // «Чехарда»
     if (s.spdN) { if (s.spud && !s.over) spudOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('spd')) spudFx(f, X, Y); }   // «Горячая картошка»
     if (s.grief && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»

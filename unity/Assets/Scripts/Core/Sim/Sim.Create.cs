@@ -672,6 +672,7 @@ namespace Twilight.Core
                 burrExtra = 0,
                 burrShed = 0,
                 pouchSlow = 0,
+                knt = null, kntT = CONFIG.knt.first, kntId = 0, kntN = 0, kntWon = 0, kntLost = 0, kntFew = 0, kntHeaves = 0, kntSat = 0, kntDown = 0, kntWave = 0, kntKills = 0, kntMud = 0, kntGems = 0,
                 cuf = null, cufT = CONFIG.cuf.first, cufK = -1, cufId = 0, cufN = 0, cufWon = 0, cufLost = 0, cufBroke = 0, cufBit = 0, cufHits = 0, cufBest = 0, cufKills = 0,
                 hdg = null, hdgT = CONFIG.hedge.first, hdgId = 0, hdgN = 0, hdgOut = 0, hdgShut = 0, hdgIn = 0, hdgBest = 0, hdgTorn = 0, hdgKills = 0, hdgTime = 0,
                 vlt = null, vltT = CONFIG.vault.first, vltId = 0, vltN = 0, vltFoes = 0, vltLeaps = 0, vltOuch = 0, vltMiss = 0, vltTire = 0, vltFew = 0, vltDown = 0, vltBest = 0, vltKills = 0,

@@ -249,6 +249,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
     const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
   }
+  if (s.knt && !h.fly && s.knt.id % 4 !== 3) {   // «Кто кого перетянет»: by the bout's number: to the puddle on their «и-и-и», else away; away all the while; stands; pays it no mind
+    const R = s.knt, m = R.id % 4, k = m === 1 && (R.st === 'cue' || R.st === 'heave' && R.t < 0.18) ? -1 : 1;
+    if (R.st !== 'won' && R.st !== 'lie' && R.st !== 'lost') return m === 0 && R.n < 4 || m === 1 || m === 2 && R.st !== 'call' ? m === 2 ? { x: 0, y: 0 } : { x: Math.cos(R.a) * k, y: Math.sin(R.a) * k } : { x: 0, y: 0 };
+  }
   if (s.cuf && s.cuf.st === 'play' && !h.fly && s.cuf.id % 3) {   // «Цу-е-фа»: two rounds of three he runs to the nearest foe that his sign beats, in the third he pays them no mind
     const M = s.cuf; let to = null, bd = 220;
     for (const e of s.enemies) if (!e.dead && !e.prop && !e.under && !e.sleep && !e.illusion && !e.lasso && !(e.cufAt > s.t) && (e.id % 3 - M.k + 3) % 3 === 1) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; to = e; } }

@@ -2193,6 +2193,57 @@ namespace Twilight.Core
                     push = 190.0,
                     gone = 0.6,
                 },
+                knt = new CfgKnt
+                {
+                    first = 25.0,
+                    rest = 14.0,
+                    awe = 190.0,
+                    scare = 80.0,
+                    again = 1.5,
+                    far = 150.0,
+                    n = 4.0,
+                    perMin = 0.25,
+                    most = 7.0,
+                    half = 36.0,
+                    gap = 10.0,
+                    call = 1.2,
+                    guard = 0.2,
+                    meek = 0.4,
+                    turn = 1.0,
+                    breath = 1.15,
+                    cue = 0.55,
+                    heave = 0.45,
+                    pull = 0.04,
+                    reel = 16.0,
+                    ease = 3.0,
+                    heft = 5.5,
+                    per = 0.8,
+                    grow = 0.07,
+                    brace = 0.25,
+                    loose = 6.0,
+                    near = 0.5,
+                    late = 0.18,
+                    sit = 1.5,
+                    free = 1.7,
+                    pool = 13.0,
+                    edge = 2.0,
+                    lag = 0.1,
+                    slip = 0.35,
+                    crush = 0.45,
+                    dmg = 18.0,
+                    daze = 1.6,
+                    lie = 0.7,
+                    wave = 62.0,
+                    kb = 240.0,
+                    spray = 0.12,
+                    sweep = 190.0,
+                    hurt = 20.0,
+                    perMin2 = 1.2,
+                    mud = 0.6,
+                    mudT = 2.0,
+                    laugh = 1.2,
+                    snap = 40.0,
+                },
                 hedge = new CfgHedge
                 {
                     first = 25.0,
@@ -10566,6 +10617,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "knt", new TipDef
+                {
+                    run = true,
+                    text = "Канат через лужу! Беги прочь от неё, пока ватага переводит дух. Услышишь «и-и-и», шагни к луже: дёрнут впустую и сядут, вот тогда тяни изо всех сил",
+                } },
                 { "cuf", new TipDef
                 {
                     run = true,
@@ -11531,6 +11587,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonKnt", new AchDef
+                {
+                    name = "Эй, ухнем!",
+                    text = "Победи Владыку в испытании «Кто кого перетянет»",
+                    stat = "wonKnt",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "knt",
+                } },
                 { "wonCuf", new AchDef
                 {
                     name = "Лёгкая рука",
@@ -12371,6 +12436,13 @@ namespace Twilight.Core
                     text = "Отдай картошку врагу, пока не лопнула",
                     gold = 0.35,
                     mods = new ChalDefMods { spud = 1.0 },
+                } },
+                { "knt", new ChalDef
+                {
+                    name = "Кто кого перетянет",
+                    text = "Канат через лужу: тяни в такт и перетяни ватагу",
+                    gold = 0.3,
+                    mods = new ChalDefMods { knt = 1.0 },
                 } },
                 { "cuf", new ChalDef
                 {

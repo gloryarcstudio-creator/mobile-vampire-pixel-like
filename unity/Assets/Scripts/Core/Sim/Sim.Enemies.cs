@@ -126,6 +126,7 @@ namespace Twilight.Core
                     * (s.spud != null && s.spud.who == e.id ? CONFIG.spud.rush : 1)   // «Горячая картошка»: off to give it back
                     * (e.wepSt == "cry" ? CONFIG.elite.traits["weep"].trudge : 1)   // Элита-несмеяна: with her hands to her eyes
                     * (e.trait == "toy" ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
+                    * (s.knt != null && s.knt.st != "lost" ? (e.boss ? (1 + CONFIG.knt.meek) / 2 : CONFIG.knt.meek) : 1)   // «Кто кого перетянет»: they look on
                     * (s.cuf != null ? cufPace(s, e) : 1)   // «Цу-е-фа»: those he beats shuffle, those that beat him run
                     * (s.moonUp && !e.boss ? CONFIG.moon.speed : 1)   // «Кровавая луна»: under the moon they run
                     * (s.rick != null && rickSlows(s, e, def) ? CONFIG.rick.slow : 1)   // Скирда: wading through the hay

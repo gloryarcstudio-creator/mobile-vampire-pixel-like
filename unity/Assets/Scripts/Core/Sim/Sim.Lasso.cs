@@ -54,6 +54,7 @@ namespace Twilight.Core
         {
             var L = o.lasso;
             if (o.flash > 0) o.flash -= dt;
+            if (L.ph == "knt") { if (s.knt == null || s.knt.id != L.m) o.lasso = null; return; }   // «Кто кого перетянет»: at the rope (kntSystem moves it)
             if (L.ph == "vlt") { if (s.vlt == null || s.vlt.id != L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)
             L.t += dt;
             if (L.ph == "skp") { if (!skpHeld(s, o, L)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)

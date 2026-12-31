@@ -1054,6 +1054,7 @@ namespace Twilight.Core
         if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
         if (T(s.chmN)) { if (!s.over) chmOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("chm", StringComparison.Ordinal)) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
         if (T(s.hdgN)) { if (s.hdg != null) hdgSigns(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("hdg", StringComparison.Ordinal)) hdgFx(s, f, X, Y); }   // «Живая изгородь»
+        if (T(s.kntN)) { if (s.kntMud > s.t) kntMuddy(s, X, Y); if (s.knt != null) kntAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("knt", StringComparison.Ordinal)) kntFx(f, X, Y); }   // «Кто кого перетянет»
         if (T(s.vltN)) { if (s.vlt != null) vltAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("vlt", StringComparison.Ordinal)) vltFx(f, X, Y); }   // «Чехарда»
         if (T(s.spdN)) { if (s.spud != null && !s.over) spudOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("spd", StringComparison.Ordinal)) spudFx(f, X, Y); }   // «Горячая картошка»
         if (s.grief != null && !s.over) griefOver(s, X, Y);   // «Горе верёвочкой»

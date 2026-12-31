@@ -323,6 +323,7 @@ namespace Twilight.Core
           bool taut = (e.blnSt == "ball" || e.blnSt == "kick") && T(s.dmgSrc);   // Надутая элита: blows bounce off her
           if (taut) { if (dmg > 1) s.events.Add("blntap"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["balloon"].guard)); }
           bool high = T(e.stlSt) && e.stlSt != "sway" && T(s.dmgSrc);   // Элита на ходулях: most of it goes into the wood under her
+          if (kntOwn(s, e) && s.knt.st != "lie") dmg = Max(0, Min(Round(dmg * CONFIG.knt.guard), Ceil(e.hp) - 1));   // «Кто кого перетянет»: at the rope they hardly feel it, and none lets go
           double inRow = e.lasso != null && e.lasso.ph == "vlt" && T(s.dmgSrc) ? e.lasso.k : -1; bool backs = inRow >= 0 && inRow < 3;   // «Чехарда»: hard backs in the row, soft bellies in the heap
           if (inRow >= 0) dmg = Max(1, Round(dmg * (backs ? CONFIG.vault.guard : CONFIG.vault.soft)));
           if (high) { if (dmg > 1) s.events.Add("stlwood"); dmg = Max(1, Round(dmg * CONFIG.elite.traits["stilt"].guard)); }

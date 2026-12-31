@@ -4908,6 +4908,9 @@ const ICON_MAKERS = {
   iHedge: p => {   // Испытание «Живая изгородь»: a corner of the maze, a way through it, a rose
     const G = ['3333333333333333', '3565565665565653', '3444444444444443', '3553333333333553', '3543.......3.543', '3553.22....3.553', '3543222133.3.543', '3553221133.33553', '3543.111.3.35653', '3553..43.3.34443', '3543..43.3.33333', '3553.333.3......', '3543.353.3...7..', '3553.343.33.77.3', '3565565656377773', '3333333333337733'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#96142e', 2: '#ff5a6e', 3: '#0c1c14', 4: '#1d5a30', 5: '#2f8a3e', 6: '#a4dc6a', 7: '#ffd86a' }[r[x]]); }); },
+  iKnt: p => {   // Испытание «Кто кого перетянет»: a rope with a red rag on it over a puddle
+    const G = ['................', '................', '..1.........1...', '.121.......121..', '12321.....12321.', '1232211111122321', '.122323232323221', '..11122454222111', '.....11444411...', '......144551....', '......15441.....', '...666616616666.', '.66777711777776.', '6777887777788776', '.66777777777766.', '...6666666666...'];
+    G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#2a1608', 2: '#c89858', 3: '#f2d8a0', 4: '#f03a30', 5: '#ff8a70', 6: '#24140c', 7: '#6e4826', 8: '#c89c62' }[r[x]]); }); },
   iVault: p => {   // Испытание «Чехарда»: one bends double, another flies over its back
     const G = ['.....333........', '....34443.......', '....34243.......', '..33.333.33.....', '.3553555355333..', '.33.35553.35553.', '....35553..33333', '...3333333......', '..366666663.....', '.36777777763....', '.367766667763...', '.3663...36763...', '.363....36363.33', '.363....36333773', '.363....363.3727', '.333....333.3773'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 2: '#ff5a4a', 3: '#1a1024', 4: '#f2eedf', 5: '#d85a5a', 6: '#3f9a4a', 7: '#8fe07a' }[r[x]]); }); },
@@ -11926,6 +11929,33 @@ function mkCombfly(f) {
   for (const [x, y, q] of [[-3, -2, '#e0342c'], [3, -2, '#e0342c'], [0, -3, '#e0342c'], [0, -1, '#3a9a5c']]) PF.px(p, Math.round(at(x, y)[0]), Math.round(at(x, y)[1]), q);
   return PF.outline(p);
 }
+// Испытание «Кто кого перетянет»: `kntmud`, the puddle: it opens (0, 1), then bubbles (2, 3); `kntrib`, the red rag on the middle of the rope; `kntword`, what the gang shouts: И, И-И, И-И-И, РАЗ!, ОЙ!, ХА-ХА!
+const KNT_MUD = ['#24140c', '#4a2c18', '#6e4826', '#94683a', '#c89c62', '#f0d8a8'];
+function mkKntmud(f) {
+  const p = PF.create(62, 48), z = [0.34, 0.68, 1, 1][f], L = [[0, 0, 21, 14.5]];
+  for (let i = 0; i < 7; i++) { const a = i * 0.8976 + 0.3, k = 0.9 + 0.12 * Math.sin(i * 2.7); L.push([Math.cos(a) * 15 * k, Math.sin(a) * 10 * k, 8.5 + 1.6 * Math.sin(i * 4.1), 6 + 1.2 * Math.sin(i * 4.1)]); }
+  const at = (x, y, o) => L.some(([u, v, a, b]) => Math.hypot((x - 31 - u * z) / (a * z + o), (y - 24 - v * z) / (b * z + o)) <= 1);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 62; x++) if (at(x, y, 2)) PF.px(p, x, y, !at(x, y, 0) ? KNT_MUD[0] : !at(x, y, -2.2) ? (y > 24 ? KNT_MUD[3] : KNT_MUD[1]) : (x * 7 + y * 13 + ((x * y) >> 2)) % 23 === 0 ? KNT_MUD[3] : KNT_MUD[2]);
+  if (f > 1) {
+    for (const [x, y, w] of f > 2 ? [[20, 18, 7], [34, 31, 9], [38, 20, 5]] : [[22, 19, 6], [31, 30, 10], [40, 21, 6]]) for (let i = 0; i < w; i++) { PF.px(p, x + i, y, KNT_MUD[4]); if (i > 1 && i < w - 2) PF.px(p, x + i, y - 1, KNT_MUD[5]); }
+    for (const [x, y, r] of f > 2 ? [[27, 25, 2.6], [43, 27, 1.8], [18, 26, 1.6]] : [[36, 24, 2.2], [17, 24, 2.2], [25, 32, 1.6]]) { for (let v = -3; v < 4; v++) for (let u = -3; u < 4; u++) { const d = Math.hypot(u, v); if (d <= r + 0.6) PF.px(p, x + u, y + v, d > r - 0.5 ? KNT_MUD[0] : KNT_MUD[3]); } PF.px(p, x - 1, y - 1, KNT_MUD[5]); }
+  }
+  return p;
+}
+function mkKntrib(f) {   // tied round the rope, its two ends flying
+  const p = PF.create(15, 17), R = ['#ff8a70', '#f03a30', '#b8182a', '#7a0c20'];
+  for (let y = 2; y < 6; y++) for (let x = 4; x < 11; x++) PF.px(p, x, y, y === 2 ? R[0] : y === 5 ? R[2] : R[1]);
+  for (let i = 0; i < 9; i++) { const w = Math.round(Math.sin(i * 0.8 + f * 1.6) * 1.2); for (let k = 0; k < 3; k++) { PF.px(p, 4 + w + k - (i >> 2), 6 + i, k === 0 ? R[0] : k === 2 ? R[2] : R[1]); if (i < 7) PF.px(p, 8 - w + k + (i >> 2), 6 + i, k === 0 ? R[1] : R[2 + (k >> 1)]); } }
+  return PF.outline(p);
+}
+const KNT_ABC = { И: ['1...1', '1...1', '1..11', '1.1.1', '11..1', '1...1', '1...1'], '-': ['...', '...', '...', '111', '...', '...', '...'], Р: ['1111.', '1...1', '1...1', '1111.', '1....', '1....', '1....'], А: ['.111.', '1...1', '1...1', '11111', '1...1', '1...1', '1...1'], З: ['.111.', '1...1', '....1', '..11.', '....1', '1...1', '.111.'], '!': ['1', '1', '1', '1', '1', '.', '1'], О: ['.111.', '1...1', '1...1', '1...1', '1...1', '1...1', '.111.'], Й: ['.1.1.', '..1..', '1..11', '1.1.1', '11..1', '1...1', '1...1'], Х: ['1...1', '1...1', '.1.1.', '..1..', '.1.1.', '1...1', '1...1'] };
+const KNT_SAY = ['И', 'И-И', 'И-И-И', 'РАЗ!', 'ОЙ!', 'ХА-ХА!'];
+function mkKntword(f) {   // on a plate: pale while they draw it in, red as they heave, blue when they sit
+  const G = [...KNT_SAY[f]].map(c => KNT_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 17), [B, E, I] = f < 3 ? ['#fff0b8', '#e8a83a', '#4a2408'] : f === 3 ? ['#e8322a', '#ffb090', '#ffffff'] : f === 4 ? ['#3a78e0', '#a8d8ff', '#ffffff'] : ['#ffd23c', '#fff6c8', '#5a2c08'];
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) { const c = (x === 0 || x === w + 7) && (y === 0 || y === 12); if (!c) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B); }
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; }
+  return PF.outline(p);
+}
 // Испытание «Цу-е-фа»: `cufsign`, a tag over a foe: stone, scissors, paper × 0 no matter, 1 he beats it, 2 it beats him, then (9–11) his own; `cufhand`, his own fist, V and palm; `cufflick`, the giant hand, his (0–2) or the dusk's (3–5): the middle
 // finger tucked under the thumb, strained, let go
 const CUF_G = [['.........', '...LLM...', '..LHLMMD.', '.LHLLMMD.', '.LLLMMDD.', 'LLMMMMDDD', 'LMMMDMMDD', 'DMDDDDDDK', '.DDDDDDK.'],
@@ -13532,6 +13562,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  kntmud: { n: 4, make: mkKntmud }, kntrib: { n: 4, make: mkKntrib }, kntword: { n: 6, make: mkKntword },   // «Кто кого перетянет»
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
   wepkok: { n: 2, make: mkWepkok }, wepface: { n: 6, make: mkWepface }, weptear: { n: 2, make: mkWeptear }, wepha: { n: 2, make: mkWepha },   // Элита-несмеяна
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица

@@ -46,6 +46,7 @@ namespace Twilight.Core
             // the copy, so his first bite after a resume misses)
             foreach (var e in s.enemies) e.gem = null;
             s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            if (double.IsNaN(s.kntN)) { s.kntT = CONFIG.knt.first; s.kntId = 0; s.kntN = 0; s.kntWon = 0; s.kntLost = 0; s.kntFew = 0; s.kntHeaves = 0; s.kntSat = 0; s.kntDown = 0; s.kntWave = 0; s.kntKills = 0; s.kntMud = 0; s.kntGems = 0; }   // saves before «Кто кого перетянет» (C395)
             if (double.IsNaN(s.cufN)) { s.cufT = CONFIG.cuf.first; s.cufK = -1; s.cufId = 0; s.cufN = 0; s.cufWon = 0; s.cufLost = 0; s.cufBroke = 0; s.cufBit = 0; s.cufHits = 0; s.cufBest = 0; s.cufKills = 0; }   // saves before «Цу-е-фа» (C386)
             if (double.IsNaN(s.hdgN)) { s.hdgT = CONFIG.hedge.first; s.hdgId = 0; s.hdgN = 0; s.hdgOut = 0; s.hdgShut = 0; s.hdgIn = 0; s.hdgBest = 0; s.hdgTorn = 0; s.hdgKills = 0; s.hdgTime = 0; }   // saves before «Живая изгородь» (C377)
             if (double.IsNaN(s.vltN)) { s.vltT = CONFIG.vault.first; s.vltId = 0; s.vltN = 0; s.vltFoes = 0; s.vltLeaps = 0; s.vltOuch = 0; s.vltMiss = 0; s.vltTire = 0; s.vltFew = 0; s.vltDown = 0; s.vltBest = 0; s.vltKills = 0; }   // saves before «Чехарда» (C368)
