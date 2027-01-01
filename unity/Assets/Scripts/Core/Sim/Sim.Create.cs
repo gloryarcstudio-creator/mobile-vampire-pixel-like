@@ -486,6 +486,7 @@ namespace Twilight.Core
                 china = null, chinaN = 0, chinaMiss = 0, chinaPut = 0, chinaBroke = 0, chinaTouch = 0, chinaSlip = 0, chinaHits = 0, chinaKills = 0, chinaBest = 0, chinaWhole = 0, chinaGlow = 0, chinaLuck = 0,   // Посуда к счастью
                 iris = null, irisSeq = 0, irisN = 0, irisMiss = 0, irisDrunk = 0, irisKills = 0, irisPass = 0, irisBest = 0, irisMight = 0, frogN = 0, frogKills = 0, irisSnd = -9, frogSnd = -9,   // Радуга
                 league = null, leagueN = 0, leagueSteps = 0, leagueFull = 0, leagueSevens = 0, leagueBest = 0, leagueBroke = 0, leagueHits = 0, leagueKills = 0, leagueSolo = 0, leagueSoloHits = 0,   // Сапоги-скороходы
+                eml = null, emlN = 0, emlHits = 0, emlKills = 0, emlBest = 0, emlHot = 0, emlWish = 0, emlPails = 0, emlAxe = 0, emlSled = 0, emlBurst = 0, emlPies = 0, emlAte = 0, emlEased = 0,   // Емелина печь
                 kos = null, kosN = 0, kosHops = 0, kosMarks = 0, kosPassed = 0, kosMore = 0, kosHares = 0, kosEggs = 0, kosSplats = 0, kosSnaps = 0, kosKills = 0, kosStruck = 0, kosBest = 0, kosLost = 0, kosGold = 0,   // Кощеев ларец
                 btr = null, btrN = 0, btrHits = 0, btrWashed = 0, btrKills = 0, btrBest = 0, btrFell = 0, btrShots = 0, btrRings = 0, btrHome = 0,   // Тридцать три богатыря
                 dvo = null, dvoN = 0, dvoPass = 0, dvoHits = 0, dvoBeats = 0, dvoKills = 0, dvoBest = 0, dvoBalls = 0, dvoBursts = 0,   // Двое из сумы

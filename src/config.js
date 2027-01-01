@@ -621,7 +621,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 2], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 5], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 4], ['freeze', 4], ['key', 3], ['drum', 4], ['flies', 4], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 4], ['koschei', 4]],
+           drops: [['coin', 2], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 4], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 3], ['freeze', 3], ['key', 3], ['drum', 4], ['flies', 3], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 4], ['koschei', 4], ['emelya', 4]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -733,6 +733,21 @@ const CONFIG = {
            knights: { t: 13, n: 33, each: 0.024, cols: 11, side: 8.6, row: 9, ahead: 38, bow: 0.011, run: 125, turn: 3.2, still: 0.3, ring: { gap: 8, min: 18, squash: 0.85, hold: 12, out: 150 }, r: 5, outw: 1.3, heavy: 0.5, giant: 0.2,
                       hp: 5, bite: 1.1, gash: 2, crush: 5, reach: 11, every: 0.7, dmg: 8, part: 0.12, elite: 0.02, boss: 0.004, kb: 40, stab: 0.24, shot: 8, few: 10, end: 0.6,
                       wave: { v: 150, len: 82, w: 24, more: 1.3, band: 16, carry: 0.8, dmg: 14, part: 0.12, full: 0.2, elite: 0.06, boss: 0.012, kb: 120, daze: 0.9 }, gone: 0.5 },
+           // Емелина печь: «по щучьему веленью, по моему хотенью: ступай, печь, сама!» A stove rises under the hero (`up` s) and for `t` s carries him, `speed` × as fast as he walks. It goes where the stick points, but is slow to turn: `turn`
+           // radians a second, less `stiff` of that when hot; let the stick go, and it rolls on at `idle` of its pace (`ease`: how soon it picks up). Whoever gets under it (`long` ahead and behind, `r` to each side) takes `dmg` + `share` of his health,
+           // an elite `elite`, a guardian `boss` (and the stove all but stops, `bump` of its pace), is thrown aside (`kb`) and lies flat as a pancake for `flat` s; the same foe again only after `every` s. Every one of them is a `log` on
+           // the fire (an elite three): the stove gets hot, up to `more` faster and `hotter` harder, and cools by `cool` a second; from `hot` on it glows. Bites reach him up there by `soft` less.
+           // For the `wish[i]`-th foe under it, and then for every `next`, the pike makes one more wish come true (`say` s till it does), in turn. Two pails: for `t` s they trot at its sides, `off` away, and whoever is within `r` of one is splashed
+           // (`dmg` + `share`) and slips for `slip` s. An axe flies at `v` to the strongest within `reach` of him, `n` of them one after another (`dmg` + `share`, `elite`, `boss`), and every blow is firewood: `log` more heat. A sledge runs out ahead,
+           // `len` at `v`, `r` wide (`dmg` + `share`, `elite`, `boss`, `kb`, `flat`).
+           // Its time out (told `warn` s before), he jumps off, safe for `grace` s, and it sneezes: soot within `r` (`dmg`, `daze` s, `kb`), and out of its mouth fly hot loaves, one for every `per` it ran over, `most` at most, `heal` health each. `gone` s later it is no more.
+           // Another stove on the way: the time starts again and `again` more heat
+           emelya: { up: 0.6, t: 10, speed: 1.3, more: 0.35, turn: 2.9, stiff: 0.3, idle: 0.55, ease: 3, long: 9, r: 14, dmg: 20, share: 0.22, elite: 0.07, boss: 0.012, bump: 0.35, kb: 190, flat: 0.9, every: 0.7,
+                     log: 0.055, cool: 0.2, hot: 0.6, hotter: 0.5, soft: 0.5, wish: [6, 14, 24], next: 12, say: 0.5, warn: 2, again: 0.3, grace: 0.8, gone: 0.9,
+                     pails: { t: 4.5, off: 25, r: 13, dmg: 10, share: 0.12, slip: 1.1 },
+                     axe: { n: 5, v: 250, reach: 95, dmg: 40, share: 0.4, elite: 0.12, boss: 0.02, log: 0.1 },
+                     sled: { len: 190, v: 260, r: 15, dmg: 40, share: 0.4, elite: 0.12, boss: 0.02, kb: 220, flat: 1.2 },
+                     end: { r: 56, dmg: 30, daze: 1.4, kb: 200, per: 8, most: 5, heal: 4 } },
            // Кощеев ларец: «смерть его на конце иглы, игла в яйце, яйцо в утке, утка в зайце, заяц в сундуке». The casket comes down on chains beside him (`land` s), shakes and bursts (`up` s), and out leaps a
            // hare. It hops from head to head, `hare.len` at a leap (`air` s, then `rest` s: from the first to the last over `tire` leaps), to where the most foes stand, but keeps `shy` away from the hero and within `ring` of him: so he drives it
            // before him. Whoever stands within `r` of the place it comes down on has his death on the needle now (`most` at most), and freezes with fright for `fright` s. When one of them falls,
@@ -3918,6 +3933,7 @@ const TIPS = {
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   kasha: { run: true, text: 'Горшочек, вари! Каша растекается, и пешие враги в ней вязнут. Чем дольше варится, тем крепче, но ждать до конца нельзя: убежит. Вернись, тронь горшочек, и каша втянется обратно со всеми, кто в ней стоит, а потом выплеснется. Поспевшая каша прибавит сил' },
   suma: { run: true, text: 'Двое из сумы! Один молодец бежит впереди тебя, другой позади, и перекидывают врага друг другу сквозь толпу. Поворачивай: линия между ними повернётся за тобой. Чем больше передач, тем больше «мячей»' },
+  emelya: { run: true, text: 'Емелина печь! Сама едет, куда скажешь, только поворачивает не сразу. Дави толпу: каждый враг ей вместо полена, и печь раскаляется. А щука исполняет желания: вёдра, топор и сани тоже пойдут сами' },
   koschei: { run: true, text: 'Кощеев ларец! Заяц скачет по головам, и смерть каждого, кого он задел, теперь на конце иглы. Гони его через толпу, потом поймай. Из зайца вылетит утка, из утки выпадет яйцо: лови его и сломай иглу' },
   knights: { run: true, text: 'Тридцать три богатыря! Беги, и они идут стеной впереди. Остановись, и они сомкнут щиты вокруг тебя. Чем больше их уцелеет, тем сильнее волна, которой они уйдут' },
   milk: { run: true, text: 'Молочная река, кисельные берега! Беги, и она разольётся за тобой. Враги вязнут в киселе, а молоко уносит их назад и выплёскивает там, где лежала крынка. Встань в реку сам: молоко лечит' },
@@ -4195,6 +4211,7 @@ const ACHIEVEMENTS = {
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },
   sumaPlay: { name: 'Сыгранная пара', text: 'Двое из сумы: сбей 50 врагов за один раз', stat: 'dvoBest', goal: 50, gold: 120 },
+  pikeWill: { name: 'По щучьему веленью', text: 'Емелина печь: за одну поездку подомни 40 врагов', stat: 'emlBest', goal: 40, gold: 120 },
   needleEnd: { name: 'На конце иглы', text: 'Кощеев ларец: сломай иглу, на которой смерть сразу 20 врагов', stat: 'kosBest', goal: 20, gold: 120 },
   allAlike: { name: 'Все равны, как на подбор', text: 'Тридцать три богатыря: сбей 80 врагов одним отрядом', stat: 'btrBest', goal: 80, gold: 120 },
   milkRun: { name: 'Реки молочные', text: 'Унеси одной молочной рекой 30 врагов', stat: 'mlkBest', goal: 30, gold: 120 },

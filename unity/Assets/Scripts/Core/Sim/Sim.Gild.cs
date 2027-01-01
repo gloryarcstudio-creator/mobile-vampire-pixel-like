@@ -13,7 +13,7 @@ namespace Twilight.Core
         // Змеёвка: s.gild, the little snake she is now (see State.cs); s.gildT s till she can again. A golden foe has e.gildT s left of gildD: a statue.
         // Felled, it lies in s.gildQ till it flies to pieces, so one sets off the next
         static bool gildFit(Foe o) => irisFit(o) && !(o.gildT > 0);
-        static bool gildBusy(Game s) { var h = s.hero; return h.hp <= 0 || s.over || h.dashT > 0 || h.fly != null || h.pullT > 0 || h.tumT > 0 || s.swap != null || (s.sail != null && T(s.sail.ride) && !T(s.sail.end)) || (s.shaft != null && T(s.shaft.ride)); }
+        static bool gildBusy(Game s) { var h = s.hero; return h.hp <= 0 || s.over || h.dashT > 0 || h.fly != null || h.pullT > 0 || h.tumT > 0 || s.swap != null || (s.sail != null && T(s.sail.ride) && !T(s.sail.end)) || (s.shaft != null && T(s.shaft.ride)) || emlOn(s); }
         internal static void gildSystem(Game s, double dt) {
           var K = CONFIG.hero.gild; var h = s.hero;
           for (int i = 0; i < s.gildQ.Count; i++) if ((s.gildQ[i].t -= dt) <= 0) gildBurst(s, s.gildQ[i]);   // a burst may add more of them

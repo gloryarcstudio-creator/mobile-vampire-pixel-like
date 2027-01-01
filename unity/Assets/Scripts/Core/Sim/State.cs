@@ -149,6 +149,8 @@ namespace Twilight.Core
         public Iris iris;   // Радуга: the rainbow (null without the omen)
         public double irisSeq = double.NaN, irisN = double.NaN, irisMiss = double.NaN, irisDrunk = double.NaN, irisKills = double.NaN, irisPass = double.NaN, irisBest = double.NaN, irisMight = double.NaN, frogN = double.NaN, frogKills = double.NaN, irisSnd = double.NaN, frogSnd = double.NaN;
         public System.Collections.Generic.List<KasPot> kas;   // Горшочек каши: the pots boiling now
+        public EmlRide eml;   // Емелина печь (C407): the stove; stoves, foes run over, felled by all of it, the most on one ride, times it got hot, wishes, splashed, chopped, struck by the sledge, by the soot, loaves, health by them, wounds eased
+        public double emlN = double.NaN, emlHits = double.NaN, emlKills = double.NaN, emlBest = double.NaN, emlHot = double.NaN, emlWish = double.NaN, emlPails = double.NaN, emlAxe = double.NaN, emlSled = double.NaN, emlBurst = double.NaN, emlPies = double.NaN, emlAte = double.NaN, emlEased = double.NaN;
         public KosHunt kos;   // Кощеев ларец (C398): the casket; caskets, leaps, foes marked, marks passed on, more by that, hares caught, eggs caught, smashed, needles broken, slain, struck, most on one needle, lost, gold
         public double kosN = double.NaN, kosHops = double.NaN, kosMarks = double.NaN, kosPassed = double.NaN, kosMore = double.NaN, kosHares = double.NaN, kosEggs = double.NaN, kosSplats = double.NaN, kosSnaps = double.NaN, kosKills = double.NaN, kosStruck = double.NaN, kosBest = double.NaN, kosLost = double.NaN, kosGold = double.NaN;
         public BtrSquad btr;   // Тридцать три богатыря (C389): the squad; squads, stabs, foes the wave struck, slain, most struck by one squad, men lost, shots caught, rings, men who went home as a wave
@@ -1180,6 +1182,16 @@ namespace Twilight.Core
     // s.turnip: Репка: its number, 'grow' | 'row' | 'heave' (he has taken hold) | 'air' | 'lie' (split where it fell), how long in it, where it sits, the way the row stands, the ids of those who hold
     // on, from the leaves to the end, how many there were when it came out, with his help or not, how many have toppled, where it comes down, the pulls so far, does another seed wait
     public sealed partial class KasPot : LureSpot { public double id = double.NaN; public string st; public double t = double.NaN, q = double.NaN, R = double.NaN, blub = double.NaN, n = double.NaN, seed = double.NaN; public bool on, ate; }   // s.kas: see Sim.Kasha.cs
+    public sealed partial class EmlRide   // s.eml (Емелина печь): `st` rise, ride, end; t s in it, a which way it heads, v its pace (0..1), heat 0..1, hot: it glows, n foes run over on this ride, w wishes come true, say the one on its way, pails s of theirs left,
+    // B where the two are, x, y where it stands at the end, way how far its logs have rolled, wk, wt the last wish and when
+    {
+        public string st; public bool hot, told; public double id = double.NaN, t = double.NaN, a = double.NaN, v = double.NaN, heat = double.NaN, n = double.NaN, w = double.NaN, pails = double.NaN, x = double.NaN, y = double.NaN, way = double.NaN, wk = double.NaN, wt = double.NaN;
+        public EmlSay say; public System.Collections.Generic.List<EmlPail> B; public EmlAxe axe; public EmlSled sled;
+    }
+    public sealed partial class EmlSay { public double k = double.NaN, t = double.NaN; }   // what the pike wills: 0 pails, 1 axe, 2 sledge
+    public sealed partial class EmlPail { public double x = double.NaN, y = double.NaN, g = double.NaN; }   // g: at which side
+    public sealed partial class EmlAxe { public bool back; public double x = double.NaN, y = double.NaN, to = double.NaN, n = double.NaN, k = double.NaN, t = double.NaN; }   // after whom it flies, how many blows are left, which flight
+    public sealed partial class EmlSled { public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, go = double.NaN, k = double.NaN; }
     public sealed partial class KosHunt   // s.kos (Кощеев ларец): `st` chest, hare, duck, egg, lie (the needle on the ground), bend, snap, dug (the hare got away); t s in it, x, y the thing itself, z how high (z0: where the egg began), L the foes whose death is on
     // the needle, more: caskets still to come; the hare: x0, y0 → x1, y1 its leap, u s of it, up: in the air, n leaps, ux, uy its way; the duck: cx, cy what it circles (first where the casket stands), a, dir, r; snapping: Q who falls when, n how many there were, hit how many so far
     {
@@ -1569,6 +1581,7 @@ namespace Twilight.Core
         public double irisT = double.NaN, irisN = double.NaN, irisK = double.NaN;   // Радуга: how long on its way over, which rainbow, which in turn
         public double frogT = double.NaN, frogC = double.NaN, frogH = double.NaN, frogX = double.NaN, frogY = double.NaN;   // …and a frog: s yet, its colour, how far into a hop, where to
         public double kasId = double.NaN;   // Горшочек каши: the last pot that dragged it in
+        public double emlT = double.NaN, emlP = double.NaN, emlA = double.NaN, emlS = double.NaN;   // Емелина печь: till when it can't run over it again, nor the pails splash it; the flight of the axe and the run of the sledge that have struck it
         public double kosM = double.NaN;   // Кощеев ларец: on which needle its death is
         public double btrW = double.NaN, btrAt = double.NaN;   // Тридцать три богатыря: which wave struck it, when it last broke a shield
         public double dvoAt = double.NaN;   // Двое из сумы: when a ball last struck it
@@ -2528,6 +2541,7 @@ namespace Twilight.Core
     public sealed partial class Fx
     {
         public bool six;   // ermmarks: all three gave 6,0
+        public double g = double.NaN;   // emlflat: to which side it was thrown
         public bool hex;   // Осечка: a frost hex's burst (else a goblin's or an imp's)
         public bool own;   // rshdust: he shook it himself
         public double z = double.NaN;   // eglaway: how high the eagle was

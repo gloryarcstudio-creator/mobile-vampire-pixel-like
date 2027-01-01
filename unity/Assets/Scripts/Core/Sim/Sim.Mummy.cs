@@ -16,7 +16,7 @@ namespace Twilight.Core
         const double MUM_OFF = 0.7;   // s in which a loose bandage slides off him
         static bool mumStill(Foe e) => e.state == "mumaim" || e.state == "mumfly" || e.state == "mumreel" || e.state == "mumtied" || e.state == "mumglee" || e.state == "mumdress";
         static bool mumMeek(Game s, Foe e) => e.state == "mumbare" || e.state == "mumdress" || (e.state == "mumtied" && s.mumTaut);   // she bites nobody now
-        static bool mumOpen(Game s) { var h = s.hero; return h.hp > 0 && !s.over && h.fly == null && s.swap == null && s.chmIn == null && !(s.shaft != null && T(s.shaft.ride)) && !(s.sail != null && T(s.sail.ride) && !T(s.sail.end)) && !uzdOn(s) && !(h.pullT > 0); }   // his leg is where a bandage can reach it
+        static bool mumOpen(Game s) { var h = s.hero; return h.hp > 0 && !s.over && h.fly == null && s.swap == null && s.chmIn == null && !(s.shaft != null && T(s.shaft.ride)) && !(s.sail != null && T(s.sail.ride) && !T(s.sail.end)) && !uzdOn(s) && !emlOn(s) && !(h.pullT > 0); }   // his leg is where a bandage can reach it
         static double mumPace(Game s) { var K = ENEMIES["mummy"].wrap; return (T(s.mumOn) && s.mumTaut ? K.slow : 1) * (1 - K.weigh * s.mumSw); }
         static void mumDrop(Game s, Foe e) { if (s.mumOn == e.id) { s.mumOn = 0; s.mumTaut = false; s.events.Add("mumloose"); } }
         static (double, double) mumAct(Game s, Foe e, double dt, double dx, double dy, double d, double vx, double vy, double slow)

@@ -11,7 +11,7 @@ namespace Twilight.Core
     public static partial class Sim
     {
         // Игрушечник: s.clack, his toy (see State.cs)
-        static bool clackBusy(Game s) { var h = s.hero; return h.hp <= 0 || h.fly != null || h.pullT > 0 || h.tumT > 0 || h.snareT > 0 || s.swap != null || (s.sail != null && T(s.sail.ride) && !T(s.sail.end)) || (s.shaft != null && T(s.shaft.ride)); }
+        static bool clackBusy(Game s) { var h = s.hero; return h.hp <= 0 || h.fly != null || h.pullT > 0 || h.tumT > 0 || h.snareT > 0 || s.swap != null || (s.sail != null && T(s.sail.ride) && !T(s.sail.end)) || (s.shaft != null && T(s.shaft.ride)) || emlOn(s); }
         static void clackSystem(Game s, double dt) {
           var K = CONFIG.hero.clack; var h = s.hero; var C = s.clack ??= new ClackToy { run = 0, ux = 0, uy = 0, x = h.x, y = h.y, side = 0, rest = 0, idle = 0, at = -9, safe = -9 }; double d = Hypot(h.x - C.x, h.y - C.y);
           C.x = h.x; C.y = h.y;

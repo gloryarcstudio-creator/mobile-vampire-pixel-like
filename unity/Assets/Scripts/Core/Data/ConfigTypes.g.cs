@@ -1708,6 +1708,7 @@ namespace Twilight.Core
         public CfgPropsKasha kasha;
         public CfgPropsSuma suma;
         public CfgPropsKnights knights;
+        public CfgPropsEmelya emelya;
         public CfgPropsKoschei koschei;
         public CfgPropsMilk milk;
         public CfgPropsCloth cloth;
@@ -2102,6 +2103,90 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsEmelya
+    {
+        public double up = double.NaN;
+        public double t = double.NaN;
+        public double speed = double.NaN;
+        public double more = double.NaN;
+        public double turn = double.NaN;
+        public double stiff = double.NaN;
+        public double idle = double.NaN;
+        public double ease = double.NaN;
+        public double @long = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double share = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double bump = double.NaN;
+        public double kb = double.NaN;
+        public double flat = double.NaN;
+        public double every = double.NaN;
+        public double log = double.NaN;
+        public double cool = double.NaN;
+        public double hot = double.NaN;
+        public double hotter = double.NaN;
+        public double soft = double.NaN;
+        public double[] wish;
+        public double next = double.NaN;
+        public double say = double.NaN;
+        public double warn = double.NaN;
+        public double again = double.NaN;
+        public double grace = double.NaN;
+        public double gone = double.NaN;
+        public CfgPropsEmelyaPails pails;
+        public CfgPropsEmelyaAxe axe;
+        public CfgPropsEmelyaSled sled;
+        public CfgPropsEmelyaEnd end;
+    }
+
+    public sealed partial class CfgPropsEmelyaPails
+    {
+        public double t = double.NaN;
+        public double off = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double share = double.NaN;
+        public double slip = double.NaN;
+    }
+
+    public sealed partial class CfgPropsEmelyaAxe
+    {
+        public double n = double.NaN;
+        public double v = double.NaN;
+        public double reach = double.NaN;
+        public double dmg = double.NaN;
+        public double share = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double log = double.NaN;
+    }
+
+    public sealed partial class CfgPropsEmelyaSled
+    {
+        public double len = double.NaN;
+        public double v = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double share = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double flat = double.NaN;
+    }
+
+    public sealed partial class CfgPropsEmelyaEnd
+    {
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double daze = double.NaN;
+        public double kb = double.NaN;
+        public double per = double.NaN;
+        public double most = double.NaN;
+        public double heal = double.NaN;
     }
 
     public sealed partial class CfgPropsKoschei

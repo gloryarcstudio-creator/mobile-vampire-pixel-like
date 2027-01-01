@@ -12,7 +12,7 @@ namespace Twilight.Core
     {
         // Горшеня: s.crk, the pot he makes as he walks and hides under (Crock in State.cs); s.crkBits, its sherds. A foe has e.crkP: the time he was under it when it came up to the clay, e.crkAt: s.t of its last rap,
         // e.crkL: the last sherd that struck it
-        static bool crkBusy(Game s) { var h = s.hero; return h.hp <= 0 || s.over || slmSafe(s) || h.fly != null || h.pullT > 0 || h.tumT > 0 || s.swap != null || s.chmIn != null || (s.sail != null && T(s.sail.ride) && !T(s.sail.end)) || (s.shaft != null && T(s.shaft.ride)); }
+        static bool crkBusy(Game s) { var h = s.hero; return h.hp <= 0 || s.over || slmSafe(s) || h.fly != null || h.pullT > 0 || h.tumT > 0 || s.swap != null || s.chmIn != null || (s.sail != null && T(s.sail.ride) && !T(s.sail.end)) || (s.shaft != null && T(s.shaft.ride)) || emlOn(s); }
         static void crkSystem(Game s, double dt) {
           var K = CONFIG.hero.crock; var h = s.hero; var P = s.crk ??= new Crock { k = 1 - K.first / K.every, need = K.every, st = Floor(3 - 3 * K.first / K.every), on = 0, id = 0, t = 0, n = 0, at = -9, ra = 0, least = 0, wx = 0, wy = 0, hurt = 0, from = -9, safe = -9, go = -9 };
           bool wound = h.hurt > P.hurt + 1e-9;

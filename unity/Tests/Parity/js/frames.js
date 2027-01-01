@@ -45,7 +45,7 @@ const sc = {
   await page.addScriptTag({ content: '{\n' + src + '\n' + expose + '\n}' });
   // the driver and the canonical dump, as the node trace uses them; the hash leaves out what render.js writes on the
   // state for itself (an effect's seen/lines, a spark's hx/hy: C# keeps those internal, out of its dump)
-  await page.addScriptTag({ content: 'var plN = -1, plA = 0;\n' + [botInput, botDash, settle, canon, hash].map(f => f.toString()).join('\n') + `
+  await page.addScriptTag({ content: 'var plN = -1, plA = 0, TO_STOVE = ' + process.argv.some(a => a.includes('find:emelya')) + ';\n' + [botInput, botDash, settle, canon, hash].map(f => f.toString()).join('\n') + `
     const SKIP = new Set(['grid']);
     const gone = v => v === undefined || v === null || v === false || typeof v === 'function' || (typeof v === 'number' && Number.isNaN(v));
     window.__canonText = s => {

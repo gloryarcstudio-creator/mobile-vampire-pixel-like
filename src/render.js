@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { koschei: '#7affc4', knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
+const FIND_ARROW = { emelya: '#ffb45a', koschei: '#7affc4', knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -226,7 +226,7 @@ function createRenderer(canvas) {
   }
   function heroBar(h, sx, sy, s) {   // the hero's health under his feet (and, in «Голодный край», his fullness under it)
     const full = s && s.scar > 0 ? s.stats.maxHp : h.maxHp;   // «Шрамы»: the bar stands for his whole health, the scars at its end
-    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16) + (s ? uzdLift(s) : 0);   // under the mortar's foot while he flies
+    const bw = 20, frac = Math.max(0, h.hp / full), bx = sx - bw / 2, by = sy + (s && inMortar(s) ? 28 : 16) + (s ? uzdLift(s) : 0) + (s && emlOn(s) ? emlLift(s) + 8 : 0);   // under the mortar's foot while he flies
     l.fillStyle = '#120a1c'; l.fillRect(bx - 1, by - 1, bw + 2, 4);
     l.fillStyle = '#5a1020'; l.fillRect(bx, by, bw, 2);
     if (full !== h.maxHp) {   // the scarred end: a dark welt with pale stitches across it, which nothing heals
@@ -1023,7 +1023,7 @@ function createRenderer(canvas) {
   // the ground round the double: a lilac glow at its feet and waves of haze closing in on it from as far as it beckons
   // Летучая ступа: how many pixels up he is now: up with a bounce, bobbing on the air, down like a stone
   function heroUp(s) {
-    if (!inMortar(s)) return jstLift(s) + uzdLift(s);   // Призрачный турнир: in the saddle
+    if (!inMortar(s)) return jstLift(s) + uzdLift(s) + emlLift(s);   // Призрачный турнир: in the saddle
     const M = CONFIG.props.mortar, f = s.hero.fly, a = Math.min(1, (s.t - f.t0) / M.up), b = Math.max(0, Math.min(1, (f.end - s.t) / M.down));
     const rise = a < 1 ? 1 - (1 - a) * (1 - a) + 0.18 * Math.sin(a * Math.PI) : 1, k = rise * (1 - (1 - b) * (1 - b));
     return Math.round((M.lift * PPU + Math.sin(s.t * 3.1) * 2) * k);
@@ -8669,6 +8669,92 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
     l.globalAlpha = 1;
   }
+  // Емелина печь (emlSystem in core.js). `emlLift`: how high he lies on it; `emlGround`: dust behind the logs, the glow before its mouth; `emlActors`, `emlDraw`: the stove under him, the quilt over his legs, the pails, the sledge; `emlAir`, over the
+  // night: smoke and sparks out of the chimney, the axe, the pike and what it wills; `emlFx`
+  const emlRow = a => (Math.round(a / (Math.PI / 8)) % 16 + 16) % 16;
+  function emlLift(s) {
+    const P = s.eml, C = CONFIG.props.emelya; if (!P || s.over) return 0; const top = 20;
+    if (P.st === 'end') return P.t < 0.3 ? Math.round(top * (1 - P.t / 0.3) + Math.sin(P.t / 0.3 * Math.PI) * 12) : 0;
+    if (P.st === 'rise') { const q = Math.min(1, P.t / C.up); return Math.round(top * q * q * (3 - 2 * q) + Math.sin(q * Math.PI) * 5); }
+    return top + (P.v > 0.3 ? Math.round(Math.sin(s.t * 21) * (0.6 + P.heat * 0.5)) : 0);
+  }
+  function emlTop(s, v, z, X, Y) {   // where the spot `v` ahead on the stove, `z` up, is on the screen
+    const P = s.eml, on = P.st !== 'end', x = on ? s.hero.x : P.x, y = on ? s.hero.y : P.y; return [X(x) + Math.cos(P.a) * v * 1.3, Y(y) + 10 + Math.sin(P.a) * v * 0.708 - z * 1.09];
+  }
+  function emlGround(s, X, Y) {
+    const P = s.eml, h = s.hero, x = Math.round(X(P.st === 'end' ? P.x : h.x)), y = Math.round(Y(P.st === 'end' ? P.y : h.y)) + 10, ux = Math.cos(P.a), uy = Math.sin(P.a);
+    const k = P.st === 'rise' ? Math.min(1, P.t / CONFIG.props.emelya.up) : P.st === 'end' ? Math.max(0, 1 - Math.max(0, P.t - 0.5) / 0.4) : 1;
+    l.globalAlpha = 0.4 * k; l.fillStyle = '#0a0612'; for (let j = -10; j <= 10; j++) { const w = Math.round(Math.sqrt(1 - j * j / 121) * 27 * k); l.fillRect(x - w, y + j, w * 2, 1); } l.globalAlpha = 1;
+    if (P.st === 'ride') {
+      for (const g of [-1, 1]) for (let i = 1; i < 9; i++) { const d = 14 + i * 7 - s.t * 90 % 7; l.globalAlpha = 0.32 * (1 - i / 9) * P.v; l.fillStyle = '#1c1020'; l.fillRect(Math.round(x - ux * d * 1.5 - uy * g * 14) - 2, Math.round(y - uy * d * 1.1 + ux * g * 9), 4, 2); }   // the ruts
+      for (let i = 0; i < 8; i++) { const q = (s.t * 2.2 + i / 8) % 1, g = (i * 37 % 11) / 5 - 1, w = 2 + Math.round(q * 4); l.globalAlpha = 0.5 * (1 - q) * P.v; l.fillStyle = i % 2 ? '#e8dcc4' : '#b8a68c'; l.fillRect(Math.round(x - ux * (18 + q * 22) - uy * g * 15) - (w >> 1), Math.round(y - uy * (14 + q * 16) + ux * g * 10 - q * 7), w, w); }
+      l.globalAlpha = 1; if (uy > -0.35) glow(Math.round(x + ux * 24), Math.round(y + uy * 16 - 4), 20 + P.heat * 16, 'rgba(255,150,50,A)', 0.3 + P.heat * 0.4 + Math.sin(s.t * 17) * 0.05);
+    }
+  }
+  function emlActors(s, actors) {
+    const P = s.eml, h = s.hero, on = P.st !== 'end';
+    actors.push({ emlK: 'stove', x: on ? h.x : P.x, y: on ? h.y - 0.02 : P.y }); if (P.st === 'ride' && !s.over) actors.push({ emlK: 'quilt', x: h.x, y: h.y + 0.02 });
+    if (P.B) for (const b of P.B) actors.push({ emlK: 'pail', b, x: b.x, y: b.y }); if (P.sled) actors.push({ emlK: 'sled', x: P.sled.x, y: P.sled.y });
+  }
+  function emlDraw(s, a, X, Y) {
+    const P = s.eml, C = CONFIG.props.emelya, x = Math.round(X(a.x)), y = Math.round(Y(a.y));
+    if (a.emlK === 'quilt') { const im = SP.emlquilt[0]; l.drawImage(im.n, x - 12, y - emlLift(s) + 5); return; }
+    if (a.emlK === 'pail') {
+      const b = a.b, f = Math.floor(s.t * 13 + b.g) & 3, im = SP.emlpail[f], up = f % 2 ? 2 : 0; shadow(x, y + 9, 12); l.drawImage(Math.cos(P.a) < 0 ? im.f : im.n, x - 10, y - 14 - up);
+      for (let i = 0; i < 4; i++) { const q = (s.t * 2.6 + i / 4 + b.g * 0.3) % 1, d = i * 2.4 + b.g; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#bff2ff' : '#58b8ec'; l.fillRect(Math.round(x + Math.cos(d) * q * 10), Math.round(y - 9 - Math.sin(q * Math.PI) * 9 + q * 8), 2, 2); } l.globalAlpha = 1; return;
+    }
+    if (a.emlK === 'sled') {
+      const D = P.sled, im = SP.emlsled[emlRow(Math.atan2(D.uy, D.ux))]; shadow(x, y + 9, 26); l.drawImage(im.n, x - 23, y - 16 - (Math.floor(s.t * 15) % 2));
+      for (let i = 0; i < 12; i++) { const q = (s.t * 3 + i / 12) % 1, g = (i * 29 % 13) / 6 - 1, w = 2 + Math.round(q * 3); l.globalAlpha = 0.8 * (1 - q); l.fillStyle = i % 3 ? '#ffffff' : '#bcd8f4'; l.fillRect(Math.round(x - D.ux * (14 + q * 26) - D.uy * g * 11), Math.round(y + 9 - D.uy * (10 + q * 18) + D.ux * g * 7 - Math.sin(q * Math.PI) * 8), w, w); } l.globalAlpha = 1; return;
+    }
+    const im = SP.emlstove[emlRow(P.a) * 4 + (P.st === 'ride' ? Math.floor(P.way || 0) & 3 : 0)], by = y + 10 - 46; let dy = 0, sq = 0;
+    if (P.st === 'rise') { const q = Math.min(1, P.t / C.up); dy = Math.round((1 - q * q * (3 - 2 * q)) * 46); }
+    else if (P.st === 'end') { sq = P.t < 0.12 ? P.t / 0.12 * 5 : P.t < 0.3 ? 5 - (P.t - 0.12) / 0.18 * 7 : P.t < 0.4 ? -2 + (P.t - 0.3) * 20 : 0; dy = P.t > 0.5 ? Math.round((P.t - 0.5) / (C.gone - 0.5) * 50) : 0; }
+    else dy = P.v > 0.3 ? -Math.round(Math.abs(Math.sin(s.t * 10.5)) * (0.5 + P.heat)) : 0;
+    l.save(); if (dy > 0) { l.beginPath(); l.rect(x - 30, by - 24, 60, 24 + 62); l.clip(); } sq = Math.round(sq); l.drawImage(im.n, x - 28 - (sq >> 1), by + dy + sq, im.w + sq, im.h - sq);
+    if (P.heat > 0.15 && P.st === 'ride') { l.globalCompositeOperation = 'lighter'; l.globalAlpha = Math.min(0.5, P.heat * 0.42) * (0.8 + Math.sin(s.t * 13) * 0.2); l.drawImage(emlRed(emlRow(P.a) * 4), x - 28, by + dy); l.globalAlpha = 1; l.globalCompositeOperation = 'source-over'; }
+    l.restore();
+  }
+  const emlHotC = new Map();
+  function emlRed(f) {   // red-hot: its picture in one colour
+    let c = emlHotC.get(f); if (c) return c; const im = SP.emlstove[f]; c = document.createElement('canvas'); c.width = im.w; c.height = im.h; const g = c.getContext('2d'); g.drawImage(im.n, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#e0501c'; g.fillRect(0, 0, im.w, im.h); emlHotC.set(f, c); return c;
+  }
+  function emlAir(s, X, Y) {
+    const P = s.eml, h = s.hero, [cx, cy] = emlTop(s, -10.2, 29, X, Y), ux = Math.cos(P.a), uy = Math.sin(P.a), on = P.st === 'ride';
+    if (on || P.st === 'end' && P.t < 0.5) {
+      for (let i = 0; i < 9; i++) { const q = (s.t * 1.05 + i / 9) % 1, w = 3 + Math.round(q * 8), hot = P.heat; l.globalAlpha = 0.62 * (1 - q) * Math.min(1, q * 8); l.fillStyle = i % 2 ? '#f2eef6' : '#c4bece'; const px = Math.round(cx - ux * q * 34 * P.v + Math.sin(i * 2.1 + s.t * 2) * q * 5), py = Math.round(cy - q * 26 - uy * q * 20 * P.v); l.fillRect(px - (w >> 1), py - (w >> 1) + 1, w, w - 2); l.fillRect(px - (w >> 1) + 1, py - (w >> 1), w - 2, w); }
+      if (P.heat > 0.25) for (let i = 0; i < 10; i++) { const q = (s.t * 2.1 + i / 10) % 1; if (i / 10 > P.heat) continue; l.globalAlpha = 1 - q; l.fillStyle = ['#ffe06a', '#ff9a2a', '#f0541a'][i % 3]; l.fillRect(Math.round(cx - ux * q * 26 * P.v + Math.sin(i * 1.7) * (3 + q * 7)), Math.round(cy - q * 22 - uy * q * 14), 2, 2); }
+      l.globalAlpha = 1;
+      if (P.heat > 0.55) { const im = SP.emlstove[0]; for (let i = 0; i < 3; i++) { const z = 5 + Math.round(3 * Math.sin(s.t * 23 + i * 2.2)); l.fillStyle = ['#f0641a', '#ffb02e', '#fff2a8'][i]; l.fillRect(Math.round(cx) - 3 + i, Math.round(cy) - z + i * 2, 6 - i * 2, z); } }
+    }
+    if (P.axe) { const A = P.axe, x = Math.round(X(A.x)), y = Math.round(Y(A.y)) - 12, im = SP.emlaxe[Math.floor(A.t * 22) & 7]; l.globalAlpha = 0.35; l.fillStyle = '#0a0612'; l.fillRect(x - 6, y + 20, 12, 3); l.globalAlpha = 0.55; l.fillStyle = '#e8f0ff'; for (let i = 0; i < 10; i++) { const a = A.t * 17 - i * 0.16; l.globalAlpha = 0.5 * (1 - i / 10); l.fillRect(Math.round(x + Math.cos(a) * 15) - 1, Math.round(y + Math.sin(a) * 15) - 1, 3, 3); } l.globalAlpha = 1; l.drawImage(im.n, x - 15, y - 15); }
+    if (P.st === 'end' && P.t < 0.85) { const im = SP.emlword[3], k = Math.min(1, P.t / 0.1); l.globalAlpha = P.t > 0.65 ? Math.max(0, (0.85 - P.t) * 5) : k; l.drawImage(im.n, Math.round(X(P.x) - im.w / 2), Math.max(im.h + 2, Math.round(Y(P.y) - 34 - (1 - k) * 6)) - im.h); l.globalAlpha = 1; }
+    const w = s.t - P.wt; if (P.st === 'end' || P.wk < 0 || w > 1.35) return; const hx = X(h.x), hy = Y(h.y) - emlLift(s);
+    if (w < 0.85) {   // the pike leaps over him
+      const q = w / 0.85, g = P.w % 2 ? 1 : -1, x = hx + g * (q - 0.5) * 78, y = hy - 8 - Math.sin(q * Math.PI) * 34, f = q < 0.36 ? 0 : q < 0.64 ? 1 : 2, im = SP.emlpike[f]; l.drawImage(g < 0 ? im.f : im.n, Math.round(x - 20), Math.round(y - 17));
+      for (let i = 0; i < 10; i++) { const u = Math.max(0, q - 0.03 - i * 0.028), v = q - u; l.globalAlpha = Math.max(0, 0.9 - v * 2.6); l.fillStyle = i % 2 ? '#e4fbff' : '#62c0f0'; l.fillRect(Math.round(hx + g * (u - 0.5) * 78 - g * 8 + Math.sin(i * 5) * 4), Math.round(hy - 8 - Math.sin(u * Math.PI) * 34 + v * v * 160 + i % 3 * 2), 2, 3); } l.globalAlpha = 1;
+    }
+    if (w > 0.12) { const im = SP.emlword[P.wk], k = Math.min(1, (w - 0.12) / 0.12), y = Math.max(im.h + 2, Math.round(hy - 30 - (1 - k) * 6)); l.globalAlpha = w > 1.1 ? Math.max(0, (1.35 - w) * 4) : k; l.drawImage(im.n, Math.round(hx - im.w / 2), y - im.h); l.globalAlpha = 1; }
+  }
+  function emlFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = Math.round(X(f.x)), y = Math.round(Y(f.y)), foot = CONFIG.bog.foot * PPU;
+    if (f.type === 'emlflat') {   // squashed: stars of dust to both sides
+      for (let i = 0; i < 9; i++) { const a = i * 2.399 + f.k, r = (5 + i * 5 % 13) * e + 3, w = i % 3 ? 2 : 3; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#fff6dc' : '#d8b888'; l.fillRect(Math.round(x + Math.cos(a) * r * 1.3), Math.round(y + foot + Math.sin(a) * r * 0.55 - Math.sin(q * Math.PI) * 4), w, w); }
+      if (q < 0.35) { l.globalAlpha = 1 - q * 2.6; l.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; for (let j = 4; j < 11; j += 2) l.fillRect(Math.round(x + Math.cos(a) * j) - 1, Math.round(y + Math.sin(a) * j * 0.8) - 1, 2, 2); } }
+    } else if (f.type === 'emlsplash') {
+      l.globalAlpha = 1 - q * q; for (let i = 0; i < 12; i++) { const a = i * 2.399 + f.k, r = (4 + i * 7 % 12) * e; l.fillStyle = ['#e8fcff', '#8cdcff', '#3a98dc'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + foot - 4 + Math.sin(a) * r * 0.6 - Math.sin(q * Math.PI) * 9), 2, i % 2 ? 3 : 2); }
+      l.globalAlpha = 0.6 * (1 - q); l.fillStyle = '#58b8ec'; const w = Math.round(6 + e * 7); l.fillRect(x - w, y + foot, w * 2, 2); l.fillRect(x - w + 3, y + foot - 1, w * 2 - 6, 4);
+    } else if (f.type === 'emllogs') {   // firewood for the stove
+      const x1 = X(f.x1), y1 = Y(f.y1); for (let i = 0; i < 3; i++) { const u = Math.max(0, Math.min(1, q * 1.3 - i * 0.14)); if (u <= 0 || u >= 1) continue; const im = SP.emllog[(i + Math.floor(q * 9)) & 1]; l.drawImage(im.n, Math.round(x + (x1 - x) * u + (i - 1) * 6 * Math.sin(u * Math.PI)) - 6, Math.round(y - 6 + (y1 - y) * u - Math.sin(u * Math.PI) * (16 + i * 5)) - 4); }
+      if (q < 0.3) { l.globalAlpha = 1 - q * 3; l.fillStyle = '#ffffff'; for (let j = -9; j < 10; j++) l.fillRect(x + j, y - 4 + Math.round(j * 0.7), 2, 2); }
+    } else if (f.type === 'emlpuff' || f.type === 'emlsnow') {
+      const n = f.type === 'emlpuff' ? 9 : 22, R = f.type === 'emlpuff' ? 11 : 24; l.globalAlpha = 1 - q; for (let i = 0; i < n; i++) { const a = i * 2.399, r = (0.4 + i * 7 % 10 / 16) * R * e, w = 4 - Math.round(q * 2); l.fillStyle = f.type === 'emlpuff' ? i % 2 ? '#e4f8ff' : '#9cc8e4' : i % 4 ? '#ffffff' : '#ffd45a'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + foot - 4 + Math.sin(a) * r * 0.65 - Math.sin(q * Math.PI) * 9), w, w); }
+    } else if (f.type === 'emlsoot') {   // the sneeze
+      const R = f.r * PPU; for (let i = 0; i < 46; i++) { const a = i * 2.399, k = Math.sqrt((i + 0.5) / 46), r = R * k * (0.25 + 0.75 * e), w = Math.round((7 + i % 4 * 3) * (1 - q * 0.6)); l.globalAlpha = 0.78 * (1 - q) * (1 - q * 0.3); l.fillStyle = ['#2a2230', '#4a4050', '#6c6070', '#1a141e'][i % 4]; const px = Math.round(x + Math.cos(a) * r), py = Math.round(y + foot + Math.sin(a) * r * 0.7 - q * 14); l.fillRect(px - (w >> 1), py - (w >> 1) + 1, w, w - 2); l.fillRect(px - (w >> 1) + 1, py - (w >> 1), w - 2, w); }
+      if (q < 0.5) { l.globalAlpha = 1 - q * 2; for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = R * e; l.fillStyle = i % 2 ? '#ffd06a' : '#ff8a2a'; l.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + foot + Math.sin(a) * r * 0.7), 3, 3); } }
+    }
+    l.globalAlpha = 1;
+  }
   // Кощеев ларец (kosSystem in core.js). `kosGround`: where the hare comes down, the duck's shadow, where the egg will fall, the smashed one; `kosActors`, `kosDraw`: the casket on its chains, the hare; `kosAir`, over the
   // night: a needle over everyone whose death is on it, the duck, the egg, the needle in his hand, the threads from it, the shade of Кощей; `kosFx`
   const KOS_GREEN = ['#0c4a3c', '#1e9a72', '#5cecac', '#d8fff0'];
@@ -14293,6 +14379,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     }
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
+    if (s.eml) emlGround(s, X, Y);   // Емелина печь
     if (s.kos) kosGround(s, X, Y);   // Кощеев ларец
     if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
@@ -14368,6 +14455,8 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'emelya') glow(px, py, 21, 'rgba(255,170,70,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Емелина печь
+      if (p.kind === 'kalach') { l.globalAlpha = 1; shadow(px, py + 7, 9); spr('kalach', 0, px, py + Math.round(Math.abs(Math.sin(s.t * 3 + p.x)) * -2)); continue; }   // and a loaf out of it
       if (p.kind === 'koschei') glow(px, py, 21, 'rgba(90,240,170,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Кощеев ларец
       if (p.kind === 'knights') glow(px, py, 21, 'rgba(110,200,255,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Тридцать три богатыря
       if (p.kind === 'suma') glow(px, py, 20, 'rgba(255,206,120,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);   // Двое из сумы
@@ -14398,7 +14487,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' || p.kind === 'koschei' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'emelya' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' || p.kind === 'koschei' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -15689,6 +15778,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.organ) for (let k = 0; k < 5; k++) actors.push({ orgS: s.organ, k, x: organX(s.organ, k), y: s.organ.y - CONFIG.bog.foot });   // Хрустальный орган: its five pipes
     if (s.gate) actors.push({ gateS: s.gate, x: s.gate.x, y: s.gate.y + CONFIG.gate.deep - CONFIG.bog.foot }); else gateSee = 0;   // Ворота заставы
     if (s.hut) actors.push({ hutS: s.hut, x: s.hut.x, y: s.hut.y - CONFIG.bog.foot });   // Избушка на курьих ножках
+    if (s.eml) emlActors(s, actors);   // Емелина печь
     if (s.kos) kosActors(s, actors);   // Кощеев ларец
     if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
@@ -15776,7 +15866,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         const fq = onRug ? (s.t - h.fly.t0) / h.fly.air : 0;   // on the carpet: up at once, level, down at the end
         const fly = onRug ? 0.95 * Math.min(1, fq * 5, (1 - fq) * 5) + 0.05 * Math.sin(s.t * 6) : h.fly && !h.fly.mortar ? Math.sin(Math.PI * Math.min(1, (s.t - h.fly.t0) / h.fly.air)) : 0;   // Гейзеры: thrown up over the crowd
         const foxK = (s.t - s.foxAt) / 0.24, hop = foxK >= 0 && foxK < 1 ? Math.round(Math.sin(foxK * Math.PI) * 7) * s.foxSide : 0;   // Лисий хвост: a whisk aside
-        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s) + uzdLift(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
+        const sx = X(h.x) + hop, sy = Y(h.y) - Math.round(fly * (inStride(s) ? h.fly.big ? CONFIG.props.league.big.lift : CONFIG.props.league.lift : 30)) - (aloft ? heroUp(s) : 0) - (aloft || onRug ? 0 : sklHop(s) + jstLift(s) + uzdLift(s) + emlLift(s)), sail = s.sail && s.sail.ride && !s.sail.end ? s.sail : null;
         if (aloft) { mortarRing(s, X, Y, true); mortarTub(s, sx, sy, false); }
         else if (onRug) rugFlight(s, sx, sy, Y(h.y));
         else if (h.fly && !h.fly.mortar) {   // his shadow stays on the ground, smaller the higher he is; steam streams off his feet (Элита-подменыш: sparks of his thread)
@@ -15792,7 +15882,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
           const fl = h.facing < 0, bx = sx + (fl ? 9 : -9);
           shadow(bx, sy + 23, 36);
           spr('sailBoat', 1 + Math.floor(s.t * 7) % 2, bx, sy + 4, fl);
-        } else if (!jstOn(s) && !uzdOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
+        } else if (!jstOn(s) && !uzdOn(s) && !emlOn(s) || s.over) shadow(sx, sy + 12 + sklHop(s), 12);
         if (s.over && (!s.won || s.endless)) {   // fallen hero: struck down, he is drawn last, over the foes and the dark (see fallenHero)
           if (!(h.hp <= 0)) fallenHero(s, sx, sy, 1);
           continue;
@@ -16171,6 +16261,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
       if (a.orgS) { drawOrgPipe(s, a.orgS, a.k, X, Y); continue; }   // Хрустальный орган
       if (a.gateS) { drawGate(s, a.gateS, X, Y, fdt); continue; }   // Ворота заставы
       if (a.hutS) { drawHut(s, a.hutS, X, Y); continue; }   // Избушка на курьих ножках
+      if (a.emlK) { emlDraw(s, a, X, Y); continue; }   // Емелина печь
       if (a.kosA) { kosDraw(s, a, X, Y); continue; }   // Кощеев ларец
       if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
@@ -17252,7 +17343,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (a.hutS) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
-        if (a.uzdU) continue;   // Уздечка: the foe under him
+        if (a.uzdU || a.emlK) continue;   // Уздечка: the foe under him; Емелина печь
         if (a.krvS) continue;   // Каравай
         if (a.trlS) continue;   // Вагонетки: low, and gone at once
         if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
@@ -17273,6 +17364,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy + lift, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
         if (uzdOn(s)) uzdUnder(s, X, Y, 0.75 * heroHid);   // Уздечка: and with the foe he rides
         else if (jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
+        else if (emlUp(s)) emlDraw(s, { emlK: 'quilt', x: h.x, y: h.y }, X, Y);   // Емелина печь: in bed
         else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Math.round(sx - sp.w / 2) - 1, Math.round(sy + lift - sp.h / 2) - 1); l.globalAlpha = 1; }
       }
       if (heroHid > 0.03) heroBar(h, sx, sy, s);
@@ -17909,6 +18001,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
         if (s.league) light(X(s.league.st === 'solo' ? s.league.x : h.x), Y(s.league.st === 'solo' ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
         for (const k of s.kas) if (k.st !== 'done') light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+        if (s.eml && s.eml.st === 'ride') light(X(s.hero.x + Math.cos(s.eml.a) * 14), Y(s.hero.y + Math.sin(s.eml.a) * 10), 60 + s.eml.heat * 50, 0.85);   // Емелина печь
         if (s.kos) { const D = s.kos, z = D.st === 'duck' || D.st === 'egg' ? D.z : 6; light(X(D.x), Y(D.y - z), D.st === 'bend' || D.st === 'snap' ? 110 : 52, 0.85); for (const e of s.enemies) if (e.kosM === D.id && !e.dead) light(X(e.x), Y(e.y) - 8, 20, 0.5); }   // Кощеев ларец
         if (s.btr) { const D = s.btr; if (D.st === 'wave') light(X(D.wx + Math.cos(D.a) * D.r), Y(D.wy + Math.sin(D.a) * D.r), 90, 0.6 * btrFade(D)); else { light(X(D.cx), Y(D.cy) - 26, 34, 0.7); for (const k of D.L) if (k.i % 3 === 0) light(X(k.x), Y(k.y) - 8, 34, 0.55); } }   // Тридцать три богатыря: their scales burn
         if (s.dvo) for (const P of s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
@@ -18148,6 +18241,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+    if (s.emlN) { if (s.eml) emlAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('eml')) emlFx(f, X, Y); }   // Емелина печь
     if (s.kosN) { if (s.kos) kosAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('kos')) kosFx(f, X, Y); }   // Кощеев ларец
     if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы

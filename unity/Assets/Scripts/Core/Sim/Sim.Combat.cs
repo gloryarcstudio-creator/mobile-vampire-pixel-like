@@ -23,6 +23,7 @@ namespace Twilight.Core
           if (s.mitPads > 0 && s.mitWarm > 0 && T(ENEMIES[by])) { mitWard(s, fx, fy); return false; }   // Рукавичка: the warm mitten wards it off
           if (s.stats.evade > 0 && T(ENEMIES[by]) && s.rng() < s.stats.evade) { foxDodge(s, fx); return false; }   // Лисий хвост
           var h = s.hero; double d = Max(1, dmg - s.stats.armor);
+          if (emlUp(s)) { double x = d * CONFIG.props.emelya.soft; d -= x; s.emlEased += x; }   // Емелина печь: high up on the stove
           if (jstOn(s)) { double x = d * (1 - CONFIG.joust.soft); d -= x; s.jstEased += x; }   // Призрачный турнир: high up in the saddle
           if (s.t < s.krsTmp) { double x = d * (1 - CONFIG.carousel.soft); d -= x; s.krsEased += x; }   // Карусель на льду: behind the pole
           if (s.t < s.anvTmp) { double x = d * CONFIG.anvil.soft; d -= x; s.anvEased += x; }   // Небесная кузня: tempered in its sparks

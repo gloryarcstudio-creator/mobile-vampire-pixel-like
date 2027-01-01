@@ -60,6 +60,7 @@ namespace Twilight.Core
             // hero movement
             double ix = Or(input.x, 0), iy = Or(input.y, 0);
             if (s.kol != null && s.kol.R != null) (ix, iy) = kolWay(s, ix, iy, dt);   // Колобок: in a roll
+            if (s.eml != null) (ix, iy) = emlWay(s, ix, iy, dt);   // Емелина печь: it turns slowly
             if (uzdOn(s)) (ix, iy) = uzdWay(s, ix, iy, dt);   // Уздечка: the mount has a will of its own
             if (s.crk != null && T(s.crk.on)) { s.crk.wx = ix; s.crk.wy = iy; if (!input.dash) ix = iy = 0; }   // Горшеня: under the pot; the stick bursts it
             double il = Hypot(ix, iy);
@@ -94,6 +95,7 @@ namespace Twilight.Core
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
                 * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
+                * (s.eml != null ? emlPace(s) : 1)   // Емелина печь
                 * (s.sea != null ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
                 * (T(s.mumOn) || s.mumSw > 0 ? mumPace(s) : 1)   // Мумия-размотайка: a taut bandage on his leg, or wound up in it
@@ -345,6 +347,7 @@ namespace Twilight.Core
             if (s.dvo != null) dvoSystem(s, dt);   // Двое из сумы
             if (s.btr != null) btrSystem(s, dt);   // Тридцать три богатыря
             if (s.kos != null) kosSystem(s, dt);   // Кощеев ларец
+            if (s.eml != null) emlSystem(s, dt);   // Емелина печь
             if (s.sau != null) sauSystem(s, dt);   // Яблочко на блюдечке
             if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка

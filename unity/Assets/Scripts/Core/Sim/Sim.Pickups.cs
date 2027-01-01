@@ -225,6 +225,7 @@ namespace Twilight.Core
           }
           for (int i = s.pickups.Count - 1; i >= 0; i--) {
             var p = s.pickups[i];
+            if (p.kind == "emelya" && !emlFree(s)) continue;   // Емелина печь: it waits while something else carries him
             if (p.kind == "mortar" && !mortarFree(s)) continue;   // it waits on the ground while he can't climb in
             if (pull(p)) {
               s.pickups.RemoveAt(i);
@@ -277,6 +278,8 @@ namespace Twilight.Core
               if (p.kind == "suma") dvoTake(s);   // Двое из сумы
               if (p.kind == "knights") btrTake(s);   // Тридцать три богатыря
               if (p.kind == "koschei") kosTake(s);   // Кощеев ларец
+              if (p.kind == "emelya") emlTake(s);   // Емелина печь
+              if (p.kind == "kalach") { double was = h.hp; h.hp = Min(h.maxHp, h.hp + CONFIG.props.emelya.end.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.emlAte += h.hp - was; s.events.Add("emleat"); }   // and a loaf out of it
               if (p.kind == "saucer") sauTake(s);   // Яблочко на блюдечке
               if (p.kind == "turnip") turnipTake(s);   // Репка
               if (p.kind == "turslice") { h.hp = Min(h.maxHp, h.hp + CONFIG.props.turnip.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.turSlices++; s.events.Add("turslice"); }
@@ -802,7 +805,7 @@ namespace Twilight.Core
         // Aboard it `h.fly` is { mortar, t0 (took off), end (comes down), told }, so all that lets a hero thrown up by a geyser pass
         // lets him pass too; the stick steers him as on foot
         public static bool inMortar(Game s) => s.hero.fly != null && s.hero.fly.mortar;
-        internal static bool mortarFree(Game s) => s.chmIn == null && !(s.sail != null && s.sail.ride) && !(s.shaft != null && s.shaft.ride != null) && !(s.plough != null && s.plough.held);   // his hands and feet are free
+        internal static bool mortarFree(Game s) => s.chmIn == null && !(s.sail != null && s.sail.ride) && !(s.shaft != null && s.shaft.ride != null) && !(s.plough != null && s.plough.held) && !emlOn(s);   // his hands and feet are free
         internal static void mortarUp(Game s)
         {
           var h = s.hero; var M = CONFIG.props.mortar;

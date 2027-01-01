@@ -226,7 +226,7 @@ namespace Twilight.Core
             if (a.hutS != null) { if (hutTall(a.hutS, X(a.x), Y(a.y), sx, sy)) over += 3; continue; }   // Избушка на курьих ножках: he shows through the logs
             if (a.thbS != null) { if (a.thbS.st != "drop" && a.thbS.st != "hop" && Abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
-            if (a.uzdU) continue;   // Уздечка: the foe under him
+            if (a.uzdU || a.emlK != null) continue;   // Уздечка: the foe under him; Емелина печь
             if (a.krvS != null) continue;   // Каравай
             if (a.trlS != null) continue;   // Вагонетки: low, and gone at once
             if (a.jstS != null) continue;   // Призрачный турнир: his own horse, the low barrier
@@ -247,6 +247,7 @@ namespace Twilight.Core
             if (!blink && !(hatVeil(s) > 0)) spr(name, fr, sx, sy + lift, h.facing < 0, false, 0.75 * heroHid);   // his own colours: the white flash of a blow would turn him into a blob
             if (Sim.uzdOn(s)) uzdUnder(s, X, Y, 0.75 * heroHid);   // Уздечка: and with the foe he rides
             else if (Sim.jstOn(s)) jstMount(s, X, Y, 0.75 * heroHid);   // Призрачный турнир: with the horse under him
+            else if (Sim.emlUp(s)) emlDraw(s, new Foe { emlK = "quilt", x = h.x, y = h.y }, X, Y);   // Емелина печь: in bed
             else { l.globalAlpha = heroHid * (1 - hatVeil(s)); l.drawImage(outlined(img), Round(sx - (double)sp.w / 2) - 1, Round(sy + lift - (double)sp.h / 2) - 1); l.globalAlpha = 1; }
           }
           if (heroHid > 0.03) heroBar(h, sx, sy, s);
@@ -882,6 +883,7 @@ namespace Twilight.Core
             if (Sim.inMortar(s)) light(X(h.x), Y(h.y) + 12 - heroUp(s) + 10, 34, 0.8);   // the witch-fire under the mortar
             if (s.league != null) light(X(s.league.st == "solo" ? s.league.x : h.x), Y(s.league.st == "solo" ? s.league.y : h.y) + 8, 40, 0.75);   // Сапоги-скороходы: gold underfoot
             foreach (var k in s.kas) if (k.st != "done") light(X(k.x), Y(k.y), kasReach(k) * PPU * 1.1 + 24, 0.6);   // Горшочек каши: warm and pale
+            if (s.eml != null && s.eml.st == "ride") light(X(s.hero.x + Cos(s.eml.a) * 14), Y(s.hero.y + Sin(s.eml.a) * 10), 60 + s.eml.heat * 50, 0.85);   // Емелина печь
             if (s.kos != null) { var D = s.kos; double z = D.st == "duck" || D.st == "egg" ? D.z : 6; light(X(D.x), Y(D.y - z), D.st == "bend" || D.st == "snap" ? 110 : 52, 0.85); foreach (var e in s.enemies) if (e.kosM == D.id && !e.dead) light(X(e.x), Y(e.y) - 8, 20, 0.5); }   // Кощеев ларец
             if (s.btr != null) { var D = s.btr; if (D.st == "wave") light(X(D.wx + Cos(D.a) * D.r), Y(D.wy + Sin(D.a) * D.r), 90, 0.6 * btrFade(D)); else { light(X(D.cx), Y(D.cy) - 26, 34, 0.7); foreach (var k in D.L) if (k.i % 3 == 0) light(X(k.x), Y(k.y) - 8, 34, 0.55); } }   // Тридцать три богатыря: their scales burn
             if (s.dvo != null) foreach (var P in s.dvo.L) light(X(P.x), Y(P.y) - 12, 40, 0.6);   // Двое из сумы
@@ -1124,6 +1126,7 @@ namespace Twilight.Core
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
         if (s.mlks.Count > 0) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+        if (T(s.emlN)) { if (s.eml != null) emlAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("eml", StringComparison.Ordinal)) emlFx(f, X, Y); }   // Емелина печь
         if (T(s.kosN)) { if (s.kos != null) kosAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("kos", StringComparison.Ordinal)) kosFx(f, X, Y); }   // Кощеев ларец
         if (T(s.btrN)) foreach (var f in s.fx) if (f.type.StartsWith("btr", StringComparison.Ordinal)) btrFx(f, X, Y);   // Тридцать три богатыря
         if (T(s.dvoN)) { dvoAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("dvo", StringComparison.Ordinal)) dvoFx(f, X, Y); }   // Двое из сумы

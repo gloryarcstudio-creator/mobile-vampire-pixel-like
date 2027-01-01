@@ -12545,6 +12545,132 @@ function mkWrmflake(f) {
   if (f) for (const [x, y] of [[4, 1], [6, 1], [4, 9], [6, 9], [1, 4], [1, 6], [9, 4], [9, 6]]) PF.px(p, x, y, '#dff2ff');
   return p;
 }
+// Емелина печь. `emlstove`: a tiled stove on three logs, 16 ways it heads (from the right round by the bottom) × 4 steps of the logs under it; `emlquilt`: the heap of a patchwork quilt over the legs of whoever lies on it; `emlsled`: a painted
+// sledge, 16 ways; `emlpail`: a pail on two legs, 4 steps; `emlaxe`: an axe turning end over end, 8 ways; `emlpike`: the pike in the air, up, level, down; `emlword`: what it wills, and the stove's own word; `emllog`: a log and a split one; `kalach`: a hot loaf
+// like a padlock; `emelya`: the find itself
+const EML_TILE = ['#1c3468', '#3560a8', '#78a4dc', '#c4dcf2', '#eef6fc', '#ffffff'], EML_LIME = ['#6a6478', '#9a94a4', '#c8c2c8', '#e8e2de', '#fbf7ee', '#ffffff'], EML_RED = ['#4a1420', '#8a2230', '#c83a3a', '#ec6a4c', '#ffb07c'];
+const EML_LOG = ['#3a2018', '#6a3e24', '#9a6434', '#c8904e', '#ecc484'], EML_END = ['#7c4e28', '#b8803e', '#e2b66c', '#f8dca0'], EML_GOLD = ['#7a4408', '#b8760e', '#e8aa26', '#ffdc6a', '#fff6c0'], EML_IRON = ['#14121a', '#2a2834', '#4c4a5a', '#8482a0'];
+const EML_PATCH = [['#8a1e2c', '#d83c44', '#ff7c6c'], ['#a86a0c', '#f0b028', '#ffe070'], ['#1e5c3c', '#36a05c', '#84dc80'], ['#243c8c', '#4470d0', '#8cb4f8'], ['#6c2a7c', '#b454b8', '#ec98dc']], EML_FIRE = ['#a82408', '#f0641a', '#ffa82a', '#ffe06a', '#fffbd8'];
+const EML_CUT = { w: 56, h: 66, x: 28, y: 46, k: 1.3, grain: 0.3 };
+const emlBox = (id, u0, u1, v0, v1, z0, z1) => ({ id, p: [[1, 0, 0, u1], [-1, 0, 0, -u0], [0, 1, 0, v1], [0, -1, 0, -v0], [0, 0, 1, z1], [0, 0, -1, -z0]] });
+function emlRollLog(id, v, z, r, w, a) {   // a log lying across, turned by `a`
+  const p = [[1, 0, 0, w], [-1, 0, 0, w]]; for (let i = 0; i < 8; i++) { const q = a + i * Math.PI / 4, c = Math.cos(q), s = Math.sin(q); p.push([0, c, s, r + c * v + s * z]); } return { id, p };
+}
+function emlBlocks(k) {
+  const a = -k * Math.PI / 16;
+  return [-9.5, -0.5, 8.5].map((v, i) => emlRollLog('log' + i, v, 3, 2.9, 12, a)).concat([emlBox('sole', -10.8, 10.8, -13.4, 12.4, 5.8, 7.6), emlBox('body', -10.2, 10.2, -13, 12, 7.6, 18), emlBox('shelf', -6.4, 6.4, 12, 15, 7.6, 8.8), emlBox('ledge', -11.2, 11.2, -13.8, 12.8, 18, 19.3),
+    emlBox('bed', -8.6, 8.6, -6.4, 11.4, 19.3, 21.6), emlBox('pillow', -5.6, 5.6, -6.2, -2.6, 21.6, 24.2), emlBox('flue', -3, 3, -12.8, -7.6, 19.3, 27), emlBox('cap', -3.9, 3.9, -13.5, -6.9, 27, 28.6)]);
+}
+function emlTile(o, z) {   // white tiles, a blue flower on each
+  const s = 5.2, a = ((o + 46.8) % s) - s / 2, b = ((z + 44.9) % s) - s / 2, d = Math.abs(a) + Math.abs(b);
+  return Math.abs(a) > s / 2 - 0.4 || Math.abs(b) > s / 2 - 0.4 ? [EML_TILE, -0.12] : d < 0.75 ? [EML_GOLD, 0.2] : d < 1.75 ? [EML_TILE, -0.42] : [EML_TILE, 0.32];
+}
+function emlPaint(id, n, u, v, z, k) {
+  if (id[0] === 'l' && id[1] === 'o') {
+    const c = [-9.5, -0.5, 8.5][+id[3]], a = -k * Math.PI / 16, dv = v - c, dz = z - 3, q = Math.hypot(dv, dz);
+    if (Math.abs(n[0]) > 0.5) { const t = Math.atan2(dz, dv) - a; return q > 2.3 ? [EML_LOG, -0.1] : Math.abs(Math.sin(t * 2)) < 0.24 && q > 0.5 ? [EML_LOG, 0.05] : [EML_END, Math.floor(q * 1.7) % 2 ? 0.1 : 0.32]; }
+    return [EML_LOG, Math.sin(u * 1.7 + Math.floor((Math.atan2(dz, dv) - a) * 2.6) * 2.1) > 0.55 ? -0.24 : 0];
+  }
+  if (id === 'sole') return [EML_RED, Math.abs(n[2]) < 0.5 && z > 6.9 ? 0.28 : 0];
+  if (id === 'shelf') return n[2] > 0.5 ? [EML_FIRE, 0.1 - Math.abs(u) * 0.05] : [EML_RED, 0.06];
+  if (id === 'ledge') return n[2] > 0.5 ? [EML_LIME, 0] : [EML_TILE, (Math.floor((Math.abs(n[0]) > 0.5 ? v : u) / 1.6 + 40) % 2) ? -0.34 : 0.26];
+  if (id === 'flue') return n[2] > 0.5 ? [EML_LIME, 0] : emlTile((Math.abs(n[0]) > 0.5 ? v + 10.2 : u), z);
+  if (id === 'cap') return n[2] > 0.5 && Math.abs(u) < 2.3 && Math.abs(v + 10.2) < 1.9 ? [['#140c14', '#2c1c20'], 0] : [EML_RED, 0.05];
+  if (id === 'pillow') { const e = Math.max(Math.abs(u) / 5.6, Math.abs(z - 22.9) / 1.5); return [EML_LIME, n[2] > 0.5 ? 0.14 : e > 0.9 ? -0.1 : 0.05]; }
+  if (id === 'bed') {
+    const s = 3.5, a = u + 35, b = n[2] > 0.5 ? v + 35 : v + 35 + (21.6 - z), i = Math.floor(a / s), j = Math.floor(b / s), x = a % s, y = b % s;
+    if (n[2] < 0.5 && z < 20) return [EML_GOLD, 0.1];
+    if (x < 0.5 || y < 0.5) return [EML_PATCH[(i * 2 + j * 3) % 5], -0.4];
+    return [EML_PATCH[(i * 2 + j * 3) % 5], Math.hypot(x - s / 2, y - s / 2) < 0.7 ? 0.42 : 0.02];
+  }
+  if (n[2] > 0.5) return [EML_LIME, 0];
+  if (n[1] > 0.5) {   // the front: a vaulted mouth, the fire in it
+    const arch = (w, h) => Math.abs(u) < w && (z < h - w ? true : Math.hypot(u, z - (h - w)) < w);
+    if (arch(4.9, 15.6)) return [EML_FIRE, 0.56 - Math.hypot(u, (z - 9.4) * 0.8) * 0.14 + Math.sin(u * 2 + k * 1.57 + z * 1.2) * 0.13];
+    if (arch(6.3, 17)) return [EML_RED, Math.floor(Math.atan2(z - 10.6, u) * 3.4 + 20) % 2 ? 0.16 : -0.08];
+    return emlTile(u, z);
+  }
+  if (Math.abs(n[0]) > 0.5) {   // a gold bird-and-sun panel would be lost at this size: a round of gold with a red heart
+    const q = Math.hypot(v + 0.5, z - 12.8); if (q < 3.9) return q < 1.7 ? [EML_RED, 0.16] : q < 2.5 ? [EML_GOLD, 0.24] : Math.floor(Math.atan2(z - 12.8, v + 0.5) * 2.55 + 20) % 2 ? [EML_GOLD, 0.1] : [EML_TILE, -0.3];
+    return emlTile(v, z);
+  }
+  return emlTile(u, z);
+}
+function mkEmlStove(f) { const k = f % 4; return castBlocks(EML_CUT, emlBlocks(k), (f >> 2) * Math.PI / 8, (id, n, u, v, z) => emlPaint(id, n, u, v, z, k)); }
+function mkEmlQuilt() {
+  const p = PF.create(24, 13);
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 24; x++) {
+    const a = (x - 11.5) / 11, b = (y - 7) / 5.6; if (Math.pow(Math.abs(a), 2.4) + b * b > 1) continue;
+    const i = Math.floor((x + y * 0.3 + 2) / 4.6), j = Math.floor((y - x * 0.06 + 2) / 4.2), q = EML_PATCH[(i * 2 + j * 3 + 1) % 5], s = ((x + y * 0.3 + 2) % 4.6) < 1 || ((y - x * 0.06 + 2) % 4.2) < 1; PF.px(p, x, y, q[s ? 0 : b < -0.35 ? 2 : b > 0.5 ? 0 : 1]);
+  }
+  for (let x = 4; x < 20; x++) PF.px(p, x, 1 + (Math.abs(x - 11.5) > 6 ? 1 : 0), x % 3 ? '#fff8ec' : '#e4d8cc');
+  return PF.outline(p, { ink: '#1a0a1a', amount: 0.8 });
+}
+const EML_SLED = { w: 46, h: 44, x: 23, y: 26, k: 1.3, grain: 0.3 };
+function mkEmlSled(f) {
+  const B = []; for (const g of [-1, 1]) { B.push(emlBox('run', g * 5.4 - 0.7, g * 5.4 + 0.7, -9, 10, 0, 1.5), emlBox('run', g * 5.4 - 0.7, g * 5.4 + 0.7, 10, 12, 0.8, 3.4), emlBox('run', g * 5.4 - 0.7, g * 5.4 + 0.7, 11.4, 13, 3, 7)); for (const v of [-6.5, 5]) B.push(emlBox('leg', g * 5.4 - 0.6, g * 5.4 + 0.6, v - 0.7, v + 0.7, 1.5, 4)); }
+  B.push(emlBox('seat', -6, 6, -8.4, 8.4, 4, 5.8), emlBox('back', -6, 6, -9.4, -7.8, 5.8, 13), emlBox('side', -6.4, -5.4, -8, 2, 5.8, 8.6), emlBox('side', 5.4, 6.4, -8, 2, 5.8, 8.6), emlBox('front', -6, 6, 8, 9.6, 5, 10));
+  return castBlocks(EML_SLED, B, f * Math.PI / 8, (id, n, u, v, z) => {
+    if (id === 'run') return [EML_GOLD, 0.05]; if (id === 'leg') return [EML_LOG, 0];
+    if (id === 'seat') return n[2] > 0.5 ? [EML_PATCH[0], Math.abs(u) < 4 && Math.abs(v) < 6.4 ? (Math.floor(u / 2 + 20) + Math.floor(v / 2 + 20)) % 2 ? 0.3 : 0 : -0.3] : [EML_GOLD, 0.1];
+    if (id === 'side') return [EML_RED, 0.04];
+    const q = Math.hypot(u, z - (id === 'back' ? 9.4 : 7.6)); return Math.abs(n[1]) > 0.5 ? q < 1 ? [EML_RED, 0.1] : q < 2.5 ? [EML_GOLD, Math.floor(Math.atan2(z - 9.4, u) * 1.28 + 20) % 2 ? 0.3 : 0] : Math.abs(u) > 5 || z > 12 ? [EML_GOLD, 0.1] : [EML_RED, 0.06] : [EML_GOLD, 0.14];
+  });
+}
+function mkEmlPail(f) {   // staves, two hoops, water to the brim, and two stout legs in boots
+  const p = PF.create(20, 24), q = f / 4 * Math.PI * 2, b = f % 2 ? -1 : 0;
+  for (const s of [-1, 1]) { const a = q + (s > 0 ? Math.PI : 0), x = 9.5 + s * 3 + Math.cos(a) * 1.6, y = 21 - Math.max(0, Math.sin(a)) * 3; PF.capsule(p, 9.5 + s * 2.6, 16 + b, x, y - 1, 1.2, 1.1, EML_RED); PF.ellipse(p, x + 0.8, y, 2.4, 1.3, EML_IRON, { rim: false }); }
+  PF.poly(p, [[2.5, 7 + b], [16.5, 7 + b], [14.5, 17 + b], [4.5, 17 + b]], EML_LOG, { sideShade: 0.9, vShade: 0.2 });
+  for (let x = 3; x < 17; x += 3) for (let y = 8; y < 17; y++) if (PF.get(p, x, y + b)) PF.px(p, x, y + b, EML_LOG[1]);
+  for (const y of [9, 14]) for (let x = 2; x < 18; x++) if (PF.get(p, x, y + b)) PF.px(p, x, y + b, x < 6 ? EML_IRON[3] : EML_IRON[2]);
+  PF.ellipse(p, 9.5, 7 + b, 7, 2.6, ['#1c5c9c', '#3a98dc', '#8cdcff', '#e0fcff'], { rim: false, bias: 0.55 }); for (const x of [6, 7, 11]) PF.px(p, x, 6 + b + x % 2, '#ffffff');
+  for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; PF.px(p, 9.5 - Math.cos(a) * 7, 6.5 + b - Math.sin(a) * 5, EML_IRON[i < 6 ? 3 : 2]); }
+  for (const x of [7, 11]) { PF.px(p, x, 11 + b, '#1a1014'); PF.px(p, x, 12 + b, '#1a1014'); } PF.px(p, 9, 13 + b, '#1a1014');   // it knows where it goes
+  return PF.outline(p);
+}
+function mkEmlAxe(f) {
+  const p = PF.create(31, 31), a = f * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), m = 15, dot = (u, v, k) => PF.px(p, Math.round(m + u * c - v * s), Math.round(m + u * s + v * c), k);
+  for (let u = -12; u <= 11; u += 0.4) for (let v = -0.8; v <= 1; v += 0.4) dot(u, v, EML_LOG[v < 0 ? 4 : 2]);
+  for (let v = -2; v <= 9; v += 0.35) for (let u = 4 - Math.max(0, v) * 0.22; u <= 10.4 + Math.max(0, v - 2) * 0.28; u += 0.35) dot(u, v, v > 7.4 ? '#ffffff' : v > 6 ? '#dfe8fa' : v < 0 ? '#3c4058' : u < 6 ? '#6c7490' : '#98a4c0');
+  for (let u = -12; u < -8; u += 0.4) dot(u, 0, '#d83c44');
+  return PF.outline(p, { ink: '#0e0a18', amount: 0.85 });
+}
+function mkEmlPike(f) {   // green, spotted, its long jaw open, a small gold crown on
+  const p = PF.create(40, 34), a = [-0.7, 0, 0.7][f], c = Math.cos(a), s = Math.sin(a), G = ['#123c34', '#1f6e4c', '#3ca860', '#8cdc78', '#e8ffc0'], at = (u, v) => [20 + u * c - v * s, 17 + u * s + v * c], B = u => 1.6 * Math.sin((u + 12) / 24 * Math.PI) * (f === 1 ? -1.6 : -1);
+  for (const q of [-1, 1]) { const A = at(-10, B(-10)), T = at(-17, B(-10) + q * 5), N = at(-13, B(-10)); PF.poly(p, [A, T, N], ['#7c1e14', '#d8442a', '#ff8a4c'], {}); }
+  { const A = at(-7, B(-7) - 2.4), T = at(-10, B(-7) - 7), N = at(-3, B(-3) - 3); PF.poly(p, [A, T, N], ['#7c1e14', '#d8442a', '#ff8a4c'], {}); } { const A = at(1, B(1) + 2.6), T = at(-2, B(1) + 7.4), N = at(4, B(4) + 3); PF.poly(p, [A, T, N], ['#7c1e14', '#d8442a', '#ff8a4c'], {}); }
+  for (let u = -11; u <= 8; u += 0.5) { const [x, y] = at(u, B(u)), r = 1.6 + 2.7 * Math.sin(Math.min(1, (u + 12) / 15) * Math.PI / 2); PF.ellipse(p, x, y, r, r, G, { rim: false, bias: 0.34 }); }
+  for (const g of [-1, 1]) { const A = at(7, B(7) + g * 1.4), T = at(16, B(12) + g * 2.6 - 0.4); PF.capsule(p, A[0], A[1], T[0], T[1], 2, 0.9, G, { rim: false, bias: g < 0 ? 0.5 : 0.3 }); }
+  for (let u = -9; u < 7; u += 2.6) for (const v of [-1.4, 0.8]) { const [x, y] = at(u + (v > 0 ? 1.2 : 0), B(u) + v); PF.px(p, x, y, G[4]); PF.px(p, x + 1, y, G[3]); }
+  for (let u = -9; u < 8; u += 0.5) { const [x, y] = at(u, B(u) + 3); if (PF.get(p, Math.floor(x), Math.floor(y))) PF.px(p, x, y, '#f4f0c8'); }
+  { const [x, y] = at(8, B(8) - 1.6); PF.px(p, x, y, '#ffe060'); PF.px(p, x + 1, y, '#1a0a14'); PF.px(p, x, y - 1, '#ffe060'); for (const [d, e] of [[-2, -4], [-1, -3], [0, -5], [1, -3], [2, -4], [-2, -3], [2, -3], [0, -3], [0, -4]]) PF.px(p, x + d, y + e, e < -3 ? '#fff0a0' : '#f0b028'); }
+  return PF.outline(p, { ink: '#0c1420', amount: 0.82 });
+}
+const EML_ABC = { В: ['1111.', '1...1', '1...1', '1111.', '1...1', '1...1', '1111.'], Ё: ['.1.1.', '11111', '1....', '1111.', '1....', '1....', '11111'], Д: ['..11.', '.1.1.', '.1.1.', '.1.1.', '.1.1.', '11111', '1...1'], Р: ['1111.', '1...1', '1...1', '1111.', '1....', '1....', '1....'], А: ['.111.', '1...1', '1...1', '11111', '1...1', '1...1', '1...1'],
+  Т: ['11111', '..1..', '..1..', '..1..', '..1..', '..1..', '..1..'], О: ['.111.', '1...1', '1...1', '1...1', '1...1', '1...1', '.111.'], П: ['11111', '1...1', '1...1', '1...1', '1...1', '1...1', '1...1'], С: ['.1111', '1....', '1....', '1....', '1....', '1....', '.1111'], Н: ['1...1', '1...1', '1...1', '11111', '1...1', '1...1', '1...1'],
+  И: ['1...1', '1...1', '1..11', '1.1.1', '11..1', '1...1', '1...1'], Ч: ['1...1', '1...1', '1...1', '.1111', '....1', '....1', '....1'], Х: ['1...1', '1...1', '.1.1.', '..1..', '.1.1.', '1...1', '1...1'], '!': ['1', '1', '1', '1', '1', '.', '1'] };
+function mkEmlWord(f) {
+  const E = f > 2 ? '#8a5a2c' : '#3aa864', B = f > 2 ? '#fff4dc' : '#eafff0', I = f > 2 ? '#5a2408' : '#14503a';
+  const G = [...['ВЁДРА!', 'ТОПОР!', 'САНИ!', 'АПЧХИ!'][f]].map(c => EML_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), m = (w + 10) >> 1;
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) if (!((x === 0 || x === w + 7) && (y === 0 || y === 12))) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B);
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? E : B);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; } return PF.outline(p);
+}
+function mkEmlLog(f) {
+  const p = PF.create(13, 9);
+  if (!f) { PF.capsule(p, 3, 4, 10, 4, 2.4, 2.4, EML_LOG); PF.ellipse(p, 3, 4, 1.8, 2.3, EML_END, { rim: false, bias: 0.6 }); PF.px(p, 3, 4, EML_LOG[1]); } else { PF.poly(p, [[1, 6], [3, 2], [12, 2], [10, 6]], EML_END, {}); PF.poly(p, [[1, 6], [10, 6], [10, 7.6], [1, 7.6]], EML_LOG, {}); }
+  return PF.outline(p);
+}
+function mkKalach() {   // a round of white bread with a handle, like a padlock
+  const p = PF.create(18, 17), K = ['#7c3c14', '#b86a24', '#e09a40', '#f8cc78', '#fff2c4'];
+  for (let i = 0; i <= 16; i++) { const a = Math.PI * i / 16; PF.ellipse(p, 9 - Math.cos(a) * 5, 8 - Math.sin(a) * 5, 1.5, 1.5, K, { rim: false }); }
+  PF.ellipse(p, 9, 11, 7, 4.2, K, { bias: 0.52 }); for (let i = -4; i <= 4; i++) { PF.px(p, 9 + i, 10 + Math.abs(i) * 0.3, '#fffbe8'); PF.px(p, 9 + i, 11 + Math.abs(i) * 0.3, K[1]); } for (const x of [5, 8, 12]) PF.px(p, x, 9, '#ffffff');
+  return PF.outline(p, { ink: '#2a1010', amount: 0.8 });
+}
+function mkEmelya(f) {   // the find: a little stove puffing
+  const p = PF.create(26, 27), q = castBlocks({ w: 26, h: 26, x: 13, y: 18, k: 0.56, grain: 0.3 }, emlBlocks(0), Math.PI * 0.34, (id, n, u, v, z) => id[0] === 'l' && id[1] === 'o' ? [EML_LOG, 0] : id === 'body' && n[1] > 0.5 ? Math.abs(u) < 5.4 && z < 16 ? [EML_FIRE, 0.4 - Math.abs(u) * 0.06] : [EML_TILE, 0.3] : id === 'body' ? [EML_TILE, Math.hypot(v, z - 12.8) < 3.4 ? -0.4 : 0.3] : emlPaint(id, n, u, v, z, 0));
+  q.px.forEach((c, i) => { if (c) p.px[i + 26] = c; }); for (const [x, y] of f ? [[8, 2], [9, 1], [6, 0]] : [[9, 3], [8, 1], [10, 0]]) { PF.px(p, x, y, '#f4f0f8'); PF.px(p, x + 1, y, '#cfc8d8'); } return p;
+}
 // Каравай (the field, C405): `krvloaf`, the great loaf: 0 as it is baked, then three steps each to tall (1–3), low (4–6), wide (7–9), narrow (10–12); `krvtowel`, the embroidered cloth under it; `krvwreath`, flowers on a dancer's head; `krvword`, the line that is sung, and how to
 // dance it: 0 tall (run), 1 low (stand), 2 wide (to them), 3 narrow (to the loaf), 4 choose, 5 in tune, 6 out of tune; `krvnote`, a line in tune (0), out of tune (1), not sung yet (2); `krvslice`, a slice of it; `krvicon`, a small one
 const KRV_BREAD = ['#4a2008', '#7a3c10', '#a85a18', '#cf7e26', '#eaa23c', '#f8c868', '#ffe8a8'];
@@ -14194,6 +14320,7 @@ const SPRITES = {
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
   slmbed:    { n: 4, make: mkSlmBed }, slmpillow: { n: 4, make: mkSlmPillow }, slmgiant: { n: 6, make: mkSlmGiant }, slmcloud: { n: 3, make: mkSlmCloud }, slmstar: { n: 4, make: mkSlmStar },   // Летал во сне
+  emelya:    { n: 2, make: mkEmelya }, emlstove: { n: 64, make: mkEmlStove }, emlquilt: { n: 1, make: mkEmlQuilt }, emlsled: { n: 16, make: mkEmlSled }, emlpail: { n: 4, make: mkEmlPail }, emlaxe: { n: 8, make: mkEmlAxe }, emlpike: { n: 3, make: mkEmlPike }, emlword: { n: 4, make: mkEmlWord }, emllog: { n: 2, make: mkEmlLog }, kalach: { n: 1, make: mkKalach },   // Емелина печь
   koschei:   { n: 2, make: mkKoschei }, koschest: { n: 3, make: mkKosChest }, koshare: { n: 7, make: mkKosHare }, kosduck: { n: 4, make: mkKosDuck }, kosegg: { n: 5, make: mkKosEgg }, kosneedle: { n: 4, make: mkKosNeedle }, kosman: { n: 3, make: mkKosMan },   // Кощеев ларец
   knights:   { n: 3, make: mkKnights }, btrman: { n: 8, make: mkBtrMan }, btrdad: { n: 6, make: mkBtrDad }, btrcrest: { n: 4, make: mkBtrCrest },   // Тридцать три богатыря
   suma:      { n: 3, make: mkSuma }, dvolad: { n: 16, make: mkDvoLad },   // Двое из сумы
