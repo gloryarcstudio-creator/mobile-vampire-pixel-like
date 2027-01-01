@@ -244,6 +244,12 @@ const CONFIG = {
           // foe not for `again` s, throws it out, and shots break on it (`w`: how thick it is). `grow`: more damage by the minute; `guard`: s when nobody can hurt him as it opens
           bayun: { way: 180, rest: 0.7, grow: 0.14, guard: 0.45, song: { r: 88, v: 240, cone: 0.5, dmg: 12, kb: 95, daze: 0.4 }, tale: { r: 74, n: 6, nap: 1.8, elite: 0.5, slow: 1.6 },
                    chain: { keep: 9, wait: 0.45, r: 56, w: 7, open: 0.25, hold: 1.1, again: 0.7, dmg: 15, kb: 45, daze: 0.4 } },
+          // Пострел (stat scamp), a boy who is everywhere at once: he runs through between two foes no more than `gap` apart (edge to edge), each within `reach` of him, and both rush at him and knock their heads together: dmg (`grow`: more by the
+          // minute), an elite × `big`, a guardian × `boss` (neither is moved), others within `r` × `share`; `daze` s dizzy, thrown `kb` apart. At the least `beat` s between two such, the same foe again after `again` s; nobody can hurt him for
+          // `guard` s and he is × `quick` as fast for `dart` s. After `need` of them, with `least` foes or more within `look`, they play «Ручеёк» with him: the nearest `most` hop into two rows before him, `first` off and `step` from pair to pair,
+          // `side` to either side, hands held up, for `stay` s. He runs through: nobody can hurt him in there (`wide`), each pair he has passed knocks heads × `more`. Through to the end: `mend` health, × `quick` as fast for `glad` s. Strayed `out` from it: the rest let go, `loose` s dizzy
+          scamp: { gap: 56, reach: 42, slant: 0.45, back: 3.5, rush: 0.13, dmg: 20, grow: 0.14, big: 1.5, boss: 2.5, r: 22, share: 0.5, kb: 60, daze: 1.3, beat: 0.12, again: 2.2, guard: 0.3, quick: 1.25, dart: 0.6,
+                   need: 5, least: 6, look: 130, most: 10, first: 34, step: 21, side: 15, hop: 0.38, stay: 3.4, wide: 22, more: 1.6, mend: 3, glad: 2.5, out: 40, loose: 0.6 },
           // Леший (stat leshy), the wood goblin of the old tales, as tall as the crowd round him: foes within `near` of him count (an elite `elite`, a guardian `boss`), past the first, at `need` of them (`more` a minute later on, `most` at the most) he is at his full height. He grows from nothing to
           // the full in `up` s, shrinks in `down` s. From the height `least` on every `stride` of his way (`long` more at the full) his foot comes down `ahead` of him, to the left, to the right: all within `r` + `rh` × his height are struck for
           // `dmg` + `per` × his height (`grow`: more by the minute), an elite × `big`, a guardian × `boss2`, thrown `kb`, `daze` s dizzy. His bark takes up to `bark` of every wound. At the full height, every `rest` s at most, he hoots:
@@ -2756,7 +2762,7 @@ const PASSIVES = {
   feather: { name: 'Перо буревестника', icon: 'iFeather', max: 3, stat: 'feather', per: 1, dashes: 3, free: true, text: 'Рывок перезаряжается на 15% быстрее и рассекает врагов на пути. Не занимает место под предмет' },
 };
 
-const BASE_STATS = { uzda: 0, leshy: 0, zhmur: 0, crock: 0, apple: 0, kolob: 0, pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
+const BASE_STATS = { scamp: 0, uzda: 0, leshy: 0, zhmur: 0, crock: 0, apple: 0, kolob: 0, pyatak: 0, pave: 0, mitten: 0, bayun: 0, clew: 0, goat: 0, comb: 0, clack: 0, yawn: 0, gild: 0, beads: 0, tale: 0, vanka: 0, solo: 0, yoke: 0, hat: 0, quilt: 0, glass: 0, cuckoo: 0, leafHeap: 0, dollMelt: 0, horn: 0, augerMore: 0, augerSpin: 0, plantain: 0, tumbleMore: 0, tumbleHead: 0, pipeMore: 0, pipeFeed: 0, veil: 0, crownSelf: 0, crownSplit: 0, stasis: 0, lassoMore: 0, lassoSpin: 0, weasel: 0, bubbleMore: 0, bubbleDrift: 0, trap: 0, stakeMore: 0, stakeTwin: 0, spill: 0, kiteLen: 0, kiteSlow: 0, temper: 0, ravenCut: 0, ravenChain: 0, dread: 0, pegMore: 0, threadW: 0, evade: 0, soulCap: 0, soulPierce: 0, ignite: 0, sporeStacks: 0, sporeReach: 0, kit: 0, sage: 0, beeCount: 0, beeHop: 0, might: 1, speed: 1, cd: 1, dur: 1, maxHp: 100, magnet: 1, regen: 0, armor: 0, area: 1, growth: 1, greed: 1, crit: 0, amount: 0, feather: 0, petMight: 0, revives: 0, duskMight: 0, bigMight: 0, runeLure: 0, runeMight: 0, slingHops: 0, gustGather: 0, gustBack: 0, wellHeal: 0, wellSlow: 0, bladeCount: 0, bladeSwing: 0, zapChain: 0, zapArc: 0, beamLen: 0, beamFork: 0, rerolls: 1, banishes: 1, idolLure: 0, idolLife: 0, luck: 0, grace: 0, revenge: 0, shell: 0, omenEarly: 0, omenPick: 0, trailLife: 0, flailRun: 0, flailLen: 0, mark: 0, vineSip: 0, vineJump: 0, dashMore: 0, discEdge: 0, discLife: 0, forge: 0, shove: 0 };
 
 // Shrine: permanent upgrades bought with gold between runs. Each level adds `per` to `stat`.
 // cost(level) is the price of reaching that level (1-based).
@@ -3739,6 +3745,13 @@ const HEROES = {
                     ['+', 'Тогда катится сквозь толпу: враги летят кеглями, снаряды ломаются, самого не достать'],
                     ['-', 'Здоровья на 15 меньше']],
             mods: { kolob: 1, maxHp: -15 } },
+  // Пострел (C401), «наш пострел везде поспел»: a boy who slips through between two foes, and they knock their heads together behind his back; after five the crowd plays the old game «Ручеёк» with him, pairs with their hands
+  // held up, and he runs through under them (`scamp`; CONFIG.hero.scamp)
+  scamp: { name: 'Пострел', sprite: 'scamp', weapon: 'oxo', cost: 400, alt: 150,
+            perks: [['+', 'Прошмыгнёт между двумя врагами, и они стукнутся лбами'],
+                    ['+', 'После пяти таких пар толпа играет с ним в ручеёк: встаёт парами, руки вверх. Беги под ними до конца: никто не тронет, а пары стукаются одна за другой'],
+                    ['-', 'Здоровья на 15 меньше']],
+            mods: { scamp: 1, maxHp: -15 } },
   // Леший (C392), the wood goblin of the old tales: as tall as the trees in the forest and lower than the grass in the field. The thicker the crowd round him, the taller he is, and each step falls on their heads; at his full height
   // he hoots, and they lose their way; with nobody near he is too small to be hit (`leshy`; CONFIG.hero.leshy)
   leshy: { name: 'Леший', sprite: 'leshy', weapon: 'resheto', cost: 400, alt: 150,
@@ -3825,6 +3838,7 @@ const TIPS = {
   prop:   { run: true, text: 'Разбей фонарь оружием или на бегу: внутри зелье, золото или свиток' },
   chalk: { run: true, text: 'Обережный мел: враги не переступят черту, она их жжёт, а выстрелы рассыпаются о неё. Под конец черта вспыхнет и отбросит толпу: тогда уходи. Стражам и Владыке черта не помеха' },
   comb:   { run: true, text: 'Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу' },
+  scamp:  { run: true, text: 'Прошмыгни между двумя врагами, и они стукнутся лбами! Пять пар, и толпа встанет ручейком: пробеги под руками до самого конца' },
   leshy:  { run: true, text: 'Враги рядом, и Леший растёт! Не бойся толпы: иди прямо по ней, каждый шаг бьёт оземь. В полный рост он крикнет «Ау!», и враги забродят кругами' },
   crock:  { run: true, text: 'Корчага готова! Остановись, когда враги рядом, и она накроет тебя: никто не достанет. Пусть стучат, трещин станет больше. Пойдёшь, и она лопнет, а черепки полетят туда, куда идёшь' },
   kolob:  { run: true, text: 'Колобок: пробеги мимо врага, не дав себя укусить, и над тобой загорится его мордочка. Соберёшь шесть, покатишься сквозь толпу. Стик поворачивает на ходу, а отпустишь, он сам найдёт, где гуще' },

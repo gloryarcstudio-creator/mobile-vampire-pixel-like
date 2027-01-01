@@ -3148,6 +3148,49 @@ function mkLeshy(n) {
   if (tall > 2) { const x = hx - 0.6 * z, y = hy - 6.4 * z; PF.ellipse(p, x, y, 2.6 * z, 1.1 * z, LSHBARK); PF.ellipse(p, x, y - 0.9 * z, 1.4 * z, 0.9 * z, ['#3a5a8a', '#6a9ad8', '#b8dcff']); PF.ellipse(p, x + 1.2 * z, y - 1.7 * z, 0.8 * z, 0.7 * z, ['#3a5a8a', '#6a9ad8', '#b8dcff']); PF.px(p, x + 1.4 * z, y - 1.8 * z, ink); PF.px(p, x + 2.2 * z, y - 1.6 * z, '#ffb03a'); }
   return PF.outline(p, { ink });
 }
+// Пострел (C401), «наш пострел везде поспел»: a copper-haired, freckled boy, barefoot, in his grandfather's cornflower caftan, much too long, its sleeves rolled up and its tails flying; a catapult in the sash, a lump of chalk in his hand:
+// frames 0–3 he walks, 4–5 stands, 6–7 darts, bent low
+const SCPCOAT = ['#1a1f5c', '#2a3f9c', '#3f66d4', '#6a96f2', '#aecbff'], SCPHAIR = ['#6a1e0c', '#a83a12', '#dc6420', '#ff9a42', '#ffc98a'], SCPLINE = ['#b8741c', '#eab03a', '#ffe07a'], SCPRED = ['#8a1c34', '#d0344a', '#ff7a7a'];
+function mkScamp(n) {
+  const p = PF.create(34, 34), low = n > 5, f = low ? (n === 6 ? 0 : 2) : n, { walk, sw, b, flow } = heroGait(f), ink = '#150d1c', y0 = low ? 10 : 8, dx = low ? 2.6 : 0, fl = low ? 3 : flow, w = low ? (n === 6 ? 2.8 : -2.4) : sw;
+  // the tails behind him, lined with yellow
+  PF.poly(p, [[12.8, y0 + 13 + b], [18, y0 + 13 + b], [17.4, y0 + 20 + b], [11.4 - fl * 1.5, y0 + 20.4 + b - (low ? 2.4 : 0)], [10 - fl * 1.2, y0 + 17.6 + b - (low ? 2 : 0)]], SCPLINE, { bias: 0.35 });
+  // bare legs in short trousers
+  PF.capsule(p, 15.6, y0 + 18 + b, 15.2 - w, y0 + 22.2, 1.3, 1.1, R.skin.slice(0, 3)); PF.capsule(p, 18.6, y0 + 18 + b, 18.8 + w, y0 + 22.2, 1.3, 1.1, R.skin);
+  PF.ellipse(p, 16 - w, y0 + 23, 1.9, 1, R.skin.slice(0, 3)); PF.ellipse(p, 19.8 + w, y0 + 23 - (walk && w > 1 ? 0.6 : 0), 2, 1, R.skin);
+  PF.capsule(p, 15.6, y0 + 16.6 + b, 15.4 - w * 0.4, y0 + 19 + b, 1.7, 1.6, ['#3a2430', '#5e3e48', '#846064']); PF.capsule(p, 18.6, y0 + 16.6 + b, 18.7 + w * 0.4, y0 + 19 + b, 1.7, 1.6, ['#3a2430', '#6c4a52', '#9a7676']);
+  // the far sleeve
+  if (low) { PF.capsule(p, 14.6, y0 + 10.6 + b, 9.6, y0 + 9.4 + b, 1.7, 1.6, SCPCOAT.slice(0, 3)); PF.ellipse(p, 8, y0 + 9 + b, 1.2, 1.1, R.skin); }
+  else { PF.capsule(p, 14.2, y0 + 10.6 + b, 12.8 - sw * 0.6, y0 + 14 + b, 1.7, 1.7, SCPCOAT.slice(0, 3)); PF.ellipse(p, 12.4 - sw * 0.7, y0 + 15.8 + b, 1.2, 1.1, R.skin); }
+  // the shirt and the caftan over it
+  PF.poly(p, [[14.2 + dx * 0.6, y0 + 9 + b], [20 + dx * 0.7, y0 + 9 + b], [20.4 + dx * 0.3, y0 + 13 + b], [20.4, y0 + 17.6 + b], [14, y0 + 17.6 + b], [13.6, y0 + 13 + b]], ['#c8b8a0', '#efe2c8', '#fff8e6'], { bias: 0.6 });
+  PF.poly(p, [[13.8 + dx * 0.6, y0 + 8.8 + b], [17.8 + dx * 0.7, y0 + 8.8 + b], [17.4, y0 + 13 + b], [17.2, y0 + 19.4 + b], [11.6 - fl * 0.9, y0 + 19.4 + b - (low ? 1.6 : 0)], [12.6, y0 + 13 + b]], SCPCOAT, { vShade: 0.4, bias: 0.5 });
+  PF.poly(p, [[19.4 + dx * 0.7, y0 + 9 + b], [21 + dx * 0.7, y0 + 9.4 + b], [21.4 + dx * 0.2, y0 + 13 + b], [21.8 + flow * 0.3, y0 + 18.6 + b], [19.8, y0 + 18.6 + b]], SCPCOAT.slice(1), { bias: 0.5 });
+  PF.line(p, 17.6 + dx * 0.4, y0 + 10 + b, 17.2, y0 + 19 + b, SCPLINE[1]);
+  for (const [x, y] of [[13, 16.6], [14, 16.6], [13, 17.6], [14, 17.6]]) PF.px(p, x, y0 + y + b, SCPRED[1]); PF.px(p, 12, y0 + 16.6 + b, SCPRED[2]);   // a patch
+  PF.line(p, 13, y0 + 14.6 + b, 21, y0 + 14.6 + b, SCPRED[1]); PF.line(p, 13, y0 + 15.4 + b, 21, y0 + 15.4 + b, SCPRED[0]);   // the sash
+  // the catapult behind it
+  PF.line(p, 15.4, y0 + 15 + b, 14.8, y0 + 12.4 + b, '#5c3416'); PF.line(p, 14.8, y0 + 12.4 + b, 13.2, y0 + 10.8 + b, '#a8702e'); PF.line(p, 14.8, y0 + 12.4 + b, 16.2, y0 + 10.6 + b, '#a8702e');
+  // head
+  const hx = 17.8 + dx, hy = y0 + 4.6 + b + (low ? 1.4 : 0);
+  PF.ellipse(p, hx, hy, 4.5, 4.3, R.skin, { bias: 0.62, rim: false }); PF.ellipse(p, hx - 3.4, hy + 0.9, 1.1, 1.3, R.skin);
+  PF.ellipse(p, hx - 0.9, hy - 2.9, 5.1, 2.9, SCPHAIR, { bias: 0.5 }); PF.capsule(p, hx - 4.3, hy - 1.8, hx - 4.6 - fl * 0.2, hy + 1, 1.7, 1.2, SCPHAIR); PF.capsule(p, hx + 1.4, hy - 3, hx + 4.2, hy - 1.8, 1.4, 1, SCPHAIR.slice(1));
+  PF.capsule(p, hx - 1, hy - 5.2, hx - 2.4 - fl * 0.4, hy - 7, 1.1, 0.5, SCPHAIR.slice(1)); PF.capsule(p, hx - 4.6, hy - 3.4, hx - 6.4 - fl * 0.3, hy - 3.8, 1, 0.5, SCPHAIR.slice(1));   // a cowlick
+  for (const [x, y] of [[-4, -3], [-1, -4], [1, -3], [2, -5], [-3, -1]]) PF.px(p, hx + x, hy + y, SCPHAIR[x % 2 ? 1 : 3]);
+  // a goose feather behind his ear
+  PF.capsule(p, hx - 3.6, hy - 1.4, hx - 7.4 - fl * 0.3, hy - 6.6, 0.8, 1.3, ['#8fa2c8', '#dfe8f6', '#ffffff']); PF.line(p, hx - 3, hy - 0.8, hx - 6.6 - fl * 0.3, hy - 5.6, '#8fa2c8');
+  if (f === 5) { PF.line(p, hx + 0.6, hy + 0.4, hx + 1.6, hy + 0.4, ink); PF.line(p, hx + 3, hy + 0.4, hx + 3.6, hy + 0.4, ink); }
+  else for (const x of [1, 3]) { PF.px(p, hx + x, hy - 0.6, ink); PF.px(p, hx + x, hy + 0.4, ink); }
+  for (const [x, y] of [[0, 1.6], [-1, 2.4], [3, 1.6]]) PF.px(p, hx + x, hy + y, '#c8683c');   // freckles
+  PF.px(p, hx + 1, hy + 2.6, '#8a2c2c'); PF.px(p, hx + 2, hy + 2.6, '#ffffff'); PF.px(p, hx + 3, hy + 2.4, '#8a2c2c'); PF.px(p, hx + 4.4, hy + 1, R.skin[3]);
+  // the near sleeve, a thick roll at the elbow, the chalk
+  if (low) { PF.capsule(p, 15.6, y0 + 11 + b, 11.4, y0 + 12.4 + b, 1.9, 1.9, SCPCOAT.slice(1)); PF.ellipse(p, 10.4, y0 + 12.6 + b, 1.5, 1.9, SCPLINE); PF.ellipse(p, 8.6, y0 + 12.6 + b, 1.3, 1.2, R.skin); PF.px(p, 7, y0 + 12 + b, '#ffffff'); PF.px(p, 7, y0 + 13 + b, '#dfe8f6'); }
+  else {
+    const ex = 16.6 + sw * 0.4, hx2 = 19.8 + sw * 0.5, hy2 = y0 + 14 + b; PF.capsule(p, 15.4, y0 + 10.8 + b, ex, y0 + 13.4 + b, 1.9, 1.9, SCPCOAT.slice(1)); PF.ellipse(p, ex + 0.9, y0 + 14 + b, 1.7, 1.7, SCPLINE);
+    PF.capsule(p, ex + 1.6, y0 + 14.2 + b, hx2, hy2, 1, 1, R.skin.slice(1)); for (const [x, y, c] of [[1.4, -1.4, '#ffffff'], [2.2, -1.4, '#ffffff'], [1.4, -0.4, '#dfe8f6'], [2.2, -2.2, '#ffffff']]) PF.px(p, hx2 + x, hy2 + y, c);
+  }
+  return PF.outline(p, { ink });
+}
 // Горшеня (C383), the potter: a sturdy fellow in a blue-green shirt and a clay-stained apron, a straw-coloured bowl cut with a strap round it, a short beard; on his back, as tall as he is, the pot of the moment:
 // frames 0–5 (0–3 he walks, 4–5 stands) with a fired and painted one, +6 with a lump of clay, +12 with a pot half thrown, +18 with a raw one
 const CRKCLAY = ['#4e1a12', '#84301a', '#ae4c24', '#cf6c34', '#ec9654', '#ffc890'], CRKRAW = ['#3e3c4a', '#64626e', '#8e8c98', '#b6b4be', '#dedce4'], CRKSLIP = '#fff0cc', CRKBLUE = '#2f6cc0',
@@ -4162,6 +4205,14 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iScamp: p => {   // Пострел: the grin under the tufts
+    PF.poly(p, [[3, 16], [4, 12.6], [13, 12.6], [14, 16]], SCPCOAT, { bias: 0.5 }); PF.poly(p, [[7, 12.6], [11, 12.6], [9, 15.4]], ['#c8b8a0', '#efe2c8', '#fff8e6']);
+    PF.ellipse(p, 9, 8.4, 5.4, 5, R.skin, { bias: 0.62, rim: false }); PF.ellipse(p, 3.8, 9.6, 1.2, 1.5, R.skin);
+    PF.ellipse(p, 8.2, 4.4, 5.8, 3, SCPHAIR, { bias: 0.5 }); PF.capsule(p, 3.8, 5.4, 3.4, 8.4, 1.7, 1.1, SCPHAIR); PF.capsule(p, 10.4, 4.2, 13.4, 5.6, 1.5, 1, SCPHAIR.slice(1)); PF.capsule(p, 8, 2, 6.6, 0.4, 1.1, 0.5, SCPHAIR.slice(1));
+    PF.capsule(p, 4, 6.4, 1.2, 1.2, 0.8, 1.2, ['#8fa2c8', '#dfe8f6', '#ffffff']); for (const [x, y] of [[6, 4], [9, 3], [11, 4]]) PF.px(p, x, y, SCPHAIR[3]);
+    for (const x of [8, 12]) { PF.px(p, x, 7, '#150d1c'); PF.px(p, x, 8, '#150d1c'); } for (const [x, y] of [[6, 10], [7, 9], [13, 10]]) PF.px(p, x, y, '#c8683c');
+    PF.line(p, 8, 11, 12, 11, '#ffffff'); PF.px(p, 7, 10, '#8a2c2c'); PF.px(p, 13, 10, '#8a2c2c'); PF.line(p, 8, 12, 12, 12, '#8a2c2c');
   },
   iLeshy: p => {   // Леший: his face among the moss, two twigs of rowan
     for (const [a, x] of [[-1, 5.4], [1, 11.4]]) { PF.capsule(p, x, 5, x + a * 2, 1.6, 0.8, 0.6, LSHBARK.slice(1)); PF.capsule(p, x + a * 1.2, 3, x + a * 3.6, 2.8, 0.6, 0.4, LSHBARK.slice(1)); PF.ellipse(p, x + a * 4, 3, 1.1, 1.1, LSHSASH); PF.ellipse(p, x + a * 1.8, 1, 1.2, 0.8, LSHMOSS.slice(2)); }
@@ -13971,6 +14022,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   bayun: { n: 14, make: mkBayun },   // Кот учёный
+  scamp: { n: 8, make: mkScamp },   // Пострел
   leshy: { n: 30, make: mkLeshy },   // Леший
   gorshenya: { n: 24, make: mkGorshenya }, crkpot: { n: 15, make: mkCrkpot }, crkbit: { n: 48, make: mkCrkbit },   // Горшеня
   kolobok: { n: 32, make: mkKolobok }, kolface: { n: 12, make: mkKolface },   // Колобок
@@ -14388,7 +14440,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { leshy: [...LSHBARK, ...LSHBIRCH, ...LSHFACE, ...LSHSASH, '#140c10', '#a85a34', '#d88a54', '#f6bc84', '#ffe0b8', '#ffffc8', '#d8ff5a', '#2a4a10', '#2e2632', '#3a5a8a', '#6a9ad8', '#b8dcff', '#ffb03a', '#c8b89c', '#f6ecd6', '#ffffff'],
+const ALT_KEEP = { scamp: [...SCPHAIR, ...SCPLINE, ...SCPRED, ...R.skin, '#150d1c', '#ffffff', '#dfe8f6', '#8fa2c8', '#c8b8a0', '#efe2c8', '#fff8e6', '#c8683c', '#8a2c2c', '#5c3416', '#a8702e', '#3a2430', '#5e3e48', '#846064', '#6c4a52', '#9a7676'], leshy: [...LSHBARK, ...LSHBIRCH, ...LSHFACE, ...LSHSASH, '#140c10', '#a85a34', '#d88a54', '#f6bc84', '#ffe0b8', '#ffffc8', '#d8ff5a', '#2a4a10', '#2e2632', '#3a5a8a', '#6a9ad8', '#b8dcff', '#ffb03a', '#c8b89c', '#f6ecd6', '#ffffff'],
   gorshenya: [...CRKCLAY, ...CRKRAW, ...CRKHAIR, ...CRKAPRON, CRKSLIP, CRKBLUE, '#160c10', '#5c3416', '#a8702e', '#a8283a', '#ffd45a', '#7a4a1c', '#8a3a24', '#8a2c2c', '#f08a7a', '#6e4a22', '#a87c3e', '#dcb468', '#f0cc80'],
   kolobok: [...KOLCRUST, ...KOLBAST, ...KOLCRUMB, '#ffffff', '#fff6e0', '#d8d0e0', '#1a0c10', '#f0705a', '#e88a50', '#c8841e', '#ffd45a', '#fff0a8', '#8a9a3a', '#ffe48a', '#efe2c4', '#3a0a14', '#ff7a78'],
   kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],

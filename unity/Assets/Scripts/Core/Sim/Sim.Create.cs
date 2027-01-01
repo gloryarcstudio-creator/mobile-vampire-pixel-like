@@ -529,6 +529,7 @@ namespace Twilight.Core
                 zhm = null, zhmT = CONFIG.hero.zhmur.first, zhmN = 0, zhmCaught = 0, zhmWon = 0, zhmBest = 0, zhmGot = 0, zhmShots = 0, zhmKills = 0, zhmMend = 0,   // Платок для жмурок
                 mol = null, molT = CONFIG.hero.apple.first, molYoung = -9, molSnd = -9, molN = 0, molKids = 0, molTags = 0, molAll = 0, molBest = 0, molGrew = 0, molShots = 0, molMend = 0,   // Молодильное яблоко
                 pyt = null, pytT = CONFIG.hero.pyatak.first, pytSafe = -9, pytN = 0, pytSaved = 0, pytFells = 0, pytSlips = 0, pytRolls = 0, pytPicks = 0, pytHits = 0, pytKills = 0, pytBest = 0, pytMend = 0, pytGold = 0,   // Неразменный пятак
+                scp = null, scpRow = null, scpN = 0, scpHits = 0, scpKills = 0, scpRows = 0, scpIn = 0, scpPast = 0, scpFull = 0, scpBest = 0,   // Пострел
                 lsh = null, lshSteps = 0, lshHits = 0, lshKills = 0, lshHoots = 0, lshLed = 0, lshShots = 0, lshOver = 0, lshFull = 0, lshBest = 0,   // Леший
                 crk = null, crkBits = new List<CrkBit>(), crkN = 0, crkScare = 0, crkRaps = 0, crkShots = 0, crkFull = 0, crkHits = 0, crkCuts = 0, crkKills = 0, crkBest = 0, crkLeg = 0,   // Горшеня
                 kol = null, kolSlips = 0, kolN = 0, kolHits = 0, kolBowl = 0, kolKills = 0, kolShots = 0, kolStrikes = 0, kolBest = 0,   // Колобок

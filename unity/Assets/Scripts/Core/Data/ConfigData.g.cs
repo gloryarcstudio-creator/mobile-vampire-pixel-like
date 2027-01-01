@@ -562,6 +562,42 @@ namespace Twilight.Core
                             daze = 0.4,
                         },
                     },
+                    scamp = new CfgHeroScamp
+                    {
+                        gap = 56.0,
+                        reach = 42.0,
+                        slant = 0.45,
+                        back = 3.5,
+                        rush = 0.13,
+                        dmg = 20.0,
+                        grow = 0.14,
+                        big = 1.5,
+                        boss = 2.5,
+                        r = 22.0,
+                        share = 0.5,
+                        kb = 60.0,
+                        daze = 1.3,
+                        beat = 0.12,
+                        again = 2.2,
+                        guard = 0.3,
+                        quick = 1.25,
+                        dart = 0.6,
+                        need = 5.0,
+                        least = 6.0,
+                        look = 130.0,
+                        most = 10.0,
+                        first = 34.0,
+                        step = 21.0,
+                        side = 15.0,
+                        hop = 0.38,
+                        stay = 3.4,
+                        wide = 22.0,
+                        more = 1.6,
+                        mend = 3.0,
+                        glad = 2.5,
+                        @out = 40.0,
+                        loose = 0.6,
+                    },
                     leshy = new CfgHeroLeshy
                     {
                         near = 62.0,
@@ -6220,6 +6256,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                scamp = 0.0,
                 uzda = 0.0,
                 leshy = 0.0,
                 zhmur = 0.0,
@@ -10193,6 +10230,25 @@ namespace Twilight.Core
                     },
                     mods = new Stats { kolob = 1.0, maxHp = -15.0 },
                 } },
+                { "scamp", new HeroDef
+                {
+                    name = "Пострел",
+                    sprite = "scamp",
+                    weapon = "oxo",
+                    cost = 400.0,
+                    alt = 150.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "Прошмыгнёт между двумя врагами, и они стукнутся лбами" },
+                        new string[]
+                        {
+                            "+",
+                            "После пяти таких пар толпа играет с ним в ручеёк: встаёт парами, руки вверх. Беги под ними до конца: никто не тронет, а пары стукаются одна за другой",
+                        },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { scamp = 1.0, maxHp = -15.0 },
+                } },
                 { "leshy", new HeroDef
                 {
                     name = "Леший",
@@ -10491,6 +10547,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "scamp", new TipDef
+                {
+                    run = true,
+                    text = "Прошмыгни между двумя врагами, и они стукнутся лбами! Пять пар, и толпа встанет ручейком: пробеги под руками до самого конца",
                 } },
                 { "leshy", new TipDef
                 {
@@ -11632,7 +11693,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 49.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 50.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

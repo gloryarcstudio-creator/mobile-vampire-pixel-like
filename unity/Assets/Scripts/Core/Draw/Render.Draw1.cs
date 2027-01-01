@@ -716,6 +716,7 @@ namespace Twilight.Core
         if (s.bayun != null) bynGround(s, X, Y);   // Кот учёный
         if (s.pave != null) pavGround(s, X, Y);   // Китоврас
         if (s.kol != null) kolGround(s, X, Y);   // Колобок
+        if (s.scp != null) scpGround(s, X, Y);   // Пострел
         if (s.lsh != null) lshGround(s, X, Y);   // Леший
         if (s.crk != null) crkGround(s, X, Y);   // Горшеня
         if (T(s.combN)) combGround(s, X, Y);   // Гребень Яги

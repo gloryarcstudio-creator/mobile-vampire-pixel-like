@@ -643,6 +643,7 @@ namespace Twilight.Core
         if (s.bayun != null) bynAir(s, X, Y);   // Кот учёный
         if (s.pave != null) pavAir(s, X, Y);   // Китоврас
         if (s.kol != null) kolAir(s, X, Y);   // Колобок
+        if (s.scp != null) scpAir(s, X, Y);   // Пострел
         if (s.lsh != null) lshAir(s, X, Y);   // Леший
         if (s.crk != null) crkAir(s, X, Y);   // Горшеня
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
@@ -930,6 +931,7 @@ namespace Twilight.Core
             if (T(s.mntN)) foreach (var e in s.enemies) if (T(e.mntSt) && !e.dead) for (int i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits["mantle"].len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits["mantle"].len * i / 7), 46, 0.7);   // Элита в мантии
             foreach (var e in s.enemies) if (e.trait == "toy" && !e.dead && !e.under && e.blink == null && e.toySt != "done") light(X(e.x), Y(e.y), e.toySt == "spin" ? 46 : 34, e.toySt == "spin" ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
             if (s.spud != null) light(X(s.spud.x), Y(s.spud.y) - 6, s.spud.left < CONFIG.spud.late ? 54 : 34, 0.8);   // «Горячая картошка»
+            if (s.scpRow != null) foreach (var e in s.enemies) if (!e.dead && e.lasso != null && e.lasso.ph == "scr") light(X(e.x), Y(e.y) - 10, 34, 0.55);   // Пострел: the ribbons of the «ручеёк»
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "tabor" && !e.dead && !e.under && e.blink == null) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits["tabor"].hush ? 0.6 : 0.35); }   // Элита с бубном: the gleam of its jingles
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "leech" && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5); }   // Элита-пиявка: the light it drank glows in it
             for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e]; if (e.trait == "bind" && !e.dead && T(e.links) && T(e.links.Count)) for (var (l_k, i_k) = (e.links, 0); i_k < l_k.Count; i_k++) { var k = l_k[i_k];   // the chains glow in the dark
@@ -1001,6 +1003,7 @@ namespace Twilight.Core
               else if (f.type == "lgland") light(X(f.x), Y(f.y), f.r * PPU * 1.1, (T(f.k) ? 0.95 : 0.6) * (1 - f.t / f.life));
               else if (f.type == "grdclack") light(X(f.x), Y(f.y), T(f.n) ? 64 : 48, 0.9 * (1 - f.t / f.life));
               else if (f.type == "bynsong") { double r = Min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+              else if (f.type == "scpbump") light(X(f.x), Y(f.y), 46, 0.9 * (1 - f.t / f.life));   // Пострел
               else if (f.type == "lshhoot") light(X(s.hero.x), Y(s.hero.y), 150, 0.8 * (1 - f.t / f.life));   // Леший
               else if (f.type == "crkburst") light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));   // Горшеня
               else if (f.type == "kolstrike") light(X(f.x), Y(f.y), 96, 0.9 * (1 - f.t / f.life));   // Колобок

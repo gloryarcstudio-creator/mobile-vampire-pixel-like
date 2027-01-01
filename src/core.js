@@ -153,6 +153,7 @@ function createGame(seed, opts = {}) {
     zhm: null, zhmT: CONFIG.hero.zhmur.first, zhmN: 0, zhmCaught: 0, zhmWon: 0, zhmBest: 0, zhmGot: 0, zhmShots: 0, zhmKills: 0, zhmMend: 0,   // Платок для жмурок: the game on, s till the next; games, foes caught, games won, the most in one, times he caught the hero, shots on his arms, felled, health
     mol: null, molT: CONFIG.hero.apple.first, molYoung: -9, molSnd: -9, molN: 0, molKids: 0, molTags: 0, molAll: 0, molBest: 0, molGrew: 0, molShots: 0, molMend: 0,   // Молодильное яблоко: the apple about, s till the next, till when he is young himself; apples, foes made children, tagged, times he tagged them all, the most of one apple, grown up again, shots in the juice, health
     pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
+    scp: null, scpRow: null, scpN: 0, scpHits: 0, scpKills: 0, scpRows: 0, scpIn: 0, scpPast: 0, scpFull: 0, scpBest: 0,   // Пострел: what he is about, the «ручеёк»; pairs he slipped between, foes struck, felled, rows, foes in them, pairs passed in them, run through to the end, most foes felled in one
     lsh: null, lshSteps: 0, lshHits: 0, lshKills: 0, lshHoots: 0, lshLed: 0, lshShots: 0, lshOver: 0, lshFull: 0, lshBest: 0,   // Леший: how tall he is; steps that struck, foes struck, felled, hoots, foes led astray, shots broken by the hoot, shots that flew over him, s at his full height, most struck by a step
     crk: null, crkBits: [], crkN: 0, crkScare: 0, crkRaps: 0, crkShots: 0, crkFull: 0, crkHits: 0, crkCuts: 0, crkKills: 0, crkBest: 0, crkLeg: 0,   // Горшеня: his pot, the sherds; how often he hid, after a wound, raps, shots broken, pots rapped to the full, foes the bursts struck, the sherds struck, felled, most raps, the number of the last sherd
     kol: null, kolSlips: 0, kolN: 0, kolHits: 0, kolBowl: 0, kolKills: 0, kolShots: 0, kolStrikes: 0, kolBest: 0,   // Колобок: his song and his roll; foes he got away from, rolls, foes struck, knocked over by those, felled, shots broken, rolls that struck a dozen, most by one
@@ -562,6 +563,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
     * (s.kol && s.kol.R ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+    * (s.scp && s.t < s.scp.go ? CONFIG.hero.scamp.quick : 1)   // Пострел: has just slipped through
     * (s.lsh && s.lsh.small ? CONFIG.hero.leshy.quick : 1)   // Леший: lower than the grass
     * (s.crk && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
     * (s.mol && s.mol.st === 'play' && s.mol.left > 0 ? CONFIG.hero.apple.chase : 1) * (s.molYoung > s.t ? CONFIG.hero.apple.young : 1)   // Молодильное яблоко: he is «it»; young himself
@@ -760,6 +762,7 @@ function stepGame(s, dt, input) {
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
   if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
+  if (s.stats.scamp > 0) scpSystem(s, dt);   // Пострел
   if (s.stats.leshy > 0) lshSystem(s, dt);   // Леший
   if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
   if (s.stats.comb > 0 || s.comb) combSystem(s, dt);   // Гребень Яги
@@ -13893,6 +13896,8 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'skp') { if (!s.enemies.some(e => e.id === L.m && e.skpId === o.id && e.skpSt && !e.dead)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
   if (L.ph === 'lac') { if (o.lacI === L.m) lacFly(s, o, L, dt); else o.lasso = null; return; }   // Кружевница: jerked up on her thread
   if (L.ph === 'krs') { if (!s.krs || s.krs.n !== L.m || s.krs.st === 'gone') skpFree(o, 0.6); return; }   // Карусель на льду: riding in the sledge (krsSystem moves it)
+  if (L.ph === 'scp') { scpRush(s, o, L); return; }   // Пострел: at him, and into each other
+  if (L.ph === 'scr') { scpStand(s, o, L); return; }   // …or in the row, hand in hand
   if (L.ph === 'kol') { kolFly(s, o, L); return; }   // Колобок has knocked it over
   if (L.ph === 'uzd') { if (!s.uzd || s.uzd.id !== L.m) { o.lasso = null; o.under = false; } return; }   // Уздечка: he rides it (uzdSystem moves it)
   if (L.ph === 'zhm') { if (!s.zhm || s.zhm.id !== L.m) { o.lasso = null; o.under = false; } return; }   // Платок для жмурок: he is «it» (zhmSystem moves him)
@@ -17211,6 +17216,121 @@ function pytChange(s, K, P) {   // and the change with it
   addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
   s.events.push('pytback');
 }
+// Пострел: s.scp {n pairs so far towards the next row, at s.t of the last one, go till when he is quick, set: the row is due, but there are too few of them, px, py where he was a step ago}. Two that rush together are held in `e.lasso`, ph 'scp' {t, x0, y0 whence, x1, y1 where they
+// meet, o the id of the other, lead: it is this one that strikes the blow, dmg, k heads in a row}. s.scpRow, the «ручеёк» {id, t, x, y where he was, ux, uy where to, n pairs, past how many he has run through, last when that was, far how far he has got, hit felled in it};
+// those in it are held in `e.lasso`, ph 'scr' {t, m the row's id, i which pair, k −1 | 1 the side, x0, y0 whence, x1, y1 its place}. A foe has e.scpT: till when it can't be paired again
+const SCP_KEYS = ['scpN', 'scpHits', 'scpKills', 'scpRows', 'scpIn', 'scpPast', 'scpFull', 'scpBest'];
+const scpFit = (s, e) => goatFair(e) && !e.lasso && !e.bub && !e.net && !e.pile && !(e.scpT > s.t);
+const scpMoves = e => lassoable(e, 99);   // who can be made to run: a plain foe
+function scpSystem(s, dt) {
+  const K = CONFIG.hero.scamp, h = s.hero, P = s.scp || (s.scp = { n: 0, at: -9, go: -9, set: false, px: h.x, py: h.y });
+  const d = Math.hypot(h.x - P.px, h.y - P.py), ux = d > 0.01 ? (h.x - P.px) / d : 0, uy = d > 0.01 ? (h.y - P.py) / d : 0; P.px = h.x; P.py = h.y;
+  if (s.scpRow) { scpRun(s, K, P, s.scpRow, dt); return; }
+  if (d < 0.2 || d > 14 || clackBusy(s) || crkBusy(s)) return;
+  if (P.n >= K.need) { scpLine(s, K, P, ux, uy); return; }
+  if (s.t - P.at < K.beat) return;
+  const L = []; let a = null, b = null, bd = 1e9;
+  forEnemiesNear(s, h.x, h.y, K.reach + 34, e => { if (Math.hypot(e.x - h.x, e.y - h.y) - e.r < K.reach && scpFit(s, e)) L.push(e); });
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const p = L[i], q = L[j], x = q.x - p.x, y = q.y - p.y, w = Math.hypot(x, y); if (w < 1 || w - p.r - q.r > K.gap || w >= bd) continue;
+    const c = (x * uy - y * ux) / w; if (Math.abs(c) < K.slant) continue;   // he runs across their line, not along it
+    const now = (h.x - p.x) * y - (h.y - p.y) * x, was = now - K.back * (ux * y - uy * x); if (now * was > 0) continue;   // over it just now
+    const k = ((h.x - p.x) * x + (h.y - p.y) * y) / (w * w); if (k < 0.08 || k > 0.92) continue;
+    if (!scpMoves(p) && !scpMoves(q)) continue;
+    bd = w; a = p; b = q;
+  }
+  if (a) { scpSlip(s, K, P, a, b); P.n++; s.events.push('scpslip' + Math.min(K.need, P.n)); if (P.n >= K.need) addFx(s, { type: 'scpset', x: h.x, y: h.y, t: 0, life: 0.6 }); }
+}
+function scpGate(s) {   // the gap before him that he could slip through (for the eye only)
+  const K = CONFIG.hero.scamp, h = s.hero, L = []; let best = null, bd = 1e9; if (!s.scp || s.scpRow || s.scp.n >= K.need) return null;
+  forEnemiesNear(s, h.x, h.y, 120, e => { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y); if (d < 86 && x * h.dirX + y * h.dirY > -4 && scpFit(s, e)) L.push([d, e, x, y]); });
+  L.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id); if (L.length > 12) L.length = 12;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const [, a, ax, ay] = L[i], [, b, bx, by] = L[j], w = Math.hypot(bx - ax, by - ay), g = w - a.r - b.r, mx = (ax + bx) / 2, my = (ay + by) / 2, d = Math.hypot(mx, my); if (g < 14 || g > K.gap || d < 8 || d >= bd || !scpMoves(a) && !scpMoves(b)) continue;
+    if ((mx * h.dirX + my * h.dirY) / d < 0.8 || Math.abs((bx - ax) * h.dirY - (by - ay) * h.dirX) / w < 0.6) continue;
+    bd = d; best = [a, b];
+  }
+  return best;
+}
+const scpHit = (s, K) => K.dmg * (1 + K.grow * s.t / 60);
+function scpSlip(s, K, P, a, b) {   // both at him, and he is not there
+  const h = s.hero, ma = scpMoves(a), mb = scpMoves(b), x = ma && mb ? (a.x + b.x) / 2 : ma ? b.x : a.x, y = ma && mb ? (a.y + b.y) / 2 : ma ? b.y : a.y;
+  P.at = s.t; P.go = Math.max(P.go, s.t + K.dart); h.iframes = Math.max(h.iframes, K.guard); s.scpN++;
+  scpPair(s, a, b, ma, mb, x, y, scpHit(s, K), P.n);
+}
+function scpPair(s, a, b, ma, mb, x, y, dmg, k) {   // the two of them off to (x, y)
+  const w = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / w, uy = (b.y - a.y) / w, K = CONFIG.hero.scamp;
+  for (const [e, o, m, v] of [[a, b, ma, -1], [b, a, mb, 1]]) {
+    e.scpT = s.t + K.again; if (!m) continue;
+    const off = ma && mb ? e.r * 0.7 : e.r * 0.7 + o.r * 0.8;
+    e.lasso = { ph: 'scp', t: 0, x0: e.x, y0: e.y, x1: x + ux * off * v, y1: y + uy * off * v, o: o.id, lead: e === (ma ? a : b), dmg, k };
+    e.under = true; e.kbx = e.kby = 0; e.slowT = 0; e.state = null;
+  }
+}
+function scpRush(s, e, L) {
+  const K = CONFIG.hero.scamp, k = Math.min(1, L.t / K.rush);
+  e.x = L.x0 + (L.x1 - L.x0) * k * k; e.y = L.y0 + (L.y1 - L.y0) * k * k;
+  if (k < 1) return;
+  const o = s.enemies.find(m => m.id === L.o && !m.dead), src = s.dmgSrc, k0 = s.kills;
+  if (!L.lead) { if (!o || !o.lasso || o.lasso.ph !== 'scp') skpFree(e, K.daze); return; }   // the other strikes for both
+  e.lasso = null; e.under = false; if (o && o.lasso && o.lasso.ph === 'scp') { o.lasso = null; o.under = false; }
+  const x = o ? (e.x + o.x) / 2 : e.x, y = o ? (e.y + o.y) / 2 : e.y, all = [[e, 1]], R = s.scpRow; if (o) all.push([o, 1]);
+  forEnemiesNear(s, x, y, K.r + 34, m => { if (m !== e && m !== o && goatFair(m) && Math.hypot(m.x - x, m.y - y) < K.r + m.r * 0.6) all.push([m, K.share]); });
+  s.dmgSrc = null; s.scpHits += all.length;
+  for (const [m, part] of all) {
+    if (m.dead || m.under) continue;
+    const a = m.x - x, b = m.y - y, d = Math.hypot(a, b) || 1;
+    if (!m.boss) m.dazeT = Math.max(m.dazeT || 0, K.daze * (m.elite ? 0.4 : part));
+    damageEnemy(s, m, L.dmg * part * (m.boss ? K.boss : m.elite ? K.big : 1), a / d, b / d, K.kb * part);
+  }
+  s.dmgSrc = src; s.scpKills += s.kills - k0; if (R) R.hit += s.kills - k0;
+  addFx(s, { type: 'scpbump', x, y, n: all.length, k: L.k, r: K.r, seed: s.scpN * 13 % 97, t: 0, life: 0.55 });
+  s.events.push('scpbump' + L.k % 6);
+}
+function scpLine(s, K, P, ux, uy) {   // «Ручеёк»: the nearest of them hop into two rows before him
+  const h = s.hero, L = [];
+  forEnemiesNear(s, h.x, h.y, K.look + 34, e => { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < K.look && goatFair(e) && !e.bub && !e.net && !e.pile && lassoable(e, 99)) L.push([d, e]); });
+  if (L.length < K.least) { P.set = true; return; }
+  L.sort((p, q) => p[0] - q[0] || p[1].id - q[1].id);
+  const n = Math.floor(Math.min(K.most, L.length) / 2), T = L.slice(0, n * 2).map(q => q[1]).sort((p, q) => (p.x - h.x) * ux + (p.y - h.y) * uy - (q.x - h.x) * ux - (q.y - h.y) * uy || p.id - q.id).reverse();
+  const R = s.scpRow = { id: ++s.scpRows, t: 0, x: h.x, y: h.y, ux, uy, n, past: 0, last: 0, far: 0, hit: 0 };
+  for (let i = 0; i < n; i++) {   // the farthest ahead takes the farthest place
+    let a = T[i * 2], b = T[i * 2 + 1]; const at = K.first + (n - 1 - i) * K.step; if ((a.x - h.x) * -uy + (a.y - h.y) * ux > (b.x - h.x) * -uy + (b.y - h.y) * ux) [a, b] = [b, a];
+    for (const [e, k] of [[a, -1], [b, 1]]) {
+      e.lasso = { ph: 'scr', t: 0, m: R.id, i: n - 1 - i, k, x0: e.x, y0: e.y, x1: h.x + ux * at - uy * K.side * k, y1: h.y + uy * at + ux * K.side * k };
+      e.under = true; e.kbx = e.kby = 0; e.slowT = 0; e.state = null;
+    }
+  }
+  s.scpIn += n * 2; P.n = 0; P.set = false; P.at = s.t; P.go = Math.max(P.go, s.t + K.dart); h.iframes = Math.max(h.iframes, K.hop);
+  addFx(s, { type: 'scpline', x: h.x, y: h.y, a: Math.atan2(uy, ux), n, t: 0, life: 0.7 });
+  s.events.push('scpline');
+}
+function scpStand(s, e, L) {   // over there in one hop, and up with the hand
+  const K = CONFIG.hero.scamp, k = Math.min(1, L.t / K.hop), R = s.scpRow;
+  if (!R || R.id !== L.m) { skpFree(e, K.loose); return; }
+  e.x = L.x0 + (L.x1 - L.x0) * k; e.y = L.y0 + (L.y1 - L.y0) * k;
+}
+function scpRun(s, K, P, R, dt) {
+  const h = s.hero, x = h.x - R.x, y = h.y - R.y, at = x * R.ux + y * R.uy, off = Math.abs(y * R.ux - x * R.uy), end = K.first + (R.n - 1) * K.step;
+  R.t += dt; R.far = Math.max(R.far, at);
+  const pairs = {}; for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'scr' && e.lasso.m === R.id) (pairs[e.lasso.i] = pairs[e.lasso.i] || []).push(e);
+  if (off < K.wide && at > -12 && at < end + 14) h.iframes = Math.max(h.iframes, K.guard);
+  while (R.past < R.n && R.t >= K.hop && off < K.wide && at >= K.first + R.past * K.step) {   // past one more pair
+    const L = pairs[R.past]; R.past++; R.last = R.t; s.scpPast++; P.go = Math.max(P.go, s.t + K.dart);
+    if (L && L.length === 2) { const [a, b] = L; for (const e of L) { e.x = e.lasso.x1; e.y = e.lasso.y1; } scpPair(s, a, b, true, true, (a.x + b.x) / 2, (a.y + b.y) / 2, scpHit(s, K) * K.more, R.past); }
+    else if (L) for (const e of L) skpFree(e, K.loose);
+    s.events.push('scpunder' + Math.min(5, R.past));
+  }
+  const all = R.past >= R.n;
+  if (!all && R.t < K.stay && off < K.out && at > R.far - 26 && !clackBusy(s)) return;
+  if (all && R.t < R.last + K.rush + 0.03) return;   // the last two have to meet yet
+  s.scpBest = Math.max(s.scpBest, R.hit); s.scpRow = null; P.at = s.t;
+  if (all) {
+    s.scpFull++; P.go = Math.max(P.go, s.t + K.glad); const v = h.hp > 0 ? Math.min(h.maxHp - h.hp, K.mend) : 0; if (v > 0) { h.hp += v; if (v >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(v), heal: true, t: 0, life: 0.7 }); }
+    addFx(s, { type: 'scpdone', x: h.x, y: h.y, n: R.n, t: 0, life: 0.9 }); s.events.push('scpdone');
+  } else { let n = 0; for (const i of Object.keys(pairs)) if (+i >= R.past) for (const e of pairs[i]) if (e.lasso && e.lasso.ph === 'scr') { skpFree(e, K.loose); n++; } if (n) s.events.push('scploose'); }
+}
+
 // Леший: s.lsh {h how tall he is, 0…1, sz which of the sizes that is, 0 a man's, szAt s.t since when, n foes counted, low s with nobody near but one at most, small lower than the grass now, way since the last step, foot −1 left, 1 right, at s.t of the last step, fx, fy where it fell,
 // px, py where he was a step ago, id of the last step, hoot s.t of the last hoot, led till when they walk round him, dir which way round}. A foe has e.lshT: till when it is astray
 const LSH_KEYS = ['lshSteps', 'lshHits', 'lshKills', 'lshHoots', 'lshLed', 'lshShots', 'lshOver', 'lshFull', 'lshBest'];
@@ -23550,6 +23670,7 @@ function loadRun(json) {
   s.zhm = s.zhm || null; s.zhmT = s.zhmT ?? CONFIG.hero.zhmur.first; for (const k of ['zhmN', 'zhmCaught', 'zhmWon', 'zhmBest', 'zhmGot', 'zhmShots', 'zhmKills', 'zhmMend']) s[k] = s[k] || 0;   // before Платок для жмурок (C384)
   s.mol = s.mol || null; s.molT = s.molT ?? CONFIG.hero.apple.first; s.molYoung = s.molYoung ?? -9; s.molSnd = s.molSnd ?? -9; for (const k of ['molN', 'molKids', 'molTags', 'molAll', 'molBest', 'molGrew', 'molShots', 'molMend']) s[k] = s[k] || 0;   // before Молодильное яблоко (C375)
   s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
+  s.scp = s.scp || null; s.scpRow = s.scpRow || null; for (const k of SCP_KEYS) s[k] = s[k] || 0;   // before Пострел (C401)
   s.lsh = s.lsh || null; for (const k of LSH_KEYS) s[k] = s[k] || 0;   // before Леший (C392)
   s.crk = s.crk || null; s.crkBits = s.crkBits || []; for (const k of ['crkN', 'crkScare', 'crkRaps', 'crkShots', 'crkFull', 'crkHits', 'crkCuts', 'crkKills', 'crkBest', 'crkLeg']) s[k] = s[k] || 0;   // before Горшеня (C383)
   s.kol = s.kol || null; for (const k of ['kolSlips', 'kolN', 'kolHits', 'kolBowl', 'kolKills', 'kolShots', 'kolStrikes', 'kolBest']) s[k] = s[k] || 0;   // before Колобок (C374)

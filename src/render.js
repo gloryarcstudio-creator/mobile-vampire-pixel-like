@@ -2160,6 +2160,79 @@ function createRenderer(canvas) {
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
     }
   }
+  // Пострел (scpSystem in core.js). `scpPose`: bent low as he darts; `scpGround`: the gap he could slip through, chalk arrows along the «ручеёк»; `scpAir`: the arches of raised hands with a gay ribbon to each, stars off two
+  // foreheads, his count over his head
+  const SCPCOL = [['#8a1c34', '#ff5a6a', '#ffb0b0'], ['#8a4a0c', '#ffc23a', '#fff0a0'], ['#1c5a2a', '#5ad06a', '#c0ffb0'], ['#1c3a8c', '#5aa0ff', '#c0e4ff'], ['#6a1c6a', '#f07ae0', '#ffd0f8']], SCPINK = '#150d1c';
+  const scpDarts = s => { const P = s.scp, R = s.scpRow; return !!P && (s.t < P.at + 0.34 && s.scpN > 0 || !!R && R.past > 0 && s.hero.moving); };
+  const scpPose = (s, gait) => scpDarts(s) && s.hero.moving ? 6 + Math.floor(s.t * 14) % 2 : gait;
+  function scpGround(s, X, Y) {
+    const K = CONFIG.hero.scamp, h = s.hero, R = s.scpRow;
+    if (R) {
+      const end = K.first + (R.n - 1) * K.step + 12, ang = Math.atan2(R.uy, R.ux), c = Math.cos(ang), n = Math.sin(ang);
+      for (let d = 10; d < end; d += 10) {   // chalk arrows, running on
+        const u = (d + s.t * 26) % end, x = Math.round(X(R.x + c * u)), y = Math.round(Y(R.y + n * u)) + 8, a = u < R.far - 4 ? 0.15 : Math.min(1, R.t * 4) * 0.9 * Math.min(1, (end - u) / 12);
+        for (const [o, col] of [[1, SCPINK], [0, '#ffffff']]) { l.globalAlpha = a; l.fillStyle = col; for (let i = 0; i < 4; i++) for (const v of [-1, 1]) l.fillRect(Math.round(x + (c * -i * 1.4 - n * i * 1.4 * v)) - o, Math.round(y + (n * -i * 1.4 + c * i * 1.4 * v)) - o, 2 + o * 2, 2 + o * 2); }
+      }
+      l.globalAlpha = 1; return;
+    }
+    const G = h.moving && !h.fly && !s.over ? scpGate(s) : null; if (!G) return;
+    const [a, b] = G, ax = X(a.x), ay = Y(a.y) + 7, bx = X(b.x), by = Y(b.y) + 7, w = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / w, uy = (by - ay) / w, p = (s.t * 3) % 1, mx = (ax + bx) / 2, my = (ay + by) / 2, side = (-uy * h.dirX + ux * h.dirY) >= 0 ? 1 : -1, nx = -uy * side, ny = ux * side;
+    for (const [q, r, d] of [[ax, ay, 1], [bx, by, -1]]) for (let i = 0; i < 3; i++) {   // from both of them towards the gap
+      const t = a.r * PPU + 2 + i * 4 + p * 4; if (t > w / 2 - 3) continue; const x = Math.round(q + (d > 0 ? ux : -ux) * t), y = Math.round(r + (d > 0 ? uy : -uy) * t);
+      l.globalAlpha = 1 - i * 0.15; l.fillStyle = SCPINK; l.fillRect(x - 2, y - 2, 5, 5); l.fillStyle = '#ffe07a'; l.fillRect(x - 1, y - 1, 3, 3);
+    }
+    l.globalAlpha = 0.85; for (const [o, col] of [[1, SCPINK], [0, '#ffffff']]) { l.fillStyle = col; for (let i = 0; i < 4; i++) for (const v of [-1, 1]) l.fillRect(Math.round(mx + nx * (4 - i * 1.5 + p * 3) + ux * i * 1.5 * v) - o, Math.round(my + ny * (4 - i * 1.5 + p * 3) + uy * i * 1.5 * v) - o, 2 + o * 2, 2 + o * 2); }
+    l.globalAlpha = 1;
+  }
+  function scpStar(x, y, r, c0, c1) {   // a four-pointed star
+    x = Math.round(x); y = Math.round(y); l.fillStyle = SCPINK; l.fillRect(x - r - 1, y - 1, r * 2 + 3, 3); l.fillRect(x - 1, y - r - 1, 3, r * 2 + 3); l.fillRect(x - 2, y - 2, 5, 5);
+    l.fillStyle = c0; l.fillRect(x - r, y, r * 2 + 1, 1); l.fillRect(x, y - r, 1, r * 2 + 1); l.fillRect(x - 1, y - 1, 3, 3); l.fillStyle = c1; l.fillRect(x, y, 1, 1);
+  }
+  function scpArch(s, a, b, i, X, Y) {   // two with their hands held up, a ribbon between them
+    const C = SCPCOL[i % 5], top = e => { const S = SP[e.spr || ENEMIES[e.type].sprite]; return Y(e.y) - lassoLift(e) - (S ? S[0].h / 2 : 9); }, d = X(b.x) >= X(a.x) ? 1 : -1, wide = Math.abs(X(b.x) - X(a.x)) > 14;
+    const ax = X(a.x) + (wide ? d * 5 : 4), ay = top(a) - 3, bx = X(b.x) - (wide ? d * 5 : -4), by = top(b) - 3, sway = Math.sin(s.t * 7 + i) * 1.5, mx = (ax + bx) / 2 + sway, my = (ay + by) / 2 - 15, n = Math.max(8, Math.ceil(Math.hypot(bx - ax, by - ay) + 14));
+    for (const [e, hx, hy] of [[a, ax, ay], [b, bx, by]]) for (const [o, col] of [[1, SCPINK], [0, '#ffe0b8']]) { l.fillStyle = col; for (let k = 0; k <= 8; k++) l.fillRect(Math.round(X(e.x) + (hx - X(e.x)) * k / 8) - o, Math.round(hy + 9 * (1 - k / 8)) - o, 2 + o * 2, 2 + o * 2); }
+    for (let w = 0; w < 3; w++) for (let k = 0; k <= n; k++) {
+      const t = k / n, q = 1 - t, x = q * q * ax + 2 * q * t * mx + t * t * bx, y = q * q * ay + 2 * q * t * my + t * t * by + Math.sin(t * 9 + s.t * 8 + i) * 0.8;
+      if (w === 0) { l.fillStyle = SCPINK; l.fillRect(Math.round(x) - 1, Math.round(y) - 1, 4, 6); } else if (w === 1) { l.fillStyle = C[1]; l.fillRect(Math.round(x), Math.round(y), 2, 4); } else { l.fillStyle = k % 6 < 2 ? '#ffffff' : C[2]; l.fillRect(Math.round(x), Math.round(y), 2, 1); }
+    }
+    for (const t of [0.25, 0.5, 0.75]) { const q = 1 - t, x = Math.round(q * q * ax + 2 * q * t * mx + t * t * bx), y = Math.round(q * q * ay + 2 * q * t * my + t * t * by) + 4, f = Math.round(Math.sin(s.t * 9 + t * 8 + i) * 1.2); l.fillStyle = SCPINK; l.fillRect(x - 2 + f, y, 5, 7); l.fillStyle = C[1]; l.fillRect(x - 1 + f, y, 3, 6); l.fillStyle = C[0]; l.fillRect(x + 1 + f, y + 2, 1, 4); }   // its tassels
+  }
+  function scpAir(s, X, Y) {
+    const P = s.scp, K = CONFIG.hero.scamp, h = s.hero, R = s.scpRow, x0 = X(h.x), y0 = Y(h.y);
+    if (R) {
+      const L = {}; for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'scr' && e.lasso.m === R.id && e.lasso.t > K.hop * 0.7) (L[e.lasso.i] = L[e.lasso.i] || []).push(e);
+      for (let i = R.n - 1; i >= 0; i--) if (L[i] && L[i].length === 2) scpArch(s, L[i][0], L[i][1], i, X, Y);
+    }
+    if (scpDarts(s) && h.moving && !s.over) for (let i = 0; i < 4; i++) {   // the wind of it
+      const q = (s.t * 5 + i * 0.25) % 1, o = (i - 1.5) * 6, x = Math.round(x0 - h.dirX * (9 + q * 14) - h.dirY * o), y = Math.round(y0 - h.dirY * (9 + q * 14) + h.dirX * o); l.globalAlpha = (1 - q) * 0.9; l.fillStyle = '#ffffff'; for (let k = 0; k < 6; k++) l.fillRect(Math.round(x - h.dirX * k), Math.round(y - h.dirY * k), 1, 1);
+    }
+    l.globalAlpha = 1;
+    if (!R && P && !s.over && !h.fly && P.n > 0 && (s.t < P.at + 2.2 || P.n >= K.need)) {   // his count
+      const a = P.n >= K.need ? 1 : Math.min(1, (P.at + 2.2 - s.t) * 3), y = Math.round(y0 - 30); l.globalAlpha = a;
+      for (let i = 0; i < K.need; i++) { const x = Math.round(x0 - (K.need - 1) * 4.5 + i * 9), on = i < P.n, new1 = i === P.n - 1 ? Math.max(0, 1 - (s.t - P.at) / 0.3) : 0, up = P.n >= K.need ? Math.round(Math.sin(s.t * 12 - i) * 2) : 0; if (on) scpStar(x, y - up - Math.round(new1 * 4), 2 + Math.round(new1 * 2), '#ffc23a', '#ffffff'); else { l.fillStyle = SCPINK; l.fillRect(x - 1, y - 1, 4, 4); l.fillStyle = '#8fa2c8'; l.fillRect(x, y, 2, 2); } }
+      l.globalAlpha = 1;
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'scpbump') {   // foreheads
+        const g = Math.max(0, 1 - q * 2.6), r = Math.round((f.n > 2 ? 15 : 12) * g), rr = f.r * PPU * Math.min(1, q * 2.4);
+        if (rr > 3 && q < 0.5) for (const [w, c] of [[4, SCPINK], [2, '#ffe07a']]) { l.globalAlpha = (1 - q * 2) * 0.9; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, rr, rr * 0.86, 0, 0, Math.PI * 2); l.stroke(); }
+        l.globalAlpha = 1; if (r > 1) { const yy = y - 6; for (let i = 0; i < 8; i++) { const a = i * 0.785 + f.seed, m = r * (i % 2 ? 0.62 : 1); for (const [o, c] of [[1, SCPINK], [0, i % 2 ? '#ff9a42' : '#ffe07a']]) { l.fillStyle = c; for (let k = 0; k <= m; k += 1.5) l.fillRect(Math.round(x + Math.cos(a) * k) - o, Math.round(yy + Math.sin(a) * k) - o, 2 + o * 2, 2 + o * 2); } } l.fillStyle = '#ffffff'; l.fillRect(Math.round(x) - 3, Math.round(yy) - 3, 7, 7); }
+        l.globalAlpha = Math.min(1, (1 - q) * 2.5); for (let i = 0; i < 4; i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.75 + (hash(i, f.seed) - 0.5) * 0.4, m = 24 * e; scpStar(x + Math.cos(a) * m, y - 8 + Math.sin(a) * m + q * q * 12, i % 2 ? 2 : 3, i % 2 ? '#ffffff' : '#ffc23a', '#ffffff'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'scpset') {   // five: the row is due
+        for (let i = 0; i < 10; i++) { const a = i * 0.628, m = 12 + 20 * e; l.globalAlpha = 1 - q; scpStar(x0 + Math.cos(a) * m, y0 + Math.sin(a) * m * 0.8, i % 2 ? 3 : 2, SCPCOL[i % 5][1], '#ffffff'); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'scpline') {   // «Ручеёк!»: notes off him, dust under their feet
+        for (let i = 0; i < 5; i++) { const u = Math.round(x0 - 20 + i * 10 + Math.sin(s.t * 8 + i) * 2), v = Math.round(y0 - 22 - e * 22 - (i % 2) * 6), c = SCPCOL[i][1]; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = SCPINK; l.fillRect(u - 1, v - 7, 6, 9); l.fillRect(u - 3, v - 1, 6, 5); l.fillStyle = c; l.fillRect(u + 1, v - 6, 1, 7); l.fillRect(u + 1, v - 6, 3, 2); l.fillRect(u - 2, v, 4, 3); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'scpdone') {   // out at the far end: ribbons fly
+        for (let i = 0; i < 20; i++) { const a = i * 2.4, m = (14 + 30 * hash(i, 5)) * e, C = SCPCOL[i % 5], u = Math.round(x0 + Math.cos(a) * m), v = Math.round(y0 - 6 + Math.sin(a) * m * 0.8 - Math.sin(q * Math.PI) * 14 + q * q * 20), w = Math.floor(q * 12 + i) % 2; l.globalAlpha = Math.min(1, (1 - q) * 2.5); l.fillStyle = SCPINK; l.fillRect(u - 1, v - 1, w ? 6 : 4, w ? 4 : 6); l.fillStyle = C[1]; l.fillRect(u, v, w ? 4 : 2, w ? 2 : 4); l.fillStyle = C[2]; l.fillRect(u, v, w ? 2 : 1, 1); }
+        l.globalAlpha = 1;
+      }
+    }
+  }
   // Леший (lshSystem in core.js). `lshLook`: which of his five sizes; `lshRise`: how much higher its middle is, his feet staying where they are; `lshTop`: how much higher his head is; `lshGround`: his footprints, grass coming up in them,
   // and the round path the lost ones walk; `lshAir`: the leaves he shakes off as he grows, the hoot, the marks over those led astray
   const LSH_LOOK = [0, 2, 3, 4];
@@ -4576,6 +4649,8 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     if (L.ph === 'rshfly') { const k = Math.min(1, L.t / L.air); return Math.round(15 * (1 - k) + 26 * 4 * k * (1 - k)); }   // Решето: tossed out of it
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
     if (L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
+    if (L.ph === 'scp') return 2;   // Пострел: off at him
+    if (L.ph === 'scr') { const k = Math.min(1, L.t / CONFIG.hero.scamp.hop); return Math.round(k < 1 ? 20 * 4 * k * (1 - k) : Math.abs(Math.sin(L.t * 7 + L.i * 0.9)) * 2); }   // …one hop into the row, then marking time
     if (L.ph === 'pull') return Math.round(Math.sin(L.t * 50) * (L.t > L.pull * 0.6 ? 1 : 0));
     if (L.ph === 'spin') return SPIN_LIFT + Math.round(Math.sin(L.t * 30));   // Табунщик swings it round at head height
     const k = Math.min(1, L.t / L.air);
@@ -4608,7 +4683,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -14160,6 +14235,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.pave) pavGround(s, X, Y);   // Китоврас
     if (s.kol) kolGround(s, X, Y);   // Колобок
+    if (s.scp) scpGround(s, X, Y);   // Пострел
     if (s.lsh) lshGround(s, X, Y);   // Леший
     if (s.crk) crkGround(s, X, Y);   // Горшеня
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
@@ -15288,7 +15364,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -15302,7 +15378,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
           l.globalAlpha = 1;
         }
         const pose = sail || aloft || onRug ? -1 : s.goat ? goatPose(s) : s.bayun ? bynPose(s) : s.pave ? pavPose(s) : -1;   // Коза-дереза, Кот учёный, Китоврас
-        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : s.crk ? crkPose(s, gait) : s.lsh && !sail && !aloft && !onRug ? lshGait(s, gait) : -1;   // Колобок, Горшеня, Леший
+        const gait = h.moving && !sail && !aloft && !onRug ? Math.floor(s.t * 9) % 4 : 4 + Math.floor(s.t * 1.6) % 2, bun = s.kol && !sail && !aloft && !onRug ? kolPose(s, gait) : s.crk ? crkPose(s, gait) : s.lsh && !sail && !aloft && !onRug ? lshGait(s, gait) : s.scp && !sail && !aloft && !onRug ? scpPose(s, gait) : -1;   // Колобок, Горшеня, Леший, Пострел
         const fr = bun >= 0 ? bun : pose >= 0 ? pose : gait;   // aboard he stands
         const wood = s.lsh && bun >= 0 ? lshLook(s) : 0, my = sy + (wood ? lshRise(wood) : 0);   // Леший: his middle is higher, the taller he is
         if (wood > 1) { shadow(sx, sy + 12, 10 + wood * 7); l.globalAlpha = 1; }
@@ -17131,6 +17207,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.pave) pavAir(s, X, Y);   // Китоврас
     if (s.kol) kolAir(s, X, Y);   // Колобок
+    if (s.scp) scpAir(s, X, Y);   // Пострел
     if (s.lsh) lshAir(s, X, Y);   // Леший
     if (s.crk) crkAir(s, X, Y);   // Горшеня
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
@@ -17427,6 +17504,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
         if (s.spud) light(X(s.spud.x), Y(s.spud.y) - 6, s.spud.left < CONFIG.spud.late ? 54 : 34, 0.8);   // «Горячая картошка»
+        if (s.scpRow) for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'scr') light(X(e.x), Y(e.y) - 10, 34, 0.55);   // Пострел: the ribbons of the «ручеёк»
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
         for (const e of s.enemies) if (e.trait === 'leech' && !e.dead && e.sipXp > 0) light(X(e.x), Y(e.y) - 4, 18, 0.5);   // Элита-пиявка: the light it drank glows in it
         for (const e of s.enemies) if (e.trait === 'bind' && !e.dead && e.links && e.links.length) for (const k of e.links) {   // the chains glow in the dark
@@ -17497,6 +17575,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+          else if (f.type === 'scpbump') light(X(f.x), Y(f.y), 46, 0.9 * (1 - f.t / f.life));   // Пострел
           else if (f.type === 'lshhoot') light(X(s.hero.x), Y(s.hero.y), 150, 0.8 * (1 - f.t / f.life));   // Леший
           else if (f.type === 'crkburst') light(X(f.x), Y(f.y), 40 + f.r * PPU, 0.95 * (1 - f.t / f.life));   // Горшеня
           else if (f.type === 'kolstrike') light(X(f.x), Y(f.y), 96, 0.9 * (1 - f.t / f.life));   // Колобок
