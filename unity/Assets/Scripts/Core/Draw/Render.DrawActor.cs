@@ -45,6 +45,7 @@ namespace Twilight.Core
         if (s.kos != null) kosActors(s, actors);   // Кощеев ларец
         if (s.btr != null) btrActors(s, actors);   // Тридцать три богатыря
         if (s.dvo != null) dvoActors(s, actors);   // Двое из сумы
+        if (s.krv != null) actors.Add(new Foe { krvS = s.krv, x = s.krv.x, y = s.krv.y });   // Каравай: the loaf
         if (s.trl != null) trlActors(s, actors);   // Вагонетки
         if (s.jst != null) jstActors(s, actors);   // Призрачный турнир
         if (s.krs != null) krsActors(s, actors);   // Карусель на льду
@@ -481,6 +482,7 @@ namespace Twilight.Core
           if (a.kosA != null) { kosDraw(s, a, X, Y); return; }   // Кощеев ларец
           if (a.btrK != null || a.btrD || a.btrC) { btrDraw(s, a, X, Y); return; }   // Тридцать три богатыря
           if (a.dvoL != null) { dvoDraw(s, a, X, Y); return; }   // Двое из сумы
+          if (a.krvS != null) { krvLoaf(s, a, X, Y); return; }   // Каравай
           if (a.trlS != null) { trlDraw(s, a, X, Y); return; }   // Вагонетки
           if (a.jstS != null) { jstDraw(s, a, X, Y); return; }   // Призрачный турнир
           if (a.krsS != null) { krsDraw(s, a, X, Y); return; }   // Карусель на льду
@@ -1013,6 +1015,7 @@ namespace Twilight.Core
           }
           if (a.lasso != null && (a.lasso.ph == "dvo" || a.lasso.ph == "dvofly" || a.lasso.ph == "butt" || a.lasso.ph == "kol" || a.lasso.ph == "mitfly" || a.lasso.ph == "mlkfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
           if (a.lasso != null && a.lasso.ph == "knt" && a.lasso.k != 1) { kntFoe(s, a, sx, sy, sz.h, ice); return; }   // «Кто кого перетянет»: at the rope
+          if (a.lasso != null && a.lasso.ph == "krv" && a.lasso.k != 1) { krvFoe(s, a, sx, sy, sz.h, ice); return; }   // Каравай: in the round
           if (a.lasso != null && a.lasso.ph == "vlt" && a.lasso.k != 1) { if (a.lasso.k == 0) vltBent(s, a, sx, sy, sz.h, ice, h.x < a.x); return; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
           if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky
           if (a.rollV > 0 || (T(a.rollA) && s.giant != null && s.giant.st == "doze" && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it

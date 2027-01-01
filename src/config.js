@@ -1246,6 +1246,16 @@ const CONFIG = {
   seesaw: { first: 65, every: 150, dist: [42, 58], aside: 22, half: 29, up: 15, rise: 0.7, life: 38, call: 75, sit: 8, seats: 8, pitch: 6.5, row: 7,
             guard: 0.25, bored: 8, shy: 5, step: 9, dash: 1.5, heavy: 1.25, still: 0.45, air: 1, far: [-14, 26], wide: 44, foe: 1, under: 0.5, elite: 0.06,
             boss: 0.015, land: 16, daze: 0.9, thump: 46, push: 200, stun: 1, safe: 1, need: 10, show: 0.9, fade: 1.2, coin: 12 },
+  // Закатная нива: Каравай, the children's round dance. Every `every` s (from `first`) a great loaf on an embroidered towel stands `dist` from the hero (ahead of him if he walks) for `life` s. Let him come within `near` of it, with `least` walkers or more within `look`,
+  // and the nearest of them, `most` at most, run up in `call` s, take hands and stand round him and the loaf, `R` from it. They bite nobody and hardly feel blows (× `guard`, never their last), shove all others but guardians out of the round (`wall` beyond it, at `push` a
+  // second) and keep him in, `keep` within it; a dash breaks through (`out` beyond it, and the game is off), and so does a guardian within `scare`. Four lines are sung, each of its own, in any order: how tall, how low, how wide, how narrow is the loaf. In the last `win` s of
+  // `cue` s he does as the line says: runs; stands still; is `edge` or more from the loaf; within `hub` of it. In tune, they do the same for `act` s: leap, squat and kick (turning × `whirl`), step `swell` out, step `draw` in; `at` s on, the foes outside within `reach` of them are
+  // struck: `hit` of their health, `dmg` at least (grows with theirs), elites `tough` of it, guardians `big`, thrown back by `kb`; `daze` s dizzy of a kick; the last line draws the crystals within `sweep` to him. Then «choose whom you like»: within `pick` s he touches one
+  // of them (`touch`), and it is crumbs; the others fly out `far` in `air` s, bowling over whom they meet (within `body`): `bowl` of the health, and lose `fall` of their own, dizzy `stun` s; the crowd within `gust` of the loaf is blown back (`blow`), dizzy `reel` s, so that he can get out; all of it by half at no line in tune, in full at four. For each of those he gets `mend` health,
+  // `gems` crystals of `xp` of the level's need and `gold` coins, twice as many for all four. All of four numbers are in the order tall, low, wide, narrow. Nobody chosen: they go their ways. Not in the finale
+  karavay: { first: 80, every: 140, again: 5, dist: [36, 48], rise: 0.8, life: 40, near: 28, look: 140, least: 5, most: 12, call: 1, R: 50, guard: 0.15, wall: 9, push: 170, keep: 9, out: 16, awe: 150, scare: 60, cue: 1.45, win: 0.4, edge: 27, hub: 15, act: 0.8, whirl: 7, turn: 0.35,
+             swell: 26, draw: 24, at: [0.5, 0.2, 0.3, 0.4], reach: [34, 26, 20, 26], hit: [0.22, 0.14, 0.26, 0.12], dmg: 11, tough: 0.4, big: 0.08, kb: [170, 70, 260, 0], daze: 1, sweep: 190, pick: 4, touch: 5, far: 62, air: 0.55, body: 9, bowl: 0.3, fall: 0.5,
+             stun: 1.2, gust: 100, blow: 260, reel: 2, mend: 3, gems: 2, xp: 0.02, gold: 2, gone: 1 },
   // Снежный перевал: Снеговик. Every `every` s (from `first`) a ball of snow lies `dist` from the hero (ahead of him if he
   // walks). Walking into it he rolls it before him: it follows his way (turning by `steer` rad a second), slowing him by up to
   // `heavy`, and grows by the way it goes: full size (`r` [min, max]) after `full`, `bank` × as fast over a snowbank, `gale` ×
@@ -3460,7 +3470,7 @@ const LORE = {
 // `sunset` tints the golden hour before dusk, `night` is the colour of the dark after it (r,g,b).
 // `from` overrides an enemy's arrival time on this map. A locked map opens for gold or after surviving `unlockAt` s.
 // a map's own events, by the flag it carries in MAPS (the bestiary's MAP_EVENTS in main.js has one card for each)
-const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'sphinx', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut', 'carousel', 'joust', 'trolley'];
+const MAP_EVENT_FLAGS = ['herd', 'fairy', 'thunder', 'blizzard', 'avalanche', 'hotspring', 'meteors', 'rift', 'geyser', 'tide', 'wisps', 'murk', 'swans', 'alarm', 'watch', 'mill', 'pendulum', 'gate', 'cavein', 'gas', 'vein', 'shaft', 'organ', 'funnel', 'sail', 'caravan', 'sphinx', 'plough', 'longshade', 'rick', 'deadwood', 'sundew', 'samovar', 'seesaw', 'drake', 'anvil', 'snowman', 'barkhan', 'hut', 'carousel', 'joust', 'trolley', 'karavay'];
 const MAPS = {
   forest: { name: 'Сумеречный лес', dawn: 'над лесом светает', difficulty: 1, desc: 'Слизни, мыши и духи, раз в три минуты приходит Каменный страж. Корнехват хватает корнями за ноги, в траве ждут клещи, белки швыряют шишки. Временами через лес проносится сумеречное стадо, на полянах вырастают ведьмины круги, сухая гроза поджигает траву, а из тумана выходит сухостой, который можно свалить на врагов. Порой забредает избушка на курьих ножках: обеги её, и она угостит пирожками. Волкодлак втыкает нож в пень и оборачивается волком: выдерни нож. По тропам бродит сохатый: не тронешь его, и он тебя не тронет.', cost: 0, herd: true,
     roster: ['slime', 'bat', 'skeleton', 'wraith', 'ooze', 'troll', 'shaman', 'boar', 'rootling', 'tick', 'hedgehog', 'squirrel', 'elk', 'volkodlak'], swarm: ['bat', 'wraith'], boss: 'golem', fairy: true, thunder: true, deadwood: true, hut: true,
@@ -3519,10 +3529,10 @@ const MAPS = {
             sunset: '255,150,70', night: '16,10,36' } },
   // Закатная нива (C243): a rye field in the last light; cornflowers and poppies in the rye, sheaves left standing, a
   // wattle fence along the balk; mown furrows for patches; chaff blows by on the wind, at night the ears catch the moon
-  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу. А Полуднице расскажи про лён, от семени до рубахи, и она скосит всех вокруг тебя.',
+  field: { name: 'Закатная нива', dawn: 'над нивой светает', difficulty: 3, desc: 'Ржаное поле в последнем свете. Полёвки бегут выводками, грачи кружат, пугала крадутся со спины, жницы мечут серпы петлёй. Снопники горят вдвое. Подожги скирду, и огонь перекинется на врагов. Накидай шишек в самовар, и он обдаст их паром. Прыгни на поднятый конец доски, и враги с другого улетят в небо. Соха пашет борозду: замкни кольцо. На закате твоя тень держит врагов. От гусей не беги: пойди на них, и они сомнут толпу. А Полуднице расскажи про лён, от семени до рубахи, и она скосит всех вокруг тебя. Подойди к караваю, и враги встанут в хоровод: пой с ними в лад, а потом выбирай.',
     cost: 650, unlockAt: 960,
     roster: ['vole', 'rook', 'skeleton', 'wraith', 'sheafman', 'troll', 'shaman', 'boar', 'hedgehog', 'tick', 'scarecrow', 'harvester', 'locust', 'goose', 'noon'], from: { wraith: 160, troll: 240 },
-    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true, seesaw: true,
+    swarm: ['vole', 'rook'], boss: 'strawgolem', plough: true, longshade: true, rick: true, samovar: true, seesaw: true, karavay: true,
     look: { ambient: 'chaff', glowLife: 'ryegleam', ground: '#544322', blades: [['#62502a', 150], ['#76622e', 130], ['#8e783a', 90], ['#4e3e22', 80], ['#a89040', 40]], specks: '#2e2010',
             patch: 'furrow', decor: [['ryeTuft', 0], ['ryeTuft', 1], ['ryeTuft', 2], ['ryeTuft', 0], ['cornflower', 0], ['poppy', 0], ['poppy', 0],
               ['sheaf', 0], ['stone', 0], ['fence', 0], ['bones', 0], ['stump', 0], ['ryeTuft', 1]], preview: ['vole', 'rook', 'sheafman'], prop: 'lantern', propChips: ['#ffd27a', '#ff7a24', '#824c25', '#595d7c'],
@@ -4049,6 +4059,7 @@ const TIPS = {
   sundew: { run: true, text: 'Росянка! Она хватает того, кто к ней ближе всех, врага или тебя. Держись дальше, чем враги: съест двенадцать и расцветёт, вылечит тебя и отдаст вдвое больше кристаллов' },
   hut: { run: true, text: 'Избушка на курьих ножках! Она всё время отворачивает дверь, а поворачиваясь, пинает врагов. Обеги её вплотную и встань перед дверью: избушка сядет и угостит пирожками. Чем больше врагов она распинала, тем больше пирожков' },
   barkhan: { run: true, text: 'Бархан! Замани толпу в его ложбину и пробеги по гребню: песок под ногами сползёт и засыплет врагов. Засыпь шестерых и обрушь весь гребень: под песком откроется сундук' },
+  karavay: { run: true, text: 'Каравай! Подойди к нему, и враги встанут вокруг тебя хороводом. Слушай песню: «вышины» — беги, «нижины» — замри, «ширины» — беги к ним, «ужины» — к хлебу. А в конце коснись любого' },
   trolley: { run: true, text: 'Вагонетки! Замани толпу на светящуюся ветку и успей сойти с рельсов. Рычаг у стрелки переводит состав на другой путь: просто коснись его' },
   joust: { run: true, text: 'Призрачный турнир! Садись на коня у синего флага и скачи навстречу рыцарю вдоль своей стороны барьера. Стоишь на месте, и копьё достанется тебе. Два удара, и рыцарь выбит из седла, а конь ещё десять секунд твой' },
   carousel: { run: true, text: 'Карусель на льду! Упрись в жердь у самого столба и бегай по кругу: сани на другом конце сметут толпу. Чем ближе к столбу, тем быстрее. После шести кругов сани сорвутся и сметут всех вокруг' },
@@ -4191,6 +4202,7 @@ const ACHIEVEMENTS = {
   wildfire:  { name: 'Лесной пал',       text: 'Пусть одна сухая гроза сожжёт 70 врагов', stat: 'thunderBest', goal: 70, gold: 120, maps: ['forest'] },
   watchHeld:  { name: 'Неугасимый',    text: 'Отстой сторожевой костёр три раза за один забег', stat: 'watchHeld', goal: 3, gold: 150, maps: ['ruins'] },
   murkGhost: { name: 'Призрак в тумане', text: 'Пусть в одном болотном мороке 250 врагов разом потеряют тебя из виду', stat: 'murkBest', goal: 250, gold: 120, maps: ['marsh'] },
+  singer:    { name: 'Душа хоровода', text: 'Дважды за забег спой «Каравай» без ошибки', stat: 'krvFull', goal: 2, gold: 150, maps: ['field'] },
   switchman: { name: 'Проблема вагонетки', text: 'Сбей одним составом вагонеток 15 врагов', stat: 'trlBest', goal: 15, gold: 150, maps: ['mines'] },
   noFear:    { name: 'Без страха и упрёка', text: 'Выиграй три призрачных турнира за один забег', stat: 'jstWon', goal: 3, gold: 150, maps: ['ruins'] },
   sledRide:  { name: 'С ветерком', text: 'Собей 80 врагов одной каруселью на льду', stat: 'krsBest', goal: 80, gold: 150, maps: ['pass'] },

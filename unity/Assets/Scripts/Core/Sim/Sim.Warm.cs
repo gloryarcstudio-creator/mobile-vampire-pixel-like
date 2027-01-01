@@ -50,7 +50,7 @@ namespace Twilight.Core
             s.events.Add("wrmhide");
             return;
           }
-          if (s.knt != null || s.hdg != null || crkBusy(s) || !mortarFree(s)) return;   // he has other things on his mind: the clock waits
+          if (s.knt != null || s.hdg != null || krvIn(s) || crkBusy(s) || !mortarFree(s)) return;   // he has other things on his mind: the clock waits
           R.t += dt; R.wt += dt;
           if (R.st == "hide") {
             if (R.t < C.hide) return;

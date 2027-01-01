@@ -55,7 +55,7 @@ namespace Twilight.Core
         {
           var C = CONFIG.knt; var h = s.hero; var R = s.knt;
           if (R == null) {
-            if (s.t < s.kntT || !kntOn(s) || crkBusy(s) || uzdBusy(s) || uzdOn(s) || !mortarFree(s) || s.hdg != null || kntAwe(s, C.awe)) return;
+            if (s.t < s.kntT || !kntOn(s) || crkBusy(s) || uzdBusy(s) || uzdOn(s) || !mortarFree(s) || s.hdg != null || krvIn(s) || kntAwe(s, C.awe)) return;
             if (!kntCall(s)) s.kntT = s.t + C.again;
             return;
           }

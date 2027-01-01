@@ -271,6 +271,7 @@ namespace Twilight.Core
             if (s.sph != null || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
             if (s.krs != null || s.t >= s.krsT) krsSystem(s, dt);   // Карусель на льду
             if (s.trl != null || s.t >= s.trlT) trlSystem(s, dt);   // Вагонетки
+            if ((s.krv != null || s.t >= s.krvT) && !(s.freezeT > 0)) krvSystem(s, dt);   // Каравай
             if (s.jst != null || s.t >= s.jstT) jstSystem(s, dt);   // Призрачный турнир
             if (s.anv != null || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня
             if (s.sman != null || s.smanBalls.Count > 0 || s.t >= s.smanT) smanSystem(s, dt);   // Снеговик

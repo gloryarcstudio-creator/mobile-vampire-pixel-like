@@ -231,7 +231,7 @@ namespace Twilight.Core
         {
           var h = s.hero; Foe best = null; var bs = Infinity;
           for (var (l_e, i_e) = (s.enemies, 0); i_e < l_e.Count; i_e++) { var e = l_e[i_e];
-            if (e.dead || e.prop || e.sleep || e.under || T(e.illusion) || T(e.blink) || e.riseT > 0 || taken.Contains(e.id) || kntOwn(s, e)) continue;
+            if (e.dead || e.prop || e.sleep || e.under || T(e.illusion) || T(e.blink) || e.riseT > 0 || taken.Contains(e.id) || kntOwn(s, e) || krvOwn(s, e)) continue;
             double d = Hypot(e.x - h.x, e.y - h.y);
             if (d > range) continue;
             var sc = e.hp / e.maxHp + d / (range * 20);   // the most wounded; among the untouched, the nearest
@@ -244,7 +244,7 @@ namespace Twilight.Core
           var n0 = s.gems.Count;
           bool fin = false;
           damageEnemy(s, t, ws.dmg, ux, uy, 25); s.ravenPecks++;
-          if (!t.dead && !t.boss && !t.elite && !kntOwn(s, t) && t.hp > 0 && t.hp <= t.maxHp * (ws.execute + (Or(s.stats.ravenCut, 0))) / 100) {   // weak enough: finished (Вещунья's ravens sooner)
+          if (!t.dead && !t.boss && !t.elite && !kntOwn(s, t) && !krvOwn(s, t) && t.hp > 0 && t.hp <= t.maxHp * (ws.execute + (Or(s.stats.ravenCut, 0))) / 100) {   // weak enough: finished (Вещунья's ravens sooner)
             fin = true;
             if (T(s.dmgSrc)) s.dmgBy[s.dmgSrc] = (Or(s.dmgBy[s.dmgSrc], 0)) + t.hp;
             t.hp = 0; killEnemy(s, t); s.ravenExec++;

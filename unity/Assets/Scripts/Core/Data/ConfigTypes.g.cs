@@ -102,6 +102,7 @@ namespace Twilight.Core
         public CfgRick rick;
         public CfgSamovar samovar;
         public CfgSeesaw seesaw;
+        public CfgKaravay karavay;
         public CfgSnowman snowman;
         public CfgCarousel carousel;
         public CfgJoust joust;
@@ -3621,6 +3622,63 @@ namespace Twilight.Core
         public double show = double.NaN;
         public double fade = double.NaN;
         public double coin = double.NaN;
+    }
+
+    public sealed partial class CfgKaravay
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double again = double.NaN;
+        public double[] dist;
+        public double rise = double.NaN;
+        public double life = double.NaN;
+        public double near = double.NaN;
+        public double look = double.NaN;
+        public double least = double.NaN;
+        public double most = double.NaN;
+        public double call = double.NaN;
+        public double R = double.NaN;
+        public double guard = double.NaN;
+        public double wall = double.NaN;
+        public double push = double.NaN;
+        public double keep = double.NaN;
+        public double @out = double.NaN;
+        public double awe = double.NaN;
+        public double scare = double.NaN;
+        public double cue = double.NaN;
+        public double win = double.NaN;
+        public double edge = double.NaN;
+        public double hub = double.NaN;
+        public double act = double.NaN;
+        public double whirl = double.NaN;
+        public double turn = double.NaN;
+        public double swell = double.NaN;
+        public double draw = double.NaN;
+        public double[] at;
+        public double[] reach;
+        public double[] hit;
+        public double dmg = double.NaN;
+        public double tough = double.NaN;
+        public double big = double.NaN;
+        public double[] kb;
+        public double daze = double.NaN;
+        public double sweep = double.NaN;
+        public double pick = double.NaN;
+        public double touch = double.NaN;
+        public double far = double.NaN;
+        public double air = double.NaN;
+        public double body = double.NaN;
+        public double bowl = double.NaN;
+        public double fall = double.NaN;
+        public double stun = double.NaN;
+        public double gust = double.NaN;
+        public double blow = double.NaN;
+        public double reel = double.NaN;
+        public double mend = double.NaN;
+        public double gems = double.NaN;
+        public double xp = double.NaN;
+        public double gold = double.NaN;
+        public double gone = double.NaN;
     }
 
     public sealed partial class CfgSnowman
@@ -7525,6 +7583,7 @@ namespace Twilight.Core
         public bool rick;
         public bool samovar;
         public bool seesaw;
+        public bool karavay;
     }
 
     public sealed partial class MapDefLook

@@ -344,6 +344,16 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     return { x: Math.cos(s.t * 1.5), y: Math.sin(s.t * 1.5) };
   }
   if (s.guest && s.guest.cake && s.guest.id % 2 && !h.fly && Math.hypot(s.guest.cake.x - h.x, s.guest.cake.y - 5 - h.y) > 2) { const c = s.guest.cake, x = c.x - h.x, y = c.y - 5 - h.y, d = Math.hypot(x, y); return { x: x / d, y: y / d }; }   // every other cake he goes for
+  if (s.krv && !h.fly && s.krv.st !== 'up' && s.krv.st !== 'gone' && s.krv.st !== 'fly' && (s.krv.n + Math.floor(s.krv.seed * 5)) % 5 !== 4) {   // Каравай, by the loaf's number and seed: in tune; stands all the while; runs round all the while; in tune but the line before the last and nobody chosen; the fifth he does not heed (edge 27, hub 15, round 50, near 20)
+    const R = s.krv, m = (R.n + Math.floor(R.seed * 5)) % 5, k = R.order[R.i], dx = R.x - h.x, dy = R.y - h.y, l = Math.hypot(dx, dy) || 1, to = v => ({ x: dx / l * v, y: dy / l * v }), run = () => { const w = l > 30 ? 0.8 : l < 14 ? -0.8 : 0, x = -dy / l + dx / l * w, y = dx / l + dy / l * w, q = Math.hypot(x, y) || 1; return { x: x / q, y: y / q }; };
+    if (l < 320) {
+      if (R.st === 'wait') return to(l > 12 ? 1 : 0);
+      if (R.st === 'call') return to(0);
+      if (m === 2) return run();
+      if (R.st === 'song') { if (m === 1 || m === 3 && R.i === 2) return to(0); return k === 0 ? run() : k === 1 ? to(0) : k === 2 ? to(l < 33 ? -1 : 0) : to(l > 10 ? 1 : 0); }
+      if (R.st === 'pick') return m === 3 ? to(0) : to(-1);
+    }
+  }
   if (s.trl && !h.fly && (s.trl.n + Math.floor(s.trl.seed * 4)) % 4 !== 3) {   // Вагонетки, by the track's number and seed: between the branches, off to the side of the live one while a train goes; on the live rails all the while; to the lever and away from it again and again; the third he leaves be (wide 44, bend 64, lever 15, foot 7)
     const M = s.trl, m = (M.n + Math.floor(M.seed * 4)) % 4, go = (tx, ty) => { const l = Math.hypot(tx, ty); return l < 2 ? { x: 0, y: 0 } : { x: tx / l, y: ty / l }; }, y = h.y + 7;
     if (M.st !== 'gone' && Math.hypot(h.x - M.x, y - M.y) < 320) {

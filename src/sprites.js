@@ -12442,6 +12442,65 @@ function mkWrmflake(f) {
   if (f) for (const [x, y] of [[4, 1], [6, 1], [4, 9], [6, 9], [1, 4], [1, 6], [9, 4], [9, 6]]) PF.px(p, x, y, '#dff2ff');
   return p;
 }
+// Каравай (the field, C405): `krvloaf`, the great loaf: 0 as it is baked, then three steps each to tall (1–3), low (4–6), wide (7–9), narrow (10–12); `krvtowel`, the embroidered cloth under it; `krvwreath`, flowers on a dancer's head; `krvword`, the line that is sung, and how to
+// dance it: 0 tall (run), 1 low (stand), 2 wide (to them), 3 narrow (to the loaf), 4 choose, 5 in tune, 6 out of tune; `krvnote`, a line in tune (0), out of tune (1), not sung yet (2); `krvslice`, a slice of it; `krvicon`, a small one
+const KRV_BREAD = ['#4a2008', '#7a3c10', '#a85a18', '#cf7e26', '#eaa23c', '#f8c868', '#ffe8a8'];
+const KRV_SIZE = [[32, 20], [25, 41], [40, 11], [60, 18], [14, 29]];
+function krvBody(p, cx, by, w, h) {   // baked shape: round above, flat below, a plait across it
+  for (let y = Math.floor(by - h); y <= by; y++) for (let x = Math.floor(cx - w / 2); x <= cx + w / 2; x++) {
+    const u = (x + 0.5 - cx) / (w / 2), v = (y + 0.5 - by + h * 0.52) / (h * 0.52), e = Math.pow(Math.abs(u), 2.5) + Math.pow(Math.abs(v), v > 0 ? 4 : 2.2);
+    if (e > 1) continue;
+    let t = 3.6 - u * 1.2 - v * 1.9 - (e > 0.8 ? 1 : 0); const z = y - (by - h * 0.42), a = x - cx;
+    if (Math.abs(z) < Math.max(2, h * 0.13)) { const k = Math.sin(a * 0.9 + (z > 0 ? 1.4 : -1.4)) ; t += k > 0.25 ? 1.5 : k < -0.55 ? -1.7 : 0; }   // the plait
+    else if (z < 0 && ((x + y * 2) % 9 === 0 || ((x - y * 2) % 9 + 9) % 9 === 0)) t -= 1.1;   // scored
+    else if (z > 0 && x % 5 === 0) t -= 0.6;
+    PF.px(p, x, y, KRV_BREAD[Math.max(0, Math.min(6, Math.round(t)))]);
+  }
+  const ty = Math.round(by - h);   // the salt cellar
+  for (let y = 0; y < 4; y++) for (let x = -4 + (y > 2 ? 1 : 0); x <= 4 - (y > 2 ? 1 : 0); x++) PF.px(p, Math.round(cx) + x, ty - 1 + y, y === 0 ? '#dff0ff' : x % 3 === 0 ? '#e8b83a' : y === 1 ? '#4a7ad8' : '#2c4a9c');
+  for (let x = -2; x <= 2; x++) PF.px(p, Math.round(cx) + x, ty - 2, '#ffffff'); PF.px(p, Math.round(cx), ty - 3, '#ffffff'); PF.px(p, Math.round(cx) - 1, ty - 3, '#dff0ff');
+}
+function mkKrvloaf(f) {
+  const k = f ? Math.floor((f - 1) / 3) + 1 : 0, q = f ? [0.4, 0.8, 1][(f - 1) % 3] : 0, A = KRV_SIZE[0], B = KRV_SIZE[k], w = Math.round(A[0] + (B[0] - A[0]) * q), h = Math.round(A[1] + (B[1] - A[1]) * q), p = PF.create(66, 50);
+  krvBody(p, 33, 48, w, h); return PF.outline(p, { ink: '#2c1006', amount: 0.8 });
+}
+function mkKrvicon() { const p = PF.create(22, 19); krvBody(p, 11, 17, 19, 12); return PF.outline(p, { ink: '#2c1006', amount: 0.8 }); }
+function mkKrvtowel() {
+  const p = PF.create(74, 24), R = '#d83428', W = '#fff6e4', D = '#d8c8ac';
+  for (let y = 1; y < 22; y++) { const o = Math.round((22 - y) * 0.28); for (let x = 4 + o; x < 70 - o; x++) PF.px(p, x, y, y > 19 ? D : W); for (const sd of [0, 1]) for (let i = 0; i < 14; i++) { const x = sd ? 69 - o - i : 4 + o + i; let c = null; if (i === 1 || i === 12) c = R; else if (i > 2 && i < 11) { const u = Math.abs(i - 6.5), v = Math.abs((y + 1) % 8 - 3.5); if (Math.abs(u + v - 3.5) < 0.9 || u + v < 1.6) c = R; } if (c) PF.px(p, x, y, c); } if (y % 2) { PF.px(p, 3 + o, y, W); PF.px(p, 2 + o, y, R); PF.px(p, 70 - o, y, W); PF.px(p, 71 - o, y, R); } }
+  return PF.outline(p, { ink: '#3a1a12', amount: 0.6 });
+}
+function mkKrvwreath(f) {
+  const p = PF.create(17, 9), G = ['#2f6a24', '#4c9a34', '#7cc850'];
+  for (let x = 1; x < 16; x++) { const y = Math.round(3 + Math.sin(x / 16 * Math.PI) * 2); PF.px(p, x, y, G[x % 3]); PF.px(p, x, y + 1, G[(x + 1) % 2]); }
+  for (const [x, c] of [[2, '#ff5040'], [6, '#5a8aff'], [10, '#ffd83c'], [14, '#ff5040']].map(([x, c], i) => [x, f ? ['#5a8aff', '#ffd83c', '#ff5040', '#ffffff'][i] : c])) { const y = Math.round(3 + Math.sin(x / 16 * Math.PI) * 2); for (const [a, b] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) PF.px(p, x + a, y + b, c); PF.px(p, x, y, '#fff6c8'); }
+  return PF.outline(p, { ink: '#16280e', amount: 0.7 });
+}
+const KRV_ABC = { ...WRM_ABC, В: ['1111.', '1...1', '1...1', '1111.', '1...1', '1...1', '1111.'], Ы: ['1....1', '1....1', '1....1', '111..1', '1..1.1', '1..1.1', '111..1'], У: ['1...1', '1...1', '1...1', '.1111', '....1', '1...1', '.111.'], Б: ['11111', '1....', '1....', '1111.', '1...1', '1...1', '1111.'], Й: KNT_ABC.Й };
+const KRV_SAY = ['ВЫШИНЫ', 'НИЖИНЫ', 'ШИРИНЫ', 'УЖИНЫ', 'ВЫБИРАЙ!', 'В ЛАД!', 'НЕ В ЛАД'], KRV_PLATE = [['#fff0c8', '#e8a83a', '#5a2408'], ['#fff0c8', '#e8a83a', '#5a2408'], ['#fff0c8', '#e8a83a', '#5a2408'], ['#fff0c8', '#e8a83a', '#5a2408'], ['#e02a3a', '#ffc0a0', '#ffffff'], ['#3aa83a', '#d0ffa0', '#ffffff'], ['#5a6484', '#a8b4d0', '#e8eefc']];
+const KRV_HINT = [   // run, stand, out, in
+  ['1....1....1....', '11...11...11...', '.11...11...11..', '.11...11...11..', '11...11...11...', '1....1....1....'],
+  ['1111..1111', '1111..1111', '1111..1111', '1111..1111', '1111..1111', '1111..1111'],
+  ['..1...........1..', '.11...........11.', '11111111.11111111', '11111111.11111111', '.11...........11.', '..1...........1..'],
+  ['.....1.....1.....', '.....11...11.....', '11111111.11111111', '11111111.11111111', '.....11...11.....', '.....1.....1.....']];
+function mkKrvword(f) {
+  const G = [...KRV_SAY[f]].map(c => c === ' ' ? ['...', '...', '...', '...', '...', '...', '...'] : KRV_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), H = f < 4 ? 21 : 13, p = PF.create(w + 10, H + 7), [B, E, I] = KRV_PLATE[f], m = (w + 10) >> 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < w + 8; x++) { const c = (x === 0 || x === w + 7) && (y === 0 || y === H - 1); if (!c) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === H - 1 ? E : B); }
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, H + 1 + i, Math.abs(x) === 2 - i ? E : B);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; }
+  if (f < 4) { const Q = KRV_HINT[f], a = Math.round((w + 10 - Q[0].length) / 2); Q.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, a + i, 13 + y, '#d83428'); })); }
+  return PF.outline(p);
+}
+function mkKrvnote(f) {
+  const p = PF.create(9, 11), c = ['#ffd83c', '#8a94b4', '#4a3c5a'][f], d = ['#fff6c8', '#b8c2dc', '#6a5a7c'][f];
+  for (const [x, y] of [[2, 7], [3, 7], [1, 8], [2, 8], [3, 8], [1, 9], [2, 9], [4, 1], [4, 2], [4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8], [5, 1], [6, 2], [7, 3], [7, 4], [5, 2], [6, 3]]) PF.px(p, x, y, c); PF.px(p, 2, 8, d); PF.px(p, 4, 2, d);
+  return PF.outline(p);
+}
+function mkKrvslice() {
+  const p = PF.create(15, 12);
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 12; x++) { const u = (x - 5.5) / 6, v = (y - 5) / 5; if (Math.abs(u) ** 2.6 + Math.abs(v) ** 2.2 > 1) continue; const e = Math.abs(u) ** 2.6 + Math.abs(v) ** 2.2 > 0.58; PF.px(p, x + 1, y + 1, e ? y < 4 ? '#cf7e26' : '#a85a18' : (x * 3 + y * 5) % 11 === 0 ? '#eac88a' : '#fff0c8'); }
+  return PF.outline(p, { ink: '#2c1006', amount: 0.8 });
+}
 // Испытание «Цу-е-фа»: `cufsign`, a tag over a foe: stone, scissors, paper × 0 no matter, 1 he beats it, 2 it beats him, then (9–11) his own; `cufhand`, his own fist, V and palm; `cufflick`, the giant hand, his (0–2) or the dusk's (3–5): the middle
 // finger tucked under the thumb, strained, let go
 const CUF_G = [['.........', '...LLM...', '..LHLMMD.', '.LHLLMMD.', '.LLLMMDD.', 'LLMMMMDDD', 'LMMMDMMDD', 'DMDDDDDDK', '.DDDDDDK.'],
@@ -14118,6 +14177,7 @@ const SPRITES = {
   krsPost: { n: 1, make: mkKrsPost },
   bagel: { n: 1, make: mkKrsRing },
   krsIcon: { n: 1, make: mkKrsIcon },
+  krvloaf: { n: 13, make: mkKrvloaf }, krvtowel: { n: 1, make: mkKrvtowel }, krvwreath: { n: 2, make: mkKrvwreath }, krvword: { n: 7, make: mkKrvword }, krvnote: { n: 3, make: mkKrvnote }, krvslice: { n: 1, make: mkKrvslice }, krvicon: { n: 1, make: mkKrvicon },   // Каравай
   trlCart: { n: 38, make: mkTrlCart },   // Вагонетки
   trlRail: { n: 6, make: mkTrlRail },
   trlLever: { n: 4, make: mkTrlLever },

@@ -535,6 +535,9 @@ namespace Twilight.Core
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
         public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
+        public double krvT = double.NaN;   // Каравай (C405): the next, the loaf now; loaves, songs begun, lines in tune, out of tune, songs without a slip, foes struck, felled by it all, most struck in one round, flung out, songs broken off, loaves nobody came to, nobody chosen, crystals and health got, shots the garland caught
+        public KrvRound krv;
+        public double krvN = double.NaN, krvSongs = double.NaN, krvLines = double.NaN, krvSour = double.NaN, krvFull = double.NaN, krvHits = double.NaN, krvKills = double.NaN, krvBest = double.NaN, krvFlung = double.NaN, krvOff = double.NaN, krvCold = double.NaN, krvShy = double.NaN, krvGems = double.NaN, krvMend = double.NaN, krvShots = double.NaN;
         public double trlT = double.NaN;   // Вагонетки (C396): the next, the track now; tracks, trains, his throws of the lever, foes struck, most by one train, felled by them, times he was struck, heaps smashed, crystals and gold spilt, tracks that gave no gold
         public Trolley trl;
         public double trlN = double.NaN, trlTrains = double.NaN, trlFlips = double.NaN, trlHits = double.NaN, trlBest = double.NaN, trlKills = double.NaN, trlOuch = double.NaN, trlSmash = double.NaN, trlGems = double.NaN, trlGold = double.NaN, trlEmpty = double.NaN;
@@ -2025,6 +2028,15 @@ namespace Twilight.Core
     {
         public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
         public string st;
+    }
+    // s.krv (Каравай): `x`, `y` the loaf, level with the middles of foes; `st` up, wait, call, song, pick, fly, gone, `t` s in that; `L` the ids of those in the round, `m` how many came, `a` where the first of them stands, `order` the four lines: 0 tall, 1 low, 2 wide, 3 narrow, `i` which of them is sung,
+    // `ok` he is in tune with it, `got` lines in tune so far, `tune` 1 or 0 for each line sung, `hit` this line has struck, `now` foes struck in this round, `eaten` the loaf is gone
+    public sealed partial class KrvRound
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, m = double.NaN, a = double.NaN, i = double.NaN, got = double.NaN, now = double.NaN, seed = double.NaN;
+        public string st;
+        public bool ok, hit, eaten;
+        public List<double> L, order, tune;
     }
     // s.trl (Вагонетки): `x`, `y` the points, on the ground; `uy` 1: the trains go down the screen, -1: up; `side` the live branch (-1, 1); `st` up, calm, warn, go, tip, gone, `stT` s in that; `k` trains gone, `head` how far beyond the points the first cart is, `len` carts in this one, `flip` s.t of the last throw of the points,
     // `arm` the lever can be thrown again, `now` foes struck by this train, `got` by all, `his` he has been struck by this one, `tip` the loose cart: `f` where, `v` how fast, `q` how far over; `sum` crystals it spilt

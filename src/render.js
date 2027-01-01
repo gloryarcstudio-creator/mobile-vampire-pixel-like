@@ -4742,6 +4742,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'knt') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Кто кого перетянет»: running to the rope
+    if (L.ph === 'krv') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // Каравай: running to take hands
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
     if (L.ph === 'lac') return lacLift(L);   // Кружевница: jerked up on her thread, then in the leap
     if (L.ph === 'krs') return 7 + Math.round(Math.abs(Math.sin(L.t * 11 + L.i * 2)) * 3);   // Карусель на льду: up on the boards, hopping with glee or fright
@@ -4788,7 +4789,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'krv' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -9045,6 +9046,91 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
     l.globalAlpha = 1;
   }
+  // Каравай (krvSystem in core.js). `krvGround`: the cloth, the ring trodden in the rye, where he is to be for the line that is sung, whom to run to at the end; `krvFoe`: one in the round: it steps sideways, leaps, squats and kicks with the rest, flies out head over heels, has a
+  // wreath on; `krvAir`: the garland from hand to hand, the line over the loaf, how long it has yet, the notes of those sung; `krvFx`: the round strikes, crumbs, slices, dust
+  const KRV_LEAF = ['#1c3a12', '#4c9a34', '#7cc850'], KRV_FLOWER = ['#ff5040', '#ffd83c', '#6a9aff', '#ffffff'], KRV_CRUMB = ['#ffe8a8', '#eaa23c', '#cf7e26', '#fff6dc'];
+  const krvUp = R => R.st === 'up' ? Math.min(1, R.t / CONFIG.karavay.rise) : R.st === 'gone' ? Math.max(0, 1 - R.t / CONFIG.karavay.gone) : 1;
+  function krvAct(R) {   // [which of the four they do now, how far into it]; −1: none
+    const C = CONFIG.karavay, q = (R.t - C.cue) / C.act; return R.st === 'song' && R.ok && q > 0 && q < 1 ? [R.order[R.i], q] : [-1, 0];
+  }
+  function krvDots(x, y, r, n, a, c, z) { l.fillStyle = c; for (let i = 0; i < n; i++) { const b = a + i / n * Math.PI * 2; l.fillRect(Math.round(x + Math.cos(b) * r) - (z >> 1), Math.round(y + Math.sin(b) * r) - (z >> 1), z, z); } }
+  function krvGround(s, X, Y) {
+    const R = s.krv, C = CONFIG.karavay, h = s.hero, foot = CONFIG.bog.foot, x = Math.round(X(R.x)), y = Math.round(Y(R.y + foot)), up = krvUp(R), song = R.st === 'call' || R.st === 'song' || R.st === 'pick';
+    if (song) {   // the rye is trodden where they dance
+      const r = krvR(R) * PPU; l.globalAlpha = (R.st === 'call' ? Math.min(1, R.t / C.call) : 1) * 0.3; l.strokeStyle = '#f0d890'; l.lineWidth = 9; l.beginPath(); l.ellipse(x, y, r, r, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1; l.globalAlpha = 1;
+    }
+    if (R.st === 'wait') { const p = (s.t * 0.7) % 1; l.globalAlpha = 1 - p; krvDots(x, y, (C.near + 6 * p) * PPU, 20, s.t * 0.6, '#ffe27a', 3); l.globalAlpha = 1; }
+    if (!R.eaten && up > 0) { l.globalAlpha = up; spr('krvtowel', 0, x, y - 2, false); l.globalAlpha = 1; }
+    if (R.st === 'song' && R.t < C.cue) {
+      const k = R.order[R.i], d = Math.hypot(h.x - R.x, h.y - R.y), ok = krvTune(s, R, d), c = ok ? '#8aff6a' : '#ffe27a', hx = Math.round(X(h.x)), hy = Math.round(Y(h.y + foot)), w = s.t * 2;
+      if (k > 1) {   // where to stand
+        const a = k === 2 ? C.edge * PPU : 0, b = (k === 2 ? C.R - C.keep : C.hub) * PPU; l.globalAlpha = 0.2; l.fillStyle = c; l.beginPath(); l.ellipse(x, y, b, b, 0, 0, Math.PI * 2); if (a) l.ellipse(x, y, a, a, 0, 0, Math.PI * 2, true); l.fill(); l.globalAlpha = 0.9; krvDots(x, y, b, k === 2 ? 36 : 14, w * 0.3, c, 2); if (a) krvDots(x, y, a, 22, -w * 0.3, c, 2); l.globalAlpha = 1;
+      }
+      for (let i = 0; i < 8; i++) {   // arrowheads: out, in, on and on; feet on the spot
+        const b = i / 8 * Math.PI * 2, p = (s.t * 1.6) % 1; if (k === 1) { if (i < 1) { l.fillStyle = c; l.globalAlpha = 0.9; krvDots(hx, hy, 13 - 3 * Math.abs(Math.sin(s.t * 6)), 12, 0, c, 2); l.globalAlpha = 1; } continue; }
+        if (k > 1 && ok) break;
+        const dir = k === 0 ? b + Math.PI / 2 : k === 2 ? b : b + Math.PI, r = k === 0 ? 20 : k === 2 ? 14 + p * 12 : 28 - p * 12, ox = k === 0 ? hx : k === 2 ? hx : x, oy = k === 0 ? hy : k === 2 ? hy : y, rr = k === 3 ? r + 10 : r, px = ox + Math.cos(b + (k === 0 ? w : 0)) * rr, py = oy + Math.sin(b + (k === 0 ? w : 0)) * rr, dd = k === 0 ? dir + w : dir;
+        if (i % 2 && k !== 0) continue; l.globalAlpha = k === 0 ? 0.9 : Math.sin(p * Math.PI); for (let j = 0; j < 4; j++) for (let m = -j; m <= j; m++) { l.fillStyle = c; l.fillRect(Math.round(px - Math.cos(dd) * j * 1.5 - Math.sin(dd) * m * 1.2), Math.round(py - Math.sin(dd) * j * 1.5 + Math.cos(dd) * m * 1.2), 2, 2); } l.globalAlpha = 1;
+      }
+    }
+    if (R.st === 'pick') { const p = Math.abs(Math.sin(s.t * 6)); l.globalAlpha = 0.35 + 0.4 * p; krvDots(x, y, (krvR(R) - 7 - 3 * p) * PPU, 40, s.t, '#ffd83c', 3); l.globalAlpha = 1; }
+  }
+  function krvFoe(s, a, sx, sy, sz, ice) {
+    const R = s.krv, C = CONFIG.karavay, L = a.lasso; if (!R) return;
+    const t = ice ? 0 : s.t, [k, q] = krvAct(R), flip = L.k === 3 ? L.x1 > L.x0 : R.x < a.x, [fs, im] = vltPic(a, ice, flip), foot = Math.round(sy + sz.h / 2 - 1), sd = L.i % 2 ? 1 : -1; let up = Math.abs(Math.sin(t * 6 + L.i * Math.PI / 2)) * 3, lean = Math.sin(t * 6 + L.i * Math.PI / 2) * 0.09, low = 0;
+    if (L.k === 3) { const p = Math.min(1, L.t / L.air); up = Math.sin(p * Math.PI) * 26; lean = Math.round(p * 12) / 12 * Math.PI * 2 * (L.x1 > L.x0 ? 1 : -1); }
+    else if (k === 0) { up = Math.sin(Math.min(1, q / (C.at[0] / C.act)) * Math.PI) * 30; lean = 0; }
+    else if (k === 1) { low = Math.round(fs.h * 0.3); up = Math.abs(Math.sin(t * 16 + L.i * Math.PI / 2)) * 4; lean = Math.sin(t * 16 + L.i * Math.PI / 2) * 0.25; }
+    else if (R.st === 'song' && !R.ok && R.t > C.cue) { lean = Math.sin(t * 22 + L.i * 2) * 0.22; up = 0; }   // they stumble
+    else if (R.st === 'pick') { up = Math.abs(Math.sin(t * 9 + L.i * 0.9)) * 6; lean = 0; }
+    pxEllipse(l, Math.round(sx), foot, Math.max(3, Math.round(fs.w * 0.42 - up * 0.12)), 2, 'rgba(10,6,20,0.45)');
+    l.save(); if (low) { l.beginPath(); l.rect(Math.round(sx) - 40, foot - 70, 80, 70); l.clip(); } l.translate(Math.round(sx), Math.round(foot - up + low + (L.k === 3 ? -fs.h / 2 : 0))); l.rotate(lean); l.drawImage(im, -Math.floor(fs.w / 2), (L.k === 3 ? -Math.floor(fs.h / 2) : -fs.h) + 2);
+    const W0 = SP.krvwreath[L.i % 2]; l.drawImage(W0.n, -Math.floor(W0.w / 2), (L.k === 3 ? -Math.floor(fs.h / 2) : -fs.h) - 1); l.restore();
+    if (k === 1) { l.fillStyle = '#5a2c14'; const u = Math.sin(t * 16 + L.i * Math.PI / 2) > 0 ? 1 : -1, b = Math.atan2(a.y - R.y, a.x - R.x); for (let i = 0; i < 4; i++) l.fillRect(Math.round(sx + Math.cos(b + u * 0.3) * (5 + i * 3)) - 1, Math.round(foot - 3 + Math.sin(b + u * 0.3) * (5 + i * 3)) - 1, i === 3 ? 4 : 3, i === 3 ? 4 : 2); }   // a boot flies out
+  }
+  function krvAir(s, X, Y) {
+    const R = s.krv, C = CONFIG.karavay, foot = CONFIG.bog.foot, x = Math.round(X(R.x)), y = Math.round(Y(R.y + foot)), song = R.st === 'call' || R.st === 'song' || R.st === 'pick';
+    if (!song) { if (R.st === 'wait' || R.st === 'up') { l.globalAlpha = krvUp(R); const b = Math.round(Math.sin(s.t * 4) * 2); spr('krvnote', 0, x - 12, y - 42 + b, false); spr('krvnote', 0, x + 12, y - 45 - b, false); l.globalAlpha = 1; } return; }
+    const G = s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'krv' && e.lasso.m === R.n && e.lasso.k === 0).sort((p, q) => p.lasso.i - q.lasso.i), [k, q] = krvAct(R), lift = k === 0 ? Math.sin(Math.min(1, q / (C.at[0] / C.act)) * Math.PI) * 30 : k === 1 ? -4 : 0;
+    if (G.length > 2) for (let j = 0; j < G.length; j++) {   // the garland
+      const a = G[j], b = G[(j + 1) % G.length], x0 = X(a.x), y0 = Y(a.y) - lift + 1, x1 = X(b.x), y1 = Y(b.y) - lift + 1, d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(d / 3)); if (d > 120) continue;
+      for (let i = 2; i < n - 1; i++) { const u = i / n, px = Math.round(x0 + (x1 - x0) * u), py = Math.round(y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 5); if (px < -4 || py < -4 || px > W + 4 || py > H + 4) continue; l.fillStyle = KRV_LEAF[0]; l.fillRect(px - 2, py - 1, 4, 4); l.fillStyle = KRV_LEAF[1 + i % 2]; l.fillRect(px - 1, py, 3, 2); if (i % 3 === 0) { l.fillStyle = KRV_FLOWER[(i / 3 + j) % 4]; l.fillRect(px - 1, py - 1, 3, 3); } }
+    }
+    if (R.st === 'call') return;
+    const word = R.st === 'pick' ? 4 : R.t < C.cue ? R.order[R.i] : R.ok ? 5 : 6, K = SP.krvword[word], top = y - 60, wy = Math.round(Math.max(K.h / 2 + 4, top - K.h / 2 - (R.st === 'pick' ? Math.abs(Math.sin(s.t * 6)) * 4 : 0))), wx = Math.round(Math.max(K.w / 2 + 2, Math.min(W - K.w / 2 - 2, x)));
+    const h = s.hero, veil = Math.abs(X(h.x) - wx) < K.w / 2 + 6 && Math.abs(Y(h.y) - wy) < K.h / 2 + 14; l.globalAlpha = veil ? 0.45 : 1; spr('krvword', word, wx, wy, false); l.globalAlpha = 1;   // he is not to be lost behind it
+    const w = K.w - 6, f = R.st === 'pick' ? 1 - R.t / C.pick : word < 4 ? 1 - R.t / C.cue : -1; if (f >= 0) { l.fillStyle = '#2a1408'; l.fillRect(wx - (w >> 1) - 1, wy - (K.h >> 1) - 5, w + 2, 4); l.fillStyle = f < 0.28 ? '#ff5a3a' : '#ffd83c'; l.fillRect(wx - (w >> 1), wy - (K.h >> 1) - 4, Math.round(w * f), 2); }
+    for (let i = 0; i < 4; i++) { const v = R.tune[i], b = v === undefined ? 2 : v ? 0 : 1; spr('krvnote', b, wx - 18 + i * 12, wy - (K.h >> 1) - 13 - (b === 0 ? Math.abs(Math.sin(s.t * 5 + i)) * 2 : 0), false); }
+  }
+  function krvPicN(R) {   // which picture of the loaf
+    const C = CONFIG.karavay; if (R.st !== 'song') return 0;
+    const k = R.order[R.i], q = R.t < C.cue ? Math.min(1, R.t / 0.3) : Math.max(0, 1 - Math.max(0, R.t - C.cue - C.act * 0.6) / (C.act * 0.4)); return q < 0.2 ? 0 : 1 + k * 3 + Math.min(2, Math.floor(q * 2.99));
+  }
+  function krvLoaf(s, a, X, Y) {
+    const R = a.krvS, up = krvUp(R), x = Math.round(X(a.x)), y = Math.round(Y(R.y + CONFIG.bog.foot)), f = krvPicN(R), K = SP.krvloaf[f]; if (R.eaten || up <= 0) return;
+    const b = R.st === 'song' || R.st === 'pick' ? Math.round(Math.abs(Math.sin(s.t * 6)) * 2) : 0, sink = Math.round((1 - up) * 30);
+    if (sink) { l.save(); l.beginPath(); l.rect(x - 40, y - 60, 80, 63); l.clip(); } else pxEllipse(l, x, y + 1, 14 + (f > 6 && f < 10 ? 12 : 0), 3, 'rgba(40,16,8,0.4)');
+    const h = s.hero, hid = h.y < R.y && R.y - h.y < 24 && Math.abs(h.x - R.x) < 14; l.globalAlpha = hid ? 0.6 : 1; l.drawImage(K.n, x - (K.w >> 1), y - K.h + 3 - b + sink); l.globalAlpha = 1; if (sink) l.restore();   // he is seen through it
+    if (R.st !== 'up' && R.st !== 'gone') for (let i = 0; i < 3; i++) { const q = (s.t * 0.5 + i / 3) % 1; l.globalAlpha = Math.sin(q * Math.PI) * 0.5; l.fillStyle = '#fff6e4'; l.fillRect(Math.round(x - 8 + i * 8 + Math.sin(s.t * 3 + i * 2) * 2), Math.round(y - 26 - q * 16), 2, 4); l.globalAlpha = 1; }   // it is still hot
+  }
+  function krvFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y + CONFIG.bog.foot), ring = (r, w, c, a) => { if (r > 2) { l.globalAlpha = a; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; l.lineWidth = 1; } };
+    if (f.type === 'krvhit') {
+      const C = CONFIG.karavay, r = f.r * PPU, w = C.reach[f.n] * PPU, v = f.n === 3 ? r + w * (1 - e) : r + w * e, a = 1 - q;
+      ring(v, 8, '#5a2c14', a * 0.5); ring(v, 5, ['#ffd83c', '#ff8a5a', '#ffb02e', '#8ad0ff'][f.n], a); ring(v, 2, '#fffbe0', a); if (f.n !== 3) ring(r + w * e * 0.5, 2, '#ffe8a8', a * 0.8);
+      for (let i = 0; i < 28; i++) { const b = i * 2.39996 + f.seed * 6, d = v + (hash(i, 3) - 0.5) * 16, z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (f.n === 0 ? 22 : 10) * hash(i, 5), g = Math.max(1, Math.round(4 * (1 - q))); l.globalAlpha = Math.min(1, a * 2); l.fillStyle = i % 3 ? KRV_FLOWER[i % 4] : '#e8d09a'; l.fillRect(Math.round(x + Math.cos(b) * d), Math.round(y + Math.sin(b) * d - z), g, g); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'krvcrumb') {
+      for (let i = 0; i < f.n * 2; i++) { const a = i * 2.39996 + f.seed, d = (6 + 16 * hash(f.seed, i)) * e, z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (8 + 14 * hash(i, 4)), g = Math.max(1, Math.round((i % 3 ? 3 : 5) * (1 - q * 0.6))); l.globalAlpha = Math.min(1, (1 - q) * 2.4); l.fillStyle = '#4a2008'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y - 8 + Math.sin(a) * d * 0.8 - z) - 1, g + 2, g + 2); l.fillStyle = KRV_CRUMB[i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 8 + Math.sin(a) * d * 0.8 - z), g, g); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'krvburst') {   // the loaf is cut: a slice for every line in tune
+      ring(70 * e, 6, '#eaa23c', 1 - q); ring(70 * e, 2, '#fff6dc', 1 - q); ring(40 * e, 3, '#ffe8a8', 1 - q);
+      for (let i = 0; i < 12; i++) { const b = i / 12 * Math.PI * 2 + f.seed, d = 16 + 40 * e; l.globalAlpha = (1 - q) * 0.8; l.fillStyle = i % 2 ? '#ffe27a' : '#ffb02e'; for (let j = 0; j < 4; j++) l.fillRect(Math.round(x + Math.cos(b) * (d + j * 3)), Math.round(y - 10 + Math.sin(b) * (d + j * 3)), 2, 2); } l.globalAlpha = 1;
+      for (let i = 0; i < f.n; i++) { const b = (i + 0.5) / f.n * Math.PI * 2 + f.seed, d = 22 * e; l.globalAlpha = Math.min(1, (1 - q) * 4); spr('krvslice', 0, Math.round(x + Math.cos(b) * d), Math.round(y - 14 - Math.sin(Math.min(1, q * 1.2) * Math.PI) * 26 + Math.sin(b) * d * 0.5), i % 2 === 1); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'krvdust') for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + f.seed, g = Math.round(5 * (1 - q)); l.globalAlpha = 0.7 * (1 - q); if (g > 0) pxEllipse(l, Math.round(x + Math.cos(a) * 12 * e), Math.round(y + Math.sin(a) * 6 * e), g, g, i % 2 ? '#e8dcb4' : '#c8b07a'); } l.globalAlpha = 1;
+  }
+
   // Каменный сфинкс: the sand it came out of, the ring in which nobody hurries, its slabs
   const SPH_Y = 37, SPH_PIC = { most: 0, least: 1, tough: 2, quick: 3, bite: 4 };   // its picture's middle over its base; the bubble's picture for each question
   function sphUp(k) { const C = CONFIG.sphinx, q = k.st === 'gone' ? Math.max(0, 1 - k.stT / C.gone) : Math.min(1, k.t / C.rise); return q * (2 - q); }
@@ -14113,6 +14199,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.kos) kosGround(s, X, Y);   // Кощеев ларец
     if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
+    if (s.krv) krvGround(s, X, Y);   // Каравай
     if (s.trl) trlGround(s, X, Y);   // Вагонетки: the track
     if (s.jst) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
     if (s.krs) krsGround(s, X, Y);   // Карусель на льду: the ice it stands in
@@ -15507,6 +15594,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.kos) kosActors(s, actors);   // Кощеев ларец
     if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
+    if (s.krv) actors.push({ krvS: s.krv, x: s.krv.x, y: s.krv.y });   // Каравай: the loaf
     if (s.trl) trlActors(s, actors);   // Вагонетки
     if (s.jst) jstActors(s, actors);   // Призрачный турнир
     if (s.krs) krsActors(s, actors);   // Карусель на льду
@@ -15988,6 +16076,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
       if (a.kosA) { kosDraw(s, a, X, Y); continue; }   // Кощеев ларец
       if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
+      if (a.krvS) { krvLoaf(s, a, X, Y); continue; }   // Каравай
       if (a.trlS) { trlDraw(s, a, X, Y); continue; }   // Вагонетки
       if (a.jstS) { jstDraw(s, a, X, Y); continue; }   // Призрачный турнир
       if (a.krsS) { krsDraw(s, a, X, Y); continue; }   // Карусель на льду
@@ -16525,6 +16614,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
       }
       if (a.lasso && (a.lasso.ph === 'dvo' || a.lasso.ph === 'dvofly' || a.lasso.ph === 'butt' || a.lasso.ph === 'kol' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.lasso && a.lasso.ph === 'knt' && a.lasso.k !== 1) { kntFoe(s, a, sx, sy, sz, ice); continue; }   // «Кто кого перетянет»: at the rope
+      if (a.lasso && a.lasso.ph === 'krv' && a.lasso.k !== 1) { krvFoe(s, a, sx, sy, sz, ice); continue; }   // Каравай: in the round
       if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
       if (a.rollV > 0 || (a.rollA && s.giant && s.giant.st === 'doze' && a.dazeT > 0.12)) {   // «Спящий великан»: head over heels, or laid out after it
@@ -17063,6 +17153,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.uzdU) continue;   // Уздечка: the foe under him
+        if (a.krvS) continue;   // Каравай
         if (a.trlS) continue;   // Вагонетки: low, and gone at once
         if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
         if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
@@ -17575,6 +17666,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.krv && !s.krv.eaten) { const q = krvUp(s.krv); light(X(s.krv.x), Y(s.krv.y) - 4, 84, 0.95 * q); if (krvIn(s)) for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'krv') light(X(e.x), Y(e.y), 26, 0.6); }   // Каравай
         if (s.trl) { const M = s.trl, C = CONFIG.trolley, q = trlUp(M); light(X(M.x + C.lever), Y(M.y) - 26, 46, 0.9 * q); if (M.k < C.trains) for (let i = 1; i < 6; i++) { const [x, y] = trlAt(M, i * 24, M.side); light(X(x), Y(y), 30, (trlSeen(s, M) ? 0.8 : 0.5) * q); } if (M.st === 'go') for (const f of [M.head + 26, M.head - 20]) { const [x, y] = trlAt(M, f, M.side); light(X(x), Y(y) - 8, 60, 0.95); } if (M.tip) { const [x, y] = trlAt(M, M.tip.f, M.side); light(X(x), Y(y) - 8, 46, 0.8 * q); } }   // Вагонетки: the lamps
         if (s.jst) { const M = s.jst, q = M.st === 'gone' ? Math.max(0, 1 - M.stT) : Math.min(1, M.t); light(X(M.hx), Y(M.hy) - 20, 62, 0.95 * q); if (M.st !== 'win') { light(X(M.kx), Y(M.y - CONFIG.joust.lane) - 24, 62, 0.95 * q); for (const d of [-1, 1]) light(X(M.x + d * CONFIG.joust.half), Y(M.y) - 34, 44, 0.8 * jstUp(M)); light(X(M.x), Y(M.y) - 20, 50, 0.7 * jstUp(M)); } }   // Призрачный турнир: ghosts shine, lamps at the flags
         if (s.krs) { const k = s.krs, q = krsUp(k), [kx, ky] = krsSled(k); light(X(k.x), Y(k.y) - 40, 70, 0.9 * q); if (!krsGone(k) || k.st === 'fly') light(X(kx), Y(ky) - 8, 40, 0.7 * q); }   // Карусель на льду: the sun on the post, the sledge
@@ -17957,6 +18049,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.kosN) { if (s.kos) kosAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('kos')) kosFx(f, X, Y); }   // Кощеев ларец
     if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
+    if (s.krvN) { if (s.krv) krvAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krv')) krvFx(f, X, Y); }   // Каравай
     if (s.trlN) { if (s.trl) trlAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('trl')) trlFx(f, X, Y); }   // Вагонетки
     if (s.jstN) { if (s.jst) jstAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('jst')) jstFx(f, X, Y); }   // Призрачный турнир
     if (s.krsN) { if (s.krs) krsAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krs')) krsFx(f, X, Y); }   // Карусель на льду
@@ -21074,6 +21167,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.krv && !s.over && (s.krv.st === 'up' || s.krv.st === 'wait')) edgeArrow(s.krv.x, s.krv.y, '#ffd458', 24, 'krvicon');   // Каравай off screen
     if (s.trl && !s.over) { const M = s.trl; if (M.st === 'warn') edgeArrow(M.x, M.y - M.uy * 170, '#ff5a4a', 30, 'trlIcon'); else if (M.st === 'up' || M.st === 'calm') edgeArrow(M.x + CONFIG.trolley.lever, M.y - 14, '#ffd458', 30, 'trlIcon'); }   // Вагонетки off screen
     if (s.jst && !s.over) { const M = s.jst, C = CONFIG.joust; if (M.st === 'up' || M.st === 'call') edgeArrow(M.hx, M.hy - 14, '#8af0ff', 30, 'jstIcon'); else if (M.on && M.st === 'turn') edgeArrow(M.x + M.kd * C.half, M.y + C.lane, '#ffd84a', 30, 'jstIcon'); else if (M.st === 'run' && !M.met) edgeArrow(M.kx, M.y - C.lane - 14, '#ff5a4a', 30, 'jstIcon'); }   // Призрачный турнир off screen
     if (s.krs && (s.krs.st === 'up' || s.krs.st === 'stand') && !s.over) edgeArrow(s.krs.x, s.krs.y - 8, '#ffd84a', 30, 'krsIcon');   // Карусель на льду off screen
