@@ -4251,6 +4251,11 @@ const ICON_MAKERS = {
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
+  iSea: p => {   // Море в бутылке: the bottle on its side, waves and a boat in it
+    PF.capsule(p, 5, 9, 9, 9, 5.2, 5, SEAGLASS); PF.capsule(p, 9, 9, 13, 9, 3, 2, SEAGLASS); PF.capsule(p, 14.2, 9, 15, 9, 1.4, 1.4, SEACORK);
+    for (let x = 1; x < 12; x++) for (let y = 7; y < 14; y++) { const w = 9 + Math.sin(x * 1.1) * 0.9, u = x < 9 ? Math.hypot(Math.min(0, x - 5), y - 9) : Math.abs(y - 9) + 2.2; if (u < 4.4 && y > w) PF.px(p, x, y, y < w + 1 ? SEABLUE[4] : y < w + 2 ? SEABLUE[3] : y > 11 ? SEABLUE[1] : SEABLUE[2]); }
+    for (const [x, y, c] of [[6, 4, '#e23c34'], [6, 5, '#e23c34'], [6, 6, '#e23c34'], [7, 5, '#ff7a5a'], [7, 6, '#ff7a5a'], [8, 6, '#ff7a5a'], [4, 7, '#7a3a18'], [5, 7, '#a8602a'], [6, 7, '#a8602a'], [7, 7, '#a8602a'], [8, 7, '#a8602a'], [9, 7, '#7a3a18'], [5, 8, '#7a3a18'], [6, 8, '#7a3a18'], [7, 8, '#7a3a18'], [8, 8, '#7a3a18'], [3, 6, '#ffffff'], [2, 7, '#ffffff']]) PF.px(p, x, y, c);
+  },
   iUzda: p => {   // Уздечка: a horseshoe in the loop of a red bridle
     for (const [x0, y0, x1, y1] of [[2, 3, 5, 1], [5, 1, 10, 1], [10, 1, 13, 3], [13, 3, 14, 8], [14, 8, 12, 13], [2, 3, 1, 8], [1, 8, 3, 13]]) { PF.line(p, x0, y0, x1, y1, UZDRED[2]); PF.line(p, x0, y0 + 1, x1, y1 + 1, UZDRED[1]); }
     PF.line(p, 5, 1, 10, 1, UZDRED[3]); PF.line(p, 2, 6, 13, 6, UZDRED[3]); PF.line(p, 2, 7, 13, 7, UZDRED[1]);
@@ -12497,6 +12502,55 @@ function mkBrsbrush(f) {   // tip down
   for (const [y, w] of [[17, 3], [18, 3], [19, 3], [20, 3], [21, 2], [22, 1], [23, 0]]) for (let i = -w; i <= w; i++) PF.px(p, at(y) + i, y, y < 18 ? '#f0dcb0' : i === -w ? H : i > w - 2 ? D : C);
   return PF.outline(p);
 }
+// Море в бутылке: `seabottle`, a green bottle with the blue sea in it: frames 0–3 it swings, 4–5 it is tipped over and pours; `seafig`, what a wet foe turns into when it must not move: 0 a crab, 1 an octopus, 2 a starfish, 3 a jellyfish,
+// 4 a pike with its jaws round the foe's head, drawn over it; `seashell`, a cockle that flies out of a figure, four ways round
+const SEAGLASS = ['#0e3a3c', '#1c6a62', '#3aa88c', '#8ae8c0', '#eafff4'], SEABLUE = ['#123a8c', '#1e68d0', '#38a4f4', '#8ae0ff', '#ffffff'], SEACORK = ['#5a3418', '#9a6434', '#d09858', '#f4cc90'];
+const SEACRAB = ['#6a0e18', '#b4202a', '#ee4a34', '#ff8a5a', '#ffd0a0'], SEAOCT = ['#3a1464', '#6a2ca8', '#a254e0', '#d090ff', '#f4d8ff'], SEASTAR = ['#8a3408', '#d8640c', '#ff9a22', '#ffcf5a', '#fff2b0'], SEAJEL = ['#8a2a68', '#d85a9a', '#ff94c0', '#ffc8e0', '#ffffff'], SEAPIKE = ['#0e3a44', '#1a6a70', '#34a890', '#8ae0a8', '#e8ffd8'];
+function mkSeabottle(f) {   // it lies along `a`; the sea in it keeps level
+  const p = PF.create(26, 26), a = f < 4 ? -Math.PI / 2 + [0, 0.16, 0, -0.16][f] : [0.5, 0.62][f - 4], c = Math.cos(a), s = Math.sin(a), at = (u, v) => [13 + c * u - s * v, 14 + s * u + c * v], tip = f >= 4;
+  const T = PF.create(26, 26), B = (u0, u1, r0, r1, R) => { const [x0, y0] = at(u0, 0), [x1, y1] = at(u1, 0); PF.capsule(T, x0, y0, x1, y1, r0, r1, R); };
+  B(-4, 2, 6.4, 6.2, SEAGLASS); B(2, 8, 4.2, 2.5, SEAGLASS); B(7, 10.4, 2.6, 2.6, SEAGLASS); if (!tip) { B(11, 12, 1.9, 1.9, SEACORK); }
+  const top = tip ? 12 : 10.5;
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) {
+    const t = PF.get(T, x, y); if (!t) continue;
+    const u = (x - 13) * c + (y - 14) * s, v = (y - 14) * c - (x - 13) * s, w = top + Math.sin(x * 0.75 + f * 1.6) * 1.2 + (tip ? (x - 13) * 0.25 : 0), inn = u < 10 && Math.abs(v) < (u < 2 ? 5 : 3.2 - (u - 2) * 0.16);
+    PF.px(p, x, y, inn && y > w ? y < w + 1.2 ? SEABLUE[4] : y < w + 2.6 ? SEABLUE[3] : y > 19 ? SEABLUE[1] : SEABLUE[2] : t);
+  }
+  for (const [u, v] of [[-5, -3], [-4, -3], [-3, -3], [-2, -3], [0, -3]]) { const [x, y] = at(u, v); PF.px(p, Math.round(x), Math.round(y), '#ffffff'); }   // light on the glass
+  if (!tip) { const [x, y] = at(-3, 1); for (const [i, j, q] of [[0, 0, '#ffffff'], [0, -1, '#ffffff'], [0, -2, '#ffffff'], [1, -1, '#ffd8b0'], [-1, 1, '#9a4a20'], [0, 1, '#9a4a20'], [1, 1, '#9a4a20'], [2, 1, '#9a4a20']]) PF.px(p, Math.round(x) + i, Math.round(y) + j, q); }   // and a boat on the waves
+  return PF.outline(p);
+}
+function mkSeafig(k) {
+  const p = PF.create(38, 36), E = (x, y, rx, ry, R, o) => PF.ellipse(p, x, y, rx, ry, R, o), C = (a, b, c, d, r0, r1, R) => PF.capsule(p, a, b, c, d, r0, r1, R), eye = (x, y, r = 2) => { E(x, y, r + 0.3, r + 0.3, ['#c8d0e0', '#ffffff', '#ffffff']); PF.px(p, Math.round(x), Math.round(y), '#120a1c'); PF.px(p, Math.round(x), Math.round(y) + 1, '#120a1c'); };
+  if (k === 0) {
+    for (const d of [-1, 1]) {
+      const X = x => 19 + d * x; C(X(8), 23, X(14), 19, 1.7, 1.7, SEACRAB); C(X(14), 19, X(14), 13, 1.7, 2, SEACRAB);
+      E(X(14), 8.5, 4.4, 5, SEACRAB); for (let i = 0; i < 6; i++) for (let j = -1; j <= 1; j++) if (Math.abs(j) < 0.4 + (5 - i) * 0.3) PF.set(p, Math.round(X(14) + j - d * 0.5), 3 + i, null);   // a claw, open
+      for (const y of [26, 29]) { C(X(8), y - 1, X(13), y + 1, 1.2, 1, SEACRAB); C(X(13), y + 1, X(14), y + 4, 1, 0.7, SEACRAB); }
+      C(X(3.5), 9, X(4), 4, 0.9, 0.9, SEACRAB); eye(X(4), 3.4);
+    }
+    PF.poly(p, [[9, 12], [12, 8], [19, 6.5], [26, 8], [29, 12], [25, 13.5], [13, 13.5]], SEACRAB); for (const x of [14, 19, 24]) PF.px(p, x, 9, SEACRAB[4]);
+  } else if (k === 1) {
+    for (const d of [-1, 1]) for (const [x0, x1, y1, z] of [[5, 15, 21, 1], [7, 12, 29, -1], [3, 17, 13, 1]]) { let q = [19 + d * x0, 10]; for (let i = 1; i <= 9; i++) { const t = i / 9, n = [19 + d * (x0 + (x1 - x0) * Math.sin(t * 1.57)), 10 + (y1 - 10) * t + Math.sin(t * 5) * 1.6 * z]; C(q[0], q[1], n[0], n[1], 2.2 - t * 1.1, 2.2 - t * 1.2, SEAOCT); q = n; } PF.px(p, Math.round(q[0]), Math.round(q[1]) - 1, SEAOCT[4]); }
+    E(19, 7.5, 8.6, 7, SEAOCT); for (const [x, y] of [[13, 4], [15, 2], [24, 3]]) PF.px(p, x, y, SEAOCT[4]); eye(15.5, 8.5, 2.2); eye(22.5, 8.5, 2.2); PF.line(p, 18, 12, 20, 12, SEAOCT[0]);
+  } else if (k === 2) {
+    const P = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5 : 12; P.push([19 + Math.cos(a) * r * 1.1, 11 + Math.sin(a) * r]); } PF.poly(p, P, SEASTAR, { sideShade: 0.5 });
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 0.4; for (const r of [4, 6.5, 9]) PF.px(p, Math.round(19 + Math.cos(a) * r * 1.1), Math.round(11 + Math.sin(a) * r), SEASTAR[4]); }
+    PF.px(p, 17, 10, '#5a1a04'); PF.px(p, 17, 11, '#5a1a04'); PF.px(p, 21, 10, '#5a1a04'); PF.px(p, 21, 11, '#5a1a04'); PF.line(p, 18, 13, 20, 13, '#5a1a04');
+  } else if (k === 3) {
+    for (const x of [-9, -6, 6, 9]) { let q = null; for (let i = 0; i < 22; i++) { const u = Math.round(19 + x + Math.sin(i * 0.5 + x) * 1.6), v = 9 + i; PF.px(p, u, v, SEAJEL[i % 4 === 0 ? 4 : 2]); PF.px(p, u + 1, v, SEAJEL[1]); q = u; } }
+    E(19, 8, 11.6, 7.6, SEAJEL); for (let x = 7; x <= 31; x++) for (let y = 11; y < 17; y++) PF.set(p, x, y, Math.abs(x - 19) < 12 && y < 12.6 + Math.sin(x * 1.05) * 1.2 ? SEAJEL[y < 12 ? 3 : 1] : p.px[y * p.w + x] && (Math.abs(x - 19) > 5 && y > 13) ? p.px[y * p.w + x] : null);
+    for (const [x, y] of [[13, 4], [14, 3], [15, 3], [12, 6], [25, 6], [22, 4]]) PF.px(p, x, y, '#ffffff'); for (const x of [15, 23]) { PF.px(p, x, 8, '#5a1440'); PF.px(p, x, 9, '#5a1440'); } PF.line(p, 18, 10, 20, 10, '#5a1440');
+  } else {
+    PF.poly(p, [[19, 5.5], [13, 0], [10.5, 0.4], [12, 4], [16.5, 8], [21.5, 8], [26, 4], [27.5, 0.4], [25, 0]], SEAPIKE, { sideShade: 0.5 }); for (const d of [-1, 1]) for (let i = 1; i < 4; i++) PF.line(p, 19 + d * 2, 5, 19 + d * (2 + i * 1.8), 1, SEAPIKE[1]);   // the tail up in the air
+    for (const d of [-1, 1]) PF.poly(p, [[19 + d * 7, 10], [19 + d * 14, 7.5], [19 + d * 13, 11], [19 + d * 14, 14.5], [19 + d * 8, 14]], SEAPIKE);   // fins
+    PF.poly(p, [[16.5, 6], [21.5, 6], [25, 9], [27.5, 13], [28, 18], [24, 16.2], [19, 15.4], [14, 16.2], [10, 18], [10.5, 13], [13, 9]], SEAPIKE, { sideShade: 0.8, vShade: 0.2 });
+    for (let i = 0; i < 7; i++) { const x = Math.round(11 + i * 2.67), y = Math.round(17.4 - Math.sin(i / 6 * Math.PI) * 2); PF.px(p, x, y, '#ffffff'); PF.px(p, x, y + 1, '#ffffff'); }
+    for (const [x, y] of [[17, 9], [21, 9], [19, 10], [16, 11], [19, 13], [22, 11]]) { PF.px(p, x, y, SEAPIKE[4]); PF.px(p, x, y + 1, SEAPIKE[1]); } eye(13.6, 13, 1.6); eye(24.4, 13, 1.6);
+  }
+  return PF.outline(p);
+}
+function mkSeashell(f) { const p = PF.create(11, 11), a = f * Math.PI / 2; for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) { const u = (x - 5) * Math.cos(a) + (y - 5) * Math.sin(a), v = (y - 5) * Math.cos(a) - (x - 5) * Math.sin(a), d = Math.hypot(u, v - 2.6), g = Math.atan2(u, 3.4 - v); if (v < 3.4 && d < 6 && Math.abs(g) < 1.05) PF.px(p, x, y, ['#c85a7a', '#ffb0a0', '#fff0dc'][Math.floor((g + 1.1) * 4.4) % 2 ? 1 : d > 4.9 ? 2 : v < -1 ? 2 : 1]); else if (v >= 3 && v < 4.4 && Math.abs(u) < 2) PF.px(p, x, y, '#c85a7a'); } return PF.outline(p); }
 // Уздечка: `uzdloop`, the bridle on its way, eight looks as it turns over; `uzdshoe`, a horseshoe struck off by a kick, eight ways round
 const UZDRED = ['#4a0a14', '#9c1a26', '#e23c34', '#ff8060'], UZDGOLD = ['#7a4210', '#e09a22', '#ffd45a', '#fff6c4'];
 function mkUzdloop(f) {   // a headstall: a loop, a strap over the nose, gold where they meet, and the reins trailing
@@ -14010,6 +14064,7 @@ const SPRITES = {
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
   wepkok: { n: 2, make: mkWepkok }, wepface: { n: 6, make: mkWepface }, weptear: { n: 2, make: mkWeptear }, wepha: { n: 2, make: mkWepha },   // Элита-несмеяна
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
+  seabottle: { n: 6, make: mkSeabottle }, seafig: { n: 5, make: mkSeafig }, seashell: { n: 4, make: mkSeashell },   // Море в бутылке
   uzdloop: { n: 8, make: mkUzdloop }, uzdshoe: { n: 8, make: mkUzdshoe },   // Уздечка
   zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок
   molapple: { n: 8, make: mkMolApple }, molcap: { n: 8, make: mkMolcap },   // Молодильное яблоко

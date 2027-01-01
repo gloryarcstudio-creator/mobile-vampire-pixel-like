@@ -2574,6 +2574,111 @@ function createRenderer(canvas) {
       }
     }
   }
+  // Море в бутылке (seaSystem in core.js). `seaGround`: wet sand where a wave has been, arrows where the next one will go, the wave itself, a puddle under each figure; `seaCrest`: the foam on its crest, before those it carries; `seaLift`: how
+  // high it bears them; `seaFigure`: the costume of a figure over the foe; `seaHandy`: the bottle at his side when it is full again; `seaAir`: the bottle as it pours, how many waves there have been, how long the figures will stand, splashes
+  const SEAC = { ink: '#0c1c4c', deep: '#1a56c0', mid: '#2a86e8', lit: '#6ad0ff', pale: '#c4f2ff', foam: '#ffffff', sand: '#2c5c9c' };
+  const seaBow = (P, K, b) => P.f + K.curve * (b / P.w) * (b / P.w);   // how far the crest is, so far aside
+  const seaFoam = (b, t) => Math.sin(b * 0.55 + t * 5) * 0.9 + Math.sin(b * 0.21 - t * 7) * 1.1;
+  function seaLift(s, e) {
+    const P = s.sea; if (P.st !== 'wave' || e.seaC !== P.id * 4 + P.i || e.boss) return 0;
+    const K = CONFIG.hero.sea, a = (e.x - P.x) * P.ux + (e.y - P.y) * P.uy, b = (e.y - P.y) * P.ux - (e.x - P.x) * P.uy, d = seaBow(P, K, b) - a; return d > -e.r - 2 && d < K.thick + 8 ? Math.round(6 + Math.sin(s.t * 12 + e.id) * 2) : 0;
+  }
+  function seaGround(s, X, Y) {
+    const K = CONFIG.hero.sea, P = s.sea, h = s.hero;
+    for (const f of s.fx) if (f.type === 'seawet') {   // wet sand, its far edge a line of foam that sinks away
+      const q = f.t / f.life, c = Math.cos(f.a), n = Math.sin(f.a), far = Math.min(K.len, f.t * K.v - K.back), al = Math.min(1, (1 - q) * 1.6) * 0.34, x0 = Math.round(X(f.x)), y0 = Math.round(Y(f.y)), R = Math.ceil((K.len + f.r) * PPU / 4) * 4;
+      l.fillStyle = SEAC.sand; l.globalAlpha = al;
+      for (let j = Math.max(-R, Math.ceil((-4 - y0) / 4) * 4); j <= Math.min(R, H - y0); j += 4) for (let i = Math.max(-R, Math.ceil((-4 - x0) / 4) * 4); i <= Math.min(R, W - x0); i += 4) {
+        const u = i / PPU, v = j / PPU, a = u * c + v * n, b = v * c - u * n, w = b / f.r; if (w > 1 || w < -1 || a < 4 - K.back * (1 - w * w) || a > far + K.curve * w * w) continue;
+        if ((((i >> 2) * 5 + (j >> 2) * 3) & 7) < 7 - q * 7) l.fillRect(x0 + i, y0 + j, 4, 4);
+      }
+      if (far >= K.len) { l.globalAlpha = Math.max(0, 1 - q * 1.15) * 0.9; for (let b = -f.r; b <= f.r; b += 2.4) { const a = far + K.curve * (b / f.r) * (b / f.r) + seaFoam(b, 1) - q * 9, x = Math.round(x0 + (a * c - b * n) * PPU), y = Math.round(y0 + (a * n + b * c) * PPU); l.fillStyle = hash(Math.round(b * 3), f.n) > 0.4 + q * 0.5 ? SEAC.foam : SEAC.pale; if (hash(Math.round(b * 5), 3) > q * 0.9) l.fillRect(x - 1, y - 1, 4, 3); } }
+    }
+    l.globalAlpha = 1; if (!P || s.over) return;
+    if (P.st === 'pour' || P.st === 'wave' && P.i < 3 && P.t > K.beat - 0.3) {   // where the next will go: the way he runs
+      const x = X(h.x), y = Y(h.y) + 8, k = P.st === 'pour' ? Math.min(1, P.t / 0.15) : Math.min(1, (P.t - K.beat + 0.3) / 0.15);
+      for (const [o, col] of [[2, SEAC.ink], [0, SEAC.pale]]) { l.fillStyle = col; for (let i = 0; i < 3; i++) for (let j = -7; j <= 7; j++) { const a = 22 + i * 13 + (s.t * 40) % 13 - Math.abs(j) * 1.1, b = j * 2; l.globalAlpha = k * (o ? 0.6 : 0.95) * (1 - i * 0.22); l.fillRect(Math.round(x + h.dirX * a - h.dirY * b) - 1 - (o >> 1), Math.round(y + h.dirY * a + h.dirX * b) - 1 - (o >> 1), 3 + o, 3 + o); } }
+      l.globalAlpha = 1;
+    }
+    if (P.st === 'still') {   // puddles
+      for (const e of s.enemies) if (!e.dead && e.seaF > s.t) {
+        const x = Math.round(X(e.x)), y = Math.round(Y(e.y + CONFIG.bog.foot)), r = Math.round((e.r + 4 + e.seaW * 2) * PPU * 0.8); if (x < -40 || y < -30 || x > W + 40 || y > H + 30) continue;
+        for (let j = -r; j <= r; j += 2) { const w = Math.round(Math.sqrt(r * r - j * j)); if (j % 4 !== 0) continue; l.globalAlpha = 0.5; l.fillStyle = SEAC.deep; l.fillRect(x - w, y + (j >> 1) - 1, w * 2, 3); l.globalAlpha = 0.95; l.fillStyle = SEAC.pale; l.fillRect(x - w, y + (j >> 1), 2, 1); l.fillRect(x + w - 2, y + (j >> 1), 2, 1); }
+      }
+      l.globalAlpha = 1; return;
+    }
+    if (P.st !== 'wave') return;
+    const x0 = Math.round(X(P.x)), y0 = Math.round(Y(P.y)), R = Math.ceil((P.w + K.len + K.curve) * PPU / 3) * 3, up = Math.min(1, P.t / 0.22), T = s.t, deep = 44 * up;
+    for (let j = Math.max(-R, Math.ceil((-3 - y0) / 3) * 3); j <= Math.min(R, H - y0); j += 3) for (let i = Math.max(-R, Math.ceil((-3 - x0) / 3) * 3); i <= Math.min(R, W - x0); i += 3) {
+      const u = (i + 1) / PPU, v = (j + 1) / PPU, b = v * P.ux - u * P.uy; if (b > P.w || b < -P.w) continue;
+      const w = b / P.w, d = seaBow(P, K, b) + seaFoam(b, T) - (u * P.ux + v * P.uy), D = deep * Math.sqrt(Math.max(0, 1 - w * w * w * w)); if (d < -3 || d > D) continue;
+      const q = d / D, th = BAYER[((j / 3) & 3) * 4 + ((i / 3) & 3)] / 16, g = Math.sin(b * 0.32 + Math.sin(d * 0.25 + T * 3) * 1.6 + d * 0.5);
+      if (d < 0) { l.globalAlpha = 0.45; l.fillStyle = SEAC.ink; } else if (q > 0.45 && th > (1 - q) * 1.7) continue; else { l.globalAlpha = 0.95; l.fillStyle = d < 3.4 ? SEAC.foam : d < 6.5 ? SEAC.pale : g > 0.86 ? SEAC.lit : d < 13 ? SEAC.lit : d < 22 + th * 8 ? SEAC.mid : SEAC.deep; }
+      l.fillRect(x0 + i, y0 + j, 3, 3);
+    }
+    l.globalAlpha = 1;
+  }
+  function seaCrest(s, X, Y) {   // a low wall of water with foam on it, in front of whoever it carries
+    const P = s.sea, K = CONFIG.hero.sea; if (P.st !== 'wave') return;
+    const up = Math.min(1, P.t / 0.22), x0 = X(P.x), y0 = Y(P.y), n = Math.round(P.w * PPU / 2);
+    const at = b => { const a = seaBow(P, K, b) + seaFoam(b, s.t); return [Math.round(x0 + (a * P.ux - b * P.uy) * PPU), Math.round(y0 + (a * P.uy + b * P.ux) * PPU)]; };
+    for (let k = 0; k < 2; k++) for (let i = -n; i <= n; i++) {
+      const b = i / n * P.w, [x, y] = at(b), z = Math.round(up * (8 + 2 * Math.sin(b * 0.4 + s.t * 9)) * Math.sqrt(Math.max(0, 1 - b * b / P.w / P.w))); if (x < -6 || y < -12 || x > W + 6 || y > H + 12 || z < 2) continue;
+      if (!k) { l.fillStyle = SEAC.ink; l.fillRect(x - 1, y - z - 1, 4, z + 3); continue; }
+      l.fillStyle = SEAC.mid; l.fillRect(x, y - z, 2, z + 1); l.fillStyle = SEAC.lit; l.fillRect(x, y - z, 2, Math.max(1, z >> 1)); l.fillStyle = SEAC.foam; l.fillRect(x, y - z, 2, hash(i, Math.floor(s.t * 10)) > 0.5 ? 4 : 2); if (hash(i, 7) > 0.72) l.fillRect(x, y - 2, 2, 2);
+    }
+    for (let i = 0; i < 16; i++) {   // spray off it
+      const q = (s.t * 2.4 + hash(i, 11)) % 1, b = (hash(i, 5) * 2 - 1) * P.w * 0.95, [x, y] = at(b), u = Math.round(x + P.ux * q * 16), v = Math.round(y + P.uy * q * 16 - 8 - Math.sin(q * Math.PI) * 13), z = q < 0.6 ? 3 : 2; l.fillStyle = SEAC.ink; l.fillRect(u - 1, v - 1, z + 2, z + 2); l.fillStyle = i % 3 ? SEAC.foam : SEAC.lit; l.fillRect(u, v, z, z);
+    }
+  }
+  function seaFigure(s, e, x, y, sz) {   // drawn right over the foe
+    const k = e.id % 5, left = e.seaF - s.t, P = s.sea, z = Math.max(0.8, Math.min(2, Math.max(sz.w / 22, sz.h / 24))), jit = left < 0.7 ? Math.round(Math.sin(s.t * 60 + e.id) * 1.5) : 0, pop = P && P.t < 0.16 ? 1 + (0.16 - P.t) * 3 : 1, img = SP.seafig[k], w = Math.round(img.w * z * pop), h = Math.round(img.h * z / pop);
+    l.drawImage(img.n, 0, 0, img.w, img.h, Math.round(x + jit - w / 2), Math.round(y - h / 2 - 2 * z), w, h);
+  }
+  function seaHandy(s, sx, sy) {
+    if (s.sea || s.seaT > 0) return;
+    const dir = s.hero.facing < 0 ? -1 : 1, x = Math.round(sx - dir * 14), y = Math.round(sy - 2 + Math.sin(s.t * 3) * 2);
+    l.globalCompositeOperation = 'lighter'; glow(x, y, 14, 'rgba(90,190,255,A)', 0.35 + 0.12 * Math.sin(s.t * 6)); l.globalCompositeOperation = 'source-over'; spr('seabottle', Math.floor(s.t * 4) & 3, x, y);
+  }
+  function seaAir(s, X, Y) {
+    const P = s.sea, K = CONFIG.hero.sea, h = s.hero, x0 = Math.round(X(h.x)), y0 = Math.round(Y(h.y));
+    if (P && !s.over) {
+      seaCrest(s, X, Y);
+      const top = y0 - 34;
+      if (P.st !== 'still') {   // the bottle pours behind him
+        const d = h.dirX < 0 ? 1 : -1, t = P.st === 'pour' ? Math.min(1, P.t / K.pour) : 1, by = top - 8 - Math.round(Math.sin(t * Math.PI / 2) * 6), bx = x0 - d * 2;
+        if (t > 0.45) for (let i = 0; i < 12; i++) { const q = (s.t * 3 + i / 12) % 1, x = Math.round(bx + d * (10 + q * 11)), y = Math.round(by + 6 + q * q * 44), z = 4 - Math.round(q * 2); l.fillStyle = SEAC.ink; l.fillRect(x - 1, y - 1, z + 2, z + 3); l.fillStyle = i % 3 ? SEAC.mid : SEAC.pale; l.fillRect(x, y, z, z + 1); }
+        spr('seabottle', t < 0.45 ? Math.floor(s.t * 12) & 3 : 4 + (Math.floor(s.t * 9) & 1), bx, by, d < 0);
+        for (let i = 0; i < 3; i++) {   // one, two, three
+          const on = P.st === 'wave' && i < P.i, now = on && i === P.i - 1 ? Math.round(Math.max(0, 1 - P.t / 0.3) * 4) : 0, x = x0 - 15 + i * 11, y = top + 12 - now; l.fillStyle = SEAC.ink; l.fillRect(x - 1, y - 1, 10, 8);
+          l.fillStyle = on ? SEAC.mid : '#3a4a6c'; l.fillRect(x, y + 3, 8, 3); l.fillRect(x + 1, y + 1, 4, 2); l.fillRect(x + 4, y, 3, 1); if (on) { l.fillStyle = SEAC.foam; l.fillRect(x + 4, y, 3, 1); l.fillRect(x + 6, y + 1, 2, 1); l.fillStyle = SEAC.pale; l.fillRect(x + 1, y + 2, 3, 1); l.fillRect(x, y + 4, 2, 1); }
+        }
+      } else {   // how long they will stand yet
+        const k = Math.max(0, 1 - P.t / P.hold), w = 30, x = x0 - 15, y = top + 6; l.fillStyle = SEAC.ink; l.fillRect(x - 2, y - 2, w + 4, 7); l.fillStyle = '#3a4a6c'; l.fillRect(x, y, w, 3); l.fillStyle = k < 0.25 && Math.floor(s.t * 10) % 2 ? '#ff5a4a' : SEAC.lit; l.fillRect(x, y, Math.max(1, Math.round(w * k)), 3); l.fillStyle = SEAC.foam; l.fillRect(x, y, Math.max(1, Math.round(w * k)), 1);
+      }
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y); if (x < -60 || y < -60 || x > W + 60 || y > H + 60) continue;
+      if (f.type === 'seasplash') {
+        for (let i = 0; i < 7; i++) { const a = -Math.PI * (i + 0.5) / 7, m = (10 + 8 * hash(i, f.seed)) * e, u = Math.round(x + Math.cos(a) * m), v = Math.round(y + Math.sin(a) * m * 1.2 + q * q * 16), z = q < 0.5 ? 3 : 2; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = SEAC.ink; l.fillRect(u - 1, v - 1, z + 2, z + 2); l.fillStyle = i % 2 ? SEAC.foam : SEAC.lit; l.fillRect(u, v, z, z); }
+      } else if (f.type === 'seafix') {   // «Замри!»
+        const r = 10 + 12 * e; l.globalAlpha = (1 - q) * 0.95; for (let i = 0; i < 20; i++) { const a = i * 0.314; l.fillStyle = i % 2 ? SEAC.foam : SEAC.lit; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r * 0.85) - 1, 3, 3); }
+      } else if (f.type === 'seapop') {   // it bursts
+        const R = f.r * PPU * Math.min(1, e * 1.1), g = Math.max(0, 1 - q * 3);
+        if (q < 0.75) { const n = Math.max(12, Math.round(R * 1.1)); for (const [o, c] of [[1, SEAC.ink], [0, SEAC.foam]]) { l.globalAlpha = (1 - q / 0.75) * (o ? 0.6 : 1); l.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, m = R + Math.sin(a * 7 + f.seed) * 2; l.fillRect(Math.round(x + Math.cos(a) * m) - 1 - o, Math.round(y + Math.sin(a) * m * 0.86) - 1 - o, 3 + o * 2, 3 + o * 2); } } }
+        if (g > 0) { l.globalAlpha = g; l.fillStyle = SEAC.foam; for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2, m = (i % 2 ? 9 : 15) * (1.3 - g * 0.5); for (let k = 3; k < m; k += 2) l.fillRect(Math.round(x + Math.cos(a) * k) - 1, Math.round(y + Math.sin(a) * k) - 1, 3, 3); } }
+        l.globalAlpha = Math.min(1, (1 - q) * 2.5); for (let i = 0; i < 9 + f.n * 2; i++) { const a = -Math.PI / 2 + (hash(i, f.seed) - 0.5) * 4.4, m = (14 + 22 * hash(i, f.seed + 3)) * e, u = Math.round(x + Math.cos(a) * m), v = Math.round(y + Math.sin(a) * m + q * q * 26), z = i % 3 ? 3 : 4; l.fillStyle = SEAC.ink; l.fillRect(u - 1, v - 1, z + 2, z + 2); l.fillStyle = [SEAC.foam, SEAC.lit, SEAC.mid][i % 3]; l.fillRect(u, v, z, z); }
+        for (let i = 0; i < 2; i++) { const a = -Math.PI / 2 + (i ? 0.7 : -0.6) + (hash(f.seed, i) - 0.5), m = 26 * e; spr('seashell', Math.floor(q * 10 + i) & 3, Math.round(x + Math.cos(a) * m), Math.round(y - 4 + Math.sin(a) * m + q * q * 30), false, false, Math.min(1, (1 - q) * 2.5)); }
+      } else if (f.type === 'seathaw') {
+        for (let i = 0; i < 6; i++) { const u = Math.round(x - 10 + i * 4), v = Math.round(y - 12 + hash(i, f.seed) * 8 + q * q * 24); l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? SEAC.lit : SEAC.mid; l.fillRect(u, v, 2, 4); }
+      } else if (f.type === 'seaheal') {
+        for (let i = 0; i < Math.min(5, 1 + f.n); i++) { const u = Math.round(x0 - 10 + i * 9 - Math.min(4, f.n) * 2), v = Math.round(y0 - 16 - e * 18 - (i % 2) * 5); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = '#0c3c1c'; l.fillRect(u - 1, v - 3, 5, 9); l.fillRect(u - 3, v - 1, 9, 5); l.fillStyle = '#8affa0'; l.fillRect(u, v - 2, 3, 7); l.fillRect(u - 2, v, 7, 3); }
+      } else if (f.type === 'seaall') {   // every one of them: shells all round him
+        for (let i = 0; i < 12; i++) { const a = i * 0.5236 + q * 1.4, m = 14 + 34 * e; spr('seashell', (i + Math.floor(q * 12)) & 3, Math.round(x0 + Math.cos(a) * m), Math.round(y0 + Math.sin(a) * m * 0.86), false, false, Math.min(1, (1 - q) * 2.5)); }
+      }
+      l.globalAlpha = 1;
+    }
+  }
   // Уздечка (uzdSystem in core.js). `uzdSeat`: where one can sit on a foe's picture; `uzdBody`: the foe, its hind part and its fore part so many pixels up; `uzdGear`: the cloth on its back, the headstall and the reins; `uzdLift`: how many pixels up it carries him;
   // `uzdUnder`: the mount under the hero, over his legs; `uzdFoe`: the same while the bridle is on its way to it, while it runs up, and while it runs on without him; `uzdGround`: where it goes, and whether it can kick; `uzdAir`: the bridle in the air, blows, falls
   const uzdSeats = {};
@@ -14241,6 +14346,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.combN) combGround(s, X, Y);   // Гребень Яги
     if (s.clew) clewGround(s, X, Y);   // Клубок-путеводник
     if (s.mitten) mitGround(s, X, Y);   // Рукавичка
+    if (s.seaN) seaGround(s, X, Y);   // Море в бутылке
     if (s.uzd) uzdGround(s, X, Y);   // Уздечка
     if (s.zhm) zhmGround(s, X, Y);   // Платок для жмурок
     if (s.mol) molGround(s, X, Y);   // Молодильное яблоко
@@ -15364,7 +15470,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -15420,6 +15526,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
         if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
         if (s.molN && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+        if (s.stats.sea > 0 && !s.over && !blink && !aloft && veil < 0.5) seaHandy(s, sx, sy);   // Море в бутылке
         if (s.stats.uzda > 0 && !s.over && !blink && !aloft && veil < 0.5) uzdHandy(s, sx, sy);   // Уздечка
         if (s.stats.zhmur > 0 && !s.over && !blink && !aloft && veil < 0.5) zhmHandy(s, sx, sy);   // Платок для жмурок
         if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
@@ -16064,6 +16171,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         + (a.sawI > 0 || a.sawFly ? sawFoeLift(s, a) : 0)   // Подкидная доска: sitting on it, or thrown off it
         + (a.hurl ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
         + (a.lasso ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
+        + (a.seaC && s.sea ? seaLift(s, a) : 0)   // Море в бутылке: up on the wave
         + (a.net && s.seine ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
         + (a.bub ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
         + (a.ride ? riderLift(s, a) : 0)   // Шальной ковёр: hopping on, aboard, hopping off or falling
@@ -16385,7 +16493,8 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
         l.restore();
         departFeet(s, a, sx, sy, sz);
-      } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : a.sphT > s.t ? 'sand' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : a.sphT > s.t ? 'sand' : a.seaF > s.t || slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      if (a.seaF > s.t && !ice) seaFigure(s, a, sx + jit, py, sz);   // Море в бутылке
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
       if (a.turT === 2 && s.turnip) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка
       if (a.feastT > 1 && !a.net) feastSigns(s, a, sx, sy + bob - lift, sz);   // Скатерть-самобранка
@@ -17213,6 +17322,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.combN) combFore(s, X, Y);   // Гребень Яги
     if (s.clewN) clewFx(s, X, Y);   // Клубок-путеводник
     if (s.mitN) mitFx(s, X, Y);   // Рукавичка
+    if (s.seaN) seaAir(s, X, Y);   // Море в бутылке
     if (s.uzdN) uzdAir(s, X, Y);   // Уздечка
     if (s.zhmN) { if (s.zhm) zhmHushed(s, X, Y); zhmAir(s, X, Y); }   // Платок для жмурок
     if (s.molN) molAir(s, X, Y);   // Молодильное яблоко
@@ -17405,6 +17515,9 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (s.comet) { const k = s.comet, R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Math.min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); for (const [q, r] of [[0.1, 20], [0.2, 32], [0.33, 48], [0.5, 68], [0.72, 92]]) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
         if (s.iris && s.iris.st !== 'rest') { const k = s.iris, A = irisArc(k, X, Y), [q0, q1] = irisSpan(k); for (let i = 0; i <= 10; i++) { const q = i / 10, a = q * Math.PI, x = A.cx - A.m * Math.cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Math.sin(a) * A.H, i % 10 ? 22 : 40, 0.6); } }   // Радуга shines at night
         if (s.uzd) { const e = uzdMount(s); if (e) light(X(e.x), Y(e.y), 66, 0.8); }   // Уздечка
+        if (s.sea && s.sea.st === 'wave') for (let i = -2; i <= 2; i++) { const P = s.sea, b = i * P.w * 0.4, a = seaBow(P, CONFIG.hero.sea, b); light(X(P.x + a * P.ux - b * P.uy), Y(P.y + a * P.uy + b * P.ux), 50, 0.6); }   // Море в бутылке: the foam shines
+        if (s.seaN) for (const f of s.fx) if (f.type === 'seapop') light(X(f.x), Y(f.y), 46, 0.9 * (1 - f.t / f.life));
+        if (s.sea && s.sea.st === 'still') for (const e of s.enemies) if (!e.dead && e.seaF > s.t) light(X(e.x), Y(e.y), 24, 0.5);
         for (const f of s.fx) if (f.type === 'uzdkick') light(X(f.x + Math.cos(f.a) * 24), Y(f.y + Math.sin(f.a) * 24), 70, 0.9 * (1 - f.t / f.life)); else if (f.type === 'uzdup' || f.type === 'uzdfall') light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));
         if (s.zhm) { const e = s.enemies.find(o => !o.dead && o.lasso && o.lasso.ph === 'zhm'); if (e) light(X(e.x), Y(e.y), 62, 0.85); }   // Платок для жмурок
         for (const f of s.fx) if (f.type === 'zhmcatch') light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life)); else if (f.type === 'zhmend' && f.w > 0) light(X(s.hero.x), Y(s.hero.y), 100, 0.9 * (1 - f.t / f.life));

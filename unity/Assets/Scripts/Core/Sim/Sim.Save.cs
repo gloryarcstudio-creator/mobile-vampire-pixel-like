@@ -214,6 +214,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.yawnT)) s.yawnT = CONFIG.hero.yawn.first; if (double.IsNaN(s.yawnSnd)) s.yawnSnd = -9; if (double.IsNaN(s.napSnd)) s.napSnd = -9;   // before Сон-трава (C330)
             if (double.IsNaN(s.yawnW)) { s.yawnW = 0; s.yawnLeft = 0; s.yawnRow = 0; s.yawnF = 0; s.yawnBest = 0; s.napHits = 0; s.napFelled = 0; }
             if (double.IsNaN(s.dreamN)) { s.dreamN = 0; s.dreamAt = -9; s.dreams = 0; s.dreamSaved = 0; }
+            if (double.IsNaN(s.seaN)) { s.seaT = CONFIG.hero.sea.first; s.seaN = 0; s.seaWet = 0; s.seaThrice = 0; s.seaHits = 0; s.seaKills = 0; s.seaShots = 0; s.seaMend = 0; s.seaAll = 0; s.seaBest = 0; }   // before Море в бутылке (C402)
             s.uzdWho ??= new System.Collections.Generic.List<string>(); if (double.IsNaN(s.uzdN)) { s.uzdT = CONFIG.hero.uzda.first; s.uzdN = 0; s.uzdTrod = 0; s.uzdKicks = 0; s.uzdHits = 0; s.uzdKills = 0; s.uzdTook = 0; s.uzdFell = 0; s.uzdJump = 0; s.uzdBest = 0; s.uzdShots = 0; }   // before Уздечка (C393)
             if (double.IsNaN(s.zhmN)) { s.zhmT = CONFIG.hero.zhmur.first; s.zhmN = 0; s.zhmCaught = 0; s.zhmWon = 0; s.zhmBest = 0; s.zhmGot = 0; s.zhmShots = 0; s.zhmKills = 0; s.zhmMend = 0; }   // before Платок для жмурок (C384)
             if (double.IsNaN(s.molN)) { s.molT = CONFIG.hero.apple.first; s.molYoung = -9; s.molSnd = -9; s.molN = 0; s.molKids = 0; s.molTags = 0; s.molAll = 0; s.molBest = 0; s.molGrew = 0; s.molShots = 0; s.molMend = 0; }   // before Молодильное яблоко (C375)

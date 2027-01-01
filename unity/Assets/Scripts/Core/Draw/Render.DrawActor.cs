@@ -168,7 +168,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp != null && (s.scpRow != null || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.sea != null && s.sea.st == "wave" && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp != null && (s.scpRow != null || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -224,6 +224,7 @@ namespace Twilight.Core
             if (s.clewOn > 0 && !s.over) clewAura(s, sx, sy, false);   // Клубок-путеводник
             if ((s.stats.mitten > 0 || s.mitPads > 0) && !s.over && !blink && !aloft && veil < 0.5) mitHand(s, sx, sy);   // Рукавичка
             if (T(s.molN) && !s.over && !aloft) { molGlow(s, sx, sy); molPips(s, sx, sy); }   // Молодильное яблоко
+            if (s.stats.sea > 0 && !s.over && !blink && !aloft && veil < 0.5) seaHandy(s, sx, sy);   // Море в бутылке
             if (s.stats.uzda > 0 && !s.over && !blink && !aloft && veil < 0.5) uzdHandy(s, sx, sy);   // Уздечка
             if (s.stats.zhmur > 0 && !s.over && !blink && !aloft && veil < 0.5) zhmHandy(s, sx, sy);   // Платок для жмурок
             if (s.stats.apple > 0 && !s.over && !blink && !aloft && veil < 0.5) molHand(s, sx, sy);
@@ -812,6 +813,7 @@ namespace Twilight.Core
             + (a.sawI > 0 || a.sawFly != null ? sawFoeLift(s, a) : 0)   // Подкидная доска: sitting on it, or thrown off it
             + (a.hurl != null ? hurlLift(a, sz) : 0)   // Элита-метательница: held up over its head, or flying
             + (a.lasso != null ? lassoLift(a) : 0)   // Аркан: caught, or flying back into the crowd
+            + (T(a.seaC) && s.sea != null ? seaLift(s, a) : 0)   // Море в бутылке: up on the wave
             + (a.net && s.seine != null ? seineLift(s.seine, a, s.t) : 0)   // Невод: heaped up in the bag, struggling
             + (a.bub != null ? bubLift(a) : 0)   // Зачарованные пузыри: hanging in a bubble
             + (T(a.ride) ? riderLift(s, a) : 0)   // Шальной ковёр: hopping on, aboard, hopping off or falling
@@ -1133,7 +1135,8 @@ namespace Twilight.Core
             spr(pose, pfr, sx + jit, py, flip, hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
             l.restore();
             departFeet(a, sx, sy, sz.w, sz.h);
-          } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : a.sphT > s.t ? "sand" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : a.sphT > s.t ? "sand" : a.seaF > s.t || slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          if (a.seaF > s.t && !ice) seaFigure(s, a, sx + jit, py, sz);   // Море в бутылке
           if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
           if (a.turT == 2 && s.turnip != null) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка
           if (a.feastT > 1 && !a.net) feastSigns(s, a, sx, sy + bob - lift, sz);   // Скатерть-самобранка

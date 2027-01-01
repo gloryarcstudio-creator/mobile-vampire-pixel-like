@@ -156,6 +156,7 @@ namespace Twilight.Core
         public CfgHeroGlass glass;
         public CfgHeroComb comb;
         public CfgHeroMitten mitten;
+        public CfgHeroSea sea;
         public CfgHeroUzda uzda;
         public CfgHeroZhmur zhmur;
         public CfgHeroApple apple;
@@ -570,6 +571,55 @@ namespace Twilight.Core
         public double @out = double.NaN;
         public double loose = double.NaN;
         public double up = double.NaN;
+    }
+
+    public sealed partial class CfgHeroSea
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double everyPer = double.NaN;
+        public double need = double.NaN;
+        public double needPer = double.NaN;
+        public double reach = double.NaN;
+        public double pour = double.NaN;
+        public double beat = double.NaN;
+        public double v = double.NaN;
+        public double back = double.NaN;
+        public double len = double.NaN;
+        public double wide = double.NaN;
+        public double widePer = double.NaN;
+        public double thick = double.NaN;
+        public double draw = double.NaN;
+        public double curve = double.NaN;
+        public double heavy = double.NaN;
+        public double surf = double.NaN;
+        public double rush = double.NaN;
+        public double guard = double.NaN;
+        public double tumble = double.NaN;
+        public double wash = double.NaN;
+        public double washPer = double.NaN;
+        public double up = double.NaN;
+        public double hold = double.NaN;
+        public double holdPer = double.NaN;
+        public double stiff = double.NaN;
+        public double shell = double.NaN;
+        public double hush = double.NaN;
+        public double part = double.NaN;
+        public double gap = double.NaN;
+        public double touch = double.NaN;
+        public double dmg = double.NaN;
+        public double dmgPer = double.NaN;
+        public double more = double.NaN;
+        public double life = double.NaN;
+        public double big = double.NaN;
+        public double boss = double.NaN;
+        public double r = double.NaN;
+        public double share = double.NaN;
+        public double kb = double.NaN;
+        public double daze = double.NaN;
+        public double healPer = double.NaN;
+        public double least = double.NaN;
+        public double all = double.NaN;
     }
 
     public sealed partial class CfgHeroUzda
@@ -5392,6 +5442,7 @@ namespace Twilight.Core
 
     public sealed partial class Stats
     {
+        public double sea = double.NaN;
         public double scamp = double.NaN;
         public double uzda = double.NaN;
         public double leshy = double.NaN;
@@ -5513,7 +5564,7 @@ namespace Twilight.Core
         public double shove = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "scamp", "uzda", "leshy", "zhmur", "crock", "apple", "kolob", "pyatak", "pave", "mitten", "bayun", "clew", "goat", "comb", "clack", "yawn", "gild", "beads", "tale", "vanka", "solo", "yoke", "hat", "quilt", "glass", "cuckoo", "leafHeap", "dollMelt", "horn", "augerMore", "augerSpin", "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
+        public static readonly string[] Keys = { "sea", "scamp", "uzda", "leshy", "zhmur", "crock", "apple", "kolob", "pyatak", "pave", "mitten", "bayun", "clew", "goat", "comb", "clack", "yawn", "gild", "beads", "tale", "vanka", "solo", "yoke", "hat", "quilt", "glass", "cuckoo", "leafHeap", "dollMelt", "horn", "augerMore", "augerSpin", "plantain", "tumbleMore", "tumbleHead", "pipeMore", "pipeFeed", "veil", "crownSelf", "crownSplit", "stasis", "lassoMore", "lassoSpin", "weasel", "bubbleMore", "bubbleDrift", "trap", "stakeMore", "stakeTwin", "spill", "kiteLen", "kiteSlow", "temper", "ravenCut", "ravenChain", "dread", "pegMore", "threadW", "evade", "soulCap", "soulPierce", "ignite", "sporeStacks", "sporeReach", "kit", "sage", "beeCount", "beeHop", "might", "speed", "cd", "dur", "maxHp", "magnet", "regen", "armor", "area", "growth", "greed", "crit", "amount", "feather", "petMight", "revives", "duskMight", "bigMight", "runeLure", "runeMight", "slingHops", "gustGather", "gustBack", "wellHeal", "wellSlow", "bladeCount", "bladeSwing", "zapChain", "zapArc", "beamLen", "beamFork", "rerolls", "banishes", "idolLure", "idolLife", "luck", "grace", "revenge", "shell", "omenEarly", "omenPick", "trailLife", "flailRun", "flailLen", "mark", "vineSip", "vineJump", "dashMore", "discEdge", "discLife", "forge", "shove" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -5522,6 +5573,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "sea": return sea;
                     case "scamp": return scamp;
                     case "uzda": return uzda;
                     case "leshy": return leshy;
@@ -5648,6 +5700,7 @@ namespace Twilight.Core
             {
                 switch (key)
                 {
+                    case "sea": sea = value; return;
                     case "scamp": scamp = value; return;
                     case "uzda": uzda = value; return;
                     case "leshy": leshy = value; return;

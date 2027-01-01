@@ -649,6 +649,7 @@ namespace Twilight.Core
         if (T(s.combN)) combFore(s, X, Y);   // Гребень Яги
         if (T(s.clewN)) clewFx(s, X, Y);   // Клубок-путеводник
         if (T(s.mitN)) mitFx(s, X, Y);   // Рукавичка
+        if (T(s.seaN)) seaAir(s, X, Y);   // Море в бутылке
         if (T(s.uzdN)) uzdAir(s, X, Y);   // Уздечка
         if (T(s.zhmN)) { if (s.zhm != null) zhmHushed(s, X, Y); zhmAir(s, X, Y); }   // Платок для жмурок
         if (T(s.molN)) molAir(s, X, Y);   // Молодильное яблоко
@@ -832,6 +833,9 @@ namespace Twilight.Core
             if (s.comet != null) { var k = s.comet; double R = CONFIG.omen.comet.reach * PPU, x = X(s.hero.x), y = Y(s.hero.y), a = Min(1, (s.t - k.at) / 0.7); light(x, y - COMET_UP, 30, 0.8 * a); foreach (var (q, r) in new[] { (0.1, 20.0), (0.2, 32.0), (0.33, 48.0), (0.5, 68.0), (0.72, 92.0) }) light(x + k.ux * R * q, y + k.uy * R * q, r, 0.7 * a); }   // Хвостатая звезда: her tail lights the dark
             if (s.iris != null && s.iris.st != "rest") { var k = s.iris; var A = irisArc(k, X, Y); var (q0, q1) = irisSpan(k); for (int i = 0; i <= 10; i++) { double q = i / 10.0, a = q * PI, x = A.cx - A.m * Cos(a) * A.hw; if (q >= q0 && q <= q1) light(x, A.y0 + (A.y1 - A.y0) * q - Sin(a) * A.H, i % 10 != 0 ? 22 : 40, 0.6); } }   // Радуга shines at night
             if (s.uzd != null) { var o = uzdMount(s); if (o != null) light(X(o.x), Y(o.y), 66, 0.8); }   // Уздечка
+            if (s.sea != null && s.sea.st == "wave") for (int i = -2; i <= 2; i++) { var P = s.sea; double b = i * P.w * 0.4, a = seaBow(P, CONFIG.hero.sea, b); light(X(P.x + a * P.ux - b * P.uy), Y(P.y + a * P.uy + b * P.ux), 50, 0.6); }   // Море в бутылке: the foam shines
+            if (T(s.seaN)) foreach (var f in s.fx) if (f.type == "seapop") light(X(f.x), Y(f.y), 46, 0.9 * (1 - f.t / f.life));
+            if (s.sea != null && s.sea.st == "still") foreach (var e in s.enemies) if (!e.dead && e.seaF > s.t) light(X(e.x), Y(e.y), 24, 0.5);
             foreach (var f in s.fx) if (f.type == "uzdkick") light(X(f.x + Cos(f.a) * 24), Y(f.y + Sin(f.a) * 24), 70, 0.9 * (1 - f.t / f.life)); else if (f.type == "uzdup" || f.type == "uzdfall") light(X(f.x), Y(f.y), 46, 0.8 * (1 - f.t / f.life));
             if (s.zhm != null) { var o = zhmHeld(s); if (o != null) light(X(o.x), Y(o.y), 62, 0.85); }   // Платок для жмурок
             foreach (var f in s.fx) if (f.type == "zhmcatch") light(X(f.x), Y(f.y), 40, 0.8 * (1 - f.t / f.life)); else if (f.type == "zhmend" && f.w > 0) light(X(s.hero.x), Y(s.hero.y), 100, 0.9 * (1 - f.t / f.life));

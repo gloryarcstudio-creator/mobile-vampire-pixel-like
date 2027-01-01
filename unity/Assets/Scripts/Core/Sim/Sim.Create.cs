@@ -525,6 +525,7 @@ namespace Twilight.Core
                 mitten = null, mitT = CONFIG.hero.mitten.first, mitWarm = 0, mitPads = 0, mitN = 0, mitIn = 0, mitPuts = 0, mitBursts = 0, mitEmpty = 0, mitMost = 0, mitShots = 0, mitMend = 0, mitCaught = 0, mitHit = 0, mitKills = 0, mitBest = 0,
                 clew = null, clewT = CONFIG.hero.clew.first, clewOn = 0, clewN = 0, clewFull = 0, clewLost = 0, clewWound = 0, clewMend = 0, clewSpared = 0, clewTrips = 0, clewBump = 0, clewHit = 0, clewKills = 0, clewBest = 0, clewSnd = -9,
                 comb = null, combT = CONFIG.hero.comb.first, combN = 0, combHeld = 0, combShots = 0, combHit = 0, combKills = 0, combBest = 0, combHid = 0, combEat = 0, combHeal = 0, combSnd = -9,
+                sea = null, seaT = CONFIG.hero.sea.first, seaN = 0, seaWet = 0, seaThrice = 0, seaHits = 0, seaKills = 0, seaShots = 0, seaMend = 0, seaAll = 0, seaBest = 0,   // Море в бутылке
                 uzd = null, uzdT = CONFIG.hero.uzda.first, uzdWho = new System.Collections.Generic.List<string>(), uzdN = 0, uzdTrod = 0, uzdKicks = 0, uzdHits = 0, uzdKills = 0, uzdTook = 0, uzdFell = 0, uzdJump = 0, uzdBest = 0, uzdShots = 0,   // Уздечка
                 zhm = null, zhmT = CONFIG.hero.zhmur.first, zhmN = 0, zhmCaught = 0, zhmWon = 0, zhmBest = 0, zhmGot = 0, zhmShots = 0, zhmKills = 0, zhmMend = 0,   // Платок для жмурок
                 mol = null, molT = CONFIG.hero.apple.first, molYoung = -9, molSnd = -9, molN = 0, molKids = 0, molTags = 0, molAll = 0, molBest = 0, molGrew = 0, molShots = 0, molMend = 0,   // Молодильное яблоко

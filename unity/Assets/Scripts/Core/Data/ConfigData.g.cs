@@ -280,6 +280,54 @@ namespace Twilight.Core
                         loose = 0.6,
                         up = 0.12,
                     },
+                    sea = new CfgHeroSea
+                    {
+                        first = 6.0,
+                        every = 24.0,
+                        everyPer = -1.0,
+                        need = 6.0,
+                        needPer = 0.5,
+                        reach = 100.0,
+                        pour = 0.45,
+                        beat = 1.0,
+                        v = 150.0,
+                        back = 34.0,
+                        len = 116.0,
+                        wide = 62.0,
+                        widePer = 5.0,
+                        thick = 15.0,
+                        draw = 1.0,
+                        curve = 16.0,
+                        heavy = 0.35,
+                        surf = 1.3,
+                        rush = 1.3,
+                        guard = 0.12,
+                        tumble = 0.4,
+                        wash = 3.0,
+                        washPer = 1.0,
+                        up = 0.14,
+                        hold = 3.3,
+                        holdPer = 0.2,
+                        stiff = 0.6,
+                        shell = 0.3,
+                        hush = 0.35,
+                        part = 0.45,
+                        gap = 7.0,
+                        touch = 11.0,
+                        dmg = 26.0,
+                        dmgPer = 9.0,
+                        more = 0.35,
+                        life = 0.3,
+                        big = 1.5,
+                        boss = 2.5,
+                        r = 30.0,
+                        share = 0.5,
+                        kb = 150.0,
+                        daze = 0.6,
+                        healPer = 4.0,
+                        least = 6.0,
+                        all = 3.0,
+                    },
                     uzda = new CfgHeroUzda
                     {
                         first = 5.0,
@@ -6166,6 +6214,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
                 } },
+                { "sea", new PassiveDef
+                {
+                    name = "Море в бутылке",
+                    icon = "iSea",
+                    max = 5.0,
+                    stat = "sea",
+                    per = 1.0,
+                    text = "Море волнуется раз, два, три! Волны бегут туда же, куда и ты, и сгребают врагов. Потом «замри»: промокшие встанут морскими фигурами. Толкай их, и они разлетятся, а ты подлечишься",
+                } },
                 { "uzda", new PassiveDef
                 {
                     name = "Уздечка",
@@ -6256,6 +6313,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                sea = 0.0,
                 scamp = 0.0,
                 uzda = 0.0,
                 leshy = 0.0,
@@ -10583,6 +10641,12 @@ namespace Twilight.Core
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
                 } },
+                { "sea", new TipDef
+                {
+                    run = true,
+                    text = "Море волнуется раз! Волна бежит туда, куда бежишь ты, и сгребает врагов. Будет три волны, а потом промокшие замрут: беги и толкай их!",
+                    desk = "Море волнуется раз! Волна бежит туда, куда бежишь ты, и сгребает врагов. Будет три волны, а потом промокшие замрут: беги и толкай их!",
+                } },
                 { "uzda", new TipDef
                 {
                     run = true,
@@ -12022,6 +12086,7 @@ namespace Twilight.Core
                     goal = 100.0,
                     gold = 120.0,
                 } },
+                { "seaGame", new AchDef { name = "Отомри!", text = "Толкни 10 морских фигур за одно море", stat = "seaBest", goal = 10.0, gold = 120.0 } },
                 { "rider", new AchDef
                 {
                     name = "Лихой наездник",

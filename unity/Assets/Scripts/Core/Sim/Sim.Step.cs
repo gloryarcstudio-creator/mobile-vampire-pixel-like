@@ -94,6 +94,7 @@ namespace Twilight.Core
                 * (s.gild != null ? CONFIG.hero.gild.speed : 1)   // Змеёвка: a little snake
                 * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
+                * (s.sea != null ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
                 * (s.kntMud > s.t ? CONFIG.knt.mud : 1)   // «Кто кого перетянет»: muddy to the ears
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
@@ -306,6 +307,7 @@ namespace Twilight.Core
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
             if (s.brsMen.Count > 0 || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
             if (s.wepPuds.Count > 0 || s.wepT > 0 || s.wepTill > s.t) wepSystem(s, dt);   // Элита-несмеяна
+            if (s.stats.sea > 0 || s.sea != null) seaSystem(s, dt);   // Море в бутылке
             if (s.stats.uzda > 0 || s.uzd != null) uzdSystem(s, dt);   // Уздечка
             if (s.stats.zhmur > 0 || s.zhm != null) zhmSystem(s, dt);   // Платок для жмурок
             if (s.stats.apple > 0 || s.mol != null) molSystem(s, dt);   // Молодильное яблоко

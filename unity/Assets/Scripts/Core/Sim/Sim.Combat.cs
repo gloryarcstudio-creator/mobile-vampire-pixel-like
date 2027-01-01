@@ -298,6 +298,7 @@ namespace Twilight.Core
             * (e.rollV > 0 ? CONFIG.giant.glance : 1)   // «Спящий великан»: hard to hit as it bowls along
             * (e.trapT > 0 ? 1 + CONFIG.hero.trap.frail : 1)   // Волчий капкан: held fast, it can't twist away from the blow
             * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
+            * (e.seaF > s.t ? CONFIG.hero.sea.shell : 1)   // Море в бутылке: a figure of the sea has a hard shell
             * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits["toy"].frail : 1)   // Заводная элита: her spring broken, she's helpless
             * (e.wepSt == "fun" ? 1 + CONFIG.elite.traits["weep"].frail : 1)   // Элита-несмеяна: helpless with laughter
             * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
