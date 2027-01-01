@@ -5176,6 +5176,27 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+16 урона скалки, +34 урона рулета", mod = new WNums { dmg = 16.0, cast = 34.0 } },
                     },
                 } },
+                { "pan", new WeaponDef
+                {
+                    name = "Сковорода",
+                    icon = "iPan",
+                    kind = "pan",
+                    max = 6.0,
+                    desc = "Первый блин комом: он скачет по толпе и сбивает с ног. Остальные летят вверх: подставь сковороду под золотой кружок, и румяный блин шлёпнется в самую гущу. Кого накрыл, те бредут вслепую и не кусаются.",
+                    @base = new WNums { dmg = 27.0, cd = 1.8, count = 2.0, wide = 25.0, hold = 1.8, hops = 4.0, eat = 0.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+13 урона", mod = new WNums { dmg = 13.0 } },
+                        new WeaponDefLevel { text = "Ещё один блин в стопке", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "Поймал всю стопку: подкрепился, +3 здоровья", mod = new WNums { eat = 3.0 } },
+                        new WeaponDefLevel { text = "Блины шире, враги дольше идут вслепую", mod = new WNums { wide = 6.0, hold = 0.7 } },
+                        new WeaponDefLevel
+                        {
+                            text = "Ещё один блин, ком скачет дальше, +18 урона",
+                            mod = new WNums { count = 1.0, hops = 2.0, dmg = 18.0 },
+                        },
+                    },
+                } },
                 { "oxo", new WeaponDef
                 {
                     name = "Крестики-нолики",
@@ -6086,6 +6107,18 @@ namespace Twilight.Core
                         slice = 110.0,
                     },
                 } },
+                { "maslenitsa", new WeaponDef
+                {
+                    name = "Масленица",
+                    icon = "iMaslenitsa",
+                    kind = "pan",
+                    from = "pan",
+                    needs = "uzda",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "За каждой стопкой с неба падает блин величиной с солнце, и чем больше поймал, тем он шире. Накрытые им враги разъезжаются по маслу кто куда и долго ничего не видят.",
+                    @base = new WNums { dmg = 70.0, cd = 1.2, count = 4.0, wide = 33.0, hold = 2.6, hops = 7.0, eat = 4.0, sun = 1.8 },
+                } },
                 { "bigcross", new WeaponDef
                 {
                     name = "Поставить крест",
@@ -6240,7 +6273,7 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto", "oxo" },
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto", "oxo", "pan" },
                     text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
@@ -10986,6 +11019,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
+                { "pan", new TipDef
+                {
+                    run = true,
+                    text = "Блин в воздухе! Добеги до золотого кружка раньше, чем кольцо сожмётся: поймаешь, и блин шлёпнется в самую гущу, а кого накрыл, побредёт вслепую. Каждый пойманный подряд шире и горячее. Упустишь — упадёт комом, как и самый первый",
+                } },
                 { "oxo", new TipDef
                 {
                     run = true,
@@ -12448,6 +12486,14 @@ namespace Twilight.Core
                     stat = "molAll",
                     goal = 5.0,
                     gold = 120.0,
+                } },
+                { "butFirst", new AchDef
+                {
+                    name = "Кроме первого",
+                    text = "Поймай 20 блинов подряд за один забег; первый, что комом, не в счёт",
+                    stat = "panBest",
+                    goal = 20.0,
+                    gold = 130.0,
                 } },
                 { "shutOut", new AchDef
                 {

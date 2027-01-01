@@ -19,6 +19,7 @@ namespace Twilight.Core.Sound
 
         static readonly HashSet<string> BUSY = new HashSet<string>
         {
+            "panthud0", "panthud1", "panslap0", "pantoss0", "pantoss1", "pantoss2", "pantoss3", "panfry",
             "dsypet0", "dsypet1", "dsypet2", "dsypet3", "dsypet4", "dsypet5", "dsysplash", "dsygrab",
             "emlhit0", "emlhit1", "emlhit2", "emlpail", "emlsplash", "emlchop", "emlrun", "krvbowl",
             "wrmhop", "wrmtick0", "wrmtick1", "wrmtick2", "wrmtick3", "wrmtick4", "gspear0", "gspear1",
@@ -102,6 +103,8 @@ namespace Twilight.Core.Sound
         };
         static readonly Dictionary<string, double> WOBBLE = new Dictionary<string, double>
         {
+            ["panfry"] = 0.06, ["panlump"] = 0.06, ["panthud0"] = 0.08, ["panthud1"] = 0.08, ["pantoss0"] = 0.02, ["pantoss1"] = 0.02,
+            ["pantoss2"] = 0.02, ["pantoss3"] = 0.02, ["panmiss"] = 0.06, ["panslap0"] = 0.07, ["panslap1"] = 0.05, ["pansunny"] = 0.02,
             ["dsysplash"] = 0.1, ["dsygrab"] = 0.08, ["emlhit0"] = 0.08, ["emlhit1"] = 0.08, ["emlhit2"] = 0.08, ["emlpail"] = 0.1,
             ["emlsplash"] = 0.12, ["emlchop"] = 0.08, ["emlrun"] = 0.08, ["mumthrow"] = 0.06, ["mummiss"] = 0.04, ["mumtie"] = 0.04,
             ["mumtrip"] = 0.1, ["mumlaugh"] = 0.05, ["mumtear"] = 0.04, ["krvbowl"] = 0.08, ["krvhit0"] = 0.03, ["krvhit1"] = 0.03,
@@ -1890,6 +1893,27 @@ namespace Twilight.Core.Sound
                 // Просыпанная соль: his hand in the pouch, the pinch thrown, it patters down; they go for each other; three blows, one more
                 // drawn in, his boot, and they fly apart (many of them: with a whistle and a gong)
                 // Радуга: a harp up the seven notes, gulps at the foot that drinks, frogs falling with a plop, croaks, his run under it, the bow gone, a frog no more
+                // Сковорода: batter into the hot pan: it hisses and spits; the lump is off with a boing, and thuds; a pancake goes up with a swoop, each of a stack a note higher; caught: a knock of iron and a bell, higher with each in a row; missed: a wet flop and a sad slide; a slap on their heads, a bigger one; a whole stack: a short jig; the sun of Масленица: it comes down whistling, and a fair strikes up
+                ["panfry"] = (160, () => { hiss(0, 0.34, "highpass", 3200, 0.085, 0.8, 0.01); hiss(0.02, 0.3, "bandpass", 5200, 0.05, 1.4, 0.02); Each(new double[] { 0.05, 0.12, 0.17, 0.25 }, (d, i) => tone(1500 + i * 210, 900, 0.018, "square", 0.008, d)); tone(240, 180, 0.07, "triangle", 0.04); }),
+                ["panlump"] = (90, () => { tone(140, 330, 0.14, "sine", 0.075); tone(330, 200, 0.1, "sine", 0.05, 0.13); hiss(0, 0.1, "bandpass", 900, 0.05, 0.9, 0.01); }),
+                ["panthud0"] = (70, () => { tone(150, 62, 0.13, "sine", 0.1); hiss(0, 0.07, "lowpass", 900, 0.11, 0.7); tone(210, 260, 0.05, "triangle", 0.02, 0.06); }),
+                ["panthud1"] = (70, () => { tone(172, 70, 0.12, "sine", 0.095); hiss(0, 0.07, "lowpass", 1100, 0.11, 0.7); tone(240, 300, 0.05, "triangle", 0.02, 0.06); }),
+                ["pantoss0"] = (80, () => { tone(330, 660, 0.16, "sine", 0.045); hiss(0, 0.2, "bandpass", 1300, 0.045, 1.1, 0.03); tone(180, 130, 0.05, "triangle", 0.04); }),
+                ["pantoss1"] = (80, () => { tone(370, 740, 0.16, "sine", 0.045); hiss(0, 0.2, "bandpass", 1500, 0.045, 1.1, 0.03); tone(180, 130, 0.05, "triangle", 0.04); }),
+                ["pantoss2"] = (80, () => { tone(415, 830, 0.16, "sine", 0.045); hiss(0, 0.2, "bandpass", 1700, 0.045, 1.1, 0.03); tone(180, 130, 0.05, "triangle", 0.04); }),
+                ["pantoss3"] = (80, () => { tone(466, 932, 0.16, "sine", 0.045); hiss(0, 0.2, "bandpass", 1900, 0.045, 1.1, 0.03); tone(180, 130, 0.05, "triangle", 0.04); }),
+                ["pancatch0"] = (70, () => { tone(392, 392, 0.05, "triangle", 0.05); tone(784, 784, 0.16, "sine", 0.045, 0.02); tone(1176, 1176, 0.2, "triangle", 0.03, 0.05); hiss(0.01, 0.16, "highpass", 3600, 0.05, 0.8, 0.02); }),
+                ["pancatch1"] = (70, () => { tone(440, 440, 0.05, "triangle", 0.05); tone(880, 880, 0.16, "sine", 0.045, 0.02); tone(1320, 1320, 0.2, "triangle", 0.03, 0.05); hiss(0.01, 0.16, "highpass", 3600, 0.05, 0.8, 0.02); }),
+                ["pancatch2"] = (70, () => { tone(494, 494, 0.05, "triangle", 0.05); tone(988, 988, 0.16, "sine", 0.045, 0.02); tone(1482, 1482, 0.2, "triangle", 0.03, 0.05); hiss(0.01, 0.16, "highpass", 3600, 0.05, 0.8, 0.02); }),
+                ["pancatch3"] = (70, () => { tone(523, 523, 0.05, "triangle", 0.05); tone(1046, 1046, 0.16, "sine", 0.045, 0.02); tone(1569, 1569, 0.2, "triangle", 0.03, 0.05); hiss(0.01, 0.16, "highpass", 3600, 0.05, 0.8, 0.02); }),
+                ["pancatch4"] = (70, () => { tone(587, 587, 0.05, "triangle", 0.05); tone(1174, 1174, 0.16, "sine", 0.045, 0.02); tone(1761, 1761, 0.2, "triangle", 0.03, 0.05); hiss(0.01, 0.16, "highpass", 3600, 0.05, 0.8, 0.02); }),
+                ["pancatch5"] = (70, () => { tone(659, 659, 0.05, "triangle", 0.05); tone(1318, 1318, 0.16, "sine", 0.045, 0.02); tone(1977, 1977, 0.2, "triangle", 0.03, 0.05); hiss(0.01, 0.16, "highpass", 3600, 0.05, 0.8, 0.02); }),
+                ["panmiss"] = (120, () => { hiss(0, 0.13, "lowpass", 1300, 0.12, 0.8, 0.01); tone(320, 110, 0.22, "sine", 0.05, 0.02); tone(210, 90, 0.16, "triangle", 0.03, 0.14); }),
+                ["panslap0"] = (60, () => { hiss(0, 0.07, "bandpass", 1500, 0.18, 0.7); tone(210, 70, 0.1, "triangle", 0.09); hiss(0.05, 0.3, "highpass", 3800, 0.045, 0.8, 0.02); }),
+                ["panslap1"] = (60, () => { hiss(0, 0.1, "bandpass", 1200, 0.2, 0.7); tone(170, 52, 0.17, "triangle", 0.11); hiss(0.05, 0.42, "highpass", 3600, 0.06, 0.8, 0.02); tone(988, 988, 0.14, "sine", 0.022, 0.05); }),
+                ["panfull"] = (200, () => { Each(new double[] { 784, 988, 1175, 988, 1175, 1568 }, (f, i) => tone(f, f, i == 5 ? 0.24 : 0.07, "square", 0.016, 0.06 + i * 0.07)); Each(new double[] { 392, 494, 587 }, (f, i) => tone(f, f, 0.12, "triangle", 0.028, 0.06 + i * 0.14)); }),
+                ["pansun"] = (200, () => { tone(1760, 440, 0.7, "sine", 0.035); tone(1768, 446, 0.7, "triangle", 0.018); hiss(0.1, 0.6, "bandpass", 1500, 0.05, 0.8, 0.3); }),
+                ["pansunny"] = (200, () => { hiss(0, 0.16, "bandpass", 900, 0.24, 0.6); tone(120, 36, 0.4, "sine", 0.14); hiss(0.06, 0.6, "highpass", 3400, 0.07, 0.8, 0.03); Each(new[] { new double[] { 523, 0.06 }, new double[] { 659, 0.14 }, new double[] { 784, 0.22 }, new double[] { 659, 0.3 }, new double[] { 784, 0.38 }, new double[] { 1047, 0.46 } }, z => { double f = z[0]; double d = z[1]; tone(f, f, 0.1, "square", 0.016, d); tone(f / 2, f / 2, 0.1, "triangle", 0.03, d); }); }),
                 // Крестики-нолики: four lines squeak on the slate; a cross, two strokes and a knock, each a note higher; a nought goes round and plops; somebody treads on a hot cross: it fizzes; three in a row: a short fanfare (two rows at once, a longer one); the line tears through the crowd; the huge cross; nobody's game; the rival giggles
                 ["oxogo"] = (160, () => { Each(new double[] { 0, 0.07, 0.14, 0.21 }, (d, i) => { hiss(d, 0.06, "bandpass", 2600 + i * 200, 0.05, 1.6, 0.02); tone(1900 + i * 90, 2150 + i * 90, 0.05, "sine", 0.006, d); }); tone(300, 240, 0.06, "triangle", 0.03); }),
                 ["oxox0"] = (60, () => { hiss(0, 0.07, "bandpass", 3000, 0.075, 1.3, 0.01); hiss(0.08, 0.08, "bandpass", 3500, 0.085, 1.3, 0.01); tone(170, 70, 0.12, "triangle", 0.055, 0.08); tone(523, 523, 0.13, "triangle", 0.03, 0.09); }),

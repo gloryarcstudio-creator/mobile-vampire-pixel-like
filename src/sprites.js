@@ -4159,6 +4159,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iPan: p => { panIcon(p, 0); },   // Сковорода
+  iMaslenitsa: p => { panIcon(p, 1); },   // Масленица
   iOxo: p => { oxoIcon(p, 0); },   // Крестики-нолики
   iBigcross: p => { oxoIcon(p, 1); },   // Поставить крест
   iResheto: p => { rshIcon(p, 0); },   // Решето, a slime in it
@@ -7584,6 +7586,78 @@ function uhvIcon(p, peel) {
   for (const [x, y, k] of [[6, 5, 0], [7, 4, 0], [8, 4, 0], [9, 5, 0], [6, 6, 1], [7, 5, 1], [8, 5, 1], [9, 6, 1], [7, 6, 1], [8, 6, 1]]) PF.px(p, x, y, k ? '#74c84c' : '#c8f08a');
   PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c');
 }
+// Сковорода and Масленица. `pandisc`: a pancake from above, 84 across: 0 brown on both sides, 1 the last of a whole stack, with a pat of butter; `panspin`: one turning over in the air, 8 frames, a raw side and a brown one; `panface`: over a foe's eyes, 2 frames; `panlump`: a lump, 4 frames of a roll; `panhand`: the pan in his hand: 0 empty, 1 batter in it,
+// 2 a pancake in it; `pansun`: a pancake like the sun, with a face and rays of dough
+const PAN_BR = ['#6e3210', '#a4561a', '#cc8430', '#e8b050', '#f6d27e', '#fff0bc'], PAN_RAW = ['#b89a5c', '#d8bc7c', '#ecd8a0', '#f8ecc4', '#fffbe4', '#ffffff'];
+const panH = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+function panPaint(p, cx, cy, rx, ry, C, seed, n) {   // a round of dough: a lacy dark rim, brown freckles in rings, light from the upper left
+  const B = []; for (let i = 0; i < n; i++) { const a = panH(i, seed) * 6.283, d = Math.sqrt(panH(i, seed + 1)) * 0.84; B.push([Math.cos(a) * d, Math.sin(a) * d, 0.05 + 0.09 * panH(i, seed + 2), panH(i, seed + 3)]); }
+  for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y++) for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) {
+    const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, a = Math.atan2(v, u), d = Math.hypot(u, v) / (1 + 0.025 * Math.sin(a * 5 + seed) + 0.02 * Math.sin(a * 11 + seed * 2)); if (d > 1) continue;
+    let k = 3; if (d > 0.93) k = 0; else if (d > 0.86) k = panH(Math.floor(a * 9), seed) < 0.45 ? 0 : 1; else if (d > 0.76) k = panH(Math.floor(a * 14), seed + 5) < 0.3 ? 1 : 2; else {
+      for (const [bx, by, r, h] of B) { const q = Math.hypot(u - bx, v - by); if (q < r * 0.45) { k = h < 0.5 ? 4 : 2; break; } if (q < r) { k = h < 0.35 ? 1 : 2; break; } }
+      if (k === 3 && (u + v < -0.35 && d < 0.72 || (x + y) % 2 === 0 && u + v < -0.1)) k = 4; else if (k === 3 && u + v > 0.75) k = 2;
+    }
+    PF.px(p, x, y, C[k]);
+  }
+}
+function panButter(p, x, y, w) {   // a pat of it, melting
+  for (let j = -w; j <= w + 2; j++) for (let i = -w - 2; i <= w + 2; i++) { const pool = Math.hypot(i / (w + 2.5), (j - 1) / (w + 1.5)) < 1, pat = Math.abs(i) <= w - 1 && Math.abs(j) <= w - 2; if (pat) PF.px(p, x + i, y + j, j < -w + 4 ? '#fffbd0' : j > w - 4 || i > w - 3 ? '#f0c030' : '#ffe870'); else if (pool) PF.px(p, x + i, y + j, '#ffd84a'); }
+}
+function mkPanDisc(f) { const p = PF.create(88, 88); panPaint(p, 44, 44, 42, 42, PAN_BR, 3 + f * 4, 30); if (f) { panButter(p, 42, 42, 8); for (const [x, y] of [[60, 30], [26, 58], [58, 60]]) { PF.px(p, x, y, '#ffe870'); PF.px(p, x + 1, y, '#ffe870'); PF.px(p, x, y + 1, '#f0c030'); } } return p; }
+function mkPanSpin(f) {   // over and over
+  const p = PF.create(32, 32), a = f / 8 * Math.PI * 2 + 0.2, c = Math.cos(a), ry = Math.max(2, Math.abs(c) * 12), up = c > 0 ? PAN_BR : PAN_RAW, un = c > 0 ? PAN_RAW : PAN_BR, t = Math.max(1, Math.round((1 - Math.abs(c)) * 3));
+  for (let i = t; i > 0; i--) panPaint(p, 16, 15 + i, 14, ry, [un[0], un[0], un[1], un[1], un[1], un[2]], 2, 0); panPaint(p, 16, 15, 14, ry, up, 7 + (c > 0 ? 0 : 3), 9); return PF.outline(p, { ink: '#4a2008', amount: 0.9 });
+}
+function mkPanFace(f) {   // draped over somebody's head
+  const p = PF.create(22, 16);
+  for (let x = 0; x < 20; x++) { const u = (x - 9.5) / 9.5, top = Math.round(7 - 6 * Math.sqrt(1 - u * u)), low = Math.round(9.4 + 1.1 * Math.sin(x * 0.62 + f * 2.6) + (Math.abs(u) > 0.72 ? 2.4 : 0)); for (let y = top; y <= low; y++) PF.px(p, x + 1, y, y >= low ? PAN_BR[0] : y === low - 1 ? PAN_BR[1] : y === top ? PAN_BR[5] : panH(x * 3 + y * 17, 4) < 0.16 ? PAN_BR[1] : u < -0.2 ? PAN_BR[4] : u > 0.55 ? PAN_BR[2] : PAN_BR[3]); }
+  for (const [x, y] of [[6, 5], [7, 5], [6, 6], [12, 3], [13, 3], [15, 7], [15, 8]]) PF.px(p, x, y, PAN_BR[1]);
+  return PF.outline(p, { ink: '#3c1a08', amount: 0.95 });
+}
+function mkPanLump(f) {   // crumpled dough, half burnt, and cross about it
+  const p = PF.create(34, 32), a0 = f / 4 * Math.PI * 2;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 34; x++) {
+    const u = (x - 16.5) / 14, v = (y - 15.5) / 13, a = Math.atan2(v, u), d = Math.hypot(u, v), R = 1 + 0.09 * Math.sin(a * 5 + a0) + 0.06 * Math.sin(a * 8 - a0 * 2); if (d > R) continue;
+    const w = Math.sin((u * Math.cos(a0) + v * Math.sin(a0)) * 7 + 2.2 * Math.sin((v * Math.cos(a0) - u * Math.sin(a0)) * 3.4)), burn = Math.sin(u * 4.2 * Math.cos(a0 * 1) - v * 5 + a0) > 0.72, lit = -u * 0.6 - v * 0.8; let k = lit > 0.35 ? 4 : lit > -0.2 ? 3 : lit > -0.6 ? 2 : 1; if (w > 0.8) k = Math.max(0, k - 2); else if (w < -0.82) k = Math.min(5, k + 1); if (burn) k = Math.max(0, k - 2); PF.px(p, x, y, PAN_BR[k]);
+  }
+  for (const s of [-1, 1]) { const ex = 16 + s * 5; for (let j = -3; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.hypot(i, j + 0.5) < 2.9) PF.px(p, ex + i, 14 + j, '#ffffff'); for (const [i, j] of [[-s, 0], [-s, 1], [0, 0], [0, 1]]) PF.px(p, ex + i, 14 + j, '#24100a'); for (let i = -3; i <= 3; i++) PF.px(p, ex + i, 10 + Math.round(-i * s * 0.55), '#3c1a08'); }
+  for (let i = -4; i <= 4; i++) { PF.px(p, 16 + i, 21 + (Math.abs(i) > 2 ? 1 : 0), '#3c1a08'); if (Math.abs(i) < 3) PF.px(p, 16 + i, 22, i % 2 ? '#ffffff' : '#3c1a08'); }
+  return PF.outline(p, { ink: '#3c1a08', amount: 0.95 });
+}
+function mkPanHand(f) {   // cast iron, a wooden handle
+  const p = PF.create(40, 20), I = ['#15171f', '#2a2e3a', '#454b5a', '#6c7486', '#a4aebe'];
+  for (let x = 23; x < 38; x++) { const y = 9 - Math.round((x - 23) * 0.22), wood = x > 27; for (let j = 0; j < 4; j++) PF.px(p, x, y + j, wood ? ['#e0a05c', '#c07c3c', '#9a5a28', '#6a3a18'][j] : I[3 - Math.min(3, j)]); } PF.px(p, 36, 7, '#3a1c0c'); PF.px(p, 35, 7, '#3a1c0c');
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 26; x++) {
+    const u = (x - 12.5) / 12, v = (y - 8.5) / 6.5, d = Math.hypot(u, v), v2 = (y - 11.5) / 6.5, d2 = Math.hypot(u, v2);
+    if (d <= 1) PF.px(p, x, y, d > 0.86 ? (v < 0 ? I[3] : I[4]) : d > 0.74 ? I[1] : I[2 - (v < -0.1 ? 1 : 0)]); else if (d2 <= 1 && y > 8) PF.px(p, x, y, u < -0.4 ? I[2] : I[1]);
+  }
+  if (f) { const C = f === 1 ? PAN_RAW : PAN_BR; panPaint(p, 12.5, 8.5, 8.6, 4.4, [C[1], C[1], C[2], C[3], C[4], C[5]], 5 + f, 4); }
+  return PF.outline(p, { ink: '#0a0c14', amount: 0.9 });
+}
+function mkPanSun() {   // it beams
+  const p = PF.create(148, 148), c = 74;
+  for (let y = 0; y < 148; y++) for (let x = 0; x < 148; x++) { const u = x + 0.5 - c, v = y + 0.5 - c, d = Math.hypot(u, v); if (d < 46 || d > 73) continue; const a = (Math.atan2(v, u) / (Math.PI * 2) * 16 + 16) % 1, i = Math.floor((Math.atan2(v, u) / (Math.PI * 2) * 16 + 16)) % 2, R = i ? 62 : 72, w = Math.abs(a - 0.5) * 2, lim = R - (R - 48) * w; if (d > lim) continue; const e = lim - d; PF.px(p, x, y, e < 1.6 ? PAN_BR[0] : e < 4 ? PAN_BR[1] : i ? '#ff9a2c' : a < 0.5 ? '#ffd24a' : '#f0aa2e'); }
+  panPaint(p, c, c, 52, 52, PAN_BR, 11, 9);
+  for (const s of [-1, 1]) {   // brows, eyes smiling, rosy cheeks
+    for (let i = -8; i <= 8; i++) { const y = Math.round(i * i * 0.075); for (let j = 0; j < 3; j++) PF.px(p, c + s * 19 + i, c - 11 + y + j, '#5a240c'); const b = Math.round(i * i * 0.05); PF.px(p, c + s * 20 + i, c - 21 + b, '#8a4416'); PF.px(p, c + s * 20 + i, c - 20 + b, '#8a4416'); }
+    for (let y = -7; y <= 7; y++) for (let x = -9; x <= 9; x++) { const d = Math.hypot(x / 9, y / 7); if (d < 1 && (d < 0.75 || (x + y) % 2 === 0)) PF.px(p, c + s * 28 + x, c + 8 + y, d < 0.5 ? '#ff6a4a' : '#f88a5c'); }
+  }
+  for (let i = -4; i <= 4; i++) for (let j = 0; j < 3; j++) if (Math.abs(i) + j < 6) PF.px(p, c + i, c + 2 + j, j === 2 ? '#8a4416' : '#f6d27e');
+  for (let x = -18; x <= 18; x++) { const t = Math.round(16 - x * x * 0.018), b = Math.round(27 - x * x * 0.042); for (let y = t; y <= Math.max(t + 1, b); y++) PF.px(p, c + x, c + y, y === t || y >= b - 1 ? '#5a240c' : y < t + 4 && Math.abs(x) < 14 ? '#fffbe8' : '#c0302c'); }
+  panButter(p, c - 1, c - 34, 7); return PF.outline(p, { ink: '#4a1c08', amount: 0.9 });
+}
+function panIcon(p, sun) {
+  if (sun) {
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; for (let d = 5; d < (i % 2 ? 7.2 : 8.2); d += 0.5) PF.px(p, 8 + Math.cos(a) * d, 8 + Math.sin(a) * d, d > 6.6 ? '#ff8a1c' : '#ffc83c'); }
+    for (let y = 2; y < 14; y++) for (let x = 2; x < 14; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 5.7) PF.px(p, x, y, d > 4.8 ? '#a4561a' : x + y < 12 ? '#ffe08a' : x + y > 19 ? '#d89038' : '#f4bc54'); }
+    for (const [x, y] of [[5, 6], [6, 6], [9, 6], [10, 6], [5, 9], [6, 10], [7, 10], [8, 10], [9, 10], [10, 9]]) PF.px(p, x, y, '#5a240c'); for (const [x, y] of [[4, 8], [11, 8]]) PF.px(p, x, y, '#ff6a4a'); for (const [x, y] of [[7, 3], [8, 3], [7, 4], [8, 4]]) PF.px(p, x, y, '#fffbd0'); return;
+  }
+  for (let i = 0; i < 6; i++) { PF.px(p, 10 + i, 10 + i, i > 1 ? '#e0a05c' : '#a4aebe'); PF.px(p, 11 + i, 10 + i, i > 1 ? '#9a5a28' : '#6c7486'); PF.px(p, 10 + i, 11 + i, i > 1 ? '#c07c3c' : '#454b5a'); }
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 5.8, y - 5.8); if (d < 6.2) PF.px(p, x, y, d > 5.3 ? (x + y < 11 ? '#8a94a6' : '#2a2e3a') : d > 4.4 ? '#1c1f29' : d > 3.7 ? '#a4561a' : (x * 5 + y * 7) % 9 === 0 ? '#cc8430' : x + y < 10 ? '#f8dc94' : '#e8b050'); }
+  for (const [x, y] of [[5, 5], [6, 5], [5, 6], [6, 6]]) PF.px(p, x, y, '#fffbd0'); PF.px(p, 7, 7, '#ffd84a'); PF.px(p, 6, 7, '#ffd84a');
+}
+
 // Крестики-нолики. `oxorival`: the rival, a stub of blue chalk on two legs: 5 looks (0 stands, 1 hops, 2 bends to draw, 3 has lost, 4 has won) × 2 (the second five with a blindfold, Поставить крест); feet at the bottom
 const OXO_CHALK = ['#2c4a8c', '#4a7ac4', '#7ab0ea', '#b4dcff', '#eef8ff'];
 function mkOxoRival(f) {
@@ -14526,6 +14600,12 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  pandisc: { n: 2, make: mkPanDisc },   // Сковорода
+  panspin: { n: 8, make: mkPanSpin },
+  panface: { n: 2, make: mkPanFace },
+  panlump: { n: 4, make: mkPanLump },
+  panhand: { n: 3, make: mkPanHand },
+  pansun: { n: 1, make: mkPanSun },
   oxorival: { n: 10, make: mkOxoRival },   // Крестики-нолики
   rshback: { n: 10, make: mkRshBack }, rshfront: { n: 10, make: mkRshFront }, rshwon: { n: 3, make: mkRshWon }, rshheap: { n: 2, make: mkRshHeap },   // Решето, Чудеса в решете
   sklroll: { n: 48, make: mkSklRoll }, sklgrip: { n: 2, make: mkSklGrip }, sklslice: { n: 48, make: mkSklSlice },   // Скалка, Яблочный рулет

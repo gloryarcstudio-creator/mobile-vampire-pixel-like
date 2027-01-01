@@ -2388,6 +2388,21 @@ const WEAPONS = {
       { text: '+16 урона скалки, +34 урона рулета', mod: { dmg: 16, cast: 34 } },
     ],
   },
+  // Сковорода: pancakes. Every `cd` s, with a foe near, he heats the pan. «Первый блин комом»: the first of each stack is a lump, it goes hopping through the crowd, `hops` times, `dmg` to everybody it comes down on, and knocks them off their feet. Then he tosses up `count` pancakes, one after another; each comes down
+  // in a ring ahead of him. He who runs under it catches it, and it flies, brown on both sides, into the thickest of the crowd and slaps down, `wide` across: `dmg` to all it covers, and for `hold` s they wander about with a hot pancake over their eyes, biting nobody and burning. Each one caught in a row is bigger and hotter; the last of a stack
+  // caught whole is bigger still, and heals him by `eat`. One he has missed is a lump too, a smaller one. Масленица (`sun`): after each stack a pancake as large as the sun comes down on the crowd (× `sun` the blow), the larger the more were caught, and all under it slide away on butter
+  pan: {
+    name: 'Сковорода', icon: 'iPan', kind: 'pan', max: 6,
+    desc: 'Первый блин комом: он скачет по толпе и сбивает с ног. Остальные летят вверх: подставь сковороду под золотой кружок, и румяный блин шлёпнется в самую гущу. Кого накрыл, те бредут вслепую и не кусаются.',
+    base: { dmg: 27, cd: 1.8, count: 2, wide: 25, hold: 1.8, hops: 4, eat: 0 },
+    levels: [
+      { text: '+13 урона', mod: { dmg: 13 } },
+      { text: 'Ещё один блин в стопке', mod: { count: 1 } },
+      { text: 'Поймал всю стопку: подкрепился, +3 здоровья', mod: { eat: 3 } },
+      { text: 'Блины шире, враги дольше идут вслепую', mod: { wide: 6, hold: 0.7 } },
+      { text: 'Ещё один блин, ком скачет дальше, +18 урона', mod: { count: 1, hops: 2, dmg: 18 } },
+    ],
+  },
   // Крестики-нолики: a game on the run. Every `cd` s, with a foe near, a board of three by three is chalked round his feet, a cell `cell` wide. The cell he steps into gets his cross: `dmg` to everybody in it, thrown off him; hot for a while, it burns whoever treads on it. The
   // rival answers in `think` s with a nought where it is in his way, and for `grip` s it holds the foes that are in its cell or step in. Three crosses in a row: a stroke runs through them, `reach` to either side of the middle, `line` to all it meets,
   // `count` times over; the slate is wiped, and chalk flies in the eyes of all on it. Each game won in a row makes the next stroke stronger. With no win in `life` s, with no cell left or with him gone away it is a draw: every cross strikes once more, weaker. `fell`: so many foes fallen in one empty cell put a cross there too.
@@ -2704,6 +2719,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Враги и яблоки в одном рулете. Докатится до тебя, и ножи нарежут его: куски покатятся колёсами во все стороны. Из толстого рулета кусок достанется и тебе.',
     base: { dmg: 44, cd: 2, count: 1, half: 22, len: 120, speed: 140, cap: 16, fill: 6, flat: 2, cast: 90, heavy: 0.04, kb: 110, slice: 110 },
   },
+  maslenitsa: {
+    name: 'Масленица', icon: 'iMaslenitsa', kind: 'pan', from: 'pan', needs: 'uzda', evolved: true, max: 1,
+    desc: 'За каждой стопкой с неба падает блин величиной с солнце, и чем больше поймал, тем он шире. Накрытые им враги разъезжаются по маслу кто куда и долго ничего не видят.',
+    base: { dmg: 70, cd: 1.2, count: 4, wide: 33, hold: 2.6, hops: 7, eat: 4, sun: 1.8 },
+  },
   bigcross: {
     name: 'Поставить крест', icon: 'iBigcross', kind: 'oxo', from: 'oxo', needs: 'zhmur', evolved: true, max: 1,
     desc: 'Соперник играет вслепую и ставит нолики наугад. Выиграй, и вслед за чертой через весь экран ляжет огромный крест: перечеркнёт всех, кого ещё не перечеркнули.',
@@ -2749,7 +2769,7 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka', 'resheto', 'oxo'],
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka', 'resheto', 'oxo', 'pan'],
             text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
@@ -3925,6 +3945,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  pan: { run: true, text: 'Блин в воздухе! Добеги до золотого кружка раньше, чем кольцо сожмётся: поймаешь, и блин шлёпнется в самую гущу, а кого накрыл, побредёт вслепую. Каждый пойманный подряд шире и горячее. Упустишь — упадёт комом, как и самый первый' },
   oxo: { run: true, text: 'Партия началась! Шагни в клетку, и там встанет крестик, раскалённый: он жжёт всех, кто на него наступит. Собери три в ряд, золотая клетка подскажет куда, и черта перечеркнёт толпу насквозь. Соперник ходит после тебя, а его свежий нолик держит врагов на месте' },
   resheto: { run: true, text: 'Решето накрыло толпу! Дёргай стик из стороны в сторону: от каждого рывка решето встряхнётся, слабые провалятся, а новые враги попадут внутрь. Рывки отмечены огоньками на ободе' },
   skalka: { run: true, text: 'Враги раскатаны в лепёшку! Скалка идёт назад по стрелкам и наматывает всех на пути. Встань так, чтобы стрелки шли через толпу: рулет прокатится под тобой и дальше' },
@@ -4212,6 +4233,7 @@ const ACHIEVEMENTS = {
   rider:   { name: 'Лихой наездник', text: 'Потопчи и отлягай 50 врагов за одну скачку', stat: 'uzdBest', goal: 50, gold: 120 },
   buffWon: { name: 'Кот, кот, на чём стоишь?', text: 'Выиграй в жмурки 12 раз за один забег: водящий ловит восьмерых и больше', stat: 'zhmWon', goal: 12, gold: 120 },
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
+  butFirst: { name: 'Кроме первого', text: 'Поймай 20 блинов подряд за один забег; первый, что комом, не в счёт', stat: 'panBest', goal: 20, gold: 130 },
   shutOut: { name: 'Всухую', text: 'Выиграй 20 партий в крестики-нолики подряд за один забег', stat: 'oxoBest', goal: 20, gold: 120 },
   fineGrind: { name: 'Мелкий помол', text: 'Просей решето дочиста, хотя бы с пятью врагами, 120 раз за один забег', stat: 'rshClean', goal: 120, gold: 120 },
   rolledUp: { name: 'Раскатал губу', text: 'Намотай толстый рулет, от восьми врагов, 50 раз за один забег', stat: 'sklFull', goal: 50, gold: 120 },

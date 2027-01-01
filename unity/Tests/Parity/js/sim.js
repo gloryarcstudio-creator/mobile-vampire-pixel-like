@@ -335,6 +335,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  const pnw = !h.fly && s.weapons.find(w => w.pan && w.pan.st === 'up');
+  if (pnw && pnw.pan.id % 5 < 4) {   // Сковорода: of five stacks three he catches whole, the fourth he stands through, the fifth he pays no heed
+    const P = pnw.pan, dx = P.x - h.x, dy = P.y - h.y, d = Math.hypot(dx, dy) || 1; return P.id % 5 === 3 || d < 3 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };
+  }
   const oxw = !h.fly && s.weapons.find(w => w.oxo && w.oxo.some(B => B.st === 'play'));
   if (oxw && oxw.oxo.find(B => B.st === 'play').id % 6 < 5) {   // Крестики-нолики: of six games two he plays to win, the third he runs away from, the fourth he stands through, the fifth he walks the cells one after another, the sixth he pays no heed
     const B = oxw.oxo.find(B => B.st === 'play'), m = B.id % 6, f = 5, X = i => B.x + (i % 3 - 1) * B.c, Y = i => B.y + (Math.floor(i / 3) - 1) * B.c - f; if (m === 2) return { x: Math.cos(B.id), y: Math.sin(B.id) }; if (m === 3) return { x: 0, y: 0 };

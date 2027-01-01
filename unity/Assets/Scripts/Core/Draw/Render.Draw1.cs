@@ -1546,6 +1546,7 @@ namespace Twilight.Core
         if (s.china != null || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
         if (s.sneeze != null && !s.over) sneezeGround(s, X, Y);   // Чих к правде
         if (T(s.oxoSeq) && !s.over) oxoGround(s, X, Y);   // Крестики-нолики
+        if (T(s.panN) && !s.over) panGround(s, X, Y);   // Сковорода
         if (s.daisy != null && !s.over) dsyGround(s, X, Y);   // Любит, не любит
         if (s.slumber != null && !s.over) { foreach (var f in s.fx) if (f.type == "slmstep") slmPrint(f, X, Y); slmGround(s, X, Y); }   // Летал во сне
         if (s.eagle != null && !s.over) eglGround(s, X, Y);   // Орёл или решка

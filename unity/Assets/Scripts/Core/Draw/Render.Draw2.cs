@@ -847,6 +847,7 @@ namespace Twilight.Core
             if (s.mol != null) { var P = s.mol; double k = P.st == "fly" ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st == "fly" ? 46 : 90, 0.9 * Min(1, 1.5 - P.t)); foreach (var e in s.enemies) if (e.lasso != null && e.lasso.ph == "mol" && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
             if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
             foreach (var e in s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+            if (T(s.panN)) panLights(s, X, Y, light);   // Сковорода
             foreach (var w in s.weapons) if (w.oxo != null) oxoLights(w, X, Y, light);   // Крестики-нолики
             foreach (var w in s.weapons) if (w.rsh != null) foreach (var P in w.rsh) light(X(P.x), Y(P.y) - 8, P.r * PPU * 1.2, 0.7);   // Решето
             foreach (var V in s.rshW) light(X(V.x0), Y(V.y0) - 20, 40, 0.8);
@@ -1109,6 +1110,7 @@ namespace Twilight.Core
         if (s.turnip != null) turnipOver(s, X, Y);   // Репка: where to take hold
         if (s.sneeze != null) sneezeSign(s, X, Y);   // Чих к правде
         if (T(s.oxoSeq) && !s.over) oxoAir(s, X, Y);   // Крестики-нолики
+        if (T(s.panN) && !s.over) panAir(s, X, Y);   // Сковорода
         if (s.daisy != null && !s.over) dsyAir(s, X, Y);   // Любит, не любит
         if (s.slumber != null && !s.over) slmAir(s, X, Y);   // Летал во сне
         if (s.eagle != null && !s.over) eglAir(s, X, Y);   // Орёл или решка

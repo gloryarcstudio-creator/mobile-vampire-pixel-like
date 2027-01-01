@@ -10281,6 +10281,69 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Сковорода (panAct in core.js). `panGround`: the ring where the pancake comes down, those that lie, shadows; `panAir`, over all of them: the one in the air, the thrown ones, the lumps, the pan in his hand; `panFaces`: a pancake over each blind foe's eyes
+  const PAN_GOLD = ['#fff0bc', '#ffd04a', '#ff9a2c'];
+  const panWeapons = s => s.weapons.filter(w => w.pan);
+  function panDots(x, y, r, n, turn, z, c) {   // a dotted ring
+    l.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + turn; l.fillRect(Math.round(x + Math.cos(a) * r - z / 2), Math.round(y + Math.sin(a) * r - z / 2), z, z); }
+  }
+  function panRound(name, f, x, y, d, al) {   // a round one, `d` across
+    const S0 = SP[name][f]; d = Math.round(d); if (d < 2 || al <= 0) return; l.globalAlpha = Math.min(1, al); l.drawImage(S0.n, Math.round(x - d / 2), Math.round(y - d / 2), d, d); l.globalAlpha = 1;
+  }
+  function panSteam(x, y, w, n, t, al) {
+    for (let i = 0; i < n; i++) { const u = (t * 0.9 + i * 0.37) % 1, v = hash(i, 5) * 2 - 1; l.globalAlpha = al * 0.7 * (1 - u) * Math.min(1, u * 5); l.fillStyle = i % 2 ? '#ffffff' : '#fff0d8'; const z = 2 + Math.floor(u * 3); l.fillRect(Math.round(x + v * w + Math.sin(u * 7 + i) * 3), Math.round(y - u * 20), z, z); } l.globalAlpha = 1;
+  }
+  const panWide = Q => Q.r * PPU * 2 * (Q.sun ? 1.12 : 1);
+  function panGround(s, X, Y) {
+    const h = s.hero, F = CONFIG.bog.foot;
+    for (const w of panWeapons(s)) { const P = w.pan;
+      for (const D of P.D) { const q = D.t / PAN.lie; panRound(D.sun ? 'pansun' : 'pandisc', 0, X(D.x), Y(D.y), panWide(D) * (1 + 0.1 * Math.max(0, 1 - q * 7)), Math.min(1, (1 - q) * 1.8)); }
+      for (const Q of P.S) { const q = Q.t / Q.T, r = Q.r * PPU * (Q.sun ? 0.35 + 0.65 * q : 0.5 + 0.5 * q); l.globalAlpha = 0.16 + 0.24 * q; l.fillStyle = '#160a06'; l.beginPath(); l.ellipse(X(Q.x), Y(Q.y), r, r, 0, 0, Math.PI * 2); l.fill(); if (Q.sun) { l.globalAlpha = 0.9; panDots(X(Q.x), Y(Q.y), Q.r * PPU, 40, s.t * 0.8, 3, PAN_GOLD[1]); } l.globalAlpha = 1; }
+      for (const L of P.L) { const q = L.t / L.T; shadow(X(L.x0 + (L.x - L.x0) * q), Y(L.y0 + (L.y - L.y0) * q) + 8, 22 * (L.small ? 0.7 : 1)); }
+      if (P.st !== 'up') continue;
+      const q = Math.min(1, P.t / PAN.up), x = X(P.x), y = Y(P.y) + F * PPU, r = PAN.catch * PPU, on = Math.hypot(h.x - P.x, h.y - P.y) <= PAN.catch, C = on ? ['#ffffff', '#c8ff8a', '#7ee04a'] : PAN_GOLD, u = 0.5 + 0.5 * Math.sin(s.t * 16);
+      glow(x, y, r * 1.7, on ? 'rgba(170,255,110,A)' : 'rgba(255,190,70,A)', 0.3 + 0.2 * u); l.globalAlpha = 0.3 + 0.35 * q; l.fillStyle = '#1c0e08'; l.beginPath(); l.ellipse(x, y, 6 + 9 * q, 4 + 5 * q, 0, 0, Math.PI * 2); l.fill();
+      l.globalAlpha = 0.95; l.lineWidth = 2; for (const [k, c] of [[2, '#4a2008'], [0, C[1]]]) { l.strokeStyle = c; l.beginPath(); l.ellipse(x, y + k, r, r, 0, 0, Math.PI * 2); l.stroke(); } l.lineWidth = 1; panDots(x, y, r * (1 + 1.5 * (1 - q)), 16, s.t * 2, 3, C[0]);   // it closes in: now
+      if (!on) { const dx = x - X(h.x), dy = y - Y(h.y) - F * PPU, d = Math.hypot(dx, dy) || 1, a = Math.round(Math.atan2(dy, dx) / 0.7854) * 0.7854; for (let i = 0; i < 3; i++) { const e = 16 + i * 9 + (s.t * 30) % 9; if (e > d - r) break; l.globalAlpha = 0.85 * (1 - i * 0.2); const px = Math.round(X(h.x) + dx / d * e), py = Math.round(Y(h.y) + F * PPU + dy / d * e); for (const [z, c] of [[7, '#4a2008'], [5, PAN_GOLD[1]]]) { l.fillStyle = c; l.fillRect(px - (z >> 1), py - (z >> 1), z, z); } } }
+      l.globalAlpha = 1;
+    }
+  }
+  function panFaces(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || e.under || !(e.panT > s.t)) continue; const name = e.spr || ENEMIES[e.type].sprite; const hh = SP[name][0].h * (e.elite ? eliteScale(name) : 1), x = X(e.x), y = Y(e.y) - hh * 0.5 + 5 + Math.round(Math.sin(s.t * 9 + e.id)), left = e.panT - s.t;
+      spr('panface', Math.floor(s.t * 6 + e.id) % 2, x, left < 0.25 ? y + (0.25 - left) * 50 : y, e.id % 2 === 0, false, Math.min(1, left * 5)); if (e.id % 2 === 0) panSteam(x, y - 6, 5, 2, s.t + e.id * 0.31, 0.8);
+    }
+  }
+  function panAir(s, X, Y) {
+    const h = s.hero, F = CONFIG.bog.foot;
+    if (s.panSeq) panFaces(s, X, Y);
+    for (const w of panWeapons(s)) { const P = w.pan;
+      for (const D of P.D) { const k = 1 - D.t / (D.sun ? 0.34 : 0.2); if (k > 0) { panRound(D.sun ? 'pansun' : 'pandisc', 0, X(D.x), Y(D.y), panWide(D) * (1 + 0.1 * k), k * 1.6); } const q = D.t / PAN.lie, R = D.r * PPU; l.globalAlpha = (1 - q) * 0.9; panDots(X(D.x), Y(D.y), R * (1 + 0.35 * q), D.sun ? 48 : 22, D.x, D.sun ? 5 : 3, PAN_GOLD[D.sun ? 1 : 0]); l.globalAlpha = 1; panSteam(X(D.x), Y(D.y), R * 0.7, D.sun ? 12 : 5, D.t * 1.4 + 0.2, 1 - q); }
+      for (const L of P.L) { const q = L.t / L.T, x = X(L.x0 + (L.x - L.x0) * q), y = Y(L.y0 + (L.y - L.y0) * q) - 4 * q * (1 - q) * 22, k = (L.small ? 0.72 : 1) * L.r / PAN.lump, S0 = SP.panlump[(Math.floor(s.t * 14) + L.id) % 4], sq = q < 0.15 ? 1 - (0.15 - q) * 1.6 : 1; l.drawImage(S0.n, Math.round(x - S0.w * k / 2), Math.round(y - S0.h * k * sq / 2 + S0.h * k * (1 - sq) / 2), Math.round(S0.w * k), Math.round(S0.h * k * sq)); }
+      for (const Q of P.S) {
+        const q = Q.t / Q.T; if (Q.sun) { const e = q * q, y = Y(Q.y) - (1 - e) * H * 0.75; glow(X(Q.x), y, panWide(Q) * 0.75, 'rgba(255,190,60,A)', 0.7); panRound('pansun', 0, X(Q.x), y, panWide(Q) * (0.6 + 0.4 * e), 1); continue; }
+        const x = X(Q.x0 + (Q.x - Q.x0) * q), y = Y(Q.y0 + (Q.y - Q.y0) * q) - 4 * q * (1 - q) * 34 - 14 * (1 - q), d = panWide(Q); for (let i = 3; i > 0; i--) { const v = Math.max(0, q - i * 0.06); panRound('pandisc', Q.full, X(Q.x0 + (Q.x - Q.x0) * v), Y(Q.y0 + (Q.y - Q.y0) * v) - 4 * v * (1 - v) * 34 - 14 * (1 - v), d * (0.3 + 0.75 * v), 0.14); } glow(x, y, d * 0.6, 'rgba(255,170,60,A)', 0.5); panRound('pandisc', Q.full, x, y, d * (0.3 + 0.75 * q), 1);
+      }
+      if (h.fly || h.hp <= 0) continue;
+      if (P.st === 'up') { const q = Math.min(1, P.t / PAN.up), x = X(P.x0 + (P.x - P.x0) * q), y = Y(P.y0 + (P.y - P.y0) * q) + F * PPU * q - 10 * (1 - q) - 4 * q * (1 - q) * 74; glow(x, y, 22, 'rgba(255,220,130,A)', 0.4); spr('panspin', Math.floor(P.t * 15 + P.sp * 8), x, y, false, false); }
+      if (P.st === 'rest' || s.over) continue;
+      const f = P.st === 'fry' || P.st === 'gap' && P.left > 0 && P.left === P.of ? 1 : P.st === 'gap' && P.left > 0 ? 1 : 0, lift = P.st === 'up' ? Math.max(0, 1 - P.t * 5) * 7 : P.st === 'gap' ? Math.max(0, 1 - P.t * 7) * -4 : 0, sz = P.st === 'fry' ? Math.round(Math.sin(s.t * 50)) : 0, d = h.facing < 0 ? -1 : 1, x = X(h.x) + d * 17, y = Y(h.y) + 2 - lift;
+      spr('panhand', f, x + sz, y, d > 0, false); if (P.st === 'fry') { panSteam(x + d * 6, y - 5, 8, 6, s.t * 1.6, 1); for (let i = 0; i < 4; i++) { const u = (s.t * 4 + i / 4) % 1; l.globalAlpha = 1 - u; l.fillStyle = PAN_GOLD[i % 3]; l.fillRect(Math.round(x + d * 6 + (i - 1.5) * 5), Math.round(y - 4 - u * 9), 2, 2); } l.globalAlpha = 1; }
+    }
+  }
+  function panFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), foot = CONFIG.bog.foot * PPU;
+    if (f.type === 'pancrumb') {   // crumbs of a lump
+      const R = f.r * PPU; l.globalAlpha = (1 - q) * 0.8; panDots(x, y + 5, R * (0.5 + 0.6 * e), 14, f.seed, 3, '#f6d27e'); for (let i = 0; i < 12; i++) { const a = hash(i, f.seed) * 6.283, d = R * (0.3 + 0.9 * hash(i, f.seed + 3)) * e, z = 2 + i % 3; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = ['#e8b050', '#a4561a', '#fff0bc', '#6e3210'][i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - 16 * Math.sin(q * Math.PI) * hash(i, 9)), z, z); }
+    } else if (f.type === 'panflop') {   // it has flopped down: a puddle of batter where the ring was
+      const r = PAN.catch * PPU; l.globalAlpha = Math.min(0.9, (1 - q) * 2); l.fillStyle = '#ecd8a0'; l.beginPath(); l.ellipse(x, y + foot, r * 0.6 * e + 3, r * 0.4 * e + 2, 0, 0, Math.PI * 2); l.fill(); for (let i = 0; i < 9; i++) { const a = i * 0.7, d = r * (0.5 + 0.6 * e); l.fillStyle = i % 2 ? '#f8ecc4' : '#d8bc7c'; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + foot + Math.sin(a) * d * 0.7) - 1, 4, 3); } l.fillStyle = '#ff6a4a'; for (let i = -4; i <= 4; i++) for (const k of [i, -i]) l.fillRect(Math.round(x + i * 2) - 1, Math.round(y + foot - 20 - 6 * e + k * 2) - 1, 3, 3);
+    } else {   // caught: rays off the pan, how many in a row
+      const n = f.full ? 14 : 8; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.2, d0 = 12 + 16 * e, d1 = d0 + (f.full ? 14 : 8) * (1 - q); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = PAN_GOLD[i % 3]; for (let d = d0; d < d1; d += 3) l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y - 2 + Math.sin(a) * d) - 1, 3, 3); }
+      l.globalAlpha = Math.min(1, (1 - q) * 3); const yy = Math.round(y - 30 - 8 * e); for (const [c, o] of [['#3a1408', 1], ['#ffd04a', 0]]) { l.fillStyle = c; for (const [a, b] of [[0, 0], [2, 2], [4, 4], [4, 0], [0, 4]]) l.fillRect(Math.round(x) - 13 + a - o, yy + 2 + b - o, 2 + o * 2, 2 + o * 2); } digits(x + 3, yy, f.n, f.full ? '#ffffff' : '#ffd04a', 2);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Крестики-нолики (oxoAct in core.js). `oxoGround`: the slate on the ground, its lines and marks in chalk; `oxoRival`: the rival, among the foes; `oxoAir`, over all of them: the strokes; `oxoMark`: a small cross on whoever they have met
   const OXO_GOLD = ['#fff2b8', '#ffc83c', '#ff9a24'], OXO_BLUE = ['#d8f2ff', '#8cd0ff', '#5aa4f0'], OXO_WHITE = ['#ffffff', '#dfe8ee', '#b8c6d0'], OXO_RED = ['#fff0c0', '#ff9a3c', '#f0482c'], OXO_COLD = ['#e6d6a4', '#c4a462', '#a07c44'], OXO_FAINT = ['#a8c4d4', '#7ea0b8', '#5c7c98'];
   function oxoChalk(x0, y0, x1, y1, w, cols, q, seed) {   // a line of chalk, drawn as far as `q`
@@ -15660,6 +15723,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
     if (s.oxoSeq && !s.over) oxoGround(s, X, Y);   // Крестики-нолики
+    if (s.panN && !s.over) panGround(s, X, Y);   // Сковорода
     if (s.daisy && !s.over) dsyGround(s, X, Y);   // Любит, не любит
     if (s.slumber && !s.over) { for (const f of s.fx) if (f.type === 'slmstep') slmPrint(f, X, Y); slmGround(s, X, Y); }   // Летал во сне
     if (s.eagle && !s.over) eglGround(s, X, Y);   // Орёл или решка
@@ -18045,6 +18109,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
         if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        if (s.panN) for (const w of panWeapons(s)) { const P = w.pan; if (P.st !== 'rest') light(X(s.hero.x), Y(s.hero.y), 44, 0.4); if (P.st === 'up') light(X(P.x), Y(P.y) + 8, 46, 0.7); for (const Q of P.S) light(X(Q.x0 + (Q.x - Q.x0) * Q.t / Q.T), Y(Q.y0 + (Q.y - Q.y0) * Q.t / Q.T), Q.sun ? Q.r * PPU * 1.3 : 50, 0.7); for (const D of P.D) light(X(D.x), Y(D.y), D.r * PPU * 1.3, 0.8 * (1 - D.t / PAN.lie)); }   // Сковорода
         for (const w of s.weapons) if (w.oxo) for (const B of w.oxo) { light(X(B.x), Y(B.y), B.c * PPU * 2, 0.55 * oxoLeft(B)); for (const P of B.L) if (B.st === 'won' && P.q > 0) for (let i = -2; i < 3; i++) light(X(P.x + Math.cos(P.a) * P.r * i * 0.45), Y(P.y + Math.sin(P.a) * P.r * i * 0.45), 60, 0.7 * oxoLeft(B)); }   // Крестики-нолики
         for (const w of s.weapons) if (w.rsh) for (const P of w.rsh) light(X(P.x), Y(P.y) - 8, P.r * PPU * 1.2, 0.7);   // Решето
         for (const V of s.rshW) light(X(V.x0), Y(V.y0) - 20, 40, 0.8);
@@ -18304,6 +18369,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
     if (s.oxoSeq && !s.over) oxoAir(s, X, Y);   // Крестики-нолики
+    if (s.panN && !s.over) panAir(s, X, Y);   // Сковорода
     if (s.daisy && !s.over) dsyAir(s, X, Y);   // Любит, не любит
     if (s.slumber && !s.over) slmAir(s, X, Y);   // Летал во сне
     if (s.eagle && !s.over) eglAir(s, X, Y);   // Орёл или решка
@@ -18848,6 +18914,8 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
         sneezeFx(f, X, Y);
+      } else if (f.type === 'pancrumb' || f.type === 'panflop' || f.type === 'pancatch') {   // Сковорода
+        panFx(f, X, Y);
       } else if (f.type === 'oxomark') {   // Крестики-нолики
         oxoMark(f, X, Y);
       } else if (f.type === 'oxodust') {
