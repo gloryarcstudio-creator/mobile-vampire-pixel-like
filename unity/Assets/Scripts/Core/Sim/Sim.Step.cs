@@ -97,6 +97,7 @@ namespace Twilight.Core
                 * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
                 * (s.eml != null ? emlPace(s) : 1)   // Емелина печь
+                * (s.t < s.rodGo ? CONFIG.hero.rod.quick : 1)   // Удочка: he has just pulled one out
                 * (s.sea != null ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
                 * (T(s.mumOn) || s.mumSw > 0 ? mumPace(s) : 1)   // Мумия-размотайка: a taut bandage on his leg, or wound up in it
@@ -316,6 +317,7 @@ namespace Twilight.Core
             if (s.brsMen.Count > 0 || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
             if (s.wepPuds.Count > 0 || s.wepT > 0 || s.wepTill > s.t) wepSystem(s, dt);   // Элита-несмеяна
             if (s.gspL.Count > 0 || s.gspTill > s.t) gspSystem(s, dt);   // Элита-сплетница
+            if (s.stats.rod > 0 || s.rod != null) rodSystem(s, dt);   // Удочка
             if (s.stats.sea > 0 || s.sea != null) seaSystem(s, dt);   // Море в бутылке
             if (s.stats.uzda > 0 || s.uzd != null) uzdSystem(s, dt);   // Уздечка
             if (s.stats.zhmur > 0 || s.zhm != null) zhmSystem(s, dt);   // Платок для жмурок

@@ -4328,6 +4328,11 @@ const ICON_MAKERS = {
     const C = { d: '#8c1530', r: '#c92a40', l: '#ee5a5c', o: '#ffa08c', w: '#ffffff', c: '#c9b8c4', g: '#ffd65a' };
     ['......dddd', '.....dlllrd', '....dlolrrrd', '....dllrrrrd', '....dlrwrrrd', '.dd.dlwgwrrd', 'dlrddlrwrrrd', 'dllrdlrrrrrd', '.dlrrrrrrrrd', '..ddrrrrrrrd', '....drwrwrwd', '....dwrwrwrd', '...wwwwwwwwww', '..wcwwcwwcwwcw', '...cwcwwcwwcc'].forEach((row, y) => { for (let x = 0; x < row.length; x++) if (C[row[x]]) PF.px(p, x + 1, y, C[row[x]]); });
   },
+  iRod: p => {   // Удочка: the rod, its line, the float and a fish that leaps
+    PF.line(p, 1, 15, 12, 2, '#5a2e10'); PF.line(p, 2, 15, 13, 2, '#a8642a'); PF.line(p, 2, 14, 6, 9, '#d89a50'); PF.capsule(p, 1.6, 15, 3.4, 12.8, 1, 0.8, ['#3a1c0a', '#c8202a', '#ff5a4a']);
+    PF.line(p, 13, 2, 14, 8, '#e6f2f8'); PF.ellipse(p, 14, 9.6, 1.6, 1.8, RODRED); PF.px(p, 13, 11, '#ffffff'); PF.px(p, 14, 11, '#ffffff'); PF.px(p, 14, 12, '#d8e0ea');
+    rodFishInto(p, 7.6, 13, 9.6, 1); for (const [x, y] of [[3, 5], [6, 3], [2, 8]]) PF.px(p, x, y, '#8fd4f4');
+  },
   iSea: p => {   // Море в бутылке: the bottle on its side, waves and a boat in it
     PF.capsule(p, 5, 9, 9, 9, 5.2, 5, SEAGLASS); PF.capsule(p, 9, 9, 13, 9, 3, 2, SEAGLASS); PF.capsule(p, 14.2, 9, 15, 9, 1.4, 1.4, SEACORK);
     for (let x = 1; x < 12; x++) for (let y = 7; y < 14; y++) { const w = 9 + Math.sin(x * 1.1) * 0.9, u = x < 9 ? Math.hypot(Math.min(0, x - 5), y - 9) : Math.abs(y - 9) + 2.2; if (u < 4.4 && y > w) PF.px(p, x, y, y < w + 1 ? SEABLUE[4] : y < w + 2 ? SEABLUE[3] : y > 11 ? SEABLUE[1] : SEABLUE[2]); }
@@ -13085,6 +13090,44 @@ function mkBrsbrush(f) {   // tip down
   for (const [y, w] of [[17, 3], [18, 3], [19, 3], [20, 3], [21, 2], [22, 1], [23, 0]]) for (let i = -w; i <= w; i++) PF.px(p, at(y) + i, y, y < 18 ? '#f0dcb0' : i === -w ? H : i > w - 2 ? D : C);
   return PF.outline(p);
 }
+// Удочка (C411): `rodfloat`, its red and white float: 0–1 it dances, 2 a nibble pulls it aslant, 3 under it goes; `rodtail`, the fish's tail the hooked foe has grown, two beats of it, 2–3 pointing the other way up;
+// `rodfish`, a fish for the string at his belt: roach, perch, pike; `rodpot`, the soup in its cauldron; `rodword`, «КЛЮЁТ!» and «УХА!»
+const RODRED = ['#7a1014', '#c8202a', '#ff5a4a', '#ffb0a0'], RODWHITE = ['#9aa4b8', '#d8e0ea', '#ffffff'], RODFISH = [['#3a5a78', '#6a94b4', '#a8cce0', '#e6f6fc'], ['#4a5a14', '#86a02a', '#c4d65a', '#f4f6b0'], ['#1c5a4a', '#2e9070', '#6cc89a', '#d0f4cc']], RODFIN = ['#a82c14', '#f0642a', '#ffb060'], RODIRON = ['#1e222e', '#3a4152', '#5e687e', '#98a4ba'];
+function mkRodfloat(n) {
+  const p = PF.create(13, 17), a = [0.12, -0.12, 0.75, 0][n], dy = [0, 1, 1.5, 4.5][n], c = Math.sin(a), s = Math.cos(a), at = (x, v) => [6.5 + c * v + x * s, 10 + dy - s * v + x * c];
+  const [tx, ty] = at(0, 9.4), [bx, by] = at(0, 4.6); PF.line(p, bx, by, tx, ty, '#f4f0d8'); PF.px(p, tx, ty, RODRED[1]); PF.px(p, tx, ty + 1, RODRED[2]);
+  const [x1, y1] = at(0, 3), [x0, y0] = at(0, -2.6); PF.capsule(p, x0, y0, x1, y1, 2.9, 2.2, RODRED, { bias: 0.6 });
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 13; x++) { const u = x + 0.5 - 6.5, v = y + 0.5 - 10 - dy, h = u * c - v * s; if (p.px[y * 13 + x] && h < 0.2 && h > -6) PF.px(p, x, y, u * s + v * c < -0.8 ? RODWHITE[2] : u * s + v * c < 1 ? RODWHITE[1] : RODWHITE[0]); }
+  if (n === 3) for (let y = 13; y < 17; y++) for (let x = 0; x < 13; x++) p.px[y * 13 + x] = null;
+  return PF.outline(p, { ink: '#1a1020' });
+}
+function mkRodtail(n) {
+  const p = PF.create(20, 15), u = n % 2 ? 1.5 : -1.5, F = RODFISH[0]; PF.poly(p, [[9.4, 0], [13.4, 0], [11.9, 6 ], [10.9, 6]], F, { bias: 0.5 });
+  PF.poly(p, [[10.6, 4.6], [12.2, 4.6], [18.2, 9.6 + u], [18.6, 12.6 + u], [12, 10.2]], RODFIN, { bias: 0.55 }); PF.poly(p, [[10.6, 4.6], [12.2, 4.6], [11, 10.2], [4.4, 12.6 - u], [4.8, 9.6 - u]], RODFIN, { bias: 0.45 });
+  PF.line(p, 12, 6, 16.4, 10.6 + u, RODFIN[0]); PF.line(p, 11, 6, 6.6, 10.6 - u, RODFIN[0]); for (const [x, y] of [[10, 1], [12, 2], [11, 4]]) PF.px(p, x, y, F[3]);
+  if (n > 1) { const q = PF.create(20, 15); for (let y = 0; y < 15; y++) for (let x = 0; x < 20; x++) q.px[(14 - y) * 20 + x] = p.px[y * 20 + x]; return PF.outline(q, { ink: '#150d1c' }); }
+  return PF.outline(p, { ink: '#150d1c' });
+}
+function rodFishInto(p, x, y, l, k) {   // a fish `l` long, its nose at the right
+  const F = RODFISH[k], h = l * (k === 2 ? 0.2 : 0.3); PF.poly(p, [[x - l * 0.34, y], [x - l * 0.6, y - h * 1.15], [x - l * 0.5, y], [x - l * 0.6, y + h * 1.15]], k ? RODFIN : F.slice(0, 3)); PF.poly(p, [[x - l * 0.1, y - h * 0.7], [x + l * 0.12, y - h * 1.6], [x + l * 0.2, y - h * 0.6]], k ? RODFIN : F.slice(0, 3));
+  PF.ellipse(p, x + l * 0.06, y, l * 0.42, h, F, { bias: 0.62 }); if (k) for (let i = 0; i < 3; i++) PF.line(p, x - l * 0.14 + i * l * 0.15, y - h * 0.7, x - l * 0.16 + i * l * 0.15, y + h * 0.1, F[0]); PF.px(p, x + l * 0.32, y - h * 0.3, '#150d1c');
+}
+function mkRodfish(n) { const l = [11, 13, 16][n], p = PF.create(l + 6, 13); rodFishInto(p, (l + 6) * 0.53, 6.5, l, n); return PF.outline(p, { ink: '#150d1c' }); }
+function mkRodpot(n) {
+  const p = PF.create(30, 26); for (const x of [8, 22]) PF.capsule(p, x, 20, x + (x < 15 ? -1.6 : 1.6), 23.4, 1.2, 1, RODIRON); PF.ellipse(p, 15, 15.6, 10.6, 7.6, RODIRON, { bias: 0.5 });
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 30; x++) if (y < 10) p.px[y * 30 + x] = null; PF.ellipse(p, 15, 10.4, 11.2, 3, RODIRON, { rim: false }); PF.ellipse(p, 15, 10.2, 9.4, 2, ['#c87a1c', '#f0b03c', '#ffdc78'], { rim: false });
+  for (const [x, y, c] of n ? [[9, 10, '#fff6c8'], [13, 11, '#4aa04a'], [18, 9, '#fff6c8'], [21, 10, '#e2602a'], [15, 10, '#4aa04a']] : [[10, 11, '#4aa04a'], [14, 9, '#fff6c8'], [17, 11, '#e2602a'], [20, 9, '#4aa04a'], [12, 10, '#fff6c8']]) { PF.px(p, x, y, c); PF.px(p, x + 1, y, c); }
+  PF.poly(p, n ? [[16, 9.6], [17.4, 4.6], [14, 1.6], [20.4, 2.6], [22.4, 6], [19.4, 9.8]] : [[15.6, 9.8], [17, 5], [13.4, 2.6], [19.6, 2.4], [22, 6.4], [18.8, 9.8]], RODFIN, { bias: 0.6 }); for (let i = 0; i < 4; i++) PF.px(p, 7 + i, 14 + (i > 1 ? 1 : 0), RODIRON[3]);
+  return PF.outline(p, { ink: '#150d1c' });
+}
+function mkRodword(n) {
+  const A = { 'К': ['11..11', '11.11.', '1111..', '111...', '1111..', '11.11.', '11..11'], 'Л': ['..1111', '.11.11', '.11.11', '.11.11', '.11.11', '11..11', '11..11'], 'Ю': ['11..111.', '11.11.11', '11.11.11', '11111.11', '11.11.11', '11.11.11', '11..111.'], 'Ё': ['11111', '11...', '11...', '1111.', '11...', '11...', '11111'], 'Т': ['111111', '111111', '..11..', '..11..', '..11..', '..11..', '..11..'],
+    'У': ['11..11', '11..11', '11..11', '.11111', '....11', '...11.', '1111..'], 'Х': ['11..11', '11..11', '.1111.', '..11..', '.1111.', '11..11', '11..11'], 'А': ['.1111.', '11..11', '11..11', '111111', '11..11', '11..11', '11..11'], '!': ['11', '11', '11', '11', '..', '11', '11'] };
+  const G = [...['КЛЮЁТ!', 'УХА!'][n]].map(c => A[c]), w = G.reduce((m, g) => m + g[0].length + 1, -1), p = PF.create(w + 10, 20), m = (w + 10) >> 1, E = n ? '#d88a14' : '#2c86c8', F = n ? '#fff2b8' : '#e8f8ff', I = n ? '#b8141e' : '#c81e2a';
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) if (!((x === 0 || x === w + 7) && (y === 0 || y === 12))) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : F);
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? E : F);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); if (g === A['Ё']) for (const i of [0, 1, 3, 4]) PF.px(p, x + i, 2, I); x += g[0].length + 1; } return PF.outline(p);
+}
 // Море в бутылке: `seabottle`, a green bottle with the blue sea in it: frames 0–3 it swings, 4–5 it is tipped over and pours; `seafig`, what a wet foe turns into when it must not move: 0 a crab, 1 an octopus, 2 a starfish, 3 a jellyfish,
 // 4 a pike with its jaws round the foe's head, drawn over it; `seashell`, a cockle that flies out of a figure, four ways round
 const SEAGLASS = ['#0e3a3c', '#1c6a62', '#3aa88c', '#8ae8c0', '#eafff4'], SEABLUE = ['#123a8c', '#1e68d0', '#38a4f4', '#8ae0ff', '#ffffff'], SEACORK = ['#5a3418', '#9a6434', '#d09858', '#f4cc90'];
@@ -14653,6 +14696,7 @@ const SPRITES = {
   gspshawl: { n: 2, make: mkGspshawl }, gspcan: { n: 2, make: mkGspcan }, gspword: { n: 7, make: mkGspword }, gspmark: { n: 2, make: mkGspmark },   // Элита-сплетница
   wepkok: { n: 2, make: mkWepkok }, wepface: { n: 6, make: mkWepface }, weptear: { n: 2, make: mkWeptear }, wepha: { n: 2, make: mkWepha },   // Элита-несмеяна
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
+  rodfloat: { n: 4, make: mkRodfloat }, rodtail: { n: 4, make: mkRodtail }, rodfish: { n: 3, make: mkRodfish }, rodpot: { n: 2, make: mkRodpot }, rodword: { n: 2, make: mkRodword },   // Удочка
   seabottle: { n: 6, make: mkSeabottle }, seafig: { n: 5, make: mkSeafig }, seashell: { n: 4, make: mkSeashell },   // Море в бутылке
   uzdloop: { n: 8, make: mkUzdloop }, uzdshoe: { n: 8, make: mkUzdshoe },   // Уздечка
   zhmband: { n: 12, make: mkZhmband }, zhmrag: { n: 8, make: mkZhmrag }, zhmhand: { n: 3, make: mkZhmhand },   // Платок для жмурок

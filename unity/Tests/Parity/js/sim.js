@@ -64,6 +64,7 @@ function botDash(s) {
 // `toGossip` (--to-gossip): Элита-сплетница: near her till she whispers; then, by the word's number: through the thread the word is on, again and again; through the one after it; stands where he is and hears them come; runs round the crowd and plucks nothing on purpose
 // `toWeep` (--to-weep): Элита-несмеяна: up to her while she does not weep; then, by the fit's number: skids through her puddles; stands and lets the crowd come through them; runs off from the crowd and lets her howl, in the ring
 // `toUzda` (--to-uzda): Уздечка: to the foes when it is ready; in the saddle, by the ride's number: sharp turns; straight on; off at a dash; round and round on one spot, then he stands
+// `toRod` (--to-rod): Удочка: to the foes till one bites; then, by the number of the fishing: away from the fish, away with a dash, after it (slips), away but standing half the time
 // `toDivo` (--to-divo): Птичница: into the crowd, now and then in circles or past it; once the string is long she runs after the last of it, but every fourth nine seconds she lets them come off by themselves
 // `toScamp` (--to-scamp): Пострел: into the crowd, now and then in circles; through the «ручеёк» to its end, but every fourth seven seconds he strays from it
 // `toSea` (--to-sea): Море в бутылке: to the foes when it is ready; then, by the game's number: with every wave into the thick of them and from figure to figure; a new way for each wave; he stands; off he runs and touches none
@@ -83,7 +84,7 @@ function botDash(s) {
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
 const TO_STOVE = process.argv.some(a => a.includes('find:emelya'));
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo, toRod) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -557,6 +558,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (P) { const f = Math.floor(P.t / 1.1) % 2 ? -1 : 1; return { x: Math.cos(a) * f, y: Math.sin(a) * f }; }
     let gx = 0, gy = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !e.under) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (d < 220) { const w = 1 / (d + 20); gx += x / d * w; gy += y / d * w; } }
     const l = Math.hypot(gx, gy); if (l > 1e-9) return { x: gx / l, y: gy / l };
+  }
+  if (toRod && !h.fly && s.stats.rod > 0 && (s.rod || s.rodT < 1.5)) {
+    const P = s.rod, m = P ? P.id % 7 : 0;
+    if (P && P.st === 'bite') { const k = m === 3 ? 1 : -1; if (m === 5 && Math.floor(s.t * 3) % 2) return { x: 0, y: 0 }; return { x: k * Math.cos(P.a), y: k * Math.sin(P.a), dash: m === 2 && P.t > 0.5 }; }
+    if (P && P.st === 'yank') return { x: P.ux, y: P.uy };
+    let gx = 0, gy = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !e.under) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (d > 30 && d < 240) { const w = 1 / (d + 20); gx += x / d * w; gy += y / d * w; } }
+    const l = Math.hypot(gx, gy); if (l > 1e-9) { const a = Math.atan2(gy, gx) + Math.sin(s.t * 1.1) * 0.8; return { x: Math.cos(a), y: Math.sin(a) }; }
   }
   if (toDivo && !h.fly && s.div) {
     const m = Math.floor(s.t / 9) % 4, P = s.div;

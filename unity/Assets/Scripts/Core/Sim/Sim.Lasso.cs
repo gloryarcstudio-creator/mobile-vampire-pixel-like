@@ -61,6 +61,7 @@ namespace Twilight.Core
             if (L.ph == "skp") { if (!skpHeld(s, o, L)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
             if (L.ph == "lac") { if (o.lacI == L.m) lacFly(s, o, L, dt); else o.lasso = null; return; }   // Кружевница: jerked up on her thread
             if (L.ph == "krs") { if (s.krs == null || s.krs.n != L.m || s.krs.st == "gone") skpFree(o, 0.6); return; }   // Карусель на льду: riding in the sledge (krsSystem moves it)
+            if (L.ph == "rod") { if (s.rod == null || s.rod.id != L.m) skpFree(o, 0.5); return; }   // Удочка: on the hook (rodSystem moves it)
             if (L.ph == "div") { if (s.div == null || s.div.id != L.m) skpFree(o, 0.6); return; }   // Птичница: stuck to her goose (divSystem moves it)
             if (L.ph == "scp") { scpRush(s, o, L); return; }   // Пострел: at him, and into each other
             if (L.ph == "scr") { scpStand(s, o, L); return; }   // …or in the row, hand in hand

@@ -2160,6 +2160,71 @@ function createRenderer(canvas) {
       l.fillStyle = on ? '#fff6c8' : '#7e6c80'; l.fillRect(u, v, 1, 3); l.fillStyle = on ? '#b0245e' : '#2e2434'; l.fillRect(u + 1, v + 4, 1, 1);
     }
   }
+  // Удочка (rodSystem in core.js). `rodGround`: the pool round the float, and the wake of whoever is on the hook; `rodAir`: the rod, bent as the fish pulls, the line (white, then gold, the nearer he is to pulling it out), the float, arrows away from the fish, filling up as he runs, its tail, a splash where
+  // it comes down, the fish he has on his string towards the next soup, the soup itself
+  const RODINK = '#150d1c';
+  const rodTight = s => s.rod && s.rod.st === 'bite' ? Math.min(1, s.rod.p / CONFIG.hero.rod.pull) : 0;
+  function rodWater(x, y, r, t, al) {   // a pool, its waves going outwards
+    l.globalAlpha = 0.5 * al; l.fillStyle = '#16507e'; l.beginPath(); l.ellipse(x, y, r, r * 0.72, 0, 0, Math.PI * 2); l.fill(); l.globalAlpha = 0.45 * al; l.fillStyle = '#2f86b8'; l.beginPath(); l.ellipse(x, y - 1, r * 0.8, r * 0.55, 0, 0, Math.PI * 2); l.fill();
+    for (let i = 0; i < 2; i++) { const q = (t * 0.9 + i * 0.5) % 1; l.globalAlpha = (1 - q) * 0.9 * al; l.strokeStyle = i ? '#8fd4f4' : '#d8f4ff'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y, r * (0.15 + q * 0.85), r * 0.72 * (0.15 + q * 0.85), 0, 0, Math.PI * 2); l.stroke(); }
+    l.globalAlpha = al; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + t * 0.35, u = Math.round(x + Math.cos(a) * r), v = Math.round(y + Math.sin(a) * r * 0.72); l.fillStyle = RODINK; l.fillRect(u - 1, v - 1, 4, 3); l.fillStyle = i % 2 ? '#d8f4ff' : '#8fd4f4'; l.fillRect(u, v, 2, 1); } l.globalAlpha = 1;
+  }
+  function rodGround(s, X, Y) {
+    const P = s.rod, K = CONFIG.hero.rod, h = s.hero; if (!P || s.over) return;
+    if (P.st === 'wait') rodWater(X(P.x), Y(P.y) + 3, K.pond * PPU * Math.min(1, 0.3 + P.t * 4), s.t, 1);
+    if (P.st !== 'bite') return;
+    for (const e of rodHung(s)) {
+      for (let i = 4; i > 0; i--) { const a = P.a - P.sg * (e.lasso.i * K.lag + i * 0.17), x = X(h.x + Math.cos(a) * P.R), y = Y(h.y + Math.sin(a) * P.R) + 5, r = (e.r + 4) * PPU * (1 - i * 0.13) * 0.8; if (P.t < i * 0.1) continue; l.globalAlpha = 0.5 - i * 0.09; l.fillStyle = '#2f86b8'; l.beginPath(); l.ellipse(x, y, r, r * 0.6, 0, 0, Math.PI * 2); l.fill(); }
+      l.globalAlpha = 1; rodWater(X(e.x), Y(e.y) + 5, (e.r + 5) * PPU, s.t * 2 + e.lasso.i * 0.3, 1);
+    }
+  }
+  function rodCurve(x0, y0, cx, cy, x1, y1, w, c, ink) {
+    const n = Math.max(6, Math.ceil((Math.hypot(cx - x0, cy - y0) + Math.hypot(x1 - cx, y1 - cy)) / 1.2)), at = q => [Math.round((1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * cx + q * q * x1), Math.round((1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * cy + q * q * y1)];
+    if (ink) { l.fillStyle = RODINK; for (let i = 0; i <= n; i++) { const o = at(i / n); l.fillRect(o[0] - 1, o[1] - 1, w + 2, w + 2); } } l.fillStyle = c; for (let i = 0; i <= n; i++) { const o = at(i / n); l.fillRect(o[0], o[1], w, w); }
+  }
+  function rodChev(x, y, ux, uy, c) {   // one of the three arrows
+    for (const [w, k] of [[5, RODINK], [3, c]]) { l.fillStyle = k; for (let i = -6; i <= 6; i++) { const b = 4 - Math.abs(i) * 0.9; l.fillRect(Math.round(x + ux * b - uy * i) - (w >> 1), Math.round(y + uy * b + ux * i) - (w >> 1), w, w); } }
+  }
+  function rodAir(s, X, Y) {
+    const P = s.rod, K = CONFIG.hero.rod, h = s.hero, hx = X(h.x), hy = Y(h.y);
+    if (P && !s.over && P.st !== 'yank') {
+      const L = P.st === 'bite' ? rodHung(s) : [], q = Math.min(1, P.t / K.fly), fly = P.st === 'fly', gx = fly ? X(P.x0 + (P.x - P.x0) * q) : X(P.x), gy = (fly ? Y(P.y0 + (P.y - P.y0) * q) - Math.sin(q * Math.PI) * 34 : Y(P.y) + 2), d = Math.hypot(gx - hx, gy - hy) || 1, ux = (gx - hx) / d, uy = (gy - hy) / d, T = rodTight(s), bite = P.st === 'bite';
+      const k = fly ? Math.max(0, 1 - q * 2.5) : 0, tx = hx + ux * (13 - k * 24) + (bite ? ux * (4 + T * 5) : 0), ty = hy - 25 + uy * 7 + (bite ? 3 + T * 8 + Math.sin(s.t * 40) * 0.8 : 0), bx = hx + ux * 3, by = hy - 5;
+      const sag = bite ? 4 * (1 - T) : fly ? 0 : 12, c = bite ? (T > 0.66 ? '#ffd84c' : T > 0.33 ? '#fff09a' : '#ffffff') : '#e6f2f8';
+      rodCurve(tx, ty, (tx + gx) / 2, (ty + gy) / 2 + sag, L.length ? X(L[0].x) : gx, L.length ? Y(L[0].y) - 3 : gy - 2, 1, c, bite);
+      for (let i = 1; i < L.length; i++) rodCurve(tx, ty, (tx + X(L[i].x)) / 2, (ty + Y(L[i].y)) / 2 + sag, X(L[i].x), Y(L[i].y) - 3, 1, c, true);
+      rodCurve(bx, by, bx + (hx - bx) * 0.3 + ux * 4, hy - 20, tx, ty, 2, '#a8642a', true); l.fillStyle = '#ffb060'; l.fillRect(Math.round(bx), Math.round(by) - 3, 2, 2);
+      if (!bite) spr('rodfloat', fly ? 0 : P.t > K.nib * 0.45 && P.t < K.nib ? 2 + Math.floor(s.t * 16) % 2 : Math.floor(s.t * 5) % 2, gx, gy - 4, false, false);
+      if (bite) {
+        L.forEach(e => { const S = SP[e.spr || ENEMIES[e.type].sprite]; spr('rodtail', Math.floor(s.t * 14 + e.lasso.i) % 2, X(e.x), Y(e.y) + (S ? S[0].h / 2 : 8) + 2, false, false); });
+        for (let i = 0; i < 3; i++) { const on = T * 3 > i + 0.05, nx = !on && T * 3 > i - 1 && Math.floor(s.t * 9) % 2, m = 26 + i * 10 + Math.sin(s.t * 9) * 1.5; rodChev(hx - Math.cos(P.a) * m, hy - 4 - Math.sin(P.a) * m, -Math.cos(P.a), -Math.sin(P.a), on ? '#ffd84c' : nx ? '#ffffff' : '#8fd4f4'); }
+        if (P.t < 0.75 && L.length) { const D = SP.rodword[0], z = P.t < 0.1 ? 0.6 + P.t * 4 : 1, w = Math.round(D.w * z), hh = Math.round(D.h * z), e = L[0], x = Math.max(D.w / 2 + 2, Math.min(W - D.w / 2 - 2, X(e.x))), y = Math.max(D.h / 2 + 2, Y(e.y) - 26 - Math.abs(Math.sin(P.t * 18)) * 3); l.globalAlpha = Math.min(1, (0.75 - P.t) * 6); l.drawImage(D.n, 0, 0, D.w, D.h, Math.round(x - w / 2), Math.round(y - hh / 2), w, hh); l.globalAlpha = 1; }
+      }
+    } else if (P && !s.over) {   // out they come
+      const ux = P.ux, uy = P.uy, tx = hx + ux * 12, ty = hy - 22 + uy * 8;
+      for (const e of rodHung(s)) { const y = Y(e.y) - lassoLift(e), S = SP[e.spr || ENEMIES[e.type].sprite]; rodCurve(tx, ty, (tx + X(e.x)) / 2, Math.min(ty, y) - 8, X(e.x), y - 3, 1, '#fff7c8', false); spr('rodtail', Math.floor(s.t * 20 + e.lasso.i) % 2, X(e.x), y + (S ? S[0].h / 2 : 8) + 2, false, false);
+        for (let i = 0; i < 4; i++) { const g = (s.t * 3 + i * 0.25) % 1; l.globalAlpha = 1 - g; l.fillStyle = i % 2 ? '#d8f4ff' : '#5cb4e4'; l.fillRect(Math.round(X(e.x) + (hash(i, e.id % 31) - 0.5) * 16), Math.round(y + 6 + g * 18), 2, 2); } l.globalAlpha = 1; }
+      rodCurve(hx + ux * 3, hy - 5, hx, hy - 20, tx, ty, 2, '#a8642a', true);
+    }
+    for (const f of s.fx) {
+      const q = f.t / f.life, k = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+      if (f.type === 'rodland') {   // smack, like a fish on the bank
+        const r = f.r * PPU * Math.min(1, 0.3 + k * 0.7); l.globalAlpha = (1 - q) * 0.45; l.fillStyle = '#5cb4e4'; l.beginPath(); l.ellipse(x, y + 3, r, r * 0.78, 0, 0, Math.PI * 2); l.fill();
+        l.globalAlpha = 1 - q; for (const [w, c] of [[5, RODINK], [3, f.n > 7 ? '#ffd84c' : '#d8f4ff']]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y + 3, r, r * 0.78, 0, 0, Math.PI * 2); l.stroke(); }
+        for (let i = 0; i < 14; i++) { const a = i * 0.449 + f.seed, m = (12 + 26 * hash(i, f.seed)) * k, u = Math.round(x + Math.cos(a) * m), v = Math.round(y + Math.sin(a) * m * 0.7 - Math.sin(Math.min(1, q * 1.2) * Math.PI) * (14 + 16 * hash(i + 9, f.seed))), z = q < 0.5 ? 3 : 2; l.globalAlpha = Math.min(1, (1 - q) * 2.4); l.fillStyle = RODINK; l.fillRect(u - 1, v - 1, z + 2, z + 2); l.fillStyle = i % 3 ? '#8fd4f4' : '#ffffff'; l.fillRect(u, v, z, z); }
+        l.globalAlpha = 1;
+      } else if (f.type === 'rodslip') {   // off the hook
+        l.globalAlpha = 1 - q; rodCurve(x, y, x + 9 * Math.sin(q * 12), y - 14 * k, x + 4, y - 26 * k, 1, '#ffffff', true); for (let i = 0; i < 8; i++) { const a = i * 0.785, m = 5 + 15 * k; l.fillStyle = i % 2 ? '#8fd4f4' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * m), Math.round(y + Math.sin(a) * m * 0.7 - Math.sin(q * Math.PI) * 8), 2, 2); } l.globalAlpha = 1;
+      } else if (f.type === 'rodsoup') {   // «Уха!»: its steam all round
+        const r = f.r * PPU * k; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2 + 0.2, m = r * (0.75 + 0.25 * hash(i, 5)), z = Math.round(5 + 5 * Math.sin(q * Math.PI) * (0.6 + 0.4 * hash(i, 8))); l.globalAlpha = (1 - q) * 0.75; l.fillStyle = i % 2 ? '#fff6e0' : '#ffe2a8'; l.beginPath(); l.ellipse(hx + Math.cos(a) * m, hy + Math.sin(a) * m * 0.78, z, z * 0.8, 0, 0, Math.PI * 2); l.fill(); }
+        const D = SP.rodword[1], up = Math.min(1, q * 6), a = Math.min(1, (1 - q) * 4); spr('rodpot', Math.floor(s.t * 7) % 2, hx, hy - 30 - up * 6, false, false, a); l.globalAlpha = a; l.drawImage(D.n, Math.round(Math.max(2, Math.min(W - D.w - 2, hx - D.w / 2))), Math.round(Math.max(2, hy - 72 - up * 4 - Math.abs(Math.sin(q * 16)) * 2))); l.globalAlpha = 1;
+      }
+    }
+    if (!s.over && s.stats.rod > 0 && s.rodCan > 0 && (P && P.st !== 'fly' || s.rodT > CONFIG.hero.rod.every * 0.75)) {   // his string of fish
+      const n = CONFIG.hero.rod.can, y = hy - 44; l.fillStyle = RODINK; l.fillRect(Math.round(hx - n * 5) - 1, y - 4, n * 10 + 2, 3); l.fillStyle = '#d8b070'; l.fillRect(Math.round(hx - n * 5), y - 3, n * 10, 1);
+      for (let i = 0; i < n; i++) { const x = Math.round(hx - (n - 1) * 5 + i * 10); if (i < s.rodCan) { const o = Math.round(Math.sin(s.t * 6 + i)); l.fillStyle = RODINK; l.fillRect(x - 3, y - 3, 6, 9); l.fillRect(x - 4, y + 5 + o, 8, 4); l.fillStyle = '#8fd4f4'; l.fillRect(x - 2, y - 2, 4, 7); l.fillStyle = '#ffffff'; l.fillRect(x - 2, y - 1, 1, 5); l.fillStyle = '#f0642a'; l.fillRect(x - 3, y + 6 + o, 2, 2); l.fillRect(x + 1, y + 6 + o, 2, 2); l.fillRect(x - 1, y + 5, 2, 2); } else { l.fillStyle = RODINK; l.fillRect(x - 1, y - 2, 3, 4); l.fillStyle = '#9aa4b8'; l.fillRect(x, y - 1, 1, 2); } }
+    }
+  }
   // Птичница (divSystem in core.js). `divPose`: her hands up as they fly off; `divGround`: the ring round the last of the string that she has to step into; `divGoose`: the goose itself; `divAir`: the golden threads from one to the next, an arrow over the last,
   // «Га-га-га!», feathers of gold
   const DIVINK = '#150d1c';
@@ -4807,6 +4872,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     if (L.ph === 'rshfly') { const k = Math.min(1, L.t / L.air); return Math.round(15 * (1 - k) + 26 * 4 * k * (1 - k)); }   // Решето: tossed out of it
     if (L.ph === 'uhvfly') { const k = Math.min(1, L.t / L.air); return Math.round(5 * (1 - k) + (L.m ? 14 : 18) * 4 * k * (1 - k)); }
     if (L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mitfly' || L.ph === 'mlkfly') { const k = Math.min(1, L.t / L.air); return Math.round(GOAT_PEAK * 4 * k * (1 - k)); }   // tossed by Коза-дереза
+    if (L.ph === 'rod') { const k = L.air ? Math.min(1, L.t / L.air) : 0; return L.air ? Math.round(50 * 4 * k * (1 - k)) : Math.round(Math.sin(L.t * 22) * 2) - 1; }   // Удочка: thrashing on the hook; over his head it goes
     if (L.ph === 'div') return Math.round(Math.abs(Math.sin(L.t * 10 + L.i * 0.7)) * 3);   // Птичница: trotting after her goose
     if (L.ph === 'scp') return 2;   // Пострел: off at him
     if (L.ph === 'scr') { const k = Math.min(1, L.t / CONFIG.hero.scamp.hop); return Math.round(k < 1 ? 20 * 4 * k * (1 - k) : Math.abs(Math.sin(L.t * 7 + L.i * 0.9)) * 2); }   // …one hop into the row, then marking time
@@ -4842,7 +4908,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'krv' || L.ph === 'div' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'krv' || L.ph === 'rod' || L.ph === 'div' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -14960,6 +15026,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.bayun) bynGround(s, X, Y);   // Кот учёный
     if (s.pave) pavGround(s, X, Y);   // Китоврас
     if (s.kol) kolGround(s, X, Y);   // Колобок
+    if (s.rod) rodGround(s, X, Y);   // Удочка
     if (s.div) divGround(s, X, Y);   // Птичница
     if (s.scp) scpGround(s, X, Y);   // Пострел
     if (s.lsh) lshGround(s, X, Y);   // Леший
@@ -16099,7 +16166,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div && (s.div.st === 'shake' || s.div.n >= CONFIG.hero.divo.need || s.div.st === 'rest' && s.div.t < 0.6)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.rod && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div && (s.div.st === 'shake' || s.div.n >= CONFIG.hero.divo.need || s.div.st === 'rest' && s.div.t < 0.6)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -17954,6 +18021,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.bayun) bynAir(s, X, Y);   // Кот учёный
     if (s.pave) pavAir(s, X, Y);   // Китоврас
     if (s.kol) kolAir(s, X, Y);   // Колобок
+    if (s.stats.rod > 0 || s.rod) rodAir(s, X, Y);   // Удочка
     if (s.div) divAir(s, X, Y);   // Птичница
     if (s.scp) scpAir(s, X, Y);   // Пострел
     if (s.lsh) lshAir(s, X, Y);   // Леший
@@ -18270,6 +18338,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         if (s.mntN) for (const e of s.enemies) if (e.mntSt && !e.dead) for (let i = 1; i < 7; i += 2) light(X(e.x + e.mntUx * CONFIG.elite.traits.mantle.len * i / 7), Y(e.y + e.mntUy * CONFIG.elite.traits.mantle.len * i / 7), 46, 0.7);   // Элита в мантии
         for (const e of s.enemies) if (e.trait === 'toy' && !e.dead && !e.under && !e.blink && e.toySt !== 'done') light(X(e.x), Y(e.y), e.toySt === 'spin' ? 46 : 34, e.toySt === 'spin' ? 0.7 : 0.4);   // Заводная элита: her brass, her dial
         if (s.spud) light(X(s.spud.x), Y(s.spud.y) - 6, s.spud.left < CONFIG.spud.late ? 54 : 34, 0.8);   // «Горячая картошка»
+        if (s.rod && !s.over) light(X(s.rod.x), Y(s.rod.y), 56, 0.6);   // Удочка
         if (s.div && !s.over) { light(X(s.div.gx), Y(s.div.gy), s.div.st === 'rest' ? 34 : 50, 0.75); if (s.div.n > 0) for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'div') light(X(e.x), Y(e.y), 30, 0.5); }   // Птичница: the goose shines
         if (s.scpRow) for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'scr') light(X(e.x), Y(e.y) - 10, 34, 0.55);   // Пострел: the ribbons of the «ручеёк»
         for (const e of s.enemies) if (e.trait === 'tabor' && !e.dead && !e.under && !e.blink) light(X(e.x), Y(e.y), 26, e.tabCd <= CONFIG.elite.traits.tabor.hush ? 0.6 : 0.35);   // Элита с бубном: the gleam of its jingles
@@ -18342,6 +18411,8 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
           else if (f.type === 'hareland') light(X(f.x), Y(f.y), f.r * PPU * 1.5, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'grdclack') light(X(f.x), Y(f.y), f.n ? 64 : 48, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'bynsong') { const r = Math.min(f.r, f.t * CONFIG.hero.bayun.song.v) * PPU * 0.7; light(X(f.x) + f.nx * r, Y(f.y) + f.ny * r, 24 + r * 1.1, 0.85 * Math.min(1, (f.life - f.t) / 0.3)); }   // Кот учёный
+          else if (f.type === 'rodland') light(X(f.x), Y(f.y), 76, 0.8 * (1 - f.t / f.life));   // Удочка
+          else if (f.type === 'rodsoup') light(X(f.x), Y(f.y), 100, 0.9 * (1 - f.t / f.life));
           else if (f.type === 'divpop') light(X(f.x), Y(f.y), 64, 0.95 * (1 - f.t / f.life));   // Птичница
           else if (f.type === 'scpbump') light(X(f.x), Y(f.y), 46, 0.9 * (1 - f.t / f.life));   // Пострел
           else if (f.type === 'lshhoot') light(X(s.hero.x), Y(s.hero.y), 150, 0.8 * (1 - f.t / f.life));   // Леший

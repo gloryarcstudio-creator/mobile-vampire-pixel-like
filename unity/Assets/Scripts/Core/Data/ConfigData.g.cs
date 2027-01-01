@@ -280,6 +280,60 @@ namespace Twilight.Core
                         loose = 0.6,
                         up = 0.12,
                     },
+                    rod = new CfgHeroRod
+                    {
+                        first = 5.0,
+                        every = 7.0,
+                        everyPer = -0.4,
+                        need = 3.0,
+                        hooks = 2.0,
+                        reach = 84.0,
+                        near = 22.0,
+                        far = 74.0,
+                        fly = 0.35,
+                        pond = 26.0,
+                        nib = 0.5,
+                        wait = 2.0,
+                        again = 2.5,
+                        win = 2.4,
+                        pull = 32.0,
+                        line = 48.0,
+                        swim = 1.5,
+                        haul = 70.0,
+                        lag = 0.3,
+                        slack = 0.5,
+                        sure = 0.5,
+                        calm = 0.15,
+                        air = 0.5,
+                        ahead = 60.0,
+                        fan = 0.5,
+                        wide = 1.0,
+                        close = 34.0,
+                        deep = 82.0,
+                        dmg = 42.0,
+                        dmgPer = 7.0,
+                        up = 0.14,
+                        size = 0.05,
+                        row = 0.08,
+                        rowMax = 8.0,
+                        life = 0.3,
+                        big = 1.5,
+                        boss = 2.5,
+                        r = 34.0,
+                        rPer = 2.0,
+                        kb = 150.0,
+                        daze = 1.2,
+                        slip = 0.5,
+                        bout = 3.0,
+                        quick = 1.2,
+                        dart = 0.7,
+                        guard = 0.35,
+                        can = 4.0,
+                        soup = 7.0,
+                        soupPer = 1.0,
+                        steam = 56.0,
+                        push = 140.0,
+                    },
                     sea = new CfgHeroSea
                     {
                         first = 6.0,
@@ -6512,6 +6566,15 @@ namespace Twilight.Core
                     per = 1.0,
                     text = "Враги лезут в обронённую рукавичку погреться. Подбеги и надень её: вытряхнешь их на толпу, согреешься, а тёплая рукавица отведёт несколько ударов",
                 } },
+                { "rod", new PassiveDef
+                {
+                    name = "Удочка",
+                    icon = "iRod",
+                    max = 5.0,
+                    stat = "rod",
+                    per = 1.0,
+                    text = "Ловись, рыбка! Поплавок сам летит в гущу врагов. Клюнуло — беги прочь: пока тянешь, тебя не ранить. Они вылетят, как рыбы, и шлёпнутся впереди. Каждые четыре рыбы — уха",
+                } },
                 { "sea", new PassiveDef
                 {
                     name = "Море в бутылке",
@@ -6611,6 +6674,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                rod = 0.0,
                 divo = 0.0,
                 sea = 0.0,
                 scamp = 0.0,
@@ -11029,6 +11093,12 @@ namespace Twilight.Core
                     run = true,
                     text = "Рога опущены! Беги прямо на врага: он полетит вперёд и собьёт толпу. Три раза подряд без раны, и Коза затопочет",
                 } },
+                { "rod", new TipDef
+                {
+                    run = true,
+                    text = "Клюёт! Беги прочь от поплавка, стрелка покажет куда: враг вылетит, как рыба, и шлёпнется впереди тебя, в самую толпу",
+                    desk = "Клюёт! Беги прочь от поплавка, стрелка покажет куда: враг вылетит, как рыба, и шлёпнется впереди тебя",
+                } },
                 { "sea", new TipDef
                 {
                     run = true,
@@ -12516,6 +12586,14 @@ namespace Twilight.Core
                     text = "Набери полный ухват 100 раз за один забег",
                     stat = "uhvFull",
                     goal = 100.0,
+                    gold = 120.0,
+                } },
+                { "rodRow", new AchDef
+                {
+                    name = "Клёвое место",
+                    text = "Вытяни удочкой 50 рыб подряд без единого срыва",
+                    stat = "rodBest",
+                    goal = 50.0,
                     gold = 120.0,
                 } },
                 { "seaGame", new AchDef { name = "Отомри!", text = "Толкни 10 морских фигур за одно море", stat = "seaBest", goal = 10.0, gold = 120.0 } },
