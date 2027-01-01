@@ -1012,7 +1012,7 @@ namespace Twilight.Core
             l.fillStyle = "#ffd54a"; var cy0 = top - 5;
             l.fillRect(sx - 3, cy0 + 1, 7, 2); l.fillRect(sx - 3, cy0 - 1, 1, 2); l.fillRect(sx, cy0 - 2, 1, 3); l.fillRect(sx + 3, cy0 - 1, 1, 2);
             if (T(tr)) eliteSign(tr, sx + 7, cy0 - 2);
-            if (a.dazeT > 0.1 && !ice) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
+            if (a.dazeT > 0.1 && !ice && !(a.lovT > s.t)) dazeStars(sx, top + 3, s.t * 5 + a.phase, 2);   // wheeling round its crown
             if (s.kas.Count > 0 && !a.boss && !T(d.@float) && !T(d.wobble) && !T(d.dive) && !T(d.ghost) && !a.under) kasLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // Горшочек каши: in it up to the ankles
             if (a.mlkB > s.t) mlkLip(s, a, sx, Round(Y(a.y + a.r * 0.6)) + 3);   // Крынка молока: stuck in its bank
             return;
@@ -1196,7 +1196,7 @@ namespace Twilight.Core
             }
           }
           if (a.state == "ringset" && !ice) glow(sx + (flip ? -8 : 8), py + 2, 4, "rgba(150,230,255,A)", 0.5 + 0.25 * Sin(s.t * 18));   // eyes alight, ready to spring
-          if (a.dazeT > 0.1 && !ice && !a.boss && a.hurl == null && a.lasso == null && a.bub == null) dazeStars(sx + jit, py - sz.h / 2 - 3, s.t * 5 + a.phase);
+          if (a.dazeT > 0.1 && !ice && !a.boss && a.hurl == null && a.lasso == null && a.bub == null && !(a.lovT > s.t)) dazeStars(sx + jit, py - sz.h / 2 - 3, s.t * 5 + a.phase);
           if (a.state == "ringdown" && !ice) {   // seeing stars
             for (int i = 0; i < 3; i++) {
               double an = s.t * 5 + i / 3.0 * PI * 2 + a.phase, x = Round(sx + (flip ? -8 : 8) + Cos(an) * 6), y = Round(py - 4 + Sin(an) * 2);

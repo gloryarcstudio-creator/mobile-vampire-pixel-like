@@ -3999,6 +3999,51 @@ namespace Twilight.Core
                         bless = 10.0,
                         heal = 3.0,
                     },
+                    daisy = new CfgOmenDaisy
+                    {
+                        first = 3.0,
+                        every = 8.0,
+                        need = 6.0,
+                        sees = 130.0,
+                        grow = 0.6,
+                        petals = new double[] { 7.0, 12.0 },
+                        way = 34.0,
+                        run = 14.0,
+                        hold = 0.25,
+                        last = 0.6,
+                        auto = 0.6,
+                        more = 0.08,
+                        love = new CfgOmenDaisyLove { r = 92.0, t = 3.0, elite = 0.4 },
+                        hate = new CfgOmenDaisyHate { r = 88.0, dmg = 12.0, part = 0.18, kb = 280.0, elite = 0.05, boss = 0.01 },
+                        spit = new CfgOmenDaisySpit
+                        {
+                            n = 3.0,
+                            arc = 0.4,
+                            len = 170.0,
+                            v = 250.0,
+                            r = 13.0,
+                            dmg = 24.0,
+                            part = 0.4,
+                            kb = 130.0,
+                            elite = 0.1,
+                            boss = 0.02,
+                        },
+                        kiss = new CfgOmenDaisyKiss { heal = 6.0, coins = 3.0 },
+                        hug = new CfgOmenDaisyHug
+                        {
+                            t = 0.7,
+                            r = 84.0,
+                            v = 130.0,
+                            at = 17.0,
+                            near = 40.0,
+                            dmg = 20.0,
+                            part = 0.4,
+                            kb = 180.0,
+                            elite = 0.14,
+                            boss = 0.02,
+                        },
+                        devil = new CfgOmenDaisyDevil { n = 4.0, reach = 125.0, wait = 0.35, elite = 0.2, boss = 0.035 },
+                    },
                     slumber = new CfgOmenSlumber
                     {
                         first = 5.0,
@@ -10760,6 +10805,12 @@ namespace Twilight.Core
                     icon = "iOmenSneeze",
                     text = "Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»",
                 } },
+                { "daisy", new OmenDef
+                {
+                    name = "Любит, не любит",
+                    icon = "iOmenDaisy",
+                    text = "Раз в 8 секунд в руке ромашка. Бежишь, и лепестки говорят по очереди: любит, не любит, плюнет, поцелует, к сердцу прижмёт, к чёрту пошлёт. Замри на нужном слове, и оно сбудется",
+                } },
                 { "slumber", new OmenDef
                 {
                     name = "Летал во сне",
@@ -10979,6 +11030,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее",
+                } },
+                { "daisy", new TipDef
+                {
+                    run = true,
+                    text = "Ромашка гадает! Беги, и лепестки облетают, каждый со своим словом. Замри на миг, и слово сбудется: поцелует, значит вылечит, к чёрту пошлёт, значит самых крепких врагов утащат под землю. Чем меньше осталось лепестков, тем сильнее",
                 } },
                 { "slumber", new TipDef
                 {
@@ -12415,6 +12471,14 @@ namespace Twilight.Core
                     text = "Намотай толстый рулет, от восьми врагов, 50 раз за один забег",
                     stat = "sklFull",
                     goal = 50.0,
+                    gold = 120.0,
+                } },
+                { "allWords", new AchDef
+                {
+                    name = "Вся правда",
+                    text = "Любит, не любит: замри на каждом из шести слов за один забег",
+                    stat = "dsyKinds",
+                    goal = 6.0,
                     gold = 120.0,
                 } },
                 { "growing", new AchDef

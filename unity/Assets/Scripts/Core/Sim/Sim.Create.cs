@@ -477,6 +477,7 @@ namespace Twilight.Core
                 carrion = new List<Carrion>(), carrionN = 0, carrionGlides = 0, carrionFeeds = 0, carrionFelled = 0, carrionSndT = -9,
                 mothLit = 0, mothBursts = 0, mothHits = 0, mothKills = 0, mothCaught = 0, mothSndT = -9,
                 sneeze = null, snzN = 0, snzHits = 0, snzKills = 0, snzF = 0, snzBest = 0, snzShots = 0, snzBless = 0, snzHeal = 0, snzSafe = -9, snzSnd = -9,   // Чих к правде
+                daisy = null, dsyN = 0, dsyPet = 0, dsyHeld = 0, dsyAuto = 0, dsyKinds = 0, dsyHits = 0, dsyKills = 0, dsyBest = 0, dsyLove = 0, dsyHeal = 0, dsyTaken = 0, dsyW = new List<double> { 0, 0, 0, 0, 0, 0 },   // Любит, не любит
                 slumber = null, slmN = 0, slmWay = 0, slmEarly = 0, slmHits = 0, slmKills = 0, slmBest = 0, slmGrew = 0,   // Летал во сне
                 eagle = null, eglN = 0, eglHead = 0, eglTail = 0, eglAuto = 0, eglBig = 0, eglDive = 0, eglHits = 0, eglCaught = 0, eglBest = 0, eglKills = 0,   // Орёл или решка
                 guest = null, gstN = 0, gstAuto = 0, gstHits = 0, gstKills = 0, gstPins = 0, gstMeet = 0, gstSwept = 0, gstBest = 0, gstMost = 0, gstCakes = 0, gstGold = 0, gstGems = 0,   // Упала вилка

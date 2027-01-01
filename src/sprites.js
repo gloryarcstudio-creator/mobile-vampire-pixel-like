@@ -12730,6 +12730,69 @@ function mkKrvslice() {
   for (let y = 0; y < 9; y++) for (let x = 0; x < 12; x++) { const u = (x - 5.5) / 6, v = (y - 5) / 5; if (Math.abs(u) ** 2.6 + Math.abs(v) ** 2.2 > 1) continue; const e = Math.abs(u) ** 2.6 + Math.abs(v) ** 2.2 > 0.58; PF.px(p, x + 1, y + 1, e ? y < 4 ? '#cf7e26' : '#a85a18' : (x * 3 + y * 5) % 11 === 0 ? '#eac88a' : '#fff0c8'); }
   return PF.outline(p, { ink: '#2c1006', amount: 0.8 });
 }
+// Любит, не любит (C408). `dsyeye`: the yellow eye of the daisy and its face: 0 waiting, 1–6 the word it has just said (loves, loves not, will spit, will kiss, to his heart, to the devil), two beats each; `dsypetal`: a white petal pointing
+// 24 ways (from the right round by the bottom); `dsystem`: the stalk with two leaves; `dsyword`: the six words, as they stand over the flower and as they come true; `dsyheart`: small, big; `dsydrop`: a drop of spit, 16 ways; `dsylips`: a kiss,
+// two beats; `dsypaw`: the devil's paw out of a glowing hole: the hole opens, the paw up and spread, it shuts, it goes down, the hole closes; `dsyleaf`: a petal falling, four beats
+const DSY_GOLD = ['#8a4a08', '#d8881a', '#ffc22e', '#ffe878'], DSY_MILK = ['#8a94c0', '#c4cdea', '#f0f4ff', '#ffffff'], DSY_STALK = ['#14502c', '#2c8a3c', '#5cc04c', '#a8ea70'], DSY_RED = ['#7a0c28', '#d01c44', '#ff4a68', '#ffb0b8'], DSY_FUR = ['#140a1c', '#2e1a38', '#4e3058', '#7a5280'];
+const DSY_HEART = ['.11.11.', '1111111', '1111111', '.11111.', '..111..', '...1...'];
+function dsyHeartAt(p, x, y, c) { DSY_HEART.forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') PF.px(p, x + i, y + j, j === 1 && i === 1 ? '#ffe0e4' : c); })); }
+function mkDsyeye(f) {
+  const w = f >> 1, b = f % 2, p = PF.create(21, 21), I = '#4a1c06', D = (L, c) => { for (const [x, y] of L) PF.px(p, x, y, c); };
+  const skin = w === 2 ? ['#8a2408', '#e0641a', '#ff9a3a', '#ffc878'] : w === 6 ? ['#6a1018', '#c82a1a', '#ff5a2e', '#ffa060'] : DSY_GOLD;
+  PF.ellipse(p, 10, 11, w === 3 ? 7.6 : 6.6, 6.4, skin, { rim: false, bias: 0.52 });
+  if (w === 0) { D([[7, 9], [7, 10], [13, 9], [13, 10]], I); D([[8, 13], [9, 14], [10, 14], [11, 14], [12, 13]], I); D([[6, 12], [14, 12]], '#ff8a5a'); if (b) D([[7, 9], [13, 9]], '#ffe878'); }
+  if (w === 1) { for (const x of [5, 11]) for (const [i, j] of [[0, 0], [1, 0], [3, 0], [4, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [2, 3]]) PF.px(p, x + i, 8 - b + j, '#e01c48'); D([[8, 13], [12, 13], [9, 14], [10, 14], [11, 14], [9, 13], [10, 13], [11, 13]], I); D([[9, 14], [10, 14], [11, 14]], '#ff6a78'); }
+  if (w === 2) { D([[5, 8], [6, 8], [7, 9], [8, 10], [15, 8], [14, 8], [13, 9], [12, 10], [7, 10], [7, 11], [13, 10], [13, 11]], I); D(b ? [[8, 15], [9, 14], [10, 14], [11, 14], [12, 15]] : [[7, 14], [8, 15], [9, 14], [10, 15], [11, 14], [12, 15], [13, 14]], I); }
+  if (w === 3) { D([[7, 8], [7, 9], [13, 8], [13, 9], [6, 7], [14, 7]], I); PF.ellipse(p, 5.6, 12.4, 2.4, 2.2, ['#ff9a5a', '#ffb070'], { rim: false }); PF.ellipse(p, 14.4, 12.4, 2.4, 2.2, ['#ff9a5a', '#ffb070'], { rim: false }); D([[9, 13], [10, 12], [11, 13], [10, 14]], I); PF.px(p, 10, 13, b ? '#8ad4ff' : '#ff6a78'); if (b) D([[10, 15], [10, 16]], '#8ad4ff'); }
+  if (w === 4) { D([[6, 9], [7, 10], [8, 9], [12, 9], [13, 10], [14, 9]], I); D([[5, 12], [6, 12], [14, 12], [15, 12]], '#ff8a8a'); const y = 12 - b * 0; D([[8, y], [9, y], [11, y], [12, y], [7, y + 1], [8, y + 1], [9, y + 1], [10, y + 1], [11, y + 1], [12, y + 1], [13, y + 1], [8, y + 3], [9, y + 3], [10, y + 3], [11, y + 3], [12, y + 3], [9, y + 4], [10, y + 4], [11, y + 4]], '#e01c48'); D([[8, y + 2], [9, y + 2], [10, y + 2], [11, y + 2], [12, y + 2]], '#8a0c28'); D([[9, y + 3]], '#ffb0b8'); }
+  if (w === 5) { D([[6, 10], [7, 9], [8, 10], [12, 10], [13, 9], [14, 10]], I); D([[7, 12], [8, 12], [9, 12], [10, 12], [11, 12], [12, 12], [13, 12], [8, 13], [12, 13], [8, 14], [9, 15], [10, 15], [11, 15], [12, 14]], I); D([[9, 13], [10, 13], [11, 13]], '#ffffff'); D([[9, 14], [10, 14], [11, 14]], '#ff6a78'); D([[5, 12], [15, 12]], '#ff8a8a'); }
+  if (w === 6) { D([[5, 8], [6, 9], [7, 9], [15, 8], [14, 9], [13, 9]], I); D([[7, 10], [6, 10], [13, 10], [14, 10]], '#ffff9a'); D([[6, 13], [7, 14], [8, 14], [9, 14], [10, 14], [11, 14], [12, 14], [13, 14], [14, 13], [8, 15], [9, 15], [10, 15], [11, 15], [12, 15]], I); D([[8, 14], [10, 14], [12, 14]], '#ffffff');
+    for (const d of [-1, 1]) PF.capsule(p, 10 + d * 4.4, 5.4, 10 + d * (7 + b * 0.4), 1.8, 1.7, 0.8, ['#3a0a14', '#7a1220', '#c43a3a'], { rim: false, bias: 0.5 }); }
+  return PF.outline(p, { ink: w === 6 || w === 2 ? '#3a0808' : '#5a2c04', amount: 0.9 });
+}
+function mkDsypetal(f) {
+  const p = PF.create(31, 31), a = f / 24 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+  for (let y = 0; y < 31; y++) for (let x = 0; x < 31; x++) { const dx = x - 15, dy = y - 15, al = dx * ux + dy * uy, ac = dx * uy - dy * ux, r = al < 3.6 || al > 13.4 ? -1 : 2.5 * Math.sqrt(Math.max(0, 1 - Math.pow((al - 8.9) / 5.2, 2))) + 0.15; if (Math.abs(ac) > r) continue; PF.px(p, x, y, DSY_MILK[al > 12.2 ? 1 : Math.abs(ac) < 0.5 && al < 10 ? 1 : ac * (ux + uy * 0.3) + dy * 0.02 < -0.9 ? 1 : 3]); }
+  return PF.outline(p, { ink: '#3a4478', amount: 0.9 });
+}
+function mkDsystem() {
+  const p = PF.create(17, 24); PF.capsule(p, 8, 1, 7, 11, 1, 1, DSY_STALK, { rim: false, bias: 0.55 }); PF.capsule(p, 7, 11, 8.4, 22, 1, 1.1, DSY_STALK, { rim: false, bias: 0.5 });
+  PF.poly(p, [[7, 15], [3, 9], [1, 9.6], [2, 13]], DSY_STALK, { rim: false, bias: 0.6 }); PF.poly(p, [[8, 18], [12, 12], [15, 12], [13.6, 16]], DSY_STALK, { rim: false, bias: 0.5 }); return PF.outline(p, { ink: '#0c3018', amount: 0.9 });
+}
+const DSY_ABC = { ...KRV_ABC, Ю: ['1..111', '1.1..1', '1.1..1', '111..1', '1.1..1', '1.1..1', '1..111'], Ц: ['1..1.', '1..1.', '1..1.', '1..1.', '1..1.', '11111', '....1'], С: ['.1111', '1....', '1....', '1....', '1....', '1....', '.1111'], ' ': ['..', '..', '..', '..', '..', '..', '..'] };
+const DSY_SAY = ['ЛЮБИТ', 'НЕ ЛЮБИТ', 'ПЛЮНЕТ', 'ПОЦЕЛУЕТ', 'К СЕРДЦУ', 'К ЧЁРТУ'], DSY_PLATE = [['#ffffff', '#ff8aa8', '#c01840'], ['#ff8a2e', '#ffd08a', '#4a1404'], ['#3a8ae0', '#b0e0ff', '#ffffff'], ['#d81c4a', '#ffb0c0', '#ffffff'], ['#ff6a8a', '#ffe0e4', '#6a0420'], ['#2a1030', '#ff5a2e', '#ffb03a']];
+function mkDsyword(f) {
+  const [B, E, I] = DSY_PLATE[f], G = [...DSY_SAY[f]].map(c => DSY_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), m = (w + 10) >> 1;
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) if (!((x === 0 || x === w + 7) && (y === 0 || y === 12))) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B);
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? E : B);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; } return PF.outline(p);
+}
+function mkDsyheart(f) {
+  const p = PF.create(13, 12); if (!f) { dsyHeartAt(p, 3, 3, '#ff3a5c'); return PF.outline(p, { ink: '#6a0420', amount: 1 }); }
+  ['.11...11.', '1111.1111', '111111111', '111111111', '.1111111.', '..11111..', '...111...', '....1....'].forEach((r, j) => [...r].forEach((q, i) => { if (q === '1') PF.px(p, 2 + i, 2 + j, j < 3 && i > 0 && i < 3 && i + j > 1 && i + j < 4 ? '#ffe0e4' : i > 6 || j > 5 ? '#d01c44' : '#ff3a5c'); })); return PF.outline(p, { ink: '#6a0420', amount: 1 });
+}
+function mkDsydrop(f) {
+  const p = PF.create(19, 19), a = f / 16 * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a), W = ['#2a6ac0', '#6ab8f4', '#c4ecff', '#ffffff'];
+  PF.capsule(p, 9 - ux * 6, 9 - uy * 6, 9 + ux * 2, 9 + uy * 2, 0.9, 3.4, W, { rim: false, bias: 0.5 }); PF.ellipse(p, 9 + ux * 2.4, 9 + uy * 2.4, 3.6, 3.6, W, { rim: false, bias: 0.52 }); PF.px(p, Math.round(8 + ux * 2), Math.round(7.4 + uy * 2), '#ffffff'); return PF.outline(p, { ink: '#0c2c6a', amount: 0.9 });
+}
+function mkDsylips(f) {
+  const p = PF.create(23, 17), q = f ? 0.8 : 0; PF.ellipse(p, 7.6, 6.4, 4.8 - q, 3.2, DSY_RED, { rim: false, bias: 0.55 }); PF.ellipse(p, 14.4, 6.4, 4.8 - q, 3.2, DSY_RED, { rim: false, bias: 0.5 }); PF.ellipse(p, 11, 10.6 - q * 0.5, 6.4 - q, 3.4, DSY_RED, { rim: false, bias: 0.5 }); PF.poly(p, [[2.4, 8], [7, 5.8], [15, 5.8], [19.6, 8], [15, 10.6], [7, 10.6]], DSY_RED, { rim: false, bias: 0.42 });
+  for (let x = 4; x < 19; x++) PF.px(p, x, 8 + (x > 8 && x < 14 ? 0 : 0), '#4a0418'); for (const x of [9, 10, 11, 12, 13]) if (!f) PF.px(p, x, 7, '#4a0418'); for (const [x, y] of [[6, 4], [7, 4], [14, 4], [9, 11], [10, 11]]) PF.px(p, x, y, '#ffe0e4'); return PF.outline(p, { ink: '#3a0414', amount: 0.9 });
+}
+function mkDsypaw(f) {
+  const p = PF.create(33, 46), R = [9, 14, 14, 13, 6][f], cx = 16, cy = 39;
+  PF.ellipse(p, cx, cy, R, R * 0.38, ['#ff5a1e', '#ff8a2e', '#ffc04a'], { rim: false, bias: 0.5 }); PF.ellipse(p, cx, cy + 0.4, R - 2, R * 0.38 - 1.4, ['#5a0c14', '#8a1a14'], { rim: false, bias: 0.4 }); PF.ellipse(p, cx, cy + 0.6, Math.max(1, R - 4.4), Math.max(0.6, R * 0.38 - 2.6), ['#180410', '#180410'], { rim: false });
+  const up = [0, 25, 21, 8, 0][f]; if (up) {
+    const y = cy - up, shut = f > 1; PF.capsule(p, cx, cy + 1, cx, y + 3, 4.4, 4.2, DSY_FUR, { bias: 0.42 }); PF.ellipse(p, cx, y + 1, 6.6, 5.6, DSY_FUR, { bias: 0.5 });
+    for (const d of [-1, 1]) for (let i = 0; i < 4; i++) PF.px(p, cx + d * (4.6 + i % 2), Math.round(y + 7 + i * 4), DSY_FUR[1]);
+    const F = shut ? [[-7, -1, -5, -5], [-2.6, -3, -2, -7], [2.6, -3, 2, -7], [7, -1, 5, -5]] : [[-6, -1, -11, -6], [-3, -4, -4.6, -11], [2.6, -4, 4, -11], [6, -1, 11, -6]];
+    for (const [a, b, c, d] of F) { PF.capsule(p, cx + a, y + b, cx + c, y + d, 2.3, 1.7, DSY_FUR, { rim: false, bias: 0.52 }); const ux = shut ? -Math.sign(c) * 0.5 : Math.sign(c) * 0.5; for (let i = 0; i < 3; i++) PF.px(p, Math.round(cx + c + ux * i), Math.round(y + d - 1 - i), i ? '#ffd0a0' : '#ff6a3a'); }
+    PF.ellipse(p, cx, y + 2, 3.2, 2.4, ['#a82a44', '#d84a5a'], { rim: false, bias: 0.5 }); for (const x of [-3, 0, 3]) PF.ellipse(p, cx + x, y - 1.6, 1.1, 1, ['#d84a5a', '#d84a5a'], { rim: false });
+    for (let x = -(R - 2); x <= R - 2; x++) { const h = Math.round(cy + (R * 0.38 - 0.6) * Math.sqrt(Math.max(0, 1 - x * x / ((R - 1) * (R - 1))))); PF.px(p, cx + x, h, '#ffb03a'); PF.px(p, cx + x, h - 1, '#e0501a'); }
+  }
+  return PF.outline(p, { ink: '#10040c', amount: 0.9 });
+}
+function mkDsyleaf(f) { const p = PF.create(11, 11); PF.ellipse(p, 5, 5, [3.6, 3, 1.6, 3][f], [1.6, 2.8, 3.6, 2.8][f], DSY_MILK, { rim: false, bias: 0.6 }); return PF.outline(p, { ink: '#3a4478', amount: 0.9 }); }
 // Испытание «Цу-е-фа»: `cufsign`, a tag over a foe: stone, scissors, paper × 0 no matter, 1 he beats it, 2 it beats him, then (9–11) his own; `cufhand`, his own fist, V and palm; `cufflick`, the giant hand, his (0–2) or the dusk's (3–5): the middle
 // finger tucked under the thumb, strained, let go
 const CUF_G = [['.........', '...LLM...', '..LHLMMD.', '.LHLLMMD.', '.LLLMMDD.', 'LLMMMMDDD', 'LMMMDMMDD', 'DMDDDDDDK', '.DDDDDDK.'],
@@ -14319,6 +14382,7 @@ const SPRITES = {
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  dsyeye:    { n: 14, make: mkDsyeye }, dsypetal: { n: 24, make: mkDsypetal }, dsystem: { n: 1, make: mkDsystem }, dsyword: { n: 6, make: mkDsyword }, dsyheart: { n: 2, make: mkDsyheart }, dsydrop: { n: 16, make: mkDsydrop }, dsylips: { n: 2, make: mkDsylips }, dsypaw: { n: 5, make: mkDsypaw }, dsyleaf: { n: 4, make: mkDsyleaf },   // Любит, не любит
   slmbed:    { n: 4, make: mkSlmBed }, slmpillow: { n: 4, make: mkSlmPillow }, slmgiant: { n: 6, make: mkSlmGiant }, slmcloud: { n: 3, make: mkSlmCloud }, slmstar: { n: 4, make: mkSlmStar },   // Летал во сне
   emelya:    { n: 2, make: mkEmelya }, emlstove: { n: 64, make: mkEmlStove }, emlquilt: { n: 1, make: mkEmlQuilt }, emlsled: { n: 16, make: mkEmlSled }, emlpail: { n: 4, make: mkEmlPail }, emlaxe: { n: 8, make: mkEmlAxe }, emlpike: { n: 3, make: mkEmlPike }, emlword: { n: 4, make: mkEmlWord }, emllog: { n: 2, make: mkEmlLog }, kalach: { n: 1, make: mkKalach },   // Емелина печь
   koschei:   { n: 2, make: mkKoschei }, koschest: { n: 3, make: mkKosChest }, koshare: { n: 7, make: mkKosHare }, kosduck: { n: 4, make: mkKosDuck }, kosegg: { n: 5, make: mkKosEgg }, kosneedle: { n: 4, make: mkKosNeedle }, kosman: { n: 3, make: mkKosMan },   // Кощеев ларец
@@ -14757,6 +14821,10 @@ Object.assign(ICON_MAKERS, {
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
     PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
     for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
+  iOmenDaisy: p => { omenSky(p);   // Любит, не любит: a daisy with one petal gone
+    for (let i = 0; i < 9; i++) { if (i === 1) continue; const a = (i / 9 - 0.25) * Math.PI * 2; PF.ellipse(p, 7.6 + Math.cos(a) * 4.5, 7.6 + Math.sin(a) * 4.5, 1.7, 1.7, ['#a8b0d8', '#eef2ff', '#ffffff'], { rim: false, bias: 0.6 }); }
+    PF.ellipse(p, 7.6, 7.6, 3, 3, ['#c06a0c', '#ffb01e', '#ffdc5a'], { rim: false, bias: 0.55 }); for (const [x, y] of [[6, 7], [9, 7], [6, 9], [7, 10], [8, 10], [9, 9]]) PF.px(p, x, y, '#5a2404');
+    for (const [x, y, c] of [[12, 1, '#ff4a68'], [14, 1, '#ff4a68'], [11, 2, '#ff4a68'], [12, 2, '#ffb0b8'], [13, 2, '#ff4a68'], [14, 2, '#ff4a68'], [12, 3, '#ff4a68'], [13, 3, '#d01c44'], [13, 4, '#d01c44']]) PF.px(p, x, y, c); },
   iOmenSlumber: p => { omenSky(p);   // Летал во сне: the moon in a striped nightcap
     PF.ellipse(p, 7.4, 9.4, 4.8, 4.8, ['#c08a1e', '#f2c040', '#ffe58a', '#fff8d4'], { rim: false, bias: 0.55 }); for (const [x, y] of [[5, 9], [6, 10], [9, 9], [8, 10], [7, 12], [8, 12]]) PF.px(p, x, y, '#6a3c08');
     PF.poly(p, [[2.6, 7.2], [4, 3.6], [7.4, 1.8], [11, 2.6], [13.4, 5], [12.6, 6.4], [10.4, 5.2], [12, 7.4]], ['#7a2c96', '#b452c4', '#f09ae4'], { rim: false, bias: 0.55 }); for (const [x, y] of [[5, 4], [5, 5], [6, 3], [4, 6], [8, 3], [8, 4], [9, 5], [9, 6], [8, 5]]) PF.px(p, x, y, '#fdfaff');

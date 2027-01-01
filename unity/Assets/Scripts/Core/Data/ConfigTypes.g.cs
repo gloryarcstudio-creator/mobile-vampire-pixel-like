@@ -4339,6 +4339,7 @@ namespace Twilight.Core
         public CfgOmenChina china;
         public CfgOmenDepart depart;
         public CfgOmenSneeze sneeze;
+        public CfgOmenDaisy daisy;
         public CfgOmenSlumber slumber;
         public CfgOmenEagle eagle;
         public CfgOmenGuest guest;
@@ -4744,6 +4745,88 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double self = double.NaN;
         public double after = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDaisy
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double grow = double.NaN;
+        public double[] petals;
+        public double way = double.NaN;
+        public double run = double.NaN;
+        public double hold = double.NaN;
+        public double last = double.NaN;
+        public double auto = double.NaN;
+        public double more = double.NaN;
+        public CfgOmenDaisyLove love;
+        public CfgOmenDaisyHate hate;
+        public CfgOmenDaisySpit spit;
+        public CfgOmenDaisyKiss kiss;
+        public CfgOmenDaisyHug hug;
+        public CfgOmenDaisyDevil devil;
+    }
+
+    public sealed partial class CfgOmenDaisyLove
+    {
+        public double r = double.NaN;
+        public double t = double.NaN;
+        public double elite = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDaisyHate
+    {
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDaisySpit
+    {
+        public double n = double.NaN;
+        public double arc = double.NaN;
+        public double len = double.NaN;
+        public double v = double.NaN;
+        public double r = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDaisyKiss
+    {
+        public double heal = double.NaN;
+        public double coins = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDaisyHug
+    {
+        public double t = double.NaN;
+        public double r = double.NaN;
+        public double v = double.NaN;
+        public double at = double.NaN;
+        public double near = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+    }
+
+    public sealed partial class CfgOmenDaisyDevil
+    {
+        public double n = double.NaN;
+        public double reach = double.NaN;
+        public double wait = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
     }
 
     public sealed partial class CfgOmenSlumber
