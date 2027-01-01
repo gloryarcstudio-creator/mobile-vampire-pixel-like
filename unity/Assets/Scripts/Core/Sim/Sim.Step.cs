@@ -307,6 +307,7 @@ namespace Twilight.Core
             if (s.stats.mitten > 0 || s.mitten != null || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
             if (s.brsMen.Count > 0 || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
             if (s.wepPuds.Count > 0 || s.wepT > 0 || s.wepTill > s.t) wepSystem(s, dt);   // Элита-несмеяна
+            if (s.gspL.Count > 0 || s.gspTill > s.t) gspSystem(s, dt);   // Элита-сплетница
             if (s.stats.sea > 0 || s.sea != null) seaSystem(s, dt);   // Море в бутылке
             if (s.stats.uzda > 0 || s.uzd != null) uzdSystem(s, dt);   // Уздечка
             if (s.stats.zhmur > 0 || s.zhm != null) zhmSystem(s, dt);   // Платок для жмурок

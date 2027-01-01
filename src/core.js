@@ -131,6 +131,7 @@ function createGame(seed, opts = {}) {
     leaves: [], leafN: 0, leafLit: 0, leafSwept: 0, leafBlazed: 0,   // Метельщица: heaps of smouldering leaves, how many were left, foes that caught fire stepping in one, heaps swept up again, foes set ablaze in such a pile
     stubs: [], stubN: 0, stubStuck: 0, stubPricked: 0,   // Свечница: candle stubs in their pools of wax, how many were left, foes that got wax on them, foes pricked for the wax alone
     dollPins: 0, dollHits: 0, dollKills: 0, dollKinds: 0, dollBest: 0,   // Восковая кукла: pins, foes struck, felled by a pin, kinds pricked, most foes one pin struck
+    gspL: [], gspTill: 0, gspN: 0, gspGo: 0, gspHeard: 0, gspPicks: 0, gspPlucks: 0, gspTwists: 0, gspSpoilt: 0, gspBad: 0, gspMad: 0, gspBites: 0, gspScolds: 0, gspReds: 0, gspCut: 0, gspBest: 0, gspKills: 0,   // Элита-сплетница: her strings of cans; till when somebody may be off after a word; elites, words sent, heard by, cans picked up, threads he ran through, garblings, words spoilt, who heard them wrong, right, bites of those, tellings-off, blushes, words cut short, most wrong ears in one, felled by a telling-off
     wepPuds: [], wepT: 0, wepUx: 1, wepUy: 0, wepUp: 0, wepOf: 0, wepTill: 0, wepRow: 0, wepN: 0, wepGo: 0, wepMade: 0, wepTrips: 0, wepChain: 0, wepSkids: 0, wepBowls: 0, wepBest: 0, wepFun: 0, wepGiggles: 0, wepCalm: 0, wepWails: 0, wepHits: 0, wepKills: 0, wepDied: 0,   // Элита-несмеяна: her tears; the hero's skid, its way, till when he keeps his feet, whose puddle it was; till when a foe may slide yet, foes down in this fit of hers; elites, fits, puddles, foes down, of them taken along, his skids, bowled over by him, most in one fit, times she laughed, foes laughing with her, times she only sniffed, howls, that hit, felled by a fall, she herself felled laughing
     brsMen: [], brsFeet: 0, brsFk: 0, brsFx: 0, brsFy: 0, brsN: 0, brsGo: 0, brsMade: 0, brsWiped: 0, brsAlive: 0, brsFlat: 0, brsRubs: 0, brsOut: 0, brsKills: 0,   // Элита-рисовальщица: the pictures; footprints to leave yet, their colour, where the last one is; how many came, times she painted, men painted, smeared, got up, times she was flat, blows of the rubbing, rubbed out for good, men felled
     skpN: 0, skpTurns: 0, skpBeats: 0, skpHurt: 0, skpJumps: 0, skpKnots: 0, skpHits: 0, skpWhip: 0, skpBest: 0, skpBossed: 0, skpKills: 0,   // Элита со скакалкой: how many came, ropes turned, beats, of them on the hero, times he ran under, tangles, foes the ends struck, foes the beats struck, most in one tangle, guardians among them, felled
@@ -772,6 +773,7 @@ function stepGame(s, dt, input) {
   if (s.stats.mitten > 0 || s.mitten || s.mitWarm > 0) mittenSystem(s, dt);   // Рукавичка
   if (s.brsMen.length || s.brsFeet > 0) brsSystem(s, dt);   // Элита-рисовальщица
   if (s.wepPuds.length || s.wepT > 0 || s.wepTill > s.t) wepSystem(s, dt);   // Элита-несмеяна
+  if (s.gspL.length || s.gspTill > s.t) gspSystem(s, dt);   // Элита-сплетница
   if (s.stats.sea > 0 || s.sea) seaSystem(s, dt);   // Море в бутылке
   if (s.stats.uzda > 0 || s.uzd) uzdSystem(s, dt);   // Уздечка
   if (s.stats.zhmur > 0 || s.zhm) zhmSystem(s, dt);   // Платок для жмурок
@@ -1099,7 +1101,7 @@ const hurlable = o => edible(o) && !o.state && !o.hurl && !(o.trapT > 0) && hurl
 const edible = o => !o.dead && !(o.turT > 0) && !(o.depT > 0) && !(o.sawI > 0) && !(o.quiltN > 0) && !(o.huskHp > 0) && !o.elite && !o.boss && !o.prop && !o.sleep && !o.under && !o.illusion && !(o.riseT > 0) && !o.blink && !o.bub && !o.net && !o.pile
   && !ENEMIES[o.type].thief && !ENEMIES[o.type].egg && !ENEMIES[o.type].final;
 function makeElite(s, e, force) {
-  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)) && (k !== 'stilt' || thbable(d)) && (k !== 'rope' || thbable(d)) && (k !== 'brush' || thbable(d)) && (k !== 'weep' || thbable(d)));
+  const E = CONFIG.elite, d = ENEMIES[e.type], ids = Object.keys(E.traits).filter(k => (k !== 'shade' || shadeable(d)) && (k !== 'bind' || bindable(d)) && (k !== 'twins' || twinnable(d)) && (k !== 'glutton' || gluttonable(d)) && (k !== 'shackle' || shackleable(d)) && (k !== 'hurler' || hurlerable(d)) && (k !== 'rewind' || rewindable(d)) && (k !== 'burr' || burrable(d)) && (k !== 'leech' || leechable(d)) && (k !== 'tabor' || taborable(d)) && (k !== 'swap' || shackleable(d)) && (k !== 'toy' || toyable(d)) && (k !== 'matry' || matryable(d)) && (k !== 'door' || hurlerable(d)) && (k !== 'lapta' || lapable(d)) && (k !== 'balloon' || blnable(d)) && (k !== 'mantle' || mantable(d)) && (k !== 'thimble' || thbable(d)) && (k !== 'stilt' || thbable(d)) && (k !== 'rope' || thbable(d)) && (k !== 'brush' || thbable(d)) && (k !== 'weep' || thbable(d)) && (k !== 'gossip' || thbable(d)));
   const id = force || ids[Math.floor(s.rng() * ids.length)], T = E.traits[id];
   e.elite = true; e.trait = id;
   e.hp *= E.hpMul * (T.hp || 1); e.maxHp = e.hp; e.r *= 1.6; e.xp *= E.xpMul; e.speed *= 0.85;
@@ -1124,6 +1126,7 @@ function makeElite(s, e, force) {
   if (id === 'lapta') { e.lapCd = T.first; e.lapK = 0; e.lapId = 0; e.lapAt = -9; s.lapN++; }
   if (id === 'mantle') { e.mntSt = ''; e.mntCd = T.first; e.mntK = 0; e.mntL = T.seg; e.mntUx = 1; e.mntUy = 0; e.mntIn = false; e.mntHit = false; e.mntOff = false; e.mntFell = -9; e.mntP = mntPile(T, e.x, e.y); s.mntN++; }
   if (id === 'thimble') { e.thbCd = T.first; e.thbId = 0; s.thbN++; }
+  if (id === 'gossip') { e.gspCd = T.first; e.gspRed = 0; s.gspN++; }
   if (id === 'weep') { e.wepCd = T.first; e.wepSt = ''; e.wepK = 0; e.wepJ = 0; e.wepNd = T.need; s.wepN++; }
   if (id === 'brush') { e.brsCd = T.first; e.brsSt = ''; e.brsW = 0; e.brsK = 0; e.brsR = 0; e.brsA = 0; e.brsX = e.x; e.brsY = e.y; s.brsN++; }
   if (id === 'rope') { e.skpCd = T.first; e.skpSt = ''; e.skpK = 0; e.skpId = 0; e.skpX = e.x; e.skpY = e.y; e.skpUx = 1; e.skpUy = 0; e.skpQ = 0; e.skpT = T.beat; e.skpB = 0; e.skpC = 0; e.skpSd = 0; e.skpAt = -1; e.skpHit = false; s.skpN++; }
@@ -1406,6 +1409,7 @@ function eliteTrait(s, e, dt) {
   else if (e.trait === 'rope') skpStep(s, e, T, dt);
   else if (e.trait === 'brush') brsStep(s, e, T, dt);
   else if (e.trait === 'weep') wepStep(s, e, T, dt);
+  else if (e.trait === 'gossip') gspStep(s, e, T, dt);
   else if (e.trait === 'frost') {   // the hero wades slow through the frost round it
     const h = s.hero, dx = h.x - e.x, dy = (h.y - e.y) / T.flat, inside = dx * dx + dy * dy < T.r * T.r;
     if (inside) {
@@ -2032,6 +2036,107 @@ function blnBang(s, e) {   // she bursts
   }
   s.dmgSrc = src;
 }
+
+// Элита-сплетница. s.gspL: her strings of cans {id, of: whose, L: ids of those on it, hum: s the thread to each hums yet, sd: on which side of it the hero was (0: not known), at: where each of them was (x, y, x, y…), i: to which of them the word runs, q: 0..1 of the way, t: s since she
+// whispered, below 0 the cans are still going round, k: how many times garbled, g: at whose thread last, sx, sy: whence it runs, n who heard it, bad: of them wrong}. e.gspSt of a foe: 'hear' it listens | 'told' it has heard | 'mad' off at the hero |
+// 'back' off to tell her off; e.gspH: how garbled it heard the word, -1 not yet; e.gspOf: whose word; e.gspT: s in this state yet. Hers: e.gspCd s till the next; e.gspRed s she blushes yet
+const gspGone = o => !o || o.dead || o.under || !!o.thrall || !!o.calm || !!o.sleep || !!o.hurl || !!o.lasso || !!o.net || !!o.bub || !!o.pile;
+const gspFit = (s, o) => toyHits(o) && beadFit(o) && !o.state && !o.gspSt && !(o.huskHp > 0) && !(o.riseT > 0) && !lapBusy(o) && inSight(s, o);
+const gspMeek = e => e.gspSt === 'hear' || e.gspSt === 'told' || e.gspSt === 'back' || e.gspRed > 0;
+function gspStep(s, e, T, dt) {
+  if (e.gspRed > 0) { e.gspRed = Math.max(0, e.gspRed - dt); return; }
+  if (s.gspL.some(P => P.of === e.id) || (e.gspCd -= dt) > 0) return;
+  const h = s.hero;
+  if (lapBusy(e) || e.state || h.hp <= 0 || h.fly || s.over || Math.hypot(h.x - e.x, h.y - e.y) > T.far || !inSight(s, e)) { e.gspCd = T.retry; return; }
+  const L = gspPick(s, e, T, Math.min(T.max, Math.floor(T.n + T.nPer * s.t / 60)));
+  if (L.length < T.least) { e.gspCd = T.retry; return; }
+  for (const o of L) { o.gspSt = 'hear'; o.gspH = -1; o.gspOf = e.id; o.gspT = 0; }
+  s.gspL.push({ id: s.nextId++, of: e.id, L: L.map(o => o.id), hum: L.map(() => 0), sd: L.map(() => 0), at: L.flatMap(o => [o.x, o.y]), i: 0, q: 0, t: -L.length * T.lay - T.wait, k: 0, g: 0, sx: e.x, sy: e.y, n: 0, bad: 0 });
+  s.gspGo++; s.events.push('gspgo');
+}
+function gspPick(s, e, T, n) {   // from ear to ear, round the hero one way
+  const h = s.hero, L = [], m = e.id % 2 ? 1 : -1, O = s.enemies.filter(o => o !== e && Math.hypot(o.x - h.x, o.y - h.y) < T.far && gspFit(s, o)); let a = e;
+  while (L.length < n) {
+    let b = null, c = 1e9; const a0 = Math.atan2(a.y - h.y, a.x - h.x);
+    for (const o of O) {
+      const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < T.near || d > T.hop || L.includes(o)) continue;
+      let w = (Math.atan2(o.y - h.y, o.x - h.x) - a0) * m; w -= Math.PI * 2 * Math.floor((w + Math.PI) / (Math.PI * 2));
+      const v = Math.abs(Math.hypot(o.x - h.x, o.y - h.y) - T.ring) + (w > 0 && w < 2 ? 0 : 50); if (v < c) { c = v; b = o; }
+    }
+    if (!b) break;
+    L.push(b); a = b;
+  }
+  return L;
+}
+function gspSystem(s, dt) {
+  const T = CONFIG.elite.traits.gossip, h = s.hero;
+  for (const P of s.gspL) {
+    const e = s.enemies.find(o => o.id === P.of && !o.dead), O = P.L.map(id => s.enemies.find(o => o.id === id));   // once out of her mouth, the word runs on without her
+    for (let j = P.L.length - 1; j >= P.i; j--) {   // somebody fell: the one nearest picks up his can, or the thread joins his neighbours
+      const o = O[j]; if (!gspGone(o)) { P.at[j * 2] = o.x; P.at[j * 2 + 1] = o.y; continue; }
+      if (o) o.gspSt = ''; P.sd[j] = 0; if (j + 1 < P.L.length) P.sd[j + 1] = 0;
+      let b = null, c = T.pick; forEnemiesNear(s, P.at[j * 2], P.at[j * 2 + 1], T.pick, q => { if (q === e || !gspFit(s, q)) return; const d = Math.hypot(q.x - P.at[j * 2], q.y - P.at[j * 2 + 1]); if (d < c) { c = d; b = q; } });
+      if (b) { b.gspSt = 'hear'; b.gspH = -1; b.gspOf = P.of; b.gspT = 0; P.L[j] = b.id; O[j] = b; P.at[j * 2] = b.x; P.at[j * 2 + 1] = b.y; s.gspPicks++; }
+      else { P.L.splice(j, 1); P.hum.splice(j, 1); P.sd.splice(j, 1); P.at.splice(j * 2, 2); O.splice(j, 1); }
+    }
+    if (P.i >= P.L.length) { gspShout(s, e, T, P); continue; }
+    const was = P.i ? O[P.i - 1] : e; if (!gspGone(was) && (!P.i || was.gspSt === 'told')) { P.sx = was.x; P.sy = was.y; }
+    P.t += dt;
+    let ax = P.sx, ay = P.sy;
+    for (let j = P.i; j < P.L.length; j++) {
+      const o = O[j], X = o.x - ax, Y = o.y - ay, l = Math.hypot(X, Y) || 1, u = ((h.x - ax) * X + (h.y - ay) * Y) / (l * l), c = ((h.y - ay) * X - (h.x - ax) * Y) / l;
+      if (P.hum[j] > 0) P.hum[j] = Math.max(0, P.hum[j] - dt);
+      if (P.sd[j] * c < 0 && u > 0 && u < 1 && h.moving && !h.fly && h.hp > 0 && !(P.hum[j] > 0) && P.t + P.L.length * T.lay + T.wait > j * T.lay) {
+        P.hum[j] = T.hum; h.iframes = Math.max(h.iframes, T.guard); s.gspPlucks++; addFx(s, { type: 'gsppluck', x: h.x, y: h.y, ux: X / l, uy: Y / l, seed: o.id % 97, t: 0, life: 0.45 }); s.events.push('gsppluck');
+      }
+      if (c) P.sd[j] = c; ax = o.x; ay = o.y;
+    }
+    if (P.t <= 0) continue;
+    const o = O[P.i];
+    if (P.hum[P.i] > 0 && P.g !== o.id && P.k < T.silly) {   // the thread hums, and the word is not what it was
+      P.g = o.id; P.k++; s.gspTwists++;
+      addFx(s, { type: 'gsptwist', x: P.sx + (o.x - P.sx) * P.q, y: P.sy + (o.y - P.sy) * P.q, k: P.k, seed: P.id % 97, t: 0, life: 0.6 }); s.events.push('gsptwist' + P.k);
+    }
+    P.q += dt / T.say; if (P.q < 1) continue;
+    o.gspSt = 'told'; o.gspH = P.k; P.n++; s.gspHeard++;
+    if (P.k) {   // «What?!» — off he goes at once to have it out with her; with nobody to scold he stands there dizzy
+      P.bad++; s.gspBad++; if (e) { o.gspSt = 'back'; o.gspT = T.walk; s.gspTill = Math.max(s.gspTill, s.t + T.walk + 0.1); } else { o.gspSt = ''; o.dazeT = Math.max(o.dazeT || 0, T.sulk); }
+    }
+    addFx(s, { type: 'gsphear', x: o.x, y: o.y, k: P.k, seed: o.id % 97, t: 0, life: 0.4 }); s.events.push((P.k ? 'gspwrong' : 'gspear') + Math.min(7, P.i));
+    P.q = 0; P.sx = o.x; P.sy = o.y; P.i++;
+    if (P.i >= P.L.length) gspShout(s, e, T, P);
+  }
+  if (s.gspL.some(P => P.gone)) s.gspL = s.gspL.filter(P => !P.gone);
+  if (s.t < s.gspTill) for (const o of s.enemies) {
+    if (o.dead || o.gspSt !== 'mad' && o.gspSt !== 'back') continue;
+    const e = o.gspSt === 'back' ? s.enemies.find(q => q.id === o.gspOf && !q.dead) : null;
+    if ((o.gspT -= dt) <= 0 || gspGone(o) || o.gspSt === 'back' && !e) { if (o.gspSt === 'back' && !e && !gspGone(o)) o.dazeT = Math.max(o.dazeT || 0, T.sulk); o.gspSt = ''; continue; }
+    if (e && Math.hypot(o.x - e.x, o.y - e.y) < o.r + e.r + 5) gspScold(s, T, o, e);
+  }
+}
+function gspFree(s, of) { for (const o of s.enemies) if (o.gspOf === of && (o.gspSt === 'hear' || o.gspSt === 'told')) o.gspSt = ''; }
+function gspShout(s, e, T, P) {   // the word is out
+  P.gone = true; if (e) e.gspCd = T.every;
+  let n = 0;
+  for (const o of s.enemies) if (!o.dead && o.gspOf === P.of && o.gspSt === 'told') { n++; o.gspSt = 'mad'; o.gspT = T.rage; }
+  gspFree(s, P.of); if (!P.n) { if (e) e.gspCd = T.every / 2; s.gspCut++; s.events.push('gspcut'); return; }
+  s.gspTill = Math.max(s.gspTill, s.t + T.rage + 0.1); s.gspMad += n; s.gspBest = Math.max(s.gspBest, P.bad);
+  addFx(s, { type: 'gspshout', x: P.sx, y: P.sy, k: P.k, t: 0, life: 0.7 });
+  if (P.bad) s.gspSpoilt++; s.events.push(n ? 'gspcharge' : 'gsphuh');
+  if (e && P.bad && P.bad >= P.n * T.red) { e.gspRed = T.shame; e.kbx = e.kby = 0; s.gspReds++; addFx(s, { type: 'gspred', x: e.x, y: e.y, t: 0, life: 0.8 }); addGold(s, T.gift); s.events.push('gspred'); }
+}
+function gspScold(s, T, o, e) {   // «What was it you said?!»
+  const src = s.dmgSrc, x = e.x - o.x, y = e.y - o.y, d = Math.hypot(x, y) || 1;
+  o.gspSt = ''; o.dazeT = Math.max(o.dazeT || 0, T.sulk); o.kbx = -x / d * 90; o.kby = -y / d * 90; s.gspScolds++;
+  addFx(s, { type: 'gspscold', x: o.x + x / d * o.r, y: o.y + y / d * o.r, k: o.gspH, seed: o.id % 97, t: 0, life: 0.5 }); s.events.push('gspscold' + o.id % 3);
+  s.dmgSrc = null; s.pureHit = true; damageEnemy(s, e, e.maxHp * T.scold * (1 + T.more * (o.gspH - 1)), x / d, y / d, 0); s.dmgSrc = src; if (e.dead) s.gspKills++;
+}
+function gspWalk(s, e, vx, vy, spd) {   // back to her, with something to say
+  const o = s.enemies.find(q => q.id === e.gspOf && !q.dead); if (!o) return [vx, vy];
+  const x = o.x - e.x, y = o.y - e.y, d = Math.hypot(x, y) || 1; e.cdx = x / d; e.cdy = y / d;
+  return [x / d * spd, y / d * spd];
+}
+const gspPace = (e, T, d) => e.gspSt === 'mad' ? T.rush : e.gspSt === 'back' ? T.back : e.gspSt && d < T.ring ? T.stroll : 1;
 
 // Элита-несмеяна. s.wepPuds: her tears {id, of: whose, n: which of them, x, y, sx, sy: whence, t: s since it came down, below 0 it flies yet (below -air it has not left her)}. e.wepSt: '' | 'cry' while any of hers lie about |
 // 'fun' she laughs on her back | 'wail' she draws breath; e.wepCd: s till she weeps again; e.wepK: s in this state yet; e.wepJ: how cheerful she is, of e.wepNd. A foe that slipped: e.wepS: s it slides yet, e.wepUx, e.wepUy the way,
@@ -3270,7 +3375,7 @@ function enemySystem(s, dt) {
     if (ENEMIES[e.type].egg) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
     let dx = h.x - e.x, dy = h.y - e.y;
     // enemies left far behind wrap around to the front
-    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !e.gan && !(e.lapId > 0) && !e.mntSt && !(ENEMIES[e.type].rides && e.state) && !(ENEMIES[e.type].rank && e.state) && !(ENEMIES[e.type].mime && e.state) && !(ENEMIES[e.type].lode && e.state) && !(ENEMIES[e.type].lace && e.state) && !(ENEMIES[e.type].whistle && e.state) && !(ENEMIES[e.type].rink && e.state) && !(ENEMIES[e.type].stove && e.state) && !(ENEMIES[e.type].knife && e.state) && !e.jin && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way, a gaggle comes round as one)
+    if (!e.boss && !ENEMIES[e.type].thief && !ENEMIES[e.type].song && !ENEMIES[e.type].elk && !e.plg && !e.gan && !(e.lapId > 0) && !e.mntSt && !e.gspSt && !(ENEMIES[e.type].rides && e.state) && !(ENEMIES[e.type].rank && e.state) && !(ENEMIES[e.type].mime && e.state) && !(ENEMIES[e.type].lode && e.state) && !(ENEMIES[e.type].lace && e.state) && !(ENEMIES[e.type].whistle && e.state) && !(ENEMIES[e.type].rink && e.state) && !(ENEMIES[e.type].stove && e.state) && !(ENEMIES[e.type].knife && e.state) && !e.jin && (Math.abs(dx) > farX || Math.abs(dy) > farY)) {   // (a statue head stays put; an elk goes its own way, a gaggle comes round as one)
       e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
       dx = h.x - e.x; dy = h.y - e.y;
     }
@@ -3279,7 +3384,7 @@ function enemySystem(s, dt) {
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
     else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lapK > 0 || (e.lapId > 0 && d < CONFIG.elite.traits.lapta.keep) || !!e.mntSt || e.lshadeT > 0 || e.swimT > 0 || e.gstU > s.t || e.slmT > s.t || e.oxoT > s.t ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lapK > 0 || (e.lapId > 0 && d < CONFIG.elite.traits.lapta.keep) || !!e.mntSt || e.lshadeT > 0 || e.swimT > 0 || e.gstU > s.t || e.slmT > s.t || e.oxoT > s.t || e.gspRed > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -3293,6 +3398,8 @@ function enemySystem(s, dt) {
       * (e.pitUp > s.t ? CONFIG.chasm.spring : e.pitRush > s.t ? CONFIG.chasm.rush : 1)   // «Пропасть за спиной»: out of the pit, and angry
       * (e.mntRush > s.t ? CONFIG.elite.traits.mantle.rush : 1)   // Элита в мантии: along the carpet
       * (s.spud && s.spud.who === e.id ? CONFIG.spud.rush : 1)   // «Горячая картошка»: off to give it back
+      * (e.gspSt ? gspPace(e, CONFIG.elite.traits.gossip, d) : 1)   // Элита-сплетница: they listen, rush at him, or go back to her
+      * (e.trait === 'gossip' && s.gspL.length ? CONFIG.elite.traits.gossip.trudge : 1)   // and she whispers
       * (e.wepSt === 'cry' ? CONFIG.elite.traits.weep.trudge : 1)   // Элита-несмеяна: with her hands to her eyes
       * (e.trait === 'toy' ? toyPace(e) : 1)   // Заводная элита: as fast as her spring is wound
       * (s.knt && s.knt.st !== 'lost' ? (e.boss ? (1 + CONFIG.knt.meek) / 2 : CONFIG.knt.meek) : 1)   // «Кто кого перетянет»: they look on
@@ -3375,6 +3482,8 @@ function enemySystem(s, dt) {
       [vx, vy] = s.hatT > 0 && e.hatN === s.hatN ? hatRush(s, e, spd) : murkWander(s, e, dt, spd);   // (or under Шапка-невидимка)
     } else if (e.huskTo > 0 || e.huskHp > 0) {   // Элита-матрёшка: after an empty shell, or in one
       [vx, vy] = huskWalk(s, e, vx, vy, spd);
+    } else if (e.gspSt === 'back') {   // Элита-сплетница: back to tell her off
+      [vx, vy] = gspWalk(s, e, vx, vy, spd);
     } else if (e.dorTo > 0) {   // Элита-привратница: making for her door
       [vx, vy] = doorWalk(s, e, vx, vy, spd);
     } else if (def.moth) {
@@ -3634,17 +3743,18 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(def.rink && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !gspMeek(e) && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(def.rink && e.state) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
       const spring = e.state === 'ringrush';   // Седая волчица: and a wolf's when the pack springs at her howl (her doing, so hers in the tally)
-      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : pounce ? e.dmg * def.knife.spring.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.rollV > 0 ? e.dmg * CONFIG.giant.bite : e.rileT > 0 ? e.dmg * CONFIG.giant.madBite : e.dmg * (s.cuf && cufStrong(s, e) ? CONFIG.cuf.bite : 1), spring ? 'shewolf' : e.type) !== false) {
+      if (hurtHero(s, leap ? e.dmg * def.prowl.bite : pounce ? e.dmg * def.knife.spring.bite : run ? e.dmg * def.hear.bite : spring ? e.dmg * ENEMIES.shewolf.howl.bite : e.rollV > 0 ? e.dmg * CONFIG.giant.bite : e.rileT > 0 ? e.dmg * CONFIG.giant.madBite : e.dmg * (s.cuf && cufStrong(s, e) ? CONFIG.cuf.bite : 1) * (e.gspSt === 'mad' ? CONFIG.elite.traits.gossip.nip : 1), spring ? 'shewolf' : e.type) !== false) {
         if (s.cuf && cufStrong(s, e)) cufBite(s, e);   // «Цу-е-фа»
         if (spring) { s.packBites++; s.events.push('packbite'); }
         if (run) { s.moleBites++; s.events.push('molebite'); }
         if (e.rollV > 0) giantKnock(s, e);   // «Спящий великан»
         if (e.surgeT > 0) s.tabBites++;
+        if (e.gspSt === 'mad') s.gspBites++;   // Элита-сплетница
         if (def.gaggle) { s.gooseBites++; s.events.push('goosebite'); }
         if (def.gaze) s.crowBites++;
         if (def.skate) s.skateBites++;
@@ -12490,6 +12600,7 @@ function damageEnemy(s, e, dmg, nx, ny, kb) {
     * (e.quiltN > 0 ? 1 + CONFIG.hero.quilt.frail : 1)   // Лоскутница: under her quilt it can't see the blow coming
     * (e.seaF > s.t ? CONFIG.hero.sea.shell : 1)   // Море в бутылке: a figure of the sea has a hard shell
     * (e.toyEnd > s.t ? 1 + CONFIG.elite.traits.toy.frail : 1)   // Заводная элита: her spring broken, she's helpless
+    * (e.gspRed > 0 ? 1 + CONFIG.elite.traits.gossip.frail : 1)   // Элита-сплетница: she could sink through the ground
     * (e.wepSt === 'fun' ? 1 + CONFIG.elite.traits.weep.frail : 1)   // Элита-несмеяна: helpless with laughter
     * (e.frogT > 0 ? 1 + CONFIG.omen.iris.frail : 1)   // Радуга: a frog
     * (e.eglT > s.t ? 1 + CONFIG.omen.eagle.cage.frail : 1)   // Орёл или решка: in the cage
@@ -23686,6 +23797,7 @@ function loadRun(json) {
   for (const k of ['yearT', 'yearTurns', 'yearSpring']) s[k] = s[k] || 0;   // Колесо года: time since taken, seasons turned, health spring mended
   if (s.yearSeason === undefined) s.yearSeason = -1;
   for (const k of ['harvUps', 'harvThrows', 'harvHits', 'harvCuts', 'harvKills', 'harvDrops']) s[k] = s[k] || 0;   // Жница: sickles raised, thrown, cuts on the hero, foes cut, felled, dropped
+  s.gspL = s.gspL || []; for (const k of ['gspTill', 'gspN', 'gspGo', 'gspHeard', 'gspPicks', 'gspPlucks', 'gspTwists', 'gspSpoilt', 'gspBad', 'gspMad', 'gspBites', 'gspScolds', 'gspReds', 'gspCut', 'gspBest', 'gspKills']) s[k] = s[k] || 0;   // saves before Элита-сплетница
   s.wepPuds = s.wepPuds || []; if (s.wepUx === undefined) s.wepUx = 1; for (const k of ['wepT', 'wepUy', 'wepUp', 'wepOf', 'wepTill', 'wepRow', 'wepN', 'wepGo', 'wepMade', 'wepTrips', 'wepChain', 'wepSkids', 'wepBowls', 'wepBest', 'wepFun', 'wepGiggles', 'wepCalm', 'wepWails', 'wepHits', 'wepKills', 'wepDied']) s[k] = s[k] || 0;   // saves before Элита-несмеяна
   s.brsMen = s.brsMen || []; for (const k of ['brsFeet', 'brsFk', 'brsFx', 'brsFy']) s[k] = s[k] || 0; for (const k of ['brsN', 'brsGo', 'brsMade', 'brsWiped', 'brsAlive', 'brsFlat', 'brsRubs', 'brsOut', 'brsKills']) s[k] = s[k] || 0;   // saves before Элита-рисовальщица (C385)
   for (const k of ['skpN', 'skpTurns', 'skpBeats', 'skpHurt', 'skpJumps', 'skpKnots', 'skpHits', 'skpWhip', 'skpBest', 'skpBossed', 'skpKills']) s[k] = s[k] || 0;   // saves before Элита со скакалкой (C376)

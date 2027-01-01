@@ -137,7 +137,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 73' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 74' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 42,Дары элиты · 1 из 31' && evCodex.cards === 42 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 42,Дары элиты · 1 из 32' && evCodex.cards === 42 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -229,7 +229,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 31 && gifts.dark === 30 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 32 && gifts.dark === 31 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -1027,6 +1027,35 @@ const META = {
   });
   check('Элита с лаптой: подбрасывает мяч и бьёт в круг впереди героя, удары по ней вдвое слабее; из круга герой отбивает мяч сквозь её толпу, первый она возвращает, второй пропускает: теряет треть здоровья, стоит оглушённая, а мяч скачет по врагам, не больше восьми; упавший мяч подскакивает и ранит героя, если не отойти; сохранения целы',
     JSON.stringify(laptaCk) === '{"serve":"true/0/laptoss+lapbat0/out/1.3/29/94/true","guard":"true/true","first":"1/back/1/0.41/0/1/out/1/1.09/false laptoss+lapbat0+lapback0+laphit0+lapbat1","second":"2/1/28/true/4","pin":"0/7/true/0/true lapback1+laphit0+lapout+laphit0+laphit0+laphit1+laphit1+laphit2+laphit2+laphit3+laphit3","miss":"hop/1/true/1/9/0/0/true laptoss+lapbat0+lapland","dodge":"0/true/0","cut":"0/0/true/1/1/1/0/0.44/0","save":"1/1/true/0/0","cnt":"0,0,true","sign":true,"drawn":1}', JSON.stringify(laptaCk));
+  // Элита-сплетница: within 125 of him she strings tin cans from ear to ear through the crowd, and a word runs along, 0.6 s from one to the next; the foes on the thread listen and bite nobody. All who heard it as it was said rush at him in the end, × 2.3 as fast.
+  // He runs through the thread: it hums for 1.3 s, he can't be hurt for 0.8 s, and the word is garbled, once at each thread and three times at most; who hears it then goes back to her at once and takes 3.5% of her health (half as much again for each further
+  // garbling). Six in ten heard nonsense: she blushes for 3 s, blows half as heavy again, 8 gold. One who falls gives his can to the nearest, or the thread joins his neighbours; she falls, and the word runs on. Standing still he spoils nothing; fewer than three foes: no word
+  const gossipT = await game(() => {
+    const S = window.__sr, T = S.CONFIG.elite.traits.gossip, out = { err: '' }; let ev = [];
+    const mk = (seed = 5) => { const g = createGame(seed, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.props.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.stats.crit = -1; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n, x = 0, y = 0) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y, dash: false }); ev.push(...g.events.filter(v => /^gsp/.test(v))); g.events.length = 0; } };
+    const put = (g, x, y, type = 'slime') => { const o = S.spawnEnemy(g, type, x, y); o.speed = 0; o.dmg = 0; o.hp = o.maxHp = 1000; o.riseT = 0; o.wob = 0; return o; };
+    const rig = (n = 5, go = true) => { const g = mk(), h = g.hero, el = makeElite(g, put(g, h.x + 90, h.y, 'troll'), 'gossip'), m = el.id % 2 ? 1 : -1, F = []; for (let i = 1; i <= n; i++) F.push(put(g, h.x + Math.cos(m * i * 0.8) * 56, h.y + Math.sin(m * i * 0.8) * 56, 'skeleton')); h.moving = false; el.gspCd = 0; if (go) step(g, 1); return { g, h, el, F, P: g.gspL[0] }; };
+    const till = (g, f, n = 900) => { while (n-- > 0 && !f()) step(g, 1); }, heard = () => { const q = ev.map(v => v.slice(3)).join('+'); ev = []; return q; }, R = Math.round, sts = F => F.map(o => o.gspSt || '-').join();
+    const cross = (g, a, b) => { const h = g.hero, X = b.x - a.x, Y = b.y - a.y, l = Math.hypot(X, Y), nx = -Y / l, ny = X / l; h.x = (a.x + b.x) / 2 - nx * 6; h.y = (a.y + b.y) / 2 - ny * 6; step(g, 1); step(g, 14, nx, ny); };   // through the middle of the thread from `a` to `b`
+    { const { g, h, el, F, P } = rig(), q = [P.L.join() === F.map(o => o.id).join(), P.t.toFixed(2), sts(F), heard()]; F[0].dmg = 50; F[0].x = h.x + 3; F[0].y = h.y; const H = h.hp; step(g, 10); q.push(h.hp === H); F[0].x = h.x + 39; F[0].y = h.y - F[0].y > 0 ? h.y + 40 : h.y + 40; F[0].dmg = 0; till(g, () => P.i === 1); q.push(F[0].gspSt, F[0].gspH); const t = g.t; till(g, () => P.i === 2); q.push((g.t - t).toFixed(1));
+      till(g, () => !g.gspL.length); q.push(sts(F), g.gspMad, g.gspPlucks, el.gspCd, heard()); F[2].speed = 10; F[2].x = h.x - 100; F[2].y = h.y; const x0 = F[2].x; step(g, 30); q.push(((F[2].x - x0) / 5).toFixed(1)); step(g, 180); q.push(sts(F)); heard(); out.right = q.join('/'); }
+    { const { g, h, el, F, P } = rig(), G = g.gold; till(g, () => P.t > 0); heard(); cross(g, F[0], F[1]); const q = [P.hum[1] > 0.9, P.k, h.iframes > 0.5, g.gspPlucks, heard()]; till(g, () => P.i === 1); q.push(F[0].gspH); till(g, () => P.i === 2); q.push(P.k, F[1].gspSt, F[1].gspH); F[1].speed = 20; const d0 = Math.hypot(F[1].x - el.x, F[1].y - el.y); step(g, 12); q.push(Math.hypot(F[1].x - el.x, F[1].y - el.y) < d0 - 8); const hp = el.hp; F[1].x = el.x + el.r + 8; F[1].y = el.y; step(g, 1); q.push(((hp - el.hp) / el.maxHp * 100).toFixed(1), F[1].dazeT > 1, g.gspScolds); heard();
+      cross(g, F[2], F[3]); till(g, () => P.k > 1); q.push(P.k); till(g, () => P.i === 4); q.push(F[3].gspH); const h2 = el.hp; F[3].x = el.x + el.r + 8; F[3].y = el.y; step(g, 1); q.push(((h2 - el.hp) / el.maxHp * 100).toFixed(1)); till(g, () => !g.gspL.length); q.push(el.gspRed > 2.9, g.gold - G, g.gspReds, g.gspBest, F[0].gspSt, heard().split('+').slice(-3).join('+')); const h3 = el.hp; for (let i = 0; i < 40; i++) damageEnemy(g, el, 10, 0, 0, 0); q.push(((h3 - el.hp) / 400).toFixed(1)); el.speed = 30; const ex = el.x; el.dmg = 50; h.iframes = 0; h.x = el.x - 4; h.y = el.y; const H = h.hp; step(g, 30); q.push(el.x === ex, h.hp === H); step(g, 170); q.push(el.gspRed); heard(); out.wrong = q.join('/'); }
+    { const { g, h, F, P } = rig(), b = put(g, F[2].x + 12, F[2].y, 'skeleton'); killEnemy(g, F[2]); step(g, 1); const q = [P.L[2] === b.id, b.gspSt, g.gspPicks, P.L.length]; killEnemy(g, F[3]); step(g, 1); q.push(P.L.length, P.L[3] === F[4].id, P.hum.length, P.sd.length, P.at.length); heard(); out.fell = q.join('/'); }
+    { const { g, h, el, F, P } = rig(); till(g, () => P.i === 2); killEnemy(g, el); step(g, 1); const q = [g.gspL.length]; cross(g, F[2], F[3]); till(g, () => P.i === 3); q.push(F[2].gspSt || '-', F[2].dazeT > 1); till(g, () => !g.gspL.length); q.push(sts(F), g.gspReds, g.gspSpoilt); heard(); out.her = q.join('/'); }
+    { const { g, h, F, P } = rig(); till(g, () => P.t > 0); heard(); F[0].x = h.x + 30; F[1].x = h.x + 30; F[0].y = h.y - 30; F[1].y = h.y + 30; step(g, 2); F[0].x = F[1].x = h.x - 30; step(g, 2); const q = [g.gspPlucks]; F[0].x = F[1].x = h.x + 20; step(g, 2); h.x += 30; step(g, 2, 0.5); q.push(g.gspPlucks); const two = rig(2), far = rig(5, false); far.h.x -= 60; step(far.g, 2); q.push(two.g.gspGo, far.g.gspGo); heard(); out.none = q.join('/'); }
+    { const { g, h, F, P } = rig(); till(g, () => P.i === 1); cross(g, F[1], F[2]); const q = loadRun(saveRun(g)), A = q.gspL[0], z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^gsp/.test(k)) delete (z.s || z)[k]; const o = loadRun(JSON.stringify(z)); step(q, 60); step(g, 60); heard(); out.save = [JSON.stringify(A.L) === JSON.stringify(P.L), q.gspHeard === g.gspHeard, q.enemies.filter(e => e.gspSt).length === g.enemies.filter(e => e.gspSt).length, o.gspN, o.gspL.length, o.gspTill].join('/'); }
+    const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'gossip') cnt[ty]++; e.dead = true; } }
+    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('gossip', 2)); out.pics = [S.renderer.sprite('gspshawl', 1).width, S.renderer.sprite('gspcan', 1).width, S.renderer.sprite('gspword', 6).width, S.renderer.sprite('gspmark', 1).width].join();
+    { const seen = new Set(), { g, h, el, F, P } = rig(6), look = n => { for (let i = 0; i < n; i++) { step(g, 3); g.enemies.forEach(e => seen.add(e.gspSt || (e.gspRed > 0 ? 'red' : '-'))); S.renderer.draw(g, null, 0.5, 0); } }; try { look(20); cross(g, F[1], F[2]); look(20); F[3].speed = 20; cross(g, F[4], F[5]); look(70); el.gspCd = 0; F.forEach(o => { o.dazeT = 0; o.gspSt = ''; }); look(90); } catch (x) { out.err += x.message; } out.drawn = [...seen].sort().join(); heard(); } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
+    return out;
+  });
+  check('Элита-сплетница: шепчет по верёвочке с банками, слово бежит от уха к уху, слушатели не кусаются; услышали верно — бросаются разом; герой пробежал сквозь верёвочку — слово переврали, и услышавшие идут ругать её, каждый отнимает здоровье, чем нелепее слово, тем больше; переврали почти всем — краснеет, стоит и даёт золото; упавшую банку подхватывает сосед; без неё слово бежит дальше; стоя на месте ничего не испортить; забег сохраняется',
+    JSON.stringify(gossipT) === '{"err":"","right":"true/-0.70/hear,hear,hear,hear,hear/go/true/told/0/0.6/mad,mad,mad,mad,mad/5/0/7.983333333333333/ear0+ear1+ear2+ear3+ear4+charge/2.3/-,-,-,-,-","wrong":"true/0/true/1/pluck/0/1/back/1/true/3.5/true/1/2/2/5.3/true/8/1/4/mad/wrong4+charge+red/1.5/true/true/0","fell":"true/hear/1/5/4/true/4/4/8","her":"1/told/false/mad,mad,mad,-,-/0/1","none":"0/1/0/0","save":"true/true/true/0/0/0","cnt":"0,true,true","sign":true,"pics":"31,13,21,14","drawn":"-,back,hear,mad,red,told"}', JSON.stringify(gossipT));
+
   // Элита-несмеяна: within 115 of him she weeps, four great tears 0.3 s apart come down 46 from him all about and lie as puddles for 7 s; a plain foe that treads in one goes over, lies 1.3 s, slides on 26, loses 10% and takes one more along,
   // keeps its feet for 2 s after; elites, guardians and those on the wing do not. He slips too: 0.45 s straight on whatever the stick says, bowling over whoever is in the way, then 1.2 s of grip; a dash carries him over. Each foe down cheers her by 1, his slip by 3;
   // with 9 and one more every two minutes she laughs: a quarter of her health gone, 4 s on her back, blows half as heavy again, foes within 85 laugh 2.2 s, 8 gold. The puddles dry first: with half of it she only sniffs, with less she howls in 1.1 s, 72 round
@@ -12251,6 +12280,7 @@ const META = {
   const covered = await game(async () => {
     const g = window.__sr.game, c = document.getElementById('screen'), sleep = ms => new Promise(r => setTimeout(r, ms));
     const goldRows = () => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, ys = []; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 207 && d[i + 2] === 90) ys.push(Math.floor(i / 4 / c.width)); return ys; };
+    for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] += 4;   // no map event starts or ends meanwhile
     const keep = g.pickups.slice(); g.pickups.length = 0;
     const toast = document.getElementById('toast'); for (let i = 0; i < 40 && !toast.hidden; i++) nextToast();   // whatever pop-ups and banner are up go first
     document.getElementById('banner').hidden = true; coverMark();

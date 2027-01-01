@@ -12215,6 +12215,86 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Элита-сплетница (gspStep, gspSystem in core.js). `gspGround`: the thread's shadow and, by the thread the word is on, where to run through; `gspAir`: the thread from ear to ear, the cans, the word in its bubble, «!» and «?!» over
+  // heads, and `gspFx`; `gspGear`: her kerchief, her can, her whisper, her burning cheeks
+  const gspWord = (P, k) => k ? 1 + (P.id * 3 + k * 2) % 6 : 0;
+  const gspSize = e => { const sp = SP[e.spr || ENEMIES[e.type].sprite][0], k = e.elite ? eliteScale(e.spr || ENEMIES[e.type].sprite) * (e.grow || 1) : 1; return [sp.w * k, sp.h * k, k]; };
+  const gspEar = (e, X, Y) => { const [, h, k] = gspSize(e); return [X(e.x), Y(e.y) - h / 2 - (k - 1) * 4 + h * 0.36]; };
+  function gspPath(s, P, X, Y) {   // the ears along the thread, from where the word is: [x, y, foe, is the can there yet]
+    const T = CONFIG.elite.traits.gossip, n = P.t < 0 ? Math.floor((P.t + P.L.length * T.lay + T.wait) / T.lay) : 99, w = P.i ? null : s.enemies.find(o => o.id === P.of && !o.dead), A = [w ? gspEar(w, X, Y) : [X(P.sx), Y(P.sy) - 5]];
+    for (let j = P.i; j < P.L.length; j++) { const o = s.enemies.find(q => q.id === P.L[j] && !q.dead); if (!o) break; const [x, y] = gspEar(o, X, Y); A.push([x, y, o, j < n, P.hum[j]]); } return A;
+  }
+  const gspAt = (a, b, q, sag) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q + Math.sin(q * Math.PI) * sag];
+  function gspLine(s, a, b, hum, near) {   // taut with a little sag; plucked, it swings and glows
+    const T = CONFIG.elite.traits.gossip, d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.ceil(d / 2)), nx = -(b[1] - a[1]) / (d || 1), ny = (b[0] - a[0]) / (d || 1), A = hum > 0 ? 7 * Math.min(1, hum / T.hum * 1.4) : 0, c = hum > 0 ? '#e0b0ff' : near ? '#fff2b0' : '#f4f8ff';
+    for (const pass of [0, 1]) for (let i = 0; i <= n; i++) {
+      const q = i / n, [x0, y0] = gspAt(a, b, q, 4), v = A ? Math.sin(q * Math.PI) * Math.sin(q * 11 + s.t * 46) * A : 0, x = Math.round(x0 + nx * v), y = Math.round(y0 + ny * v);
+      l.fillStyle = pass ? (i % 4 === 3 ? '#9ab0d0' : c) : '#1c1830'; if (pass) l.fillRect(x, y, 2, hum > 0 || near ? 2 : 1); else l.fillRect(x - 1, y - 1, 4, 4);
+    }
+  }
+  function gspGround(s, X, Y) {
+    const T = CONFIG.elite.traits.gossip;
+    for (const P of s.gspL) {
+      const A = gspPath(s, P, X, Y); let soon = -1;
+      for (let j = 1; j < A.length; j++) if (A[j][3]) {
+        const a = A[j - 1], b = A[j], off = 12, d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / 5); l.fillStyle = 'rgba(10,8,30,0.34)';
+        for (let i = 1; i < n; i++) { const [x, y] = gspAt(a, b, i / n, 0); l.fillRect(Math.round(x) - 1, Math.round(y + off), 3, 2); }
+        if (soon < 0 && !(A[j][4] > 0) && P.k < T.silly && !(j === 1 && P.g === P.L[P.i])) soon = j;
+      }
+      if (soon > 0) {   // here he can still spoil it: a dashed path across the thread
+        const a = A[soon - 1], b = A[soon], [x, y] = gspAt(a, b, 0.5, 0), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, m = (X(s.hero.x) - x) * nx + (Y(s.hero.y) - y) * ny > 0 ? -1 : 1;
+        for (let i = -2; i <= 2; i++) { const q = ((s.t * 2.2) % 1 + i) * 8 * m, px = Math.round(x + nx * q), py = Math.round(y + 12 + ny * q); l.globalAlpha = 0.95 - Math.abs(q) / 26; for (let w = 0; w < 4; w++) for (const g of [-1, 1]) { const u = Math.round(px + (b[0] - a[0]) / d * w * 2 * g - nx * w * 1.6 * m), v = Math.round(py + (b[1] - a[1]) / d * w * 2 * g - ny * w * 1.6 * m); l.fillStyle = '#3a2408'; l.fillRect(u - 1, v - 1, 4, 4); } for (let w = 0; w < 4; w++) for (const g of [-1, 1]) { const u = Math.round(px + (b[0] - a[0]) / d * w * 2 * g - nx * w * 1.6 * m), v = Math.round(py + (b[1] - a[1]) / d * w * 2 * g - ny * w * 1.6 * m); l.fillStyle = '#ffe27a'; l.fillRect(u, v, 2, 2); } } l.globalAlpha = 1;
+      }
+    }
+  }
+  function gspGear(s, a, sx, top, dw, dh, k, flip, ice) {
+    const [ox, hy] = wepHead(a, k), dir = flip ? -1 : 1, x = Math.round(sx + dir * ox), y = Math.round(top + hy), P = s.gspL.find(q => q.of === a.id), red = a.gspRed > 0;
+    spr('gspshawl', !ice && (P || red) && Math.floor(s.t * 9) % 2 ? 1 : 0, x, y + 5 + (red ? 3 : 0), false);
+    if (ice) return;
+    if (red) {   // her cheeks burn, steam goes up
+      const w = Math.floor(s.t * 10) % 2; for (const m of [-1, 1]) { l.fillStyle = w ? '#ff5a4a' : '#ff8a6a'; l.fillRect(x + m * 6 - 2, y + 15, 5, 4); l.fillStyle = '#ffd0c0'; l.fillRect(x + m * 6 - 1, y + 15, 2, 1); }
+      for (let i = 0; i < 6; i++) { const q = (s.t * 1.4 + i / 6) % 1, m = i % 2 ? 1 : -1; l.globalAlpha = 0.8 * (1 - q); l.fillStyle = '#fff0f0'; const r = 2 + Math.round(q * 4); l.fillRect(Math.round(x + m * (13 + q * 9)) - (r >> 1), Math.round(y + 8 - q * 18), r, r); } l.globalAlpha = 1; return;
+    }
+    if (P && !P.i) for (let i = 0; i < 3; i++) { const q = (s.t * 2.4 + i / 3) % 1; l.globalAlpha = 1 - q; l.fillStyle = '#ffffff'; l.fillRect(Math.round(x + dir * (11 + q * 12)), Math.round(y + 15 + (i - 1) * (3 + q * 5)), 3, 1); l.globalAlpha = 1; }
+  }
+  function gspAir(s, X, Y) {
+    const T = CONFIG.elite.traits.gossip;
+    for (const P of s.gspL) {
+      const A = gspPath(s, P, X, Y);
+      for (let j = 1; j < A.length; j++) if (A[j][3]) gspLine(s, A[j - 1], A[j], A[j][4], j === 1 && P.t > 0);
+      for (let j = 0; j < A.length; j++) { if (j && !A[j][3]) continue; const q = A[j + 1] || A[j - 1]; if (!q) continue; const f = (q[0] > A[j][0]) === !!A[j + 1] ? 1 : 0, young = j && P.t < 0 ? Math.max(0, 1 - (P.t + P.L.length * T.lay + T.wait - (P.i + j) * T.lay) / 0.15) : 0; spr('gspcan', f ? 0 : 1, Math.round(A[j][0] + (f ? 3 : -3)), Math.round(A[j][1] - young * 8), false); }
+      if (A.length > 1 && A[1][3] && P.t > 0) {   // the word itself
+        const q = P.q, [x, y] = gspAt(A[0], A[1], q, 4), up = Math.abs(Math.sin(s.t * 9)) * 2;
+        for (let i = 1; i < 5; i++) { const u = q - i * 0.07; if (u < 0) break; const [tx, ty] = gspAt(A[0], A[1], u, 4); l.fillStyle = P.k ? '#c080ff' : '#ff7a6a'; l.globalAlpha = 1 - i * 0.2; l.fillRect(Math.round(tx) - 1, Math.round(ty) - 1, 4, 4); } l.globalAlpha = 1; spr('gspword', gspWord(P, P.k), Math.round(x), Math.round(y - 14 - up), false);
+      }
+    }
+    for (const e of s.enemies) {
+      if (e.dead || e.under || !e.gspSt) continue;
+      const [, h] = gspSize(e), x = Math.round(X(e.x)), y = Math.round(Y(e.y) - h / 2), b = Math.abs(Math.sin(s.t * 12 + e.phase)) * 3;
+      if (e.gspSt === 'mad') spr('gspmark', 0, x, Math.round(y - 8 - b), false);
+      else if (e.gspSt === 'back') spr('gspmark', 1, x, Math.round(y - 8 - b), false);
+      else if (e.gspSt === 'told') { l.fillStyle = '#1c1830'; l.fillRect(x - 3, y - 8, 7, 5); l.fillStyle = '#ff6a5a'; l.fillRect(x - 2, y - 7, 5, 3); }
+    }
+    for (const f of s.fx) if (f.type.startsWith('gsp')) gspFx(s, f, X, Y);
+  }
+  function gspFx(s, f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y), ring = (r, w, c, y0 = y) => { if (r * e < 2) return; l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y0, r * e, r * e * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; l.lineWidth = 1; };
+    if (f.type === 'gsppluck') {   // the thread springs off him both ways
+      ring(20, 3, '#e0b0ff'); for (let i = 0; i < 10; i++) { const m = i % 2 ? 1 : -1, d = (6 + (i >> 1) * 6) * e * 1.3, v = Math.sin(i * 2.1 + f.t * 40) * 5 * (1 - q), u = Math.round(x + f.ux * d * m - f.uy * v), w = Math.round(y - 6 + f.uy * d * m + f.ux * v); l.globalAlpha = 1 - q; l.fillStyle = '#2a1850'; l.fillRect(u - 2, w - 2, 6, 6); l.fillStyle = i % 3 ? '#ffffff' : '#d08aff'; l.fillRect(u - 1, w - 1, 4, 4); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'gsptwist') {   // the letters fly out of order
+      const C = ['#ffd23c', '#7cffb0', '#ff8ac0', '#8ad0ff']; ring(26, 4, '#9a5ae0', y - 12); ring(17, 2, '#ffffff', y - 12);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + e * 2.6, r = (8 + 20 * hash(f.seed, i)) * e, u = Math.round(x + Math.cos(a) * r), v = Math.round(y - 12 + Math.sin(a) * r * 0.85 - Math.sin(q * Math.PI) * 8), g = i % 3; l.globalAlpha = Math.min(1, (1 - q) * 2.5); l.fillStyle = '#1c1030'; l.fillRect(u - 3, v - 3, 7, 7); l.fillStyle = C[i % 4]; if (g === 0) { l.fillRect(u - 2, v - 2, 5, 1); l.fillRect(u, v - 2, 1, 5); } else if (g === 1) { l.fillRect(u - 2, v - 2, 1, 5); l.fillRect(u + 2, v - 2, 1, 5); l.fillRect(u - 2, v, 5, 1); } else { l.fillRect(u - 2, v - 2, 5, 1); l.fillRect(u - 2, v + 2, 5, 1); l.fillRect(u - 2, v - 2, 1, 5); } } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'gsphear') { ring(13, 2, f.k ? '#c080ff' : '#ff7a6a', y - 6); return; }
+    if (f.type === 'gspshout') { const c = f.k ? '#c080ff' : '#ff5a4a'; for (let j = 0; j < 3; j++) { const r = (16 + j * 14) * e; l.globalAlpha = 1 - q; l.strokeStyle = j % 2 ? '#ffffff' : c; l.lineWidth = 3; for (const m of [0, Math.PI]) { l.beginPath(); l.ellipse(x, y - 6, r, r, 0, m - 0.7, m + 0.7); l.stroke(); } } l.globalAlpha = 1; l.lineWidth = 1; return; }
+    if (f.type === 'gspscold') {   // a jagged star, and a word in it
+      const r = (10 + 3 * f.k) * (q < 0.25 ? q * 4 : 1), sh = Math.round(Math.sin(f.t * 60) * 2 * (1 - q)); l.globalAlpha = Math.min(1, (1 - q) * 3);
+      for (const [o, c] of [[3, '#2a1030'], [0, '#ffe27a']]) { l.fillStyle = c; l.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + f.seed, d = (i % 2 ? r * 0.58 : r) + o; l.lineTo(x + sh + Math.cos(a) * d, y - 8 + Math.sin(a) * d); } l.closePath(); l.fill(); } spr('gspmark', 0, Math.round(x + sh), Math.round(y - 8), false); l.globalAlpha = 1; return;
+    }
+    if (f.type === 'gspred') { ring(44, 5, '#ff5a4a', y - 6); ring(32, 2, '#ffd0c0', y - 6); for (let i = 0; i < 14; i++) { const a = i * 2.39996, d = 40 * e * (0.4 + 0.6 * hash(i, 5)), z = Math.sin(q * Math.PI) * 24, u = Math.round(x + Math.cos(a) * d), v = Math.round(y + Math.sin(a) * d * 0.8 - z); l.globalAlpha = Math.min(1, (1 - q) * 3); l.fillStyle = '#7a4208'; l.fillRect(u - 3, v - 3, 6, 7); l.fillStyle = Math.floor(q * 14 + i) % 3 ? '#ffd23c' : '#fff6c8'; l.fillRect(u - 2, v - 2, 4, 5); } l.globalAlpha = 1; }
+  }
+
   // Элита-несмеяна (wepStep, wepSystem, wepAct in core.js). `wepGround`: her tears on the ground, and where the next will fall, the ring of her howl; `wepGear`: her kokoshnik, the streams from her eyes; `wepLying`: on her
   // back, kicking with laughter; `wepAir`: a tear on its way, «ХА-ХА» over all who laugh; `wepFx`: splashes, heels in the air, the howl; `wepSigns`: over her head how merry she is; `wepHero`: he skids on his back
   const WEP_C = ['#0e2c5e', '#2a78d8', '#6ab8ff', '#d4f0ff'], wepFoot = CONFIG.bog.foot * PPU;
@@ -13523,7 +13603,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const BOUND_S = 0.5;   // one bound of a foe sent on by the tabor (its `surge`) or let out from under a wrong thimble, s
-const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130,210', rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -13545,6 +13625,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    gossip:   ['#ff6a8a', ['.111.', '11111', '.111.', '.1...', '1....']],   // a bubble with a word in it
     weep:     ['#7cc4ff', ['11.11', '.1.1.', '.....', '.111.', '1...1']],   // a crying face
     brush:    ['#ff8ad0', ['.111.', '.111.', '..1..', '11111', '.1.1.']],   // a little man
     rope:     ['#ffd24a', ['.111.', '1...1', '1.1.1', '1.1.1', '1...1']],   // somebody under a rope
@@ -14361,6 +14442,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     for (const G of s.thbs) thbGround(s, G, X, Y);   // Элита-напёрсточница
     if (s.brsN) brsGround(s, X, Y);   // Элита-рисовальщица
     if (s.wepN) wepGround(s, X, Y);   // Элита-несмеяна
+    if (s.gspL.length) gspGround(s, X, Y);   // Элита-сплетница
     if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpGround(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) stlGround(s, e, X, Y);   // Элита на ходулях
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
@@ -16268,6 +16350,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         } else
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         if (tr === 'mantle' && !a.mntOff) mntCollar(sx, top, dw, dh);
+        if (tr === 'gossip') gspGear(s, a, sx, top, dw, dh, k, flip, ice);
         if (tr === 'weep' && a.wepSt !== 'fun') wepGear(s, a, sx, top, dw, dh, k, flip, ice);
         if (bk > 0 && a.blnSt !== 'kick' && a.blnSt !== 'zip') blnSkin(s, a, sx, top, dw, dh, bD);
         l.globalAlpha = 1;
@@ -17338,6 +17421,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.thbN) for (const f of s.fx) if (f.type.startsWith('thb')) thbFx(s, f, X, Y);   // Элита-напёрсточница
     if (s.brsN) brsAir(s, X, Y);   // Элита-рисовальщица
     if (s.wepN) wepAir(s, X, Y);   // Элита-несмеяна
+    if (s.gspN) gspAir(s, X, Y);   // Элита-сплетница
     if (s.skpN) { for (const e of s.enemies) if (e.skpSt && !e.dead) skpAir(s, e, X, Y); for (const f of s.fx) if (f.type.startsWith('skp')) skpFx(s, f, X, Y); }   // Элита со скакалкой
     if (s.stlN) for (const f of s.fx) if (f.type.startsWith('stl')) stlFx(s, f, X, Y);   // Элита на ходулях
     if (s.mntN) { for (const e of s.enemies) if (!e.dead && e.mntSt) mntOver(s, e, X, Y); for (const f of s.fx) if (f.type === 'mntslip' || f.type === 'mntpull' || f.type === 'mntdrop') mntFx(f, X, Y); }   // Элита в мантии
@@ -17608,6 +17692,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        if (s.gspL.length) for (const P of s.gspL) { const A = gspPath(s, P, X, Y); for (let j = 1; j < A.length; j++) { const [x, y] = gspAt(A[j - 1], A[j], j === 1 && P.t > 0 ? P.q : 0.5, 0); light(x, y, j === 1 ? 46 : 30, j === 1 ? 0.95 : 0.6); } }   // Элита-сплетница
         if (s.wepN) { for (const p of s.wepPuds) if (p.t > 0) light(X(p.x), Y(p.y), 40, 0.75); for (const e of s.enemies) if (e.wepSt && !e.dead) light(X(e.x), Y(e.y), e.wepSt === 'fun' ? 80 : 56, 0.9); }   // Элита-несмеяна
         if (s.brsN) { for (const m of s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); for (const e of s.enemies) if (e.brsSt === 'flat' && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица
         if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) { const T = CONFIG.elite.traits.rope; for (const m of [-1, -0.5, 0, 0.5, 1]) light(X(e.skpX + e.skpUx * T.half * m), Y(e.skpY + e.skpUy * T.half * m) - (Math.abs(m) === 1 ? 4 : 14), 34, 0.55); }   // Элита со скакалкой: the whole of the rope

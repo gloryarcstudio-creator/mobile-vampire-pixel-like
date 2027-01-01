@@ -111,6 +111,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (s.gspL == null) s.gspL = new List<GspLine>();
+            if (double.IsNaN(s.gspN)) { s.gspTill = 0; s.gspN = 0; s.gspGo = 0; s.gspHeard = 0; s.gspPicks = 0; s.gspPlucks = 0; s.gspTwists = 0; s.gspSpoilt = 0; s.gspBad = 0; s.gspMad = 0; s.gspBites = 0; s.gspScolds = 0; s.gspReds = 0; s.gspCut = 0; s.gspBest = 0; s.gspKills = 0; }   // saves before Элита-сплетница (C403)
             if (s.wepPuds == null) s.wepPuds = new List<WepPud>();
             if (double.IsNaN(s.wepN)) { s.wepUx = 1; s.wepT = 0; s.wepUy = 0; s.wepUp = 0; s.wepOf = 0; s.wepTill = 0; s.wepRow = 0; s.wepN = 0; s.wepGo = 0; s.wepMade = 0; s.wepTrips = 0; s.wepChain = 0; s.wepSkids = 0; s.wepBowls = 0; s.wepBest = 0; s.wepFun = 0; s.wepGiggles = 0; s.wepCalm = 0; s.wepWails = 0; s.wepHits = 0; s.wepKills = 0; s.wepDied = 0; }   // saves before Элита-несмеяна (C394)
             if (s.brsMen == null) s.brsMen = new List<BrsMan>();

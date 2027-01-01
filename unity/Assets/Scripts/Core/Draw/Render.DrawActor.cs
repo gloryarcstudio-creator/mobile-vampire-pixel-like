@@ -910,6 +910,7 @@ namespace Twilight.Core
             } else
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
             if (tr == "mantle" && !a.mntOff) mntCollar(sx, top, dw, dh);
+            if (tr == "gossip") gspGear(s, a, sx, top, dw, dh, k, eflip, ice);
             if (tr == "weep" && a.wepSt != "fun") wepGear(s, a, sx, top, dw, dh, k, eflip, ice);
             if (bk > 0 && a.blnSt != "kick" && a.blnSt != "zip") blnSkin(s, a, sx, top, dw, dh, bD);
             l.globalAlpha = 1;

@@ -737,6 +737,7 @@ namespace Twilight.Core
         foreach (var G in s.thbs) thbGround(s, G, X, Y);   // Элита-напёрсточница
         if (T(s.brsN)) brsGround(s, X, Y);   // Элита-рисовальщица
         if (T(s.wepN)) wepGround(s, X, Y);   // Элита-несмеяна
+        if (s.gspL.Count > 0) gspGround(s, X, Y);   // Элита-сплетница
         if (T(s.skpN)) foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) skpGround(s, e, X, Y);   // Элита со скакалкой
         if (T(s.stlN)) foreach (var e in s.enemies) if (T(e.stlSt) && !e.dead) stlGround(s, e, X, Y);   // Элита на ходулях
         foreach (var k in s.doors) doorGround(s, k, X, Y);   // Элита-привратница

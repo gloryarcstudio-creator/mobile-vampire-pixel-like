@@ -12458,6 +12458,45 @@ function mkBrsman(k, f) {
   for (const [x, y] of [[9, 5], [9, 6], [14, 5], [14, 6], [12, 7], [12, 8], [9, 9], [10, 10], [11, 10], [12, 10], [13, 10], [14, 9]]) PF.px(p, x, y + b, BRSINK);   // dot, dot, comma, a crooked smile
   return PF.outline(p);
 }
+// Элита-сплетница: `gspshawl`, her flowered kerchief, the ends knotted on the crown (1: they twitch); `gspcan`, a tin can on a thread (0 to the left ear, 1 to the right); `gspword0…6`, the word in its bubble: as it was said, «Catch him!», a sword, and what
+// people make of it: a fish, a felt boot, a samovar, a cabbage, a duck, a mushroom; `gspmark`, over a head: 0 «!», 1 «?!»
+function mkGspshawl(f) {
+  const p = PF.create(31, 23), dot = (x, y, c) => PF.px(p, x, y, c), C = ['#8c1230', '#c81e44', '#ee4a62', '#ff9aa0'];
+  for (let y = 7; y < 22; y++) for (let x = 2; x < 29; x++) {   // round the head, open at the face
+    const u = (x - 15) / 12.4, v = (y - 17) / 10.2; if (u * u + v * v > 1 || (y > 16 && Math.abs(x - 15) < 7 + (y - 17) * 0.3)) continue;
+    dot(x, y, v > 0.1 || Math.abs(u) > 0.86 ? C[0] : u + v * 0.8 < -0.72 ? C[3] : u + v < -0.35 ? C[2] : C[1]);
+  }
+  for (let i = 0; i < 9; i++) for (const m of [-1, 1]) for (let w = 0; w < 4 - (i > 5 ? i - 5 : 0); w++) { const x = 15 + m * (1 + i), y = 7 - Math.round(i * (f && m > 0 ? 0.35 : 0.62)) + w; dot(x, y, w === 0 ? C[2] : w === 3 ? C[0] : C[1]); }   // the two ends
+  for (let y = 5; y < 10; y++) for (let x = 13; x < 18; x++) if (Math.hypot(x - 15, y - 7) < 2.7) dot(x, y, x + y < 21 ? C[3] : C[1]);
+  for (const [x, y, c] of [[8, 13, '#ffe27a'], [15, 12, '#fff4dc'], [22, 13, '#ffe27a'], [5, 18, '#8ae0a0'], [25, 18, '#8ae0a0']]) { dot(x, y, c); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) dot(x + a, y + b, c === '#ffe27a' ? '#ff8a3c' : c === '#8ae0a0' ? '#3aa864' : '#ffb0c8'); }
+  return PF.outline(p);
+}
+function mkGspcan(f) {
+  const p = PF.create(13, 11), X = x => f ? 12 - x : x, dot = (x, y, c) => PF.px(p, X(x), y, c);
+  for (let y = 1; y < 10; y++) for (let x = 2; x < 11; x++) { if ((y === 1 || y === 9) && (x < 3 || x > 9)) continue; dot(x, y, x < 4 ? (y < 4 ? '#4a5470' : '#2a3048') : x < 5 || x === 10 ? '#dfe8f4' : x < 9 ? (y < 4 ? '#ff8a5a' : y > 7 ? '#a0301c' : '#e0502c') : '#aab8cc'); }
+  for (let x = 5; x < 9; x++) { dot(x, 5, '#ffe9a8'); if (x % 2) dot(x, 4, '#ffe9a8'); } dot(11, 5, '#fff8e0');
+  return PF.outline(p);
+}
+const GSP_ART = [
+  ['..........w', '.........ww', '........www', '.......www.', '......www..', 'k....www...', 'kk..www....', '.kkwww.....', '..kkw......', '.bkkk......', 'bb..kk.....'],
+  ['...........', '....sss....', '...sssss..d', '..ssswsssdd', '.skssswssd.', 'ssssssswsd.', '.sssssswsd.', '..ssswsssdd', '...sssss..d', '....sss....', '...........'],
+  ['..gggg.....', '..rrrr.....', '..gggg.....', '..gGgg.....', '..gGgg.....', '..gGggg....', '..gGgggggg.', '..ggggggggg', '..gggggrggg', '..ggggggggg', '...ggggggg.'],
+  ['....yy.....', '...oooo....', '..oYoooo...', '.ooYooooo..', 'h.oYoooo.h.', '.ooYooookkk', '.ooYooook..', '..ooooook..', '...oooo....', '..oooooo...', '.oo....oo..'],
+  ['...ccc.....', '..cCCCcc...', '.cCLCCCCc..', 'cCLCcCCcCc.', 'cCCcCCcCCcc', 'cCcCCCcCCCc', 'cCCcCCCcCCc', '.cCCcccCCc.', '.ccCCCCCc..', '...cccc....', '...........'],
+  ['....yyy....', '...yyyyy...', '...ykyyyoo.', '...yyyyyo..', '....yyy....', 'y...yyy....', 'yyyyyyyyy..', 'yyYYYYyyyy.', '.yyYYYyyyy.', '..yyyyyyy..', '...o..o....'],
+  ['...rrrrr...', '..rrwrrrr..', '.rrrrrrwrr.', '.rwrrrrrrr.', 'rrrrrwrrrrr', 'rrrrrrrrrwr', '.ttttttttt.', '....ttt....', '....ttt....', '....tttt...', '...ttttt...']];
+const GSP_COL = { w: '#f4fbff', k: '#2c1a30', b: '#8a4a1c', s: '#5aa8d8', d: '#2f6ea4', g: '#9a8f8a', G: '#c8beb6', r: '#e0323c', y: '#ffd23c', Y: '#ffef9a', o: '#f08a2c', h: '#7a4208', c: '#3f8f3a', C: '#8fd06a', L: '#dcf7b8', t: '#f4e4c0' };
+function mkGspword(k) {
+  const p = PF.create(21, 22), E = k ? '#9a5ae0' : '#e0284a', B = k ? '#f4ecff' : '#fff2ec', dot = (x, y, c) => PF.px(p, x, y, c);
+  for (let y = 0; y < 17; y++) for (let x = 0; x < 21; x++) { const u = Math.abs(x - 10), v = Math.abs(y - 8), q = Math.hypot(Math.max(0, u - 5), Math.max(0, v - 3)); if (q < 5.4) dot(x, y, q > 3.9 || u > 9 || v > 7 ? E : B); }
+  for (let i = 0; i < 5; i++) for (let x = 8 - i * 0.3; x < 13 - i * 1.3; x++) dot(Math.round(x), 16 + i, i < 4 && x > 8.5 - i * 0.3 && x < 11.5 - i * 1.3 ? B : E);
+  GSP_ART[k].forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') dot(x + 5, y + 3, c === 'w' && !k ? (x + y > 11 ? '#8aa6c8' : '#5a6e94') : GSP_COL[c]); }));
+  return PF.outline(p);
+}
+function mkGspmark(f) {
+  const p = PF.create(f ? 14 : 7, 13), L = f ? ['.ppp....rr', 'pp.pp...rr', 'pp.pp...rr', '...pp...rr', '..pp....rr', '..pp....rr', '..........', '..pp....rr', '..pp....rr'] : ['rrr', 'rrr', 'rrr', 'rrr', 'rrr', '.r.', '...', 'rrr', 'rrr'];
+  L.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(p, 2 + x, 2 + y, y < 1 ? '#ffffff' : c === 'p' ? '#d08aff' : '#ff4a3c'); })); return PF.outline(p);
+}
 // Элита-несмеяна: `wepkok`, a princess's kokoshnik (0 as she walks, 1 it glitters); `wepface0…5`, her mood from floods of tears to helpless laughter; `weptear`, one of her great tears; `wepha`, «ХА»
 function mkWepkok(f) {
   const p = PF.create(29, 18), dot = (x, y, c) => PF.px(p, x, y, c);
@@ -14062,6 +14101,7 @@ const SPRITES = {
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
   kntmud: { n: 4, make: mkKntmud }, kntrib: { n: 4, make: mkKntrib }, kntword: { n: 6, make: mkKntword },   // «Кто кого перетянет»
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
+  gspshawl: { n: 2, make: mkGspshawl }, gspcan: { n: 2, make: mkGspcan }, gspword: { n: 7, make: mkGspword }, gspmark: { n: 2, make: mkGspmark },   // Элита-сплетница
   wepkok: { n: 2, make: mkWepkok }, wepface: { n: 6, make: mkWepface }, weptear: { n: 2, make: mkWeptear }, wepha: { n: 2, make: mkWepha },   // Элита-несмеяна
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица
   seabottle: { n: 6, make: mkSeabottle }, seafig: { n: 5, make: mkSeafig }, seashell: { n: 4, make: mkSeashell },   // Море в бутылке
