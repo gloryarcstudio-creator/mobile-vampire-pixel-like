@@ -4116,6 +4116,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iOxo: p => { oxoIcon(p, 0); },   // Крестики-нолики
+  iBigcross: p => { oxoIcon(p, 1); },   // Поставить крест
   iResheto: p => { rshIcon(p, 0); },   // Решето, a slime in it
   iWonders: p => { rshIcon(p, 1); },   // Чудеса в решете: a gilt one, a star over it
   iSkalka: p => { sklIcon(p, 0); },   // Скалка over a slime, flat
@@ -7523,6 +7525,38 @@ function uhvIcon(p, peel) {
   for (const [x, y, k] of [[6, 5, 0], [7, 4, 0], [8, 4, 0], [9, 5, 0], [6, 6, 1], [7, 5, 1], [8, 5, 1], [9, 6, 1], [7, 6, 1], [8, 6, 1]]) PF.px(p, x, y, k ? '#74c84c' : '#c8f08a');
   PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c');
 }
+// Крестики-нолики. `oxorival`: the rival, a stub of blue chalk on two legs: 5 looks (0 stands, 1 hops, 2 bends to draw, 3 has lost, 4 has won) × 2 (the second five with a blindfold, Поставить крест); feet at the bottom
+const OXO_CHALK = ['#2c4a8c', '#4a7ac4', '#7ab0ea', '#b4dcff', '#eef8ff'];
+function mkOxoRival(f) {
+  const p = PF.create(22, 26), k = f % 5, blind = f >= 5, up = k === 1 ? 3 : 0, tilt = k === 2 ? 3 : k === 3 ? -1 : 0, Q = OXO_CHALK, y0 = 5 - up + (k === 2 || k === 3 ? 2 : 0), y1 = 20 - up, ink = '#101c40';
+  const cx = y => 11 + Math.round(tilt * (y1 - y) / 15);
+  for (const [x, d] of k === 1 ? [[8, 1], [14, -1]] : [[8, 0], [13, 0]]) for (let y = y1; y < y1 + 4 - (k === 1 ? 1 : 0); y++) { PF.px(p, x + (y > y1 + 1 ? d : 0), y, ink); PF.px(p, x + 1 + (y > y1 + 1 ? d : 0), y, y > y1 + 1 ? '#c83a2c' : ink); }   // legs, red shoes
+  for (let y = y0; y <= y1; y++) for (let x = -5; x <= 5; x++) {   // a stub, worn aslant at the top
+    if (y < y0 + (x + 5) * 0.32) continue; if (y === y1 && Math.abs(x) > 4) continue;
+    const top = y < y0 + (x + 5) * 0.32 + 1.6; PF.px(p, cx(y) + x, y, top ? Q[4] : x < -3 ? Q[2] : x < 0 ? Q[4] : x < 2 ? Q[3] : x < 4 ? Q[2] : Q[1]);
+  }
+  for (const [x, y] of [[-2, 15], [2, 17], [-4, 12], [3, 11]]) PF.px(p, cx(y - up) + x, y - up, Q[1]);   // chips
+  const ey = y0 + 6, ex = cx(ey), hand = k === 2 ? [[-6, 3], [-7, 5], [6, 4], [7, 7]] : k === 4 ? [[-6, -1], [-7, -3], [6, -1], [7, -3]] : k === 1 ? [[-6, 0], [-7, -1], [6, 0], [7, -1]] : k === 3 ? [[-6, 4], [-6, 6], [6, 4], [6, 6]] : [[-6, 2], [-7, 4], [6, 2], [7, 4]];
+  for (const [x, y] of hand) { PF.px(p, ex + x, ey + y, ink); PF.px(p, ex + x, ey + y + 1, '#ffffff'); }
+  if (blind) {   // a red kerchief over his eyes, its ends flying
+    for (let x = -5; x <= 5; x++) for (let y = -1; y <= 2; y++) PF.px(p, ex + x, ey + y, y < 0 ? '#ff7a5c' : y < 2 ? '#d8322c' : '#8a1620');
+    for (const [x, y, c] of [[6, 0, '#d8322c'], [7, -1, '#ff7a5c'], [8, -2, '#d8322c'], [7, 1, '#d8322c'], [8, 2, '#8a1620'], [9, -2, '#d8322c'], [9, 3, '#8a1620']]) PF.px(p, ex + x, ey + y, c); for (const x of [-3, 1]) PF.px(p, ex + x, ey, '#ffd040');
+  } else if (k === 3) { for (const x of [-3, 2]) { PF.px(p, ex + x, ey, ink); PF.px(p, ex + x + 1, ey + 1, ink); PF.px(p, ex + x + 1, ey, ink); PF.px(p, ex + x, ey + 1, '#6ac0ff'); PF.px(p, ex + x, ey + 2, '#6ac0ff'); } }   // tears
+  else for (const x of [-3, 1]) { PF.px(p, ex + x, ey - 1, '#ffffff'); PF.px(p, ex + x + 1, ey - 1, '#ffffff'); PF.px(p, ex + x, ey, k === 4 ? '#ffffff' : ink); PF.px(p, ex + x + 1, ey, ink); PF.px(p, ex + x, ey + 1, k === 4 ? '#ffffff' : ink); PF.px(p, ex + x + 1, ey + 1, ink); }
+  if (k === 3) { for (const [x, y] of [[-1, 4], [0, 4], [1, 4], [-2, 5], [2, 5]]) PF.px(p, ex + x, ey + y, ink); }
+  else if (k === 4) { for (let x = -2; x <= 2; x++) { PF.px(p, ex + x, ey + 3, ink); PF.px(p, ex + x, ey + 4, Math.abs(x) < 2 ? '#e0483c' : ink); } }
+  else { PF.px(p, ex - 1, ey + 4, ink); PF.px(p, ex, ey + 4, ink); PF.px(p, ex + 1, ey + 3, ink); }
+  return PF.outline(p, { ink: '#0c1434', amount: 0.95 });
+}
+function oxoIcon(p, big) {   // a slate: three crosses on the slant, two noughts; or one cross over it all
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) PF.px(p, x, y, x < 1 || y < 1 || x > 14 || y > 14 ? (big ? '#7a1420' : '#8a5a2c') : (x + y * 3) % 11 === 0 ? '#1c3040' : '#132230');
+  for (let i = 1; i < 15; i++) for (const q of [5, 10]) { PF.px(p, q, i, i % 5 === 2 ? '#40586a' : '#688294'); PF.px(p, i, q, i % 6 === 3 ? '#40586a' : '#688294'); }
+  const O = (x, y) => { for (const [a, b] of [[1, 0], [2, 0], [0, 1], [3, 1], [0, 2], [3, 2], [1, 3], [2, 3]]) PF.px(p, x + a, y + b, b < 2 ? '#c4ecff' : '#5aa8f0'); }, X = (x, y) => { for (const [a, b] of [[0, 0], [1, 1], [2, 2], [3, 3], [3, 0], [2, 1], [1, 2], [0, 3]]) PF.px(p, x + a, y + b, b < 1 ? '#fff2a8' : b < 3 ? '#ffc23c' : '#ff8a1c'); };
+  if (!big) { O(11, 1); O(1, 6); X(1, 1); X(6, 6); X(11, 11); return; }
+  O(1, 6); O(11, 6); for (let i = 1; i < 15; i++) for (const [d, c] of [[-2, '#8a1420'], [2, '#8a1420'], [-1, '#ff6a2c'], [1, '#ffb02c'], [0, '#fff6c8']]) for (const x of [i + d, 15 - i + d]) if (x >= 0 && x < 16 && (d > -2 && d < 2 || !['#fff6c8', '#ffb02c', '#ff6a2c'].includes(p.px[i * 16 + x]))) PF.px(p, x, i, c);
+  for (const [x, y] of [[7, 7], [8, 7], [7, 8], [8, 8]]) PF.px(p, x, y, '#ffffff');
+}
+
 // Решето and Чудеса в решете. `rshback`: RSH_R (half its width, px) × 2 looks (0 linden bast with red bands, 1 gilt and painted): the mesh with the ground seen through it, the inside of the hoop, the far edge;
 // `rshfront`: the outside of the hoop, the near edge; those in it are drawn between the two. RSH_H: how high the hoop is, RSH_F: how flat it lies. `rshwon`: a star, a pie, a golden fish; `rshheap`: a heap of flour
 const RSH_R = [46, 56, 66, 78, 92], RSH_F = 0.62, RSH_WOOD = ['#5a3012', '#8c5422', '#bc7e38', '#e0ac5c', '#f6d692', '#fff2c8'], RSH_GILT = ['#7a3606', '#b0660e', '#e09a1c', '#fcc840', '#ffe88a', '#fffbdc'], RSH_BAND = ['#5a1018', '#94202a', '#cc3c38', '#f0705a'];
@@ -13945,6 +13979,7 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  oxorival: { n: 10, make: mkOxoRival },   // Крестики-нолики
   rshback: { n: 10, make: mkRshBack }, rshfront: { n: 10, make: mkRshFront }, rshwon: { n: 3, make: mkRshWon }, rshheap: { n: 2, make: mkRshHeap },   // Решето, Чудеса в решете
   sklroll: { n: 48, make: mkSklRoll }, sklgrip: { n: 2, make: mkSklGrip }, sklslice: { n: 48, make: mkSklSlice },   // Скалка, Яблочный рулет
   uhvfork: { n: 64, make: mkUhvFork }, uhvoven: { n: 9, make: mkUhvOven },   // Ухват, Садись на лопату

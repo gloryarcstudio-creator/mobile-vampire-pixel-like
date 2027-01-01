@@ -165,6 +165,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    oxoN: 0, oxoSeq: 0, oxoX: 0, oxoO: 0, oxoFell: 0, oxoHits: 0, oxoTrod: 0, oxoDust: 0, oxoLined: 0, oxoHeld: 0, oxoKills: 0, oxoWins: 0, oxoTwice: 0, oxoTies: 0, oxoLost: 0, oxoBest: 0,   // Крестики-нолики: games, the number of the last, crosses, noughts, crosses put by the fallen, blows, foes that trod on a cross, with chalk in their eyes, foes under the strokes, held by noughts, felled, games won, with two rows at once, not won, lost, the most won running
     rshN: 0, rshSeq: 0, rshTook: 0, rshOut: 0, rshShakes: 0, rshOwn: 0, rshHits: 0, rshKills: 0, rshTossed: 0, rshClean: 0, rshBest: 0, rshGems: 0, rshWon: 0, rshFed: 0, rshBlind: 0, rshW: [],   // Решето: throws, the number of the last sieve, foes scooped up, fallen through, shakes, of them his own, blows, foes felled, tossed, sieves sifted clean, most fallen through one, crystals sent to him, wonders, health from the pies, foes with flour in their eyes, the wonders on their way
     sklN: 0, sklRolls: 0, sklSeq: 0, sklLeg: 0, sklFlat: 0, sklHits: 0, sklKills: 0, sklWound: 0, sklFull: 0, sklBest: 0, sklGems: 0, sklFed: 0, sklHop: -9, sklCuts: [],   // Скалка: throws, rolls that came home with somebody on, the number of the last pin and of the last run of one, foes flattened, blows, foes felled, wound up, full rolls, most in one, crystals sent to him, health from the slices, when he last hopped over it, the slices
     uhvN: 0, uhvSeq: 0, uhvTaken: 0, uhvHits: 0, uhvKills: 0, uhvFlung: 0, uhvFull: 0, uhvBest: 0, uhvShots: 0, uhvGems: 0, uhvBaked: 0, uhvOn: 0, uhvOvs: [], uhvOvN: 0, uhvFed: 0,   // Ухват: jabs, the number of the last one, foes caught, blows, foes felled, flung, full forks, most flung at once, shots stopped, crystals sent to him, foes baked, till when he carries them, the stoves, their number, health from the loaves
@@ -3272,7 +3273,7 @@ function enemySystem(s, dt) {
     if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
     else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
     else if (s.murk) murkSees(s, e, def, d); else if (e.lost) e.lost = null;   // Болотный морок: past the sight it loses the hero
-    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lapK > 0 || (e.lapId > 0 && d < CONFIG.elite.traits.lapta.keep) || !!e.mntSt || e.lshadeT > 0 || e.swimT > 0 || e.gstU > s.t || e.slmT > s.t ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+    const slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lapK > 0 || (e.lapId > 0 && d < CONFIG.elite.traits.lapta.keep) || !!e.mntSt || e.lshadeT > 0 || e.swimT > 0 || e.gstU > s.t || e.slmT > s.t || e.oxoT > s.t ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
     const spd = e.speed * slow * (s.alarm && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
       * (def.shield && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
       * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -4120,7 +4121,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.skl = null; w.rsh = null; w.rshG = null; w.rshT = 0; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.skl = null; w.oxo = null; w.oxoR = 0; w.rsh = null; w.rshG = null; w.rshT = 0; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -12836,7 +12837,7 @@ function killEnemy(s, e) {
   }
   if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Math.max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
   if (s.dmgSrc && WEAPONS[s.dmgSrc]) s.killsW[s.dmgSrc] = (s.killsW[s.dmgSrc] || 0) + 1;   // Мастерство оружия
-  if (!e.prop) for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls') soulCatch(s, w, e);   // Фонарь душ
+  if (!e.prop) for (const w of s.weapons) if (WEAPONS[w.id].kind === 'souls') soulCatch(s, w, e); else if (w.oxo) oxoFall(w, e);   // Фонарь душ, Крестики-нолики
   if (s.alarmOn) s.alarmEv++;   // «Под набат»
   if (s.omens.length) omenKill(s, e);
   if (e.trait) {
@@ -14332,6 +14333,7 @@ function weaponSystem(s, dt0) {
       case 'uhvat': uhvAct(s, w, ws, dt); break;
       case 'skalka': sklAct(s, w, ws, dt); break;
       case 'resheto': rshAct(s, w, ws, dt); break;
+      case 'oxo': oxoAct(s, w, ws, dt); break;
       case 'bow': bowAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
@@ -15284,6 +15286,115 @@ function dominoTips(s, w, ws, dt) {
     damageEnemy(s, e, ws.dmg * (ws.share || 0), q.ux, q.uy, ws.kb);
     if (!e.dead) dominoSlip(s, w, ws, e, q.ux, q.uy);
   }
+}
+
+// Крестики-нолики: w.oxo, the boards: {id, st 'play' | 'won' | 'tie' | 'lost' (it fades then), t s in that, x, y its middle (where his feet were), c a cell's side, m the nine cells, row by row: 0 empty, 1 a cross, 2 a nought, at: s.t of each
+// mark, f how many have fallen in each, g: s.t when somebody last trod on each cross, next: B.t of the rival's next nought, aim the cell he has hopped to, was the one before, hop when, out s he has been away, L the strokes: {x, y, a, r half its length, w half its width, d the blow, from: when it starts, q how far it has run, 0 to 1, big, hit: ids}, src}.
+// w.oxoR: games won running. `see`: with no foe so near it waits; `draw` s it is being chalked, from `first` s on it can be played; `ahead`: it is laid so many cells before a running hero; `idle` s: with no cross to answer the rival moves all the same; `in`: so deep into a cell he must step (share of it); `edge`, `away`: farther than so many cells from the middle for so long he has left the game;
+// `kb`: off him; `burn`: × the blow for whoever treads on a cross later, once in `step` s, while it is `hot`, so long; `wit`: how often the rival sees where it hurts; `wide` of the stroke, `run` s it takes, `again` s between two, `side`: how hard it throws aside, `daze` s they stand after it; `dust`: so long all on the board stand after a won game; `more`, `most`: how much stronger with each game won running, for so many; `boss`, `elite`: × the blow;
+// `tie`: × a cross's blow at a draw; `soon`: × the wait after a won game; `fade` s; `bigR`, `bigW`: half the length and width of the huge cross's strokes
+const OXO = { see: 112, draw: 0.32, first: 0.08, ahead: 1, idle: 1.8, in: 0.09, edge: 1.75, away: 0.9, kb: 85, burn: 0.7, step: 0.5, hot: 2.2, wit: 0.72, wide: 20, run: 0.24, again: 0.2, side: 150, daze: 0.9, dust: 1.2, more: 0.12, most: 5, boss: 2.2, elite: 1.4, tie: 0.6, soon: 0.6, fade: 0.6, bigR: 175, bigW: 17 };
+const OXO_ROWS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const oxoX = (B, i) => B.x + (i % 3 - 1) * B.c, oxoY = (B, i) => B.y + (Math.floor(i / 3) - 1) * B.c;
+function oxoCell(B, x, y, m) {   // which cell is that, at least `m` of a cell deep in it; -1 none
+  const u = (x - B.x) / B.c + 1.5, v = (y - B.y) / B.c + 1.5, i = Math.floor(u), j = Math.floor(v);
+  return i < 0 || j < 0 || i > 2 || j > 2 || u - i < m || u - i > 1 - m || v - j < m || v - j > 1 - m ? -1 : j * 3 + i;
+}
+function oxoHurt(s, w, e, dmg, ux, uy, kb) {
+  damageEnemy(s, e, dmg * (e.boss ? OXO.boss : e.elite ? OXO.elite : 1), ux, uy, e.boss ? 0 : e.elite ? kb * 0.35 : kb); s.oxoHits++;
+}
+function oxoSlash(s, w, B, i, dmg) {   // everybody in that cell is struck, and thrown off him
+  const h = s.hero, x = oxoX(B, i), y = oxoY(B, i), R = B.c / 2; let n = 0;
+  forEnemiesNear(s, x, y, R * 1.5 + 14, e => {
+    const fy = e.y + e.r * 0.6; if (!grdFair(e) || Math.abs(e.x - x) > R + e.r * 0.4 || Math.abs(fy - y) > R + e.r * 0.4) return;
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1; n++; oxoHurt(s, w, e, dmg, dx / d, dy / d, OXO.kb); e.oxoH = s.t + OXO.step;
+  });
+  return n;
+}
+function oxoBurn(s, w, ws, B) {   // a new cross burns for a while: whoever treads on it is struck, once in `step` s; a new nought holds whoever steps in
+  forEnemiesNear(s, B.x, B.y, B.c * 2.2 + 14, e => {
+    if (!grdFair(e)) return; const i = oxoCell(B, e.x, e.y + e.r * 0.6, 0); if (i < 0 || !B.m[i]) return;
+    if (B.m[i] === 2) { oxoGrip(s, e, B.at[i] + ws.grip); return; }
+    if (e.oxoH > s.t || s.t > B.at[i] + OXO.hot) return;
+    e.oxoH = s.t + OXO.step; B.g[i] = s.t; s.oxoTrod++; oxoHurt(s, w, e, ws.dmg * OXO.burn, 0, 0, 0); s.events.push('oxoburn');
+  });
+}
+function oxoRow(B, v, n) {   // the rows with `n` of the marks `v` and nothing of the other's: each as [row, its first free cell]
+  const o = 3 - v; return OXO_ROWS.filter(L => L.filter(i => B.m[i] === v).length === n && !L.some(i => B.m[i] === o)).map(L => [L, L.find(i => !B.m[i])]);
+}
+function oxoCross(s, w, ws, B, i, by) {
+  B.m[i] = 1; B.at[i] = s.t; s.oxoX++; if (by) s.oxoFell++;
+  s.events.push('oxox' + Math.min(4, B.m.filter(v => v === 1).length - 1)); oxoSlash(s, w, B, i, ws.dmg);
+  const R = oxoRow(B, 1, 3); if (R.length) oxoWin(s, w, ws, B, R.map(q => q[0])); else if (B.aim < 0 || B.m[B.aim]) oxoPlan(s, ws, B, ws.think);
+}
+function oxoWin(s, w, ws, B, R) {
+  const h = s.hero, k = 1 + OXO.more * Math.min(OXO.most, w.oxoR || 0), n = Math.max(1, ws.count), wide = OXO.wide * s.stats.area; let at = 0.12;
+  w.oxoR = (w.oxoR || 0) + 1; s.oxoWins++; if (R.length > 1) s.oxoTwice++; s.oxoBest = Math.max(s.oxoBest, w.oxoR);
+  B.st = 'won'; B.t = 0; B.L = []; B.n = w.oxoR;
+  addFx(s, { type: 'oxodust', x: B.x, y: B.y, r: B.c * 1.5, seed: B.id % 97, t: 0, life: 0.8 });   // the slate is wiped: chalk in the eyes of all who stand on it
+  forEnemiesNear(s, B.x, B.y, B.c * 2.2 + 14, e => { if (e.boss || !grdFair(e) || Math.max(Math.abs(e.x - B.x), Math.abs(e.y + e.r * 0.6 - B.y)) > B.c * 1.5 + e.r * 0.5) return; e.dazeT = Math.max(e.dazeT || 0, OXO.dust * (e.elite ? 0.5 : 1)); s.oxoDust++; });
+  for (let q = 0; q < n; q++) for (const L of R) {
+    let a = Math.atan2(oxoY(B, L[2]) - oxoY(B, L[0]), oxoX(B, L[2]) - oxoX(B, L[0])); if (Math.cos(a) * h.dirX + Math.sin(a) * h.dirY > 0) a += Math.PI;   // it runs towards those behind him
+    B.L.push({ x: oxoX(B, L[1]), y: oxoY(B, L[1]), a: a + (q % 2 ? Math.PI : 0), r: ws.reach * s.stats.area, w: wide, d: ws.line * k * (q ? 0.6 : 1), from: at, q: 0, big: 0, hit: [] }); at += OXO.again;
+  }
+  if (ws.huge) for (let q = 0; q < 2; q++) { B.L.push({ x: B.x, y: B.y, a: q ? Math.PI * 0.29 : Math.PI * 0.71, r: OXO.bigR * s.stats.area, w: OXO.bigW * s.stats.area, d: ws.line * k * ws.huge, from: at, q: 0, big: 1, hit: [] }); at += OXO.again; }
+  w.cd = ws.cd * s.stats.cd * OXO.soon; s.events.push(R.length > 1 ? 'oxotwo' : 'oxowin');
+}
+function oxoStroke(s, w, B, P, dt) {   // the stroke runs from one end to the other, and strikes those its tip meets
+  const q0 = P.q, ux = Math.cos(P.a), uy = Math.sin(P.a); P.q = Math.min(1, (B.t - P.from) / OXO.run); if (!q0) s.events.push(P.big ? 'oxobig' : 'oxoline');
+  const lo = (q0 * 2 - 1) * P.r - 10, hi = (P.q * 2 - 1) * P.r;
+  for (const e of s.enemies) {
+    if (!grdFair(e) || P.hit.includes(e.id)) continue;
+    const dx = e.x - P.x, dy = e.y + e.r * 0.6 - P.y, u = dx * ux + dy * uy, v = dx * -uy + dy * ux; if (u < lo || u > hi || Math.abs(v) > P.w + e.r * 0.5) continue;
+    const d = v < 0 ? -1 : 1; P.hit.push(e.id); s.oxoLined++; addFx(s, { type: 'oxomark', x: e.x, y: e.y, r: e.r, k: P.big, seed: e.id % 97, t: 0, life: 0.55 }); oxoHurt(s, w, e, P.d, -uy * d * 0.9 + ux * 0.4, ux * d * 0.9 + uy * 0.4, OXO.side); if (!e.boss) e.dazeT = Math.max(e.dazeT || 0, OXO.daze * (e.elite ? 0.5 : 1));
+  }
+}
+function oxoPlan(s, ws, B, dt) {   // the rival hops to the cell he has a mind to
+  const free = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => !B.m[i]); if (B.aim >= 0) B.was = B.aim; B.hop = B.t; B.next = B.t + dt; B.aim = -1; if (!free.length) return;
+  if (!ws.blind && s.rng() < OXO.wit) { const T = oxoRow(B, 1, 2), O = oxoRow(B, 2, 2); B.aim = T.length ? T[Math.floor(s.rng() * T.length)][1] : O.length ? O[0][1] : -1; }   // in his way first, then a row of his own
+  if (B.aim < 0) B.aim = free[Math.floor(s.rng() * free.length)];
+}
+function oxoNought(s, w, ws, B) {   // the rival's move
+  const i = B.aim; if (i < 0 || B.m[i]) { oxoPlan(s, ws, B, ws.think * 0.7); return; }   // that cell has just been taken: he thinks again
+  B.m[i] = 2; B.at[i] = s.t; s.oxoO++; s.events.push('oxoo' + (B.id + i) % 2);
+  const R = oxoRow(B, 2, 3); if (R.length) { B.L = [{ x: oxoX(B, R[0][0][1]), y: oxoY(B, R[0][0][1]), a: Math.atan2(oxoY(B, R[0][0][2]) - oxoY(B, R[0][0][0]), oxoX(B, R[0][0][2]) - oxoX(B, R[0][0][0])), r: B.c * 1.4, w: 0, d: 0, from: 0, q: 1, big: 0, hit: [] }]; oxoOver(s, w, ws, B, 'lost'); return; }
+  if (B.m.filter(v => v === 1).length > B.m.filter(v => v === 2).length) oxoPlan(s, ws, B, ws.think); else { B.aim = -1; B.was = i; B.next = B.t + OXO.idle; }
+}
+function oxoGrip(s, e, t) {   // it stands there till then
+  if (t <= s.t || e.boss || e.elite || !edible(e)) return; if (!(e.oxoT > s.t)) s.oxoHeld++; e.oxoT = Math.max(e.oxoT || 0, t);
+}
+function oxoOver(s, w, ws, B, how) {   // nobody's, or the rival's
+  B.st = how; B.t = 0; w.oxoR = 0; w.cd = ws.cd * s.stats.cd; s.oxoTies++; if (how === 'lost') s.oxoLost++;
+  if (how === 'tie') for (let i = 0; i < 9; i++) if (B.m[i] === 1) oxoSlash(s, w, B, i, ws.dmg * OXO.tie);
+  s.events.push('oxo' + how);
+}
+function oxoFall(w, e) {   // somebody has fallen: in an empty cell?
+  if (!(w.st.fell > 0) || !w.oxo) return;
+  for (const B of w.oxo) if (B.st === 'play') { const i = oxoCell(B, e.x, e.y + e.r * 0.6, 0); if (i >= 0 && !B.m[i]) B.f[i]++; }
+}
+function oxoAct(s, w, ws, dt) {
+  const h = s.hero, all = w.oxo || (w.oxo = []), fy = h.y + CONFIG.bog.foot, k0 = s.kills;
+  if (!all.some(B => B.st === 'play')) {
+    w.cd -= dt;
+    if (w.cd <= 0) {
+      if (h.fly || h.hp <= 0 || s.shaft && s.shaft.ride || !nearestTo(s, h.x, h.y, OXO.see, null, true)) w.cd = 0.15;
+      else { const c = ws.cell * s.stats.area; all.push({ id: ++s.oxoSeq, st: 'play', t: 0, x: h.x + (h.moving ? h.dirX * c * OXO.ahead : 0), y: fy + (h.moving ? h.dirY * c * OXO.ahead : 0), c, m: [0, 0, 0, 0, 0, 0, 0, 0, 0], at: [0, 0, 0, 0, 0, 0, 0, 0, 0], f: [0, 0, 0, 0, 0, 0, 0, 0, 0], g: [0, 0, 0, 0, 0, 0, 0, 0, 0], next: OXO.draw + OXO.idle, aim: -1, was: -1, hop: 0, out: 0, n: 0, L: [], src: w.id }); s.oxoN++; s.events.push('oxogo'); }
+    }
+  }
+  for (const B of all) {
+    B.t += dt;
+    if (B.st === 'won') for (const P of B.L) if (B.t >= P.from && P.q < 1) oxoStroke(s, w, B, P, dt);
+    if (B.st !== 'play' || B.t < OXO.first) continue;
+    oxoBurn(s, w, ws, B);
+    if (!h.fly) { const i = oxoCell(B, h.x, fy, OXO.in); if (i >= 0 && !B.m[i]) oxoCross(s, w, ws, B, i, 0); }
+    if (ws.fell > 0) for (let i = 0; i < 9 && B.st === 'play'; i++) if (!B.m[i] && B.f[i] >= ws.fell) oxoCross(s, w, ws, B, i, 1);
+    if (B.st === 'play' && B.t >= B.next) oxoNought(s, w, ws, B);
+    if (B.st !== 'play') continue;
+    B.out = Math.max(Math.abs(h.x - B.x), Math.abs(fy - B.y)) > B.c * OXO.edge ? B.out + dt : 0;
+    if (B.out >= OXO.away || B.t >= ws.life * s.stats.dur || !B.m.includes(0)) oxoOver(s, w, ws, B, 'tie');
+  }
+  if (all.some(B => B.st !== 'play' && B.t > OXO.fade + (B.st === 'won' ? B.L.length * OXO.again + OXO.run : 0))) w.oxo = all.filter(B => B.st === 'play' || B.t <= OXO.fade + (B.st === 'won' ? B.L.length * OXO.again + OXO.run : 0));
+  s.oxoKills += s.kills - k0;
 }
 
 // Решето: w.rsh, the sieves at work: {id, st 'fly' | 'hold' | 'gone', t s in that, x, y its middle on the ground, x0, y0 from where it flew, ox how far it has swayed aside, r, to the guardian it sits on (id), go it glides to gx, gy, n those it took, out those of
@@ -23418,6 +23529,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['oxoN', 'oxoSeq', 'oxoX', 'oxoO', 'oxoFell', 'oxoHits', 'oxoTrod', 'oxoDust', 'oxoLined', 'oxoHeld', 'oxoKills', 'oxoWins', 'oxoTwice', 'oxoTies', 'oxoLost', 'oxoBest']) s[k] = s[k] || 0;   // before Крестики-нолики (C400)
   for (const k of ['rshN', 'rshSeq', 'rshTook', 'rshOut', 'rshShakes', 'rshOwn', 'rshHits', 'rshKills', 'rshTossed', 'rshClean', 'rshBest', 'rshGems', 'rshWon', 'rshFed', 'rshBlind']) s[k] = s[k] || 0; s.rshW = s.rshW || [];   // before Решето (C391)
   for (const k of ['sklN', 'sklRolls', 'sklSeq', 'sklLeg', 'sklFlat', 'sklHits', 'sklKills', 'sklWound', 'sklFull', 'sklBest', 'sklGems', 'sklFed']) s[k] = s[k] || 0; s.sklCuts = s.sklCuts || []; if (s.sklHop === undefined) s.sklHop = -9;   // before Скалка (C382)
   for (const k of ['uhvN', 'uhvSeq', 'uhvTaken', 'uhvHits', 'uhvKills', 'uhvFlung', 'uhvFull', 'uhvBest', 'uhvShots', 'uhvGems', 'uhvBaked', 'uhvOn', 'uhvOvN', 'uhvFed']) s[k] = s[k] || 0; s.uhvOvs = s.uhvOvs || [];   // before Ухват (C373)
@@ -23546,7 +23658,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonKnt: s.won && (s.challenges || []).includes('knt') ? 1 : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    uzdBest: s.uzdBest || 0, zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, rshClean: s.rshClean || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, slmBest: s.slmBest || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, kosBest: s.kosBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, trlBest: s.trlBest || 0, sphRight: s.sphRight || 0, ermBest: s.ermBest || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    uzdBest: s.uzdBest || 0, zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, oxoBest: s.oxoBest || 0, rshClean: s.rshClean || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, slmBest: s.slmBest || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, kosBest: s.kosBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, trlBest: s.trlBest || 0, sphRight: s.sphRight || 0, ermBest: s.ermBest || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }

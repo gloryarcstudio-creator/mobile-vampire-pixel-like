@@ -109,6 +109,7 @@ namespace Twilight.Core
         if (T(s.heel)) actors.Add(new Foe { heel = s.heel, x = s.heel.x, y = s.heel.y - 0.01 });
         foreach (var w in s.weapons) if (w.sweep != null && WEAPONS[w.id].kind == "broom" && !s.over) for (int i = 0; i < w.sweep.n; i++) actors.Add(new Foe { besom = true, w = w, i = i, x = h.x, y = h.y + Sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
         foreach (var w in s.weapons) if (w.uhv != null && !s.over && h.fly == null && (w.uhv.st != "rest" || T(w.uhv.id) && w.uhv.t < 0.16)) actors.Add(new Foe { uhvW = w, x = h.x, y = h.y + Min(0, Sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+        if (T(s.oxoSeq) && !s.over) foreach (var w in s.weapons) if (w.oxo != null) foreach (var B in w.oxo) { double x, y; if (B.st == "play") (x, y, _, _) = oxoAt(B); else (x, y) = oxoSpot(B, B.aim >= 0 ? B.aim : B.was); actors.Add(new Foe { oxoB = B, oxoW = w, x = x, y = y }); }   // Крестики-нолики
         if (T(s.rshSeq) && !s.over) { foreach (var w in s.weapons) if (w.rsh != null) foreach (var P in w.rsh) actors.Add(new Foe { rshP = P, rshO = w, x = P.x, y = Hypot(P.x + P.ox - s.hero.x, P.y - s.hero.y) < P.r + 6 ? Min(P.y, s.hero.y - 0.5) : P.y + (T(P.to) ? 2 : 0) }); foreach (var V in s.rshW) actors.Add(new Foe { rshV = V, x = V.x1, y = T(V.k) ? s.hero.y + 1 : V.y1 + 1 }); }   // Решето: never over him
         if (T(s.sklSeq) && !s.over) { foreach (var w in s.weapons) if (w.skl != null) foreach (var P in w.skl) actors.Add(new Foe { sklP = P, sklW = w, x = P.x, y = P.y }); foreach (var C in s.sklCuts) actors.Add(new Foe { sklC = C, x = C.x, y = C.y }); }   // Скалка
         foreach (var O in s.uhvOvs) actors.Add(new Foe { uhvO = O, x = O.x, y = O.y + 4 });   // Садись на лопату
@@ -601,6 +602,7 @@ namespace Twilight.Core
           if (a.uhvW != null) { uhvPole(s, a.uhvW, X, Y); return; }   // Ухват
           if (a.uhvO != null) { uhvStove(s, a.uhvO, X, Y); return; }   // Садись на лопату
           if (a.lasso != null && a.lasso.ph == "uhvin") return;   // …in the stove
+          if (a.oxoB != null) { oxoRival(s, a.oxoW, a.oxoB, X, Y); return; }   // Крестики-нолики
           if (a.rshP != null) { rshSieve(s, a.rshO, a.rshP, X, Y); return; }   // Решето
           if (a.rshV != null) { rshWonFly(s, a.rshV, X, Y); return; }
           if (a.lasso != null && a.lasso.ph == "rsh") return;   // in it

@@ -314,6 +314,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  const oxw = !h.fly && s.weapons.find(w => w.oxo && w.oxo.some(B => B.st === 'play'));
+  if (oxw && oxw.oxo.find(B => B.st === 'play').id % 6 < 5) {   // Крестики-нолики: of six games two he plays to win, the third he runs away from, the fourth he stands through, the fifth he walks the cells one after another, the sixth he pays no heed
+    const B = oxw.oxo.find(B => B.st === 'play'), m = B.id % 6, f = 5, X = i => B.x + (i % 3 - 1) * B.c, Y = i => B.y + (Math.floor(i / 3) - 1) * B.c - f; if (m === 2) return { x: Math.cos(B.id), y: Math.sin(B.id) }; if (m === 3) return { x: 0, y: 0 };
+    const R = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]; let to = -1, bd = 1e9;
+    if (m === 4) to = [4, 0, 5, 7, 2, 3, 8, 1, 6].find(i => !B.m[i]); else for (const L of R) { if (L.some(i => B.m[i] === 2)) continue; const free = L.filter(i => !B.m[i]), q = free.map(i => Math.hypot(X(i) - h.x, Y(i) - h.y)), d = Math.min(...q) + free.length * B.c; if (d < bd) { bd = d; to = free[q.indexOf(Math.min(...q))]; } }
+    if (to >= 0) { const dx = X(to) - h.x, dy = Y(to) - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; }
+  }
   if (s.slumber && s.slumber.st === 'dream' && s.slumber.id % 5) {   // Летал во сне: of five dreams the first he leads from foe to foe, the second in a ring, the third along the edge, the fourth he hardly stirs, the fifth he pays no heed
     const k = s.slumber, m = k.id % 5; if (m === 2) return { x: Math.cos(k.t * 2.4), y: Math.sin(k.t * 2.4) }; if (m === 3) return { x: k.t < 1.2 ? 1 : k.t < 2.6 ? 0.2 : -1, y: k.t < 1.2 ? 0.3 : 1 }; if (m === 4) return k.t < 0.3 ? { x: 1, y: 0 } : { x: 0, y: 0 };
     let b = null, bd = 1e9; for (const e of s.enemies) { if (e.dead || e.prop || Math.abs(e.x - k.bx) > 76 || Math.abs(e.y - k.by) > 100) continue; let on = false; for (let i = 0; i < k.px.length && !on; i++) on = Math.hypot(e.x - k.px[i], e.y + e.r * 0.6 - k.py[i]) < 15; if (on) continue; const d = Math.hypot(e.x - k.x, e.y - k.y); if (d < bd) { bd = d; b = e; } }

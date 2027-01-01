@@ -9832,6 +9832,81 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Крестики-нолики (oxoAct in core.js). `oxoGround`: the slate on the ground, its lines and marks in chalk; `oxoRival`: the rival, among the foes; `oxoAir`, over all of them: the strokes; `oxoMark`: a small cross on whoever they have met
+  const OXO_GOLD = ['#fff2b8', '#ffc83c', '#ff9a24'], OXO_BLUE = ['#d8f2ff', '#8cd0ff', '#5aa4f0'], OXO_WHITE = ['#ffffff', '#dfe8ee', '#b8c6d0'], OXO_RED = ['#fff0c0', '#ff9a3c', '#f0482c'], OXO_COLD = ['#e6d6a4', '#c4a462', '#a07c44'], OXO_FAINT = ['#a8c4d4', '#7ea0b8', '#5c7c98'];
+  function oxoChalk(x0, y0, x1, y1, w, cols, q, seed) {   // a line of chalk, drawn as far as `q`
+    const d = Math.hypot(x1 - x0, y1 - y0) || 1, n = Math.ceil(d / 3), m = Math.max(1, Math.round(w / 2)), ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+    for (let i = 0; i <= n * q; i++) for (let j = 0; j < m; j++) {
+      const h = hash(i * 7 + j, seed); if (h < (j === 0 || j === m - 1 ? 0.3 : 0.06)) continue;
+      const v = (j - (m - 1) / 2) * 2; l.fillStyle = cols[Math.floor(h * 97) % 3]; l.fillRect(Math.round(x0 + ux * i * 3 - uy * v) - 1, Math.round(y0 + uy * i * 3 + ux * v) - 1, 3, 3);
+    }
+  }
+  function oxoRing(x, y, r, w, cols, q, seed) {
+    const n = Math.ceil(Math.PI * 2 * r / 3), m = Math.max(1, Math.round(w / 2));
+    for (let i = 0; i < n * q; i++) for (let j = 0; j < m; j++) {
+      const h = hash(i * 7 + j, seed); if (h < (j === 0 || j === m - 1 ? 0.3 : 0.06)) continue;
+      const a = i / n * Math.PI * 2 - 1.2, v = r + (j - (m - 1) / 2) * 2; l.fillStyle = cols[Math.floor(h * 97) % 3]; l.fillRect(Math.round(x + Math.cos(a) * v) - 1, Math.round(y + Math.sin(a) * v) - 1, 3, 3);
+    }
+  }
+  const oxoCross2 = (x, y, r, w, cols, q, seed) => { oxoChalk(x - r, y - r, x + r, y + r, w, cols, Math.min(1, q * 2), seed); if (q > 0.5) oxoChalk(x + r, y - r, x - r, y + r, w, cols, Math.min(1, q * 2 - 1), seed + 3); };
+  const oxoLeft = B => B.st === 'play' ? 1 : Math.max(0, 1 - Math.max(0, B.t - (B.st === 'won' ? B.L.length * OXO.again + OXO.run : 0)) / OXO.fade);
+  function oxoGround(s, X, Y) {
+    for (const w of s.weapons) if (w.oxo) for (const B of w.oxo) {
+      const c = B.c * PPU, x = Math.round(X(B.x)), y = Math.round(Y(B.y)), play = B.st === 'play', al = oxoLeft(B), big = !!w.st.blind, R = Math.round(c * 1.5), t = play ? B.t : 9, CR = big ? OXO_RED : OXO_GOLD; if (al <= 0) continue;
+      l.globalAlpha = 0.46 * al * Math.min(1, t / 0.15); l.fillStyle = big ? '#220c18' : '#0a1826'; l.fillRect(x - R, y - R, R * 2, R * 2); l.globalAlpha = 0.5 * al * Math.min(1, t / 0.15); for (const [a, b, e, g] of [[-R, -R, R * 2, 2], [-R, R - 2, R * 2, 2], [-R, -R, 2, R * 2], [R - 2, -R, 2, R * 2]]) l.fillRect(x + a, y + b, e, g);
+      if (play) for (const L of OXO_ROWS) {   // one step to a row: come here
+        const e = L.filter(i => B.m[i] === 1), o = L.find(i => !B.m[i]); if (e.length < 2 || o === undefined) continue;
+        const gx = Math.round(X(oxoX(B, o))), gy = Math.round(Y(oxoY(B, o))), u = 0.5 + 0.5 * Math.sin(s.t * 11), h = Math.round(c / 2) - 2; l.globalAlpha = 0.16 + 0.16 * u; l.fillStyle = CR[1]; l.fillRect(gx - h, gy - h, h * 2, h * 2); l.globalAlpha = 0.25 + 0.3 * u; oxoCross2(gx, gy, c * 0.27, 4, CR, 1, 40 + o);
+      }
+      l.globalAlpha = 0.9 * al; const h = Math.round(c / 2);
+      for (let i = 0; i < 4; i++) { const q = Math.max(0, Math.min(1, (t - i * 0.05) / 0.16)), v = (i % 2 ? 1 : -1) * h; if (q <= 0) continue; if (i < 2) oxoChalk(x + v, y - R + 4, x + v, y + R - 4, 4, OXO_WHITE, q, B.id * 5 + i); else oxoChalk(x - R + 4, y + v, x + R - 4, y + v, 4, OXO_WHITE, q, B.id * 5 + i); }
+      for (let i = 0; i < 9; i++) if (B.m[i]) {
+        const mx = Math.round(X(oxoX(B, i))), my = Math.round(Y(oxoY(B, i))), age = Math.max(0, s.t - B.at[i]), one = B.m[i] === 1;
+        if (age < 0.22) { l.globalAlpha = (1 - age / 0.22) * (one ? 0.6 : 0.35); l.fillStyle = one ? CR[0] : OXO_BLUE[1]; l.fillRect(mx - h + 2, my - h + 2, h * 2 - 4, h * 2 - 4); }
+        const hot = one && play ? Math.max(0, 1 - age / OXO.hot) : 0, trod = one && s.t - B.g[i] < 0.18;
+        if (hot > 0) { glow(mx, my, c * 0.75, big ? 'rgba(255,90,40,A)' : 'rgba(255,190,60,A)', (0.16 + 0.1 * Math.sin(s.t * 14 + i)) * Math.min(1, hot * 3) + (trod ? 0.25 : 0)); for (let k = 0; k < 7; k++) { const u = (s.t * 1.6 + hash(k, i + B.id)) % 1, v = hash(k, i * 3 + 1) * 2 - 1; l.globalAlpha = al * (1 - u) * Math.min(1, hot * 3); l.fillStyle = CR[k % 3]; l.fillRect(Math.round(mx + v * c * 0.3), Math.round(my + Math.abs(v) * c * 0.3 * (k % 2 ? 1 : -1) - u * 13), k % 3 ? 2 : 3, 3); } }
+        l.globalAlpha = al; if (one) oxoCross2(mx, my, c * (0.3 + 0.12 * Math.max(0, 1 - age / 0.16) + (trod ? 0.05 : 0)), B.st === 'won' ? 9 : trod ? 9 : 7, play && !hot ? OXO_COLD : CR, Math.min(1, age / 0.12 + 0.2), B.id + i * 9); else { const shut = play && age < w.st.grip; if (shut && age > 0.2) { l.globalAlpha = al * (0.3 + 0.15 * Math.sin(s.t * 9 + i)); oxoRing(mx, my, c * (0.4 + 0.02 * Math.sin(s.t * 9 + i)), 3, OXO_BLUE, 1, B.id + i); l.globalAlpha = al; } oxoRing(mx, my, c * 0.31, 6, !play || shut ? OXO_BLUE : OXO_FAINT, Math.min(1, age / 0.22), B.id + i * 9); }
+      }
+      if (B.st === 'lost') for (const P of B.L) { l.globalAlpha = al; const q = Math.min(1, B.t / 0.2), u = Math.cos(P.a) * P.r, v = Math.sin(P.a) * P.r; oxoChalk(X(P.x - u), Y(P.y - v), X(P.x + u), Y(P.y + v), 8, OXO_BLUE, q, B.id); }
+      l.globalAlpha = 1;
+    }
+  }
+  const oxoSpot = (B, i) => i < 0 ? [B.x + B.c * 1.5 + 7, B.y - B.c * 1.15] : [oxoX(B, i), oxoY(B, i) + B.c * 0.24];
+  function oxoAt(B) {   // where the rival is, how high, how far on in his hop
+    const [x0, y0] = oxoSpot(B, B.was); if (B.aim < 0) return [x0, y0, 0, 1];
+    const [x1, y1] = oxoSpot(B, B.aim), u = Math.max(0, Math.min(1, (B.t - B.hop) / 0.3)); return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, 4 * u * (1 - u) * 18, u];
+  }
+  function oxoRival(s, w, B, X, Y) {
+    const P = B.st === 'play' ? oxoAt(B) : [...oxoSpot(B, B.aim >= 0 ? B.aim : B.was), B.st === 'lost' ? Math.abs(Math.sin(B.t * 11)) * 8 : 0, 1], x = Math.round(X(P[0])), y = Math.round(Y(P[1])), al = oxoLeft(B);
+    const last = Math.max(...B.m.map((v, i) => v === 2 ? B.at[i] : -9)), f = B.st === 'won' ? 3 : B.st === 'lost' ? 4 : B.st === 'tie' ? 0 : B.aim >= 0 ? P[3] < 1 ? 1 : 2 : s.t - last < 0.3 ? 2 : 0; if (al <= 0 || B.st === 'play' && B.t < 0.1) return;
+    l.globalAlpha = al; shadow(x, y, 14); spr('oxorival', f + (w.st.blind ? 5 : 0), x, y - 12 - Math.round(P[2]) - (f === 0 ? Math.round(Math.abs(Math.sin(s.t * 6)) * 2) : 0), P[0] < s.hero.x === (f !== 2), false);
+    if (f === 2) for (let i = 0; i < 5; i++) { const u = (s.t * 3 + i / 5) % 1; l.globalAlpha = al * (1 - u); l.fillStyle = OXO_BLUE[i % 3]; l.fillRect(Math.round(x + (i - 2) * 4 + Math.sin(i * 9 + s.t * 5) * 3), Math.round(y - 2 - u * 10), 2, 2); }
+    l.globalAlpha = 1;
+  }
+  function oxoAir(s, X, Y) {
+    for (const w of s.weapons) if (w.oxo) for (const B of w.oxo) if (B.st === 'won') {
+      for (const P of B.L) {
+        if (P.q <= 0) continue;
+        const o = Math.max(0, B.t - P.from - OXO.run), al = 1 - o / 0.5; if (al <= 0) continue;
+        const ux = Math.cos(P.a), uy = Math.sin(P.a), r = P.r * PPU, x = X(P.x), y = Y(P.y), hi = (P.q * 2 - 1) * r, W0 = P.w * PPU * (P.big ? 1.15 : 0.95) * (1 - 0.35 * o / 0.5), hot = P.big || w.st.blind;
+        const N = Math.ceil(r / 2), K = Math.ceil(W0 / 8), C = hot ? ['#ffffff', '#ffd890', '#ff7a2c', '#e02c1c', '#7a0c1c'] : ['#ffffff', '#fff2b8', '#ffc83c', '#ff8a1c', '#8a3408'];   // chalk: ragged at the edges, whole in the middle
+        l.lineCap = 'round'; l.globalAlpha = al * 0.4; l.strokeStyle = C[4]; l.lineWidth = Math.max(1, W0 * 1.1); l.beginPath(); l.moveTo(x - ux * r, y - uy * r); l.lineTo(x + ux * hi, y + uy * hi); l.stroke(); l.lineCap = 'butt'; l.lineWidth = 1; l.globalAlpha = al;
+        for (let i = 0; i <= N; i++) { const u = i / N * 2 * r - r; if (u > hi) break; const ax = x + ux * u, ay = y + uy * u; if (ax < -20 || ay < -20 || ax > W + 20 || ay > H + 20) continue; for (let j = -K; j <= K; j++) { const e = Math.abs(j) / K, h = hash(i * 31 + j, B.id + P.from * 50); if (h < e * e * 0.62 + 0.05 + o * 0.9) continue; l.fillStyle = C[Math.max(0, Math.min(4, Math.floor(e * 3.4 + h * 1.4)))]; l.fillRect(Math.round(ax - uy * j * 4) - 2, Math.round(ay + ux * j * 4) - 2, 4, 4); } }
+        for (let i = 0; i < 46; i++) { const h = hash(i, B.id + P.from * 50), u = h * 2 - 1; if (u * r > hi) continue; const side = i % 2 ? 1 : -1, v = side * W0 * (0.45 + hash(i, 5) * 0.4 + o * 1.6), z = o * 30 * hash(i, 9); l.globalAlpha = al; l.fillStyle = i % 3 ? '#ffe08a' : hot ? '#ff6a3c' : '#ffffff'; l.fillRect(Math.round(x + ux * u * r - uy * v), Math.round(y + uy * u * r + ux * v - z), i % 4 ? 3 : 5, 3); }
+        if (P.q < 1) { glow(x + ux * hi, y + uy * hi, W0 * 2.2, 'rgba(255,220,130,A)', 0.8); l.globalAlpha = 1; l.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) { const a = i * 0.785 + s.t * 20, d = W0 * (0.5 + hash(i, Math.floor(s.t * 30)) * 0.8); l.fillRect(Math.round(x + ux * hi + Math.cos(a) * d) - 2, Math.round(y + uy * hi + Math.sin(a) * d) - 2, 4, 4); } }
+      }
+      l.globalAlpha = 1; if (B.n > 1 && B.t > 0.15) { const u = Math.min(1, (B.t - 0.15) / 0.12), al = oxoLeft(B), y = Math.round(Y(B.y) - B.c * PPU * 1.5 - 16 - 6 * u), x = Math.round(X(B.x)); l.globalAlpha = al; for (const [c, o] of [['#3a1408', 1], ['#ffe08a', 0]]) { l.fillStyle = c; for (const [a, b] of [[0, 0], [2, 2], [4, 4], [4, 0], [0, 4]]) l.fillRect(x - 13 + a - o, y + 2 + b - o, 2 + o * 2, 2 + o * 2); } digits(x + 3, y, B.n, '#ffe08a', 2); l.globalAlpha = 1; }
+    }
+  }
+  function oxoDust(f, X, Y) {   // chalk off the slate, all over the board and a little beyond
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q) * (1 - q), R = f.r * PPU, x = X(f.x), y = Y(f.y);
+    for (let i = 0; i < 90; i++) { const a = hash(i, f.seed) * Math.PI * 2, d = R * 1.35 * Math.sqrt(hash(i, f.seed + 7)) * (0.35 + 0.65 * e), z = 3 + Math.floor(hash(i, 3) * 4) * (q < 0.5 ? 1 : 0.6); l.globalAlpha = Math.min(0.85, (1 - q) * 1.5) * (0.5 + 0.5 * hash(i, 11)); l.fillStyle = OXO_WHITE[i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d - z / 2), Math.round(y + Math.sin(a) * d - z / 2 - 10 * e * hash(i, 5)), Math.round(z), Math.round(z)); }
+    l.globalAlpha = 1;
+  }
+  function oxoMark(f, X, Y) {
+    const q = f.t / f.life, r = (f.k ? 9 : 7) * (1 + 1.2 * Math.max(0, 1 - q * 5)); l.globalAlpha = Math.min(1, (1 - q) * 2.5); oxoCross2(Math.round(X(f.x)), Math.round(Y(f.y)) - 4, r, 6, ['#6a1408', '#6a1408', '#6a1408'], 1, f.seed); oxoCross2(Math.round(X(f.x)), Math.round(Y(f.y)) - 4, r - 1, 3, OXO_RED, 1, f.seed + 1); l.globalAlpha = 1;
+  }
+
   // Летал во сне (slumberStep in core.js). `slmDeep`: how deep in the dream the picture is; `slmGround`: the blue of the dream, the starry way, the giant's footprints; `slmBed`: he, asleep; `slmDrowsy`: he yawns; `slmAir`, over
   // the night: the clouds round the dream, his dream-self on a pillow, the giant; `slmFx`
   const SLM_WIDE = 6;
@@ -14895,6 +14970,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.cat) catGround(s, X, Y);   // Чёрная кошка: her paw prints
     if (s.china || s.chinaN > 0) chinaGround(s, X, Y);   // Посуда к счастью
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
+    if (s.oxoSeq && !s.over) oxoGround(s, X, Y);   // Крестики-нолики
     if (s.slumber && !s.over) { for (const f of s.fx) if (f.type === 'slmstep') slmPrint(f, X, Y); slmGround(s, X, Y); }   // Летал во сне
     if (s.eagle && !s.over) eglGround(s, X, Y);   // Орёл или решка
     if (s.guest && !s.over) gstGround(s, X, Y);   // Упала вилка
@@ -15159,6 +15235,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.heel) actors.push({ heel: s.heel, x: s.heel.x, y: s.heel.y - 0.01 });
     for (const w of s.weapons) if (w.sweep && WEAPONS[w.id].kind === 'broom' && !s.over) for (let i = 0; i < w.sweep.n; i++) actors.push({ besom: true, w, i, x: h.x, y: h.y + Math.sin(w.sweep.a0 + w.sweep.dir * (w.sweep.a + i * Math.PI * 2 / w.sweep.n)) * w.sweep.R * 0.7 });   // Помело, sorted by its twigs
     for (const w of s.weapons) if (w.uhv && !s.over && !h.fly && (w.uhv.st !== 'rest' || w.uhv.id && w.uhv.t < 0.16)) actors.push({ uhvW: w, x: h.x, y: h.y + Math.min(0, Math.sin(w.uhv.a) * w.uhv.L) - 0.02 });   // Ухват
+    if (s.oxoSeq && !s.over) for (const w of s.weapons) if (w.oxo) for (const B of w.oxo) { const q = B.st === 'play' ? oxoAt(B) : oxoSpot(B, B.aim >= 0 ? B.aim : B.was); actors.push({ oxoB: B, w, x: q[0], y: q[1] }); }   // Крестики-нолики
     if (s.rshSeq && !s.over) { for (const w of s.weapons) if (w.rsh) for (const P of w.rsh) actors.push({ rshP: P, w, x: P.x, y: Math.hypot(P.x + P.ox - s.hero.x, P.y - s.hero.y) < P.r + 6 ? Math.min(P.y, s.hero.y - 0.5) : P.y + (P.to ? 2 : 0) }); for (const V of s.rshW) actors.push({ rshV: V, x: V.x1, y: V.k ? s.hero.y + 1 : V.y1 + 1 }); }   // Решето: never over him
     if (s.sklSeq && !s.over) { for (const w of s.weapons) if (w.skl) for (const P of w.skl) actors.push({ sklP: P, w, x: P.x, y: P.y }); for (const C of s.sklCuts) actors.push({ sklC: C, x: C.x, y: C.y }); }   // Скалка
     for (const O of s.uhvOvs) actors.push({ uhvO: O, x: O.x, y: O.y + 4 });   // Садись на лопату
@@ -15660,6 +15737,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
       }
       if (a.uhvW) { uhvPole(s, a.uhvW, X, Y); continue; }
       if (a.uhvO) { uhvStove(s, a.uhvO, X, Y); continue; }
+      if (a.oxoB) { oxoRival(s, a.w, a.oxoB, X, Y); continue; }   // Крестики-нолики
       if (a.rshP) { rshSieve(s, a.w, a.rshP, X, Y); continue; }   // Решето
       if (a.rshV) { rshWonFly(s, a.rshV, X, Y); continue; }
       if (a.lasso && a.lasso.ph === 'rsh') continue;   // in it
@@ -17256,6 +17334,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
         if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        for (const w of s.weapons) if (w.oxo) for (const B of w.oxo) { light(X(B.x), Y(B.y), B.c * PPU * 2, 0.55 * oxoLeft(B)); for (const P of B.L) if (B.st === 'won' && P.q > 0) for (let i = -2; i < 3; i++) light(X(P.x + Math.cos(P.a) * P.r * i * 0.45), Y(P.y + Math.sin(P.a) * P.r * i * 0.45), 60, 0.7 * oxoLeft(B)); }   // Крестики-нолики
         for (const w of s.weapons) if (w.rsh) for (const P of w.rsh) light(X(P.x), Y(P.y) - 8, P.r * PPU * 1.2, 0.7);   // Решето
         for (const V of s.rshW) light(X(V.x0), Y(V.y0) - 20, 40, 0.8);
         for (const w of s.weapons) if (w.skl) for (const P of w.skl) light(X(P.x), Y(P.y), 44, 0.7);   // Скалка
@@ -17500,6 +17579,7 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
     if (s.gate) gateAir(s, X, Y);   // Ворота заставы: its torches' glow, the chest off the tower
     if (s.turnip) turnipOver(s, X, Y);   // Репка: where to take hold
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
+    if (s.oxoSeq && !s.over) oxoAir(s, X, Y);   // Крестики-нолики
     if (s.slumber && !s.over) slmAir(s, X, Y);   // Летал во сне
     if (s.eagle && !s.over) eglAir(s, X, Y);   // Орёл или решка
     if (s.guest && !s.over) gstAir(s, X, Y);   // Упала вилка
@@ -18040,6 +18120,10 @@ const ELITE_GLOW = { weep: '120,190,255', brush: '255,130,210', rope: '255,190,7
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
         sneezeFx(f, X, Y);
+      } else if (f.type === 'oxomark') {   // Крестики-нолики
+        oxoMark(f, X, Y);
+      } else if (f.type === 'oxodust') {
+        oxoDust(f, X, Y);
       } else if (f.type.startsWith('slm')) {   // Летал во сне
         slmFx(f, X, Y);
       } else if (f.type.startsWith('egl')) {   // Орёл или решка

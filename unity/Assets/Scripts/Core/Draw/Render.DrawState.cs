@@ -65,6 +65,7 @@ namespace Twilight.Core
         internal Turnip turB;   // Репка
         internal Weapon uhvW;   // Ухват: the fork he holds
         internal UhvOven uhvO;   // Садись на лопату: the stove
+        internal OxoBoard oxoB; internal Weapon oxoW;   // Крестики-нолики: the board whose rival it is, its weapon
         internal RshSieve rshP; internal Weapon rshO; internal RshWon rshV;   // Решето: a sieve, whose it is; a wonder
         internal SklPin sklP; internal Weapon sklW;   // Скалка: a pin, whose it is
         internal SklCut sklC;   // Яблочный рулет: a slice

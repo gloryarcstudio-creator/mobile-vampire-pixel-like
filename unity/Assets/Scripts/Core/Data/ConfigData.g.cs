@@ -4862,6 +4862,35 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+16 урона скалки, +34 урона рулета", mod = new WNums { dmg = 16.0, cast = 34.0 } },
                     },
                 } },
+                { "oxo", new WeaponDef
+                {
+                    name = "Крестики-нолики",
+                    icon = "iOxo",
+                    kind = "oxo",
+                    max = 6.0,
+                    desc = "Под ногами поле три на три. Шагни в клетку, и раскалённый крестик рубит и жжёт в ней врагов, а соперник ставит нолики. Три крестика в ряд, и черта перечеркнёт толпу до края экрана.",
+                    @base = new WNums
+                    {
+                        dmg = 26.0,
+                        line = 80.0,
+                        cd = 1.7,
+                        count = 1.0,
+                        cell = 34.0,
+                        life = 7.0,
+                        think = 0.5,
+                        grip = 2.0,
+                        reach = 145.0,
+                        fell = 0.0,
+                    },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+12 урона крестика, +40 урона черты", mod = new WNums { dmg = 12.0, line = 40.0 } },
+                        new WeaponDefLevel { text = "Клетки шире", mod = new WNums { cell = 5.0 } },
+                        new WeaponDefLevel { text = "Двое павших в одной клетке тоже ставят крестик", mod = new WNums { fell = 2.0 } },
+                        new WeaponDefLevel { text = "Соперник думает дольше, новая партия раньше", mod = new WNums { think = 0.3, cd = -0.6 } },
+                        new WeaponDefLevel { text = "+28 урона крестика, +100 урона черты", mod = new WNums { dmg = 28.0, line = 100.0 } },
+                    },
+                } },
                 { "resheto", new WeaponDef
                 {
                     name = "Решето",
@@ -5743,6 +5772,32 @@ namespace Twilight.Core
                         slice = 110.0,
                     },
                 } },
+                { "bigcross", new WeaponDef
+                {
+                    name = "Поставить крест",
+                    icon = "iBigcross",
+                    kind = "oxo",
+                    from = "oxo",
+                    needs = "zhmur",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "Соперник играет вслепую и ставит нолики наугад. Выиграй, и вслед за чертой через весь экран ляжет огромный крест: перечеркнёт всех, кого ещё не перечеркнули.",
+                    @base = new WNums
+                    {
+                        dmg = 90.0,
+                        line = 290.0,
+                        cd = 1.1,
+                        count = 1.0,
+                        cell = 38.0,
+                        life = 7.0,
+                        think = 0.7,
+                        grip = 2.4,
+                        reach = 165.0,
+                        fell = 2.0,
+                        blind = 1.0,
+                        huge = 1.0,
+                    },
+                } },
                 { "wonders", new WeaponDef
                 {
                     name = "Чудеса в решете",
@@ -5871,7 +5926,7 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto" },
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto", "oxo" },
                     text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
@@ -10507,6 +10562,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
+                { "oxo", new TipDef
+                {
+                    run = true,
+                    text = "Партия началась! Шагни в клетку, и там встанет крестик, раскалённый: он жжёт всех, кто на него наступит. Собери три в ряд, золотая клетка подскажет куда, и черта перечеркнёт толпу насквозь. Соперник ходит после тебя, а его свежий нолик держит врагов на месте",
+                } },
                 { "resheto", new TipDef
                 {
                     run = true,
@@ -11923,6 +11983,14 @@ namespace Twilight.Core
                     text = "Осаль всех малышей от одного молодильного яблока 5 раз за один забег",
                     stat = "molAll",
                     goal = 5.0,
+                    gold = 120.0,
+                } },
+                { "shutOut", new AchDef
+                {
+                    name = "Всухую",
+                    text = "Выиграй 20 партий в крестики-нолики подряд за один забег",
+                    stat = "oxoBest",
+                    goal = 20.0,
                     gold = 120.0,
                 } },
                 { "fineGrind", new AchDef

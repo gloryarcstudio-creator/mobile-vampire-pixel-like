@@ -587,7 +587,7 @@ namespace Twilight.Core
           }
           if (hungerOn(s)) feedHero(s, e.boss ? CONFIG.hunger.boss : e.elite ? CONFIG.hunger.elite : CONFIG.hunger.kill / Max(1, s.t / CONFIG.hunger.fade));   // «Голодный край»
           if (T(s.dmgSrc) && T(WEAPONS[s.dmgSrc])) s.killsW[s.dmgSrc] = (Or(s.killsW[s.dmgSrc], 0)) + 1;   // Мастерство оружия
-          if (!e.prop) for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (WEAPONS[w.id].kind == "souls") soulCatch(s, w, e); }   // Фонарь душ
+          if (!e.prop) for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (WEAPONS[w.id].kind == "souls") soulCatch(s, w, e); else if (w.oxo != null) oxoFall(w, e); }   // Фонарь душ, Крестики-нолики
           if (s.alarmOn) s.alarmEv++;   // «Под набат»
           if (T(s.omens.Count)) omenKill(s, e);
           if (T(e.trait)) {

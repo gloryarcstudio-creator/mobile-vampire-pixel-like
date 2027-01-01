@@ -644,6 +644,7 @@ namespace Twilight.Core
         public Vanka vanka;   // Ванька-встанька (C312): the doll out there; s to his next outing, outings, slaps that landed, foes struck, felled, the most in one outing, times the hero shoved him
         public double vankaCd = double.NaN, vankaN = double.NaN, vankaSlaps = double.NaN, vankaHits = double.NaN, vankaKills = double.NaN, vankaBest = double.NaN, vankaShoves = double.NaN;
         public double soloN = double.NaN, soloKicks = double.NaN, soloHit = double.NaN, soloKills = double.NaN, soloBest = double.NaN, soloDone = double.NaN;   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+        public double oxoN = double.NaN, oxoSeq = double.NaN, oxoX = double.NaN, oxoO = double.NaN, oxoFell = double.NaN, oxoHits = double.NaN, oxoTrod = double.NaN, oxoDust = double.NaN, oxoLined = double.NaN, oxoHeld = double.NaN, oxoKills = double.NaN, oxoWins = double.NaN, oxoTwice = double.NaN, oxoTies = double.NaN, oxoLost = double.NaN, oxoBest = double.NaN;   // Крестики-нолики (C400): games, the number of the last, crosses, noughts, crosses put by the fallen, blows, foes that trod on a cross, with chalk in their eyes, foes under the strokes, held by noughts, felled, games won, with two rows at once, not won, lost, the most won running
         public double rshN = double.NaN, rshSeq = double.NaN, rshTook = double.NaN, rshOut = double.NaN, rshShakes = double.NaN, rshOwn = double.NaN, rshHits = double.NaN, rshKills = double.NaN, rshTossed = double.NaN, rshClean = double.NaN, rshBest = double.NaN, rshGems = double.NaN, rshWon = double.NaN, rshFed = double.NaN, rshBlind = double.NaN;   // Решето (C391): throws, the number of the last sieve, foes scooped up, fallen through, shakes, of them his own, blows, foes felled, tossed, sieves sifted clean, most fallen through one, crystals sent to him, wonders, health from the pies, foes with flour in their eyes
         public System.Collections.Generic.List<RshWon> rshW;   // Чудеса в решете: the wonders on their way
         public double sklN = double.NaN, sklRolls = double.NaN, sklSeq = double.NaN, sklLeg = double.NaN, sklFlat = double.NaN, sklHits = double.NaN, sklKills = double.NaN, sklWound = double.NaN, sklFull = double.NaN, sklBest = double.NaN, sklGems = double.NaN, sklFed = double.NaN, sklHop = double.NaN;   // Скалка (C382): throws, rolls that came home with somebody on, the number of the last pin and of the last run of one, foes flattened, blows, foes felled, wound up, full rolls, most in one, crystals sent to him, health from the slices, when he last hopped over it
@@ -1019,6 +1020,7 @@ namespace Twilight.Core
         public List<WeaponPet> pets;
         public double flareT = double.NaN;
         public WeaponGust gust;
+        public System.Collections.Generic.List<OxoBoard> oxo; public double oxoR = double.NaN;   // Крестики-нолики: the boards, how many games won running
         public System.Collections.Generic.List<RshSieve> rsh; public RshSwing rshG; public double rshT = double.NaN;   // Решето: the sieves at work, his swings, how long it has waited for a knot
         public System.Collections.Generic.List<SklPin> skl;   // Скалка: the pins on the ground
         public Uhv uhv;      // Ухват: the fork
@@ -1532,6 +1534,7 @@ namespace Twilight.Core
         public double bynW = double.NaN, bynAt = double.NaN;   // Кот учёный: the last song that struck it, when his chain did
         public double yawnT = double.NaN, yawnW = double.NaN, napT = double.NaN, napD = double.NaN; public bool napF;   // Сон-трава: s of its yawn left, which yawn, s asleep yet, of how many, which way it looks
         public double gildT = double.NaN, gildD = double.NaN; public bool gildF;   // Змеёвка: s it is a golden statue yet, of how many, which way it looks
+        public double oxoT = double.NaN, oxoH = double.NaN;   // Крестики-нолики: held by a nought till, till when no cross burns it
         public double rshB = double.NaN;   // Решето: till when it has flour in its eyes
         public double sklN = double.NaN, sklF = double.NaN, sklA = double.NaN;   // Скалка: the run of a pin that has met it, till when it is flat, since when
         public double cufAt = double.NaN;   // «Цу-е-фа»: s.t from which it can be broken again
@@ -2813,6 +2816,11 @@ namespace Twilight.Core
     // blow, the push, how many foes it goes through yet, how many it has struck
     // Ухват: st 'rest' | 'jab' | 'hold', t s in that, id the number of the jab, a which way it points, v how fast it turns (rad/s), L how far its horns are from him, n foes on it, full s since there was no more room,
     // hx, hy where he was a step ago
+    // Крестики-нолики: st 'play' | 'won' | 'tie' | 'lost' (it fades then), t s in that, x, y its middle, c a cell's side, m the nine cells, row by row: 0 empty, 1 a cross, 2 a nought, at: s.t of each mark, f how many have fallen in each, g: s.t when somebody last trod on each cross,
+    // next: B.t of the rival's next nought, aim the cell he has hopped to, was the one before, hop when, out s he has been away, n games won running with this one, L the strokes, src
+    public sealed partial class OxoBoard { public string st, src; public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, c = double.NaN, next = double.NaN, hop = double.NaN, @out = double.NaN, n = double.NaN, aim = double.NaN, was = double.NaN; public double[] m = new double[9], at = new double[9], f = new double[9], g = new double[9]; public System.Collections.Generic.List<OxoStroke> L = new System.Collections.Generic.List<OxoStroke>(); }
+    // its stroke: x, y the middle, a which way it runs, r half its length, w half its width, d the blow, from: when it starts, q how far it has run, 0 to 1, big: of the huge cross, hit: whom it has met
+    public sealed partial class OxoStroke { public double x = double.NaN, y = double.NaN, a = double.NaN, r = double.NaN, w = double.NaN, d = double.NaN, from = double.NaN, q = double.NaN, big = double.NaN; public System.Collections.Generic.List<double> hit = new System.Collections.Generic.List<double>(); }
     // Решето: st 'fly' | 'hold' | 'gone', t s in that, id, x, y its middle on the ground, x0, y0 from where it flew, ox how far it has swayed aside, r, to the guardian it sits on (id), go it glides to gx, gy, n those it took, out those of them
     // fallen through, sh shakes so far, own of them his, gap till it shakes by itself, side which way it went last, at when
     public sealed partial class RshSieve { public string st, src; public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, x0 = double.NaN, y0 = double.NaN, ox = double.NaN, r = double.NaN, to = double.NaN, go = double.NaN, gx = double.NaN, gy = double.NaN, n = double.NaN, @out = double.NaN, sh = double.NaN, own = double.NaN, gap = double.NaN, side = double.NaN, at = double.NaN; }
