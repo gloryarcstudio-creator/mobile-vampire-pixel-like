@@ -754,7 +754,7 @@ namespace Twilight.Core
           }
           var slowed = a.slowT > 0 && !ice && !a.boss; var aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
           var fr = ice || held || a.sawI > 0 || a.depT > 0 || a.rideP == "on" ? Floor(a.phase) : Floor(aT * (T(d.moth) ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.@float ? 5 : 7) + a.phase);
-          double bob = ice || T(d.plague) ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
+          double bob = ice || T(d.plague) || a.phoS > s.t || a.phoT > s.t ? 0 : d.ghost || d.@float ? Round(Sin(s.t * 3 + a.phase) * 2)
             : a.leapT > 0 ? -Round(Sin(PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
             : a.jigT > 0 && a.solo == a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
             : a.jigT > 0 ? -Round(Sin(PI * Min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
@@ -855,7 +855,7 @@ namespace Twilight.Core
             double k = doll >= 0 ? 1 : k1; var list = SP[eheave ? "yetiHeave" : d.sprite]; var im = doll >= 0 ? SP["matry"][doll] : list[((hfr % list.Count) + list.Count) % list.Count];   // Ненасытная элита grows on its meals
             bool whirl = a.toySt == "spin" && !ice;   // Заводная элита: spinning like a top
             var eflip = whirl ? Cos(s.t * 24) < 0 : a.wepSt == "fun" ? a.id % 2 == 1 : T(d.stove) || T(d.lode) || T(d.lace) ? false : T(d.wrap) ? mumFlip(s, a) : T(d.rink) ? ermFlip(s, a) : T(d.whistle) ? a.cdx < 0 : T(d.rank) ? castleFrame(a, ice) >= 2 && a.cdx < 0 : T(a.state) && a.state != "cast" ? a.cdx < 0 : h.x < a.x;
-            var img = a.flash > 0 ? (eflip ? im.wf : im.wn) : ice ? icy(eflip ? im.f : im.n) : (eflip ? im.f : im.n);
+            var img = a.flash > 0 ? (eflip ? im.wf : im.wn) : a.phoS > s.t && !ice ? sepia(eflip ? im.f : im.n) : ice ? icy(eflip ? im.f : im.n) : (eflip ? im.f : im.n);
             var tr = a.trait; var tc = Or(ELITE_GLOW[tr], "255,210,80");
             glow(sx, sy, Round(26 * (Or(a.grow, 1))), ("rgba(" + (tc) + ",A)"), (tr == "volatile" ? 0.4 + Sin(s.t * 11) * 0.18 : 0.35 + Sin(s.t * 6) * 0.1));
             var gq = tr == "glutton" ? Max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
@@ -918,6 +918,7 @@ namespace Twilight.Core
             } else
             l.drawImage(img, Round(sx - dw / 2), top, dw, dh);
             if (tr == "mantle" && !a.mntOff) mntCollar(sx, top, dw, dh);
+            if (tr == "photo") phoGear(s, a, sx, top, k, eflip, ice);
             if (tr == "gossip") gspGear(s, a, sx, top, dw, dh, k, eflip, ice);
             if (tr == "weep" && a.wepSt != "fun") wepGear(s, a, sx, top, dw, dh, k, eflip, ice);
             if (bk > 0 && a.blnSt != "kick" && a.blnSt != "zip") blnSkin(s, a, sx, top, dw, dh, bD);
@@ -1112,7 +1113,7 @@ namespace Twilight.Core
             }
           }
           var pose = T(d.gaggle) ? goosePose(a) : T(d.plague) ? locustPose(a, d.plague, s.plague) : a.state == "ringset" ? "wolfSet" : a.state == "ringdown" ? "wolfDown" : T(d.moth) && a.litT > 0 && !ice ? "firemothLit" : heave ? "yetiHeave" : rooting ? "rootlingCast" : rearing ? "scorpionSting" : swelling ? "bloaterSwell" : curled ? "hedgehogCurl" : T(d.dive) && a.state == "dive" && !ice ? "vultureDive" : T(d.dive) && a.state == "feed" ? "vultureFeed" : T(d.watch) && a.state == "horn" && !ice ? "sentryHorn" : body;
-          var pfr = T(d.dive) && a.state == "feed" ? (ice || Floor(s.t * 2.5 + a.phase * 3) % 3 == 0 ? 1 : 0) : a.state == "slam" ? 0 : swelling ? Min(2, Floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Floor(s.t * 6) : rooting ? Floor(s.t * 10) : rearing ? Floor(s.t * 8) : d.whirl && (a.state == "whirl" || a.state == "wind") && !ice ? Floor(s.t * (a.state == "whirl" ? 10 : 5)) : afr; var py = sy + bob - lift - raise - rear;
+          var pfr = a.phoS > s.t ? 0 : T(d.dive) && a.state == "feed" ? (ice || Floor(s.t * 2.5 + a.phase * 3) % 3 == 0 ? 1 : 0) : a.state == "slam" ? 0 : swelling ? Min(2, Floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Floor(s.t * 6) : rooting ? Floor(s.t * 10) : rearing ? Floor(s.t * 8) : d.whirl && (a.state == "whirl" || a.state == "wind") && !ice ? Floor(s.t * (a.state == "whirl" ? 10 : 5)) : afr; var py = sy + bob - lift - raise - rear;
           var hard = a.flash > 0 && !a.soft; var alpha = !double.IsNaN(fade) ? fade : d.ghost ? 0.85 : T(d.prowl) && !T(a.state) && !ice && Hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : double.NaN;
           if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
             double kv = Hypot(a.kbx, a.kby); var P = CONFIG.hero.paw;
@@ -1145,7 +1146,7 @@ namespace Twilight.Core
             spr(pose, pfr, sx + jit, py, flip, hard ? "white" : ice ? "ice" : slowed && a.slowBy == "ice" ? "frost" : null, alpha);
             l.restore();
             departFeet(a, sx, sy, sz.w, sz.h);
-          } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : a.sphT > s.t ? "sand" : a.seaF > s.t || slowed && a.slowBy == "ice" ? "frost" : null, alpha);
+          } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? "wax" : hard ? "white" : ice ? "ice" : a.phoS > s.t ? "sepia" : a.sphT > s.t ? "sand" : a.seaF > s.t || slowed && a.slowBy == "ice" ? "frost" : null, alpha);
           if (a.seaF > s.t && !ice) seaFigure(s, a, sx + jit, py, sz);   // Море в бутылке
           if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
           if (a.turT == 2 && s.turnip != null) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка

@@ -112,6 +112,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.hatFace) || s.hatFace == 0) s.hatFace = 1;
             if (double.IsNaN(s.hatAt)) s.hatAt = -1e9;
             if (double.IsNaN(s.hatOff)) s.hatOff = -1e9;
+            if (s.phoC == null) s.phoC = new List<PhoBox>();
+            if (double.IsNaN(s.phoN)) { s.phoDim = 0; s.phoN = 0; s.phoGo = 0; s.phoShots = 0; s.phoPosed = 0; s.phoFaces = 0; s.phoBest = 0; s.phoSpoilt = 0; s.phoSmear = 0; s.phoBare = 0; s.phoSelf = 0; s.phoKills = 0; }   // saves before Элита-светописец (C412)
             if (s.gspL == null) s.gspL = new List<GspLine>();
             if (double.IsNaN(s.gspN)) { s.gspTill = 0; s.gspN = 0; s.gspGo = 0; s.gspHeard = 0; s.gspPicks = 0; s.gspPlucks = 0; s.gspTwists = 0; s.gspSpoilt = 0; s.gspBad = 0; s.gspMad = 0; s.gspBites = 0; s.gspScolds = 0; s.gspReds = 0; s.gspCut = 0; s.gspBest = 0; s.gspKills = 0; }   // saves before Элита-сплетница (C403)
             if (s.wepPuds == null) s.wepPuds = new List<WepPud>();

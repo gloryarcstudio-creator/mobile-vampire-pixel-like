@@ -801,6 +801,26 @@ function createRenderer(canvas) {
     return c;
   }
 
+  // Элита-светописец: a foe brown as an old photograph (cached per image)
+  const sepiaCache = new WeakMap();
+  function sepia(img) {
+    let c = sepiaCache.get(img);
+    if (!c) {
+      const w = img.width, h = img.height;
+      c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, w, h), q = d.data, P = [[34, 18, 14], [92, 54, 32], [150, 98, 58], [206, 158, 102], [250, 226, 180]];
+      for (let i = 0; i < q.length; i += 4) {
+        if (!q[i + 3]) continue;
+        const v = Math.min(0.999, Math.pow((q[i] * 0.34 + q[i + 1] * 0.5 + q[i + 2] * 0.16) / 255, 0.74) * 1.06) * 4, a = Math.floor(v), t = Math.round((v - a) * 3) / 3;
+        for (let j = 0; j < 3; j++) q[i + j] = Math.round(P[a][j] + (P[a + 1][j] - P[a][j]) * t);
+      }
+      g.putImageData(d, 0, 0);
+      sepiaCache.set(img, c);
+    }
+    return c;
+  }
+
   // Каменный сфинкс: a foe turned to sandstone: its own shading kept, its colours gone (cached per image)
   const sandCache = new WeakMap();
   function sandy(img) {
@@ -4692,7 +4712,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
 
   function spr(name, frame, x, y, flip, white, alpha) {
     const list = SP[name], s = list[((frame % list.length) + list.length) % list.length];
-    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white === 'gild' ? gildy(flip ? s.f : s.n) : white === 'sand' ? sandy(flip ? s.f : s.n) : white === 'soul' ? soulful(flip ? s.f : s.n) : white === 'hollow' ? hollow(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
+    const img = white === 'ice' ? icy(flip ? s.f : s.n) : white === 'frost' ? frosty(flip ? s.f : s.n) : white === 'wax' ? waxy(flip ? s.f : s.n) : white === 'gild' ? gildy(flip ? s.f : s.n) : white === 'sand' ? sandy(flip ? s.f : s.n) : white === 'sepia' ? sepia(flip ? s.f : s.n) : white === 'soul' ? soulful(flip ? s.f : s.n) : white === 'hollow' ? hollow(flip ? s.f : s.n) : white ? (flip ? s.wf : s.wn) : (flip ? s.f : s.n);
     if (alpha !== undefined) l.globalAlpha = alpha;
     l.drawImage(img, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
     if (alpha !== undefined) l.globalAlpha = 1;
@@ -12816,6 +12836,71 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Элита-светописец (phoStep, phoSystem in core.js). `phoGround`: the frame on the ground, what the lens looks at, the faces in it; `phoBox`, her box on three legs; `phoAir`: smiles over heads, and `phoFx`; `phoGear`: her beret, or the black cloth over her head
+  function phoGround(s, X, Y) {
+    const T = CONFIG.elite.traits.photo;
+    for (const P of s.phoC) {
+      const bx = Math.round(X(P.x)), by = Math.round(Y(P.y)), e = s.enemies.find(o => o.id === P.of);
+      l.fillStyle = 'rgba(10,8,20,0.35)'; l.beginPath(); l.ellipse(bx, by + 1, 13, 5, 0, 0, Math.PI * 2); l.fill();
+      if (P.st === 'aim' || P.st === 'lock') {
+        const x = Math.round(X(P.fx)), y = Math.round(Y(P.fy)), w = Math.round(T.hw * PPU), h = Math.round(T.hh * PPU), lock = P.st === 'lock', blink = Math.floor(s.t * 16) % 2, c = lock ? (P.he ? (blink ? '#ff4030' : '#ffd0c0') : '#86ff9c') : P.me ? '#ffd23c' : '#fff6d8';
+        const lx = bx + (x >= bx ? 11 : -11), ly = by - 19;   // what the lens looks at
+        l.fillStyle = lock ? (P.he ? 'rgba(255,90,70,0.16)' : 'rgba(150,255,170,0.14)') : 'rgba(255,240,190,0.1)'; l.beginPath(); l.moveTo(lx, ly); const a = Math.abs(x - lx) * h > Math.abs(y - ly) * w, m = x > lx ? -1 : 1, u = y > ly ? -1 : 1;
+        if (a) { l.lineTo(x + w * m, y - h); l.lineTo(x + w * m, y + h); } else { l.lineTo(x - w, y + h * u); l.lineTo(x + w, y + h * u); } l.closePath(); l.fill();
+        l.fillRect(x - w, y - h, w * 2, h * 2); l.fillStyle = lock ? 'rgba(12,8,24,0.24)' : 'rgba(12,8,24,0.13)'; l.fillRect(x - w, y - h, w * 2, h * 2);
+        const k = lock ? 15 : 11, z = lock ? 4 : 3;
+        for (const [o, col] of [[1, '#1a1020'], [0, c]]) { l.fillStyle = col; for (const i of [-1, 1]) for (const j of [-1, 1]) { const cx = x + w * i, cy = y + h * j; l.fillRect((i < 0 ? cx : cx - k) - o, (j < 0 ? cy : cy - z) - o, k + o * 2, z + o * 2); l.fillRect((i < 0 ? cx : cx - z) - o, (j < 0 ? cy : cy - k) - o, z + o * 2, k + o * 2); } }
+        l.fillStyle = '#1a1020'; l.fillRect(x - 5, y - 1, 11, 3); l.fillRect(x - 1, y - 5, 3, 11); l.fillStyle = c; l.fillRect(x - 4, y, 9, 1); l.fillRect(x, y - 4, 1, 9);
+        const q = lock ? 1 : 1 - P.t / T.aim, n = w * 2 - 44; l.fillStyle = '#1a1020'; l.fillRect(x - (n >> 1) - 1, y + h - 5, n + 2, 5); l.fillStyle = lock ? c : '#ffb840'; l.fillRect(x - (n >> 1), y + h - 4, Math.round(n * q), 3);   // how long yet
+        if (lock || blink) { l.fillStyle = '#1a1020'; l.fillRect(x - w + 7, y - h + 7, 7, 7); l.fillStyle = '#ff3a30'; l.fillRect(x - w + 8, y - h + 8, 5, 5); }
+        if (P.k > 0) { spr('phogrin', 0, x + w - 26, y - h + 11, false); digits(x + w - 12, y - h + 9, P.k, '#ffffff'); }
+        if (P.me) spr('phohat', blink, x, y - h + 3, false);   // she is on it herself!
+      }
+      if (!e || e.dead || P.own || P.y < e.y) phoBox(s, P, X, Y);
+    }
+  }
+  function phoBox(s, P, X, Y) {
+    const T = CONFIG.elite.traits.photo, f = P.st === 'set' ? (P.t > T.set * 0.4 ? 0 : 1) : P.st === 'lock' || P.st === 'aim' && P.t < 0.12 ? 2 : 1, left = P.st === 'set' ? s.hero.x < P.x : P.fx < P.x, jig = P.st === 'aim' && Math.floor(s.t * 10) % 4 === 0 ? 1 : 0;
+    spr('phobox', f, Math.round(X(P.x)) + (left ? -4 : 4), Math.round(Y(P.y)) - 15 - jig, left);
+    if (P.st === 'lock') { const r = 5 + Math.floor(s.t * 20) % 3 * 3, x = Math.round(X(P.x)) + (left ? -14 : 14), y = Math.round(Y(P.y)) - 22; l.fillStyle = '#fffbe0'; l.fillRect(x - r, y, r * 2 + 1, 1); l.fillRect(x, y - r, 1, r * 2 + 1); l.fillRect(x - 2, y - 2, 5, 5); }
+  }
+  function phoGear(s, a, sx, top, dw, dh, k, flip, ice) {
+    const [ox, hy] = wepHead(a, k), dir = flip ? -1 : 1, x = Math.round(sx + dir * ox), y = Math.round(top + hy);
+    if (a.phoK === 1 && !ice) spr('phocloth', Math.floor(s.t * 3) % 2, x, y + 11, flip); else spr('phohat', !ice && Math.floor(s.t * 3 + a.phase) % 6 === 0 ? 1 : 0, x, y, flip, !ice && a.phoS > s.t ? 'sepia' : false);
+  }
+  function phoAir(s, X, Y) {
+    const h = s.hero;
+    for (const P of s.phoC) { const e = s.enemies.find(o => o.id === P.of); if (e && !e.dead && !P.own && P.y >= e.y) phoBox(s, P, X, Y); }
+    const many = s.phoC.some(P => P.k > 8);   // in a crowd every third smile is enough
+    if (s.phoC.length) for (const e of s.enemies) if (e.phoT > s.t && !e.dead && !e.under && !(many && e.id % 3)) { const [, eh] = gspSize(e); spr('phogrin', Math.floor(s.t * 5 + e.phase) % 4 === 0 ? 1 : 0, Math.round(X(e.x)), Math.round(Y(e.y) - eh / 2 - 6), false); }
+    for (const f of s.fx) if (f.type.startsWith('pho')) phoFx(s, f, X, Y);
+    if (s.phoDim > s.t && h.hp > 0) {   // white spots before his eyes
+      const q = (s.phoDim - s.t) / CONFIG.elite.traits.photo.blind, x = X(h.x), y = Y(h.y) - 20; if (q > 0.7) { l.globalAlpha = (q - 0.7) * 1.2; l.fillStyle = '#ffffff'; l.fillRect(0, 0, W, H); l.globalAlpha = 1; }
+      for (let i = 0; i < 5; i++) { const a = s.t * 4 + i * 1.2566, u = Math.round(x + Math.cos(a) * 12), v = Math.round(y + Math.sin(a) * 5), r = i % 2 ? 2 : 3; l.fillStyle = '#7a6a30'; l.fillRect(u - r + 1, v - r + 1, r * 2, r * 2); l.fillStyle = i % 2 ? '#ffffff' : '#fff2a0'; l.fillRect(u - r + 2, v - r + 2, r * 2 - 2, r * 2 - 2); }
+    }
+  }
+  function phoFx(s, f, X, Y) {
+    const T = CONFIG.elite.traits.photo, q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = Math.round(X(f.x)), y = Math.round(Y(f.y));
+    if (f.type === 'phoflash') {
+      const w = Math.round(T.hw * PPU), h = Math.round(T.hh * PPU), g = Math.round(e * T.glare * PPU); l.fillStyle = '#ffffff'; l.globalAlpha = 0.85 * (1 - q) * (1 - q); l.fillRect(x - w, y - h, w * 2, h * 2);
+      l.globalAlpha = 0.5 * (1 - q); l.fillStyle = '#fff6c8'; for (const i of [-1, 1]) { l.fillRect(x - w - g, y + (h + g) * i - 1, (w + g) * 2, 3); l.fillRect(x + (w + g) * i - 1, y - h - g, 3, (h + g) * 2); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'phobird') {   // magnesium goes up in smoke, and out flies the birdie
+      const bx = x + f.ux * 14, by = y - 24;
+      if (f.t < 0.16) { l.fillStyle = '#fffbe0'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 13 : 24; for (let j = 4; j < r; j += 3) l.fillRect(Math.round(bx + Math.cos(a) * j) - 1, Math.round(by + Math.sin(a) * j) - 1, 3, 3); } l.fillRect(bx - 5, by - 5, 11, 11); }
+      for (let i = 0; i < 7; i++) { const a = hash(f.seed, i) * 6.28, r = Math.round(3 + e * 6 * (0.6 + 0.4 * hash(i, 3))), u = Math.round(x + Math.cos(a) * 9 * e), v = Math.round(y - 34 + Math.sin(a) * 5 * e - e * 16); l.globalAlpha = 0.5 * (1 - q); l.fillStyle = i % 2 ? '#e8e4f0' : '#c4bcd0'; l.fillRect(u - (r >> 1), v - (r >> 1), r, r); } l.globalAlpha = Math.min(1, (1 - q) * 4);
+      spr('phobird', [0, 1, 2, 1][Math.floor(f.t * 16) % 4], Math.round(bx + f.ux * (62 * q + Math.sin(q * 9) * 9)), Math.round(by - 54 * q + Math.sin(q * 12) * 8), f.ux < 0, false, Math.min(1, (1 - q) * 4)); l.globalAlpha = 1; return;
+    }
+    if (f.type === 'phofall') {
+      if (f.k) spr('phobox', 3, x, y - 13 - Math.round(Math.abs(Math.sin(q * 9)) * 5 * (1 - q)), false, false, Math.min(1, (1 - q) * 3));
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, r = Math.max(1, Math.round(6 * (1 - q))), u = Math.round(x + Math.cos(a) * 20 * e), v = Math.round(y + Math.sin(a) * 9 * e - e * 5); l.globalAlpha = 0.6 * (1 - q); l.fillStyle = i % 2 ? '#e8dcc4' : '#b8a890'; l.fillRect(u - (r >> 1), v - (r >> 1), r, r); } l.globalAlpha = 1; return;
+    }
+    const up = q < 0.14 ? q / 0.14 : 1, k = f.k < 0 ? 2 : f.k > 0 ? 1 : f.n ? 0 : 3, sw = Math.round(Math.sin(f.t * 7) * 3 * (q > 0.2 ? 1 : 0)), cy = y - 12 - Math.round(up * 26) + Math.round(Math.max(0, q - 0.7) * 30), al = Math.min(1, (1 - q) * 4);   // the picture
+    spr('phocard', k, x + sw, cy, false, false, al);
+    if (f.t < 0.25) { l.globalAlpha = 1 - f.t * 4; l.fillStyle = '#ffffff'; l.fillRect(x + sw - 14, cy - 15, 28, 31); l.globalAlpha = 1; }
+    if (f.n) { l.globalAlpha = al; const z = f.n >= 12 ? 3 : 2, c = f.k > 0 ? '#ffd23c' : f.n >= 12 ? (Math.floor(f.t * 12) % 2 ? '#fff27a' : '#ff9a4a') : '#ffffff'; digits(x + sw + 27, cy - 5, '×' + f.n, c, z); l.globalAlpha = 1; }
+  }
+
   // Элита-сплетница (gspStep, gspSystem in core.js). `gspGround`: the thread's shadow and, by the thread the word is on, where to run through; `gspAir`: the thread from ear to ear, the cans, the word in its bubble, «!» and «?!» over
   // heads, and `gspFx`; `gspGear`: her kerchief, her can, her whisper, her burning cheeks
   const gspWord = (P, k) => k ? 1 + (P.id * 3 + k * 2) % 6 : 0;
@@ -14204,7 +14289,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
   // elite gifts: aura colour and a tiny 5×5 sign next to the crown
   const eliteScale = name => SP[name][0].w > 24 ? 1.5 : 2;   // an elite is drawn this much bigger than its kind
   const BOUND_S = 0.5;   // one bound of a foe sent on by the tabor (its `surge`) or let out from under a wrong thimble, s
-const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130,210', rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
+const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190,255', brush: '255,130,210', rope: '255,190,70', stilt: '255,150,60', thimble: '200,214,255', mantle: '255,90,120', balloon: '255,120,190', lapta: '225,255,110', door: '130,150,255', matry: '255,120,90', toy: '240,176,70', swift: '120,220,255', ward: '140,180,255', volatile: '255,90,60', leader: '150,235,110', mend: '255,140,200', frost: '215,242,255', shade: '175,120,255', bind: '255,178,64', viscous: '255,226,150', twins: '214,170,255', glutton: '205,235,60', charm: '90,230,190', gyre: '214,190,150', shackle: '170,184,220', hurler: '255,150,90', rewind: '255,110,220', burr: '200,110,215', leech: '235,60,95', tabor: '255,205,60', swap: '110,235,240' };
   const ELITE_SIGN = {
     swift:    ['#8ae0ff', ['1.1..', '.1.1.', '..1.1', '.1.1.', '1.1..']],   // »
     ward:     ['#b0d0ff', ['11111', '1...1', '1...1', '.1.1.', '..1..']],   // a shield
@@ -14226,6 +14311,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     leech:    ['#ff5a7e', ['1...1', '.1.1.', '..1..', '.111.', '.111.']],   // a mouth drawing a drop in
     tabor:    ['#ffd23c', ['1.1.1', '.111.', '11.11', '.111.', '1.1.1']],   // a tambourine, jingles round it
     matry:    ['#ff9a7a', ['.111.', '.1.1.', '.111.', '11111', '11111']],   // a nesting doll
+    photo:    ['#ffe0a0', ['.11..', '11111', '11.11', '11111', '.....']],   // a box with an eye
     gossip:   ['#ff6a8a', ['.111.', '11111', '.111.', '.1...', '1....']],   // a bubble with a word in it
     weep:     ['#7cc4ff', ['11.11', '.1.1.', '.....', '.111.', '1...1']],   // a crying face
     brush:    ['#ff8ad0', ['.111.', '.111.', '..1..', '11111', '.1.1.']],   // a little man
@@ -15050,6 +15136,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.brsN) brsGround(s, X, Y);   // Элита-рисовальщица
     if (s.wepN) wepGround(s, X, Y);   // Элита-несмеяна
     if (s.gspL.length) gspGround(s, X, Y);   // Элита-сплетница
+    if (s.phoC.length) phoGround(s, X, Y);   // Элита-светописец
     if (s.skpN) for (const e of s.enemies) if (e.skpSt && !e.dead) skpGround(s, e, X, Y);   // Элита со скакалкой
     if (s.stlN) for (const e of s.enemies) if (e.stlSt && !e.dead) stlGround(s, e, X, Y);   // Элита на ходулях
     for (const k of s.doors) doorGround(s, k, X, Y);   // Элита-привратница
@@ -16805,7 +16892,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
       }
       const slowed = a.slowT > 0 && !ice && !a.boss, aT = slowed ? s.t * 0.45 : s.t;   // a slowed foe's legs drag too
       const fr = ice || held || a.sawI > 0 || a.depT > 0 || a.rideP === 'on' ? Math.floor(a.phase) : Math.floor(aT * (d.moth ? (a.litT > 0 ? 18 : 13) : d.wobble ? 12 : d.float ? 5 : 7) + a.phase);
-      const bob = ice || d.plague ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
+      const bob = ice || d.plague || a.phoS > s.t || a.phoT > s.t ? 0 : d.ghost || d.float ? Math.round(Math.sin(s.t * 3 + a.phase) * 2)
         : a.leapT > 0 ? -Math.round(Math.sin(Math.PI * (1 - a.leapT / d.latch.air)) * 6)   // Лесной клещ: up in its leap
         : a.jigT > 0 && a.solo === a.jigN ? soloBob(a)   // Гусляр: squatting and springing up
         : a.jigT > 0 ? -Math.round(Math.sin(Math.PI * Math.min(1, a.jigA / a.jigD)) * 7)   // Гусли-самогуды: a hop in the round dance
@@ -16906,7 +16993,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         const k = doll >= 0 ? 1 : k1, list = SP[heave ? 'yetiHeave' : d.sprite], im = doll >= 0 ? SP.matry[doll] : list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
         const flip = whirl ? Math.cos(s.t * 24) < 0 : a.wepSt === 'fun' ? a.id % 2 === 1 : d.stove || d.lode || d.lace ? false : d.wrap ? mumFlip(s, a) : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
-        const img = a.flash > 0 ? (flip ? im.wf : im.wn) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
+        const img = a.flash > 0 ? (flip ? im.wf : im.wn) : a.phoS > s.t && !ice ? sepia(flip ? im.f : im.n) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
         const gq = tr === 'glutton' ? Math.max(0, 1 - (s.t - a.gulpAt) / 0.35) : 0;   // Ненасытная элита: it swells as a meal goes down
@@ -16969,6 +17056,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         } else
         l.drawImage(img, Math.round(sx - dw / 2), top, dw, dh);
         if (tr === 'mantle' && !a.mntOff) mntCollar(sx, top, dw, dh);
+        if (tr === 'photo') phoGear(s, a, sx, top, dw, dh, k, flip, ice);
         if (tr === 'gossip') gspGear(s, a, sx, top, dw, dh, k, flip, ice);
         if (tr === 'weep' && a.wepSt !== 'fun') wepGear(s, a, sx, top, dw, dh, k, flip, ice);
         if (bk > 0 && a.blnSt !== 'kick' && a.blnSt !== 'zip') blnSkin(s, a, sx, top, dw, dh, bD);
@@ -17163,7 +17251,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         }
       }
       const pose = d.gaggle ? goosePose(a) : d.plague ? locustPose(a, d.plague, s.plague) : a.state === 'ringset' ? 'wolfSet' : a.state === 'ringdown' ? 'wolfDown' : d.moth && a.litT > 0 && !ice ? 'firemothLit' : heave ? 'yetiHeave' : rooting ? 'rootlingCast' : rearing ? 'scorpionSting' : swelling ? 'bloaterSwell' : curled ? 'hedgehogCurl' : d.dive && a.state === 'dive' && !ice ? 'vultureDive' : d.dive && a.state === 'feed' ? 'vultureFeed' : d.watch && a.state === 'horn' && !ice ? 'sentryHorn' : body;
-      const pfr = d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
+      const pfr = a.phoS > s.t ? 0 : d.dive && a.state === 'feed' ? (ice || Math.floor(s.t * 2.5 + a.phase * 3) % 3 === 0 ? 1 : 0) : a.state === 'slam' ? 0 : swelling ? Math.min(2, Math.floor((1 - a.stateT / d.blast.fuse) * 3)) : curled ? (a.stateT < d.quills.tell * 0.5 ? 1 : 0) : heave ? Math.floor(s.t * 6) : rooting ? Math.floor(s.t * 10) : rearing ? Math.floor(s.t * 8) : d.whirl && (a.state === 'whirl' || a.state === 'wind') && !ice ? Math.floor(s.t * (a.state === 'whirl' ? 10 : 5)) : afr, py = sy + bob - lift - raise - rear;
       const hard = a.flash > 0 && !a.soft, alpha = fade !== null ? fade : d.ghost ? 0.85 : d.prowl && !a.state && !ice && Math.hypot(a.x - h.x, a.y - h.y) > d.prowl.near ? d.prowl.hide : a.restless && !ice ? 0.72 : undefined;
       if (s.stats.shove > 0 && !a.boss && !ice) {   // Медвежья лапа: a foe sent flying trails streaks of dust behind it
         const kv = Math.hypot(a.kbx, a.kby), P = CONFIG.hero.paw;
@@ -17196,7 +17284,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         spr(pose, pfr, sx + jit, py, flip, hard ? true : ice ? 'ice' : slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
         l.restore();
         departFeet(s, a, sx, sy, sz);
-      } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : a.sphT > s.t ? 'sand' : a.seaF > s.t || slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
+      } else spr(pose, pfr, sx + jit, py, flip, waxT < DOLL.wax ? 'wax' : hard ? true : ice ? 'ice' : a.phoS > s.t ? 'sepia' : a.sphT > s.t ? 'sand' : a.seaF > s.t || slowed && a.slowBy === 'ice' ? 'frost' : false, alpha);
       if (a.seaF > s.t && !ice) seaFigure(s, a, sx + jit, py, sz);   // Море в бутылке
       if (ferns) fernFoe(s, a, sx, sy + bob - lift, sz, true);
       if (a.turT === 2 && s.turnip) turnipArm(s, a, sx, sy + bob - lift, sz);   // Репка
@@ -18046,6 +18134,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.brsN) brsAir(s, X, Y);   // Элита-рисовальщица
     if (s.wepN) wepAir(s, X, Y);   // Элита-несмеяна
     if (s.gspN) gspAir(s, X, Y);   // Элита-сплетница
+    if (s.phoN) phoAir(s, X, Y);   // Элита-светописец
     if (s.skpN) { for (const e of s.enemies) if (e.skpSt && !e.dead) skpAir(s, e, X, Y); for (const f of s.fx) if (f.type.startsWith('skp')) skpFx(s, f, X, Y); }   // Элита со скакалкой
     if (s.stlN) for (const f of s.fx) if (f.type.startsWith('stl')) stlFx(s, f, X, Y);   // Элита на ходулях
     if (s.mntN) { for (const e of s.enemies) if (!e.dead && e.mntSt) mntOver(s, e, X, Y); for (const f of s.fx) if (f.type === 'mntslip' || f.type === 'mntpull' || f.type === 'mntdrop') mntFx(f, X, Y); }   // Элита в мантии
@@ -18328,6 +18417,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
           if (R && R.st === 'out') light(X(R.x), Y(R.y), 170, 1); else if (R && R.st === 'hide') light(X(h.x), Y(h.y) - 30, 60, 0.9);
           for (const f of s.fx) if (f.type === 'wrmhop') light(X(f.x), Y(f.y), 30, 0.9 * (1 - f.t / f.life));
         }
+        for (const P of s.phoC) { light(X(P.x), Y(P.y) - 16, P.st === 'lock' ? 64 : 44, 0.9); if (P.st === 'aim' || P.st === 'lock') light(X(P.fx), Y(P.fy), 84, P.st === 'lock' ? 0.9 : 0.6); }   // Элита-светописец
         if (s.gspL.length) for (const P of s.gspL) { const A = gspPath(s, P, X, Y); for (let j = 1; j < A.length; j++) { const [x, y] = gspAt(A[j - 1], A[j], j === 1 && P.t > 0 ? P.q : 0.5, 0); light(x, y, j === 1 ? 46 : 30, j === 1 ? 0.95 : 0.6); } }   // Элита-сплетница
         if (s.wepN) { for (const p of s.wepPuds) if (p.t > 0) light(X(p.x), Y(p.y), 40, 0.75); for (const e of s.enemies) if (e.wepSt && !e.dead) light(X(e.x), Y(e.y), e.wepSt === 'fun' ? 80 : 56, 0.9); }   // Элита-несмеяна
         if (s.brsN) { for (const m of s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); for (const e of s.enemies) if (e.brsSt === 'flat' && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица

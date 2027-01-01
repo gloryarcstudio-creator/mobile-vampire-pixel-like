@@ -670,6 +670,7 @@ namespace Twilight.Core
         if (T(s.brsN)) brsAir(s, X, Y);   // Элита-рисовальщица
         if (T(s.wepN)) wepAir(s, X, Y);   // Элита-несмеяна
         if (T(s.gspN)) gspAir(s, X, Y);   // Элита-сплетница
+        if (T(s.phoN)) phoAir(s, X, Y);   // Элита-светописец
         if (T(s.skpN)) { foreach (var e in s.enemies) if (T(e.skpSt) && !e.dead) skpAir(s, e, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("skp", StringComparison.Ordinal)) skpFx(s, f, X, Y); }   // Элита со скакалкой
         if (T(s.stlN)) foreach (var f in s.fx) if (f.type.StartsWith("stl", StringComparison.Ordinal)) stlFx(s, f, X, Y);   // Элита на ходулях
         if (T(s.mntN)) { foreach (var e in s.enemies) if (!e.dead && T(e.mntSt)) mntOver(s, e, X, Y); foreach (var f in s.fx) if (f.type == "mntslip" || f.type == "mntpull" || f.type == "mntdrop") mntFx(f, X, Y); }   // Элита в мантии
@@ -943,6 +944,7 @@ namespace Twilight.Core
               if (R != null && R.st == "out") light(X(R.x), Y(R.y), 170, 1); else if (R != null && R.st == "hide") light(X(h.x), Y(h.y) - 30, 60, 0.9);
               foreach (var f in s.fx) if (f.type == "wrmhop") light(X(f.x), Y(f.y), 30, 0.9 * (1 - f.t / f.life));
             }
+            foreach (var P in s.phoC) { light(X(P.x), Y(P.y) - 16, P.st == "lock" ? 64 : 44, 0.9); if (P.st == "aim" || P.st == "lock") light(X(P.fx), Y(P.fy), 84, P.st == "lock" ? 0.9 : 0.6); }   // Элита-светописец
             if (s.gspL.Count > 0) foreach (var P in s.gspL) { var A = gspPath(s, P, X, Y); for (int j = 1; j < A.Count; j++) { var (x, y) = gspAt(A[j - 1], A[j], j == 1 && P.t > 0 ? P.q : 0.5, 0); light(x, y, j == 1 ? 46 : 30, j == 1 ? 0.95 : 0.6); } }   // Элита-сплетница
             if (T(s.wepN)) { foreach (var p in s.wepPuds) if (p.t > 0) light(X(p.x), Y(p.y), 40, 0.75); foreach (var e in s.enemies) if (T(e.wepSt) && !e.dead) light(X(e.x), Y(e.y), e.wepSt == "fun" ? 80 : 56, 0.9); }   // Элита-несмеяна
             if (T(s.brsN)) { foreach (var m in s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); foreach (var e in s.enemies) if (e.brsSt == "flat" && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица

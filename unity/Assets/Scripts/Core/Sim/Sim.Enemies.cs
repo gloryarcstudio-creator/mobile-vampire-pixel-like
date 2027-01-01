@@ -100,7 +100,7 @@ namespace Twilight.Core
                 if (T(ENEMIES[e.type].egg)) { if (e.flash > 0) e.flash -= dt; eggAct(s, e, dt); continue; }   // Жаркое яйцо: lies still, harmless, then hatches
                 double dx = h.x - e.x, dy = h.y - e.y;
                 // enemies left far behind wrap around to the front
-                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !T(e.mntSt) && !T(e.gspSt) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].lode) && T(e.state)) && !(T(ENEMIES[e.type].lace) && T(e.state)) && !(T(ENEMIES[e.type].whistle) && T(e.state)) && !(T(ENEMIES[e.type].rink) && T(e.state)) && !(T(ENEMIES[e.type].wrap) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && !T(e.jin) && (Abs(dx) > farX || Abs(dy) > farY))
+                if (!e.boss && !T(ENEMIES[e.type].thief) && !T(ENEMIES[e.type].song) && !T(ENEMIES[e.type].elk) && !T(e.plg) && !T(e.gan) && !(e.lapId > 0) && !T(e.mntSt) && !T(e.gspSt) && !T(e.phoK) && !(T(ENEMIES[e.type].rides) && T(e.state)) && !(T(ENEMIES[e.type].rank) && T(e.state)) && !(T(ENEMIES[e.type].mime) && T(e.state)) && !(T(ENEMIES[e.type].lode) && T(e.state)) && !(T(ENEMIES[e.type].lace) && T(e.state)) && !(T(ENEMIES[e.type].whistle) && T(e.state)) && !(T(ENEMIES[e.type].rink) && T(e.state)) && !(T(ENEMIES[e.type].wrap) && T(e.state)) && !(T(ENEMIES[e.type].stove) && T(e.state)) && !(T(ENEMIES[e.type].knife) && T(e.state)) && !T(e.jin) && (Abs(dx) > farX || Abs(dy) > farY))
                 {   // (a statue head stays put)
                     e.x = h.x + dx * 0.9; e.y = h.y + dy * 0.9;
                     dx = h.x - e.x; dy = h.y - e.y;
@@ -110,7 +110,7 @@ namespace Twilight.Core
                 if (s.hatT > 0 && hatFools(s, e, def)) { /* Шапка-невидимка: it has no idea where he is */ }
                 else if (e.sewT > 0) e.sewT -= dt;   // Шито-крыто: fresh out of the heap, it looks for him in the wrong place
                 else if (s.murk != null) murkSees(s, e, def, d); else if (e.lost != null) e.lost = null;   // Болотный морок: past the sight it loses the hero
-                double slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lapK > 0 || (e.lapId > 0 && d < CONFIG.elite.traits["lapta"].keep) || T(e.mntSt) || e.lshadeT > 0 || e.swimT > 0 || e.gstU > s.t || e.slmT > s.t || e.oxoT > s.t || e.gspRed > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
+                double slow = e.trapT > 0 || e.dazeT > 0 || e.luchT > 0 || e.hurlHold || e.dorK > 0 || e.lapK > 0 || (e.lapId > 0 && d < CONFIG.elite.traits["lapta"].keep) || T(e.mntSt) || e.lshadeT > 0 || e.swimT > 0 || e.gstU > s.t || e.slmT > s.t || e.oxoT > s.t || e.gspRed > 0 || e.phoK > 0 ? 0 : e.slowT > 0 ? 0.45 : 1;   // in a trap's jaws it doesn't step (nor dazed, nor heaving a foe up, nor standing on the hero's long shadow)
                 double spd = e.speed * slow * (T(s.alarm) && !e.boss ? 1 + (CONFIG.alarm.speed - 1) * s.alarm : 1)   // Набат: they rush
                     * (T(def.shield) && e.shield <= 0 ? def.shield.fast : 1)   // a shieldman with his slab gone runs
                     * (e.rallyT > 0 ? e.rally : 1)   // by a fallen standard-bearer's banner they march faster
@@ -219,6 +219,7 @@ namespace Twilight.Core
                 {   // Элита-матрёшка: after an empty shell, or in one
                     (vx, vy) = huskWalk(s, e, vx, vy, spd);
                 }
+                else if (e.phoW > s.t) { double X = e.phoX - e.x, Y = e.phoY - e.y, D = Or(Hypot(X, Y), 1), v = spd > 0 ? Max(spd, CONFIG.elite.traits["photo"].keen) : 0; vx = X / D * v; vy = Y / D * v; }   // Элита-светописец: to be on the picture too
                 else if (e.gspSt == "back") (vx, vy) = gspWalk(s, e, vx, vy, spd);   // Элита-сплетница: back to tell her off
                 else if (e.dorTo > 0) (vx, vy) = doorWalk(s, e, vx, vy, spd);   // Элита-привратница: making for her door
                 else if (T(def.moth))
@@ -245,7 +246,7 @@ namespace Twilight.Core
                             s.events.Add(R.arrow ? "loose" : R.hex ? "hex" : "cast");   // a bowstring's twang, or a hex flung
                         }
                     }
-                    else if (e.actCd <= 0 && d < R.keep * 1.6)
+                    else if (e.actCd <= 0 && d < R.keep * 1.6 && !phoMeek(s, e))
                     {   // the windup is heard too: a shot is coming, step aside
                         e.state = "cast"; e.stateT = R.windup; s.events.Add(R.arrow ? "draw" : R.hex ? "hexup" : "castup");
                     }
@@ -505,7 +506,7 @@ namespace Twilight.Core
                         if (e.hp <= 0) killEnemy(s, e);
                     }
                 }
-                else if (e.dmg > 0 && h.iframes <= 0 && !gspMeek(e) && !(s.cuf != null && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.lovT > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.panT > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle != null && !s.eagle.in_) && !(e.rakT > 0) && !(T(def.whistle) && T(e.state)) && !(T(def.rink) && T(e.state)) && !(T(def.wrap) && mumMeek(s, e)) && !(lure != null && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(T(def.dive) && e.state == "feed") && e.state != "flxup" && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && !(T(def.knife) && (e.state == "vlkup" || e.state == "vlkback")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+                else if (e.dmg > 0 && h.iframes <= 0 && !gspMeek(e) && !phoMeek(s, e) && !(s.cuf != null && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.lovT > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.panT > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle != null && !s.eagle.in_) && !(e.rakT > 0) && !(T(def.whistle) && T(e.state)) && !(T(def.rink) && T(e.state)) && !(T(def.wrap) && mumMeek(s, e)) && !(lure != null && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost != null) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(T(def.dive) && e.state == "feed") && e.state != "flxup" && !(T(def.moth) && e.litT > 0) && e.thrall == null && !(T(def.jab) && e.state == "fly") && !T(def.elk) && !T(def.plague) && !(T(def.rank) && (e.state == "rankrun" || e.state == "rankjam")) && !(T(def.gaggle) && (e.state == "flee" || e.state == "rest")) && !(T(def.knife) && (e.state == "vlkup" || e.state == "vlkback")) && e.state != "ringdown" && !(e.state == "ringrush" && e.stateT > ENEMIES["shewolf"].howl.on + ENEMIES["shewolf"].howl.fly * ENEMIES["shewolf"].howl.land) && Hypot(h.x - e.x, h.y - e.y) < e.r + h.r)   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
                 {
                     var leap = T(def.prowl) && e.state == "leap";   // Снежный барс: the spring bites harder, and ends where it lands on him
                     var run = T(def.hear) && e.state == "run";   // Слепыш: so does a blind digger's at the run

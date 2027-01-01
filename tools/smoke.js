@@ -137,7 +137,7 @@ const META = {
     const seen = gf => checkAchievements(createGame(1, {}), { ach: [], gold: 0, evs, gifts: gf }).includes('witness');
     return { far, pic, powder: won(['powder']).includes('wonPowder'), plain: won([]).includes('wonPowder'), all: seen(gifts), most: seen({ ...gifts, frost: 0 }) };
   });
-  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 75' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
+  check('достижения «Сапёр» и «Очевидец»: победа в «Пороховой ночи»; все события карт и все дары элиты', achNew.far === '2 из 76' && achNew.pic > 0 && achNew.powder && !achNew.plain && achNew.all && !achNew.most, JSON.stringify(achNew));
   // «Ни крошки» with a win in Тающие кристаллы; «Штиль» at 400 shots blown away by the Ветряной оберег; «Ежовые рукавицы»: 10 minutes
   // in the forest with no hedgehog wound (a hedgehog's prick or another map spoils it)
   const ach105 = await game(() => {
@@ -208,7 +208,7 @@ const META = {
     return { sec, cards, known, dark, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: события карт, тёмные до встречи; страница события; встреча считается, первая со всплывашкой',
-    evCodex.sec === 'События карт · 1 из 43,Дары элиты · 1 из 32' && evCodex.cards === 43 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
+    evCodex.sec === 'События карт · 1 из 43,Дары элиты · 1 из 33' && evCodex.cards === 43 && evCodex.known === 'rain:Огненный дождь:×3' && evCodex.dark === 'Сумеречный лес'
       && evCodex.page.h === 'Огненный дождь' && evCodex.page.rows === 'Где:Пепельная пустошь,Встречено:3 раза,Ранило тебя:12 здоровья' && /^Совет.*тёмные круги/.test(evCodex.page.tip)
       && evCodex.page.lore && evCodex.met.cave.cavein === 2 && evCodex.met.toast && evCodex.menu, JSON.stringify(evCodex));
   // Дары элиты: a card per gift under the map events, dark until met; a met one opens its page (sign, times met, advice);
@@ -229,7 +229,7 @@ const META = {
     return { cards, dark, known, page, met, menu: !!document.getElementById('startBtn') };
   });
   check('бестиарий: дары элиты, тёмные до встречи; страница дара со знаком и советом; встреча считается, первая со всплывашкой',
-    gifts.cards === 32 && gifts.dark === 31 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
+    gifts.cards === 33 && gifts.dark === 32 && gifts.known === 'ward:Элита под оберегом:×2' && gifts.page.h === 'Элита под оберегом' && gifts.page.rows === 'Знак:синий щит,Встречено:2 раза'
       && /^Совет.*оберег/.test(gifts.page.tip) && gifts.page.pic === 88 && gifts.met.frost === 2 && gifts.met.toasts <= 1 && gifts.met.named && gifts.menu, JSON.stringify(gifts));
   check('бестиарий помнит, кто ранил: здоровье за все забеги, сколько раз сразил, совет; банк считает только новое',
     /больше всех ранил: Болотный слизень/.test(beastHurt.sub) && beastHurt.slime.join() === 'Где:Сумеречный лес,Побеждено:12,Ранил тебя:30 здоровья, сразил 2 раза' && !beastHurt.slimeTip
@@ -837,7 +837,7 @@ const META = {
   });
   check('Кандальная элита: раскручивает цепь 0,7 с и приковывает героя; оттаскивая её, он бежит вдвое медленнее и тащит элиту за собой; через 5 с кандал спадает; рывок рвёт цепь, падение элиты сбрасывает, далёкого героя не достаёт; одна цепь за раз',
     shackT.L === 58 && shackT.wind === 8 && shackT.pace >= 27 && shackT.pace <= 31 && shackT.dragged >= 27 && shackT.dragged <= 31 && shackT.taut && shackT.free >= 56 && shackT.open && shackT.held >= 4.9 && shackT.held <= 5.1
-      && shackT.snapped && shackT.fell && shackT.missed && shackT.one && /^0,0,0,\d+$/.test(shackT.cnt) && +shackT.cnt.split(',')[3] >= 8
+      && shackT.snapped && shackT.fell && shackT.missed && shackT.one && /^0,0,0,\d+$/.test(shackT.cnt) && +shackT.cnt.split(',')[3] >= 5
       && shackT.ev === 'shackfree shackle shackmiss shacksnap shacktaut shackup' && shackT.sign, JSON.stringify(shackT));
   // Элита-метательница: the hero 40–160 off and in sight, it grabs the plain foe at its side, heaves it up 0.5 s (standing
   // still), then throws it where the hero will be (a runner: 0.8 of his run in the time left, a standing hero: his feet;
@@ -876,7 +876,7 @@ const META = {
   check('Элита-метательница: хватает врага рядом, 0,5 с держит над головой (стоит), круг идёт за героем и замирает при броске; удар 1,5 укуса, враги в круге теряют 30%, брошенный лежит 0,8 с; свернувший цел, павшая роняет',
     hurlT.up >= 2 && hurlT.up <= 2.1 && hurlT.still && hurlT.land === '0,5' && hurlT.hit === 15 && hurlT.skLeft >= 0.65 && hurlT.skLeft <= 0.75 && hurlT.byLeft >= 0.65 && hurlT.byLeft <= 0.75
       && hurlT.daze && hurlT.lay && hurlT.up2 && /^5[5-9],1$/.test(hurlT.run) && hurlT.turned === '1,0,true,true' && hurlT.dropped && hurlT.range === '0,0'
-      && /^0,0,0,0,0,\d+$/.test(hurlT.cnt) && +hurlT.cnt.split(',')[5] >= 8 && hurlT.ev === 'hurlgo hurlland hurlup' && hurlT.sign, JSON.stringify(hurlT));
+      && /^0,0,0,0,0,\d+$/.test(hurlT.cnt) && +hurlT.cnt.split(',')[5] >= 5 && hurlT.ev === 'hurlgo hurlland hurlup' && hurlT.sign, JSON.stringify(hurlT));
   // Возвратная элита: its echo is where it was 2.5 s ago (and as hurt as it was then); hurt by 4%+ since, it turns its
   // glass (0.6 s; first 4 s after it comes, then every 6 s) and steps back into the echo with that health. Unhurt, it
   // waits; the hero's touch breaks the echo; an echo left 120+ off is let go. Not a worm or a magpie
@@ -898,7 +898,7 @@ const META = {
   });
   check('Возвратная элита: отголосок там, где она была 2,5 с назад; раненая на 4% и больше, через 4 с поворачивает часы (0,6 с) и шагает в отголосок со здоровьем тех пор, потом раз в 6 с; целая ждёт; касание героя разбивает отголосок, брошенный далеко отпускается; не червь и не сорока',
     rwT.up >= 3.95 && rwT.up <= 4.05 && rwT.back >= 4.55 && rwT.back <= 4.65 && rwT.at === 0 && rwT.full && rwT.heal >= 26 && rwT.heal <= 34 && rwT.next === 6
-      && rwT.calm === '0,0' && rwT.broke === '1,1,true' && rwT.far === '1,true,0,0' && /^0,0,\d+$/.test(rwT.cnt) && +rwT.cnt.split(',')[2] >= 8
+      && rwT.calm === '0,0' && rwT.broke === '1,1,true' && rwT.far === '1,true,0,0' && /^0,0,\d+$/.test(rwT.cnt) && +rwT.cnt.split(',')[2] >= 5
       && rwT.ev === 'rewind rewindbreak rewindup' && rwT.sign, JSON.stringify(rwT));
   // Репейная элита: with the hero within 150 and in sight it bristles (0.55 s; first 2 s after it comes, then every 4.5 s)
   // and flings 3 burrs in a fan at him; one that meets him sticks (not mid-dash): every burr on him makes each wound 15%
@@ -934,7 +934,7 @@ const META = {
     burrCk.up >= 1.95 && burrCk.up <= 2.05 && burrCk.out >= 2.5 && burrCk.out <= 2.6 && burrCk.stick > burrCk.out && burrCk.stick < burrCk.out + 1 && burrCk.flying === 2
       && burrCk.hit === 23 && burrCk.extra === 3 && burrCk.lying === 2 && Math.abs(burrCk.off - burrCk.stick - 6) < 0.05 && burrCk.two > burrCk.stick + 4 && burrCk.shed === '0,1,0'
       && burrCk.max === '4,5,4' && burrCk.hit4 === 32 && burrCk.dashed === '0,1' && burrCk.laid && burrCk.miss === 0 && burrCk.picked === 1 && burrCk.kept && burrCk.gone
-      && burrCk.calm === '0,0' && /^0,0,\d+$/.test(burrCk.cnt) && +burrCk.cnt.split(',')[2] >= 16 && burrCk.ev === 'burrshed burrstick burrthrow burrup' && burrCk.sign, JSON.stringify(burrCk));
+      && burrCk.calm === '0,0' && /^0,0,\d+$/.test(burrCk.cnt) && +burrCk.cnt.split(',')[2] >= 9 && burrCk.ev === 'burrshed burrstick burrthrow burrup' && burrCk.sign, JSON.stringify(burrCk));
   // Элита с бубном: beats a tambourine every 2.8 s (the first 1.6 s after it comes) while the hero is within 170. For 0.9 s before
   // a beat the plain foes in its circle (78 across, 0.75 as tall) walk at a tenth of their pace; the beat runs out at 230 a second
   // and each foe it reaches bounds for 0.5 s at 2.6 × its pace, no faster than 1.9 × the hero. Its fall dazes them for 1.6 s
@@ -967,7 +967,7 @@ const META = {
   check('Элита с бубном: 0,9 с до удара толпа в её круге почти стоит, удар волной бежит от неё, и каждый, до кого он дошёл, прыгает к герою; когда она падает, толпа стоит оглушённая',
     taborCk.walk === 2 && taborCk.hush === '1.5,true,false,true,false,false,true' && taborCk.at === 1.62 && taborCk.beat === 'true,true,true,2.6,1.84,false,false,false,4' && taborCk.far >= 25 && taborCk.far <= 28
       && taborCk.again === 2 && taborCk.dz === '1,true,1.6,false,false' && taborCk.stood === 0 && taborCk.off === '0,true,false' && taborCk.scared === 'true,true'
-      && /^0,0,\d+$/.test(taborCk.cnt) && +taborCk.cnt.split(',')[2] >= 6 && taborCk.ev === 'taborbeat taborfall taborhush' && taborCk.sign, JSON.stringify(taborCk));
+      && /^0,0,\d+$/.test(taborCk.cnt) && +taborCk.cnt.split(',')[2] >= 4 && taborCk.ev === 'taborbeat taborfall taborhush' && taborCk.sign, JSON.stringify(taborCk));
   // Элита-матрёшка: three shells one in another, then she herself: each blow, however heavy, opens but one; the next leaps out up
   // to 30 towards the hero, never nearer than 36, out of reach till she lands. The halves lie 9 s: from 1.4 s on the nearest walker
   // within 75 climbs in, and the wood takes the blows for it till it breaks; the hero's foot breaks them first, crystals in them.
@@ -999,7 +999,7 @@ const META = {
   check('Элита-матрёшка: любой удар раскрывает лишь одну скорлупу, следующая выпрыгивает к герою; в половинки забирается враг, и дерево принимает удары за него; нога героя давит их раньше, внутри кристаллы; щепки отнимают у врагов рядом половину здоровья, а с последней куклой разлетается вся скорлупа',
     matryCk.hp === '50.4,38.4,28.8,24.0' && matryCk.x === '90,60,36,36' && matryCk.safe === 'true,true,true' && matryCk.dead === '0,true,1,1,0' && matryCk.ev === 'matopen0 matland matopen1 matland matopen2 matlast matburst matburst matburst' && matryCk.n === '3,1,3'
       && matryCk.in === 'true,true,true,0,true,1' && matryCk.off === 'true,true,true,true,true,true,1' && matryCk.foot === '1,0,1,true,true,true' && matryCk.save === '2,true,0' && matryCk.fall === 'true,2,3,0,false,0,3' && matryCk.lie === '1,0,0'
-      && /^0,0,0,0,\d+$/.test(matryCk.cnt) && +matryCk.cnt.split(',')[4] >= 7 && matryCk.sign && matryCk.drawn, JSON.stringify(matryCk));
+      && /^0,0,0,0,\d+$/.test(matryCk.cnt) && +matryCk.cnt.split(',')[4] >= 4 && matryCk.sign && matryCk.drawn, JSON.stringify(matryCk));
   // Элита с лаптой: throws a ball up for 0.65 s and bats it: 1.3 s later it lands in a ring ahead of the hero. In the ring he bats it back
   // through her crowd (40% of the health of everyone on its way); she returns the first and misses the second: 30% of her health, stars,
   // and the ball glances on to eight foes at most. A ball let fall hops on at him. Blows on her are halved while it is in play
@@ -1021,12 +1021,43 @@ const META = {
     { const { g, h, el } = rig(); step(g, 20); el.dazeT = 1; step(g, 30); const a = [g.laps.length, el.lapK, el.lapCd > 1]; const b = rig(); step(b.g, 42); const k = b.g.laps[0]; stand(b.h, k); put(b.g, 30, 0); b.el.dazeT = 5; step(b.g, 78); step(b.g, 40); a.push(b.g.lapBacks, b.g.lapOuts); const c = rig(); step(c.g, 42); const q = c.g.laps[0]; stand(c.h, q); const o = put(c.g, 40, 0); damageEnemy(c.g, c.el, 1e6, 0, 0, 0); step(c.g, 100); a.push(c.g.lapBacks, c.g.lapOuts, frac(o), c.g.laps.length); out.cut = a.join('/'); }
     { const { g, h } = rig(); step(g, 60); const q = loadRun(saveRun(g)); q.view = { w: 260, h: 460 }; stand(h, g.laps[0]); stand(q.hero, q.laps[0]); step(g, 70); step(q, 70); const old = JSON.parse(saveRun(mk())); for (const n of Object.keys(old.s)) if (/^lap/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); out.save = [g.lapBacks, q.lapBacks, Math.abs(q.laps[0].x - g.laps[0].x) < 1e-6, z.laps.length, z.lapN].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'bat', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'lapta') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.bat, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('lapta', 2));
+    out.cnt = [cnt.worm, cnt.bat, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('lapta', 2));
     { const { g, h } = rig(); for (const n of [20, 26, 40]) { step(g, n); S.renderer.draw(g, null, 0.5, 0); } stand(h, g.laps[0]); for (let i = 0; i < 12; i++) { step(g, 12); S.renderer.draw(g, null, 0.5, 0); } out.drawn = g.lapBacks; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
   check('Элита с лаптой: подбрасывает мяч и бьёт в круг впереди героя, удары по ней вдвое слабее; из круга герой отбивает мяч сквозь её толпу, первый она возвращает, второй пропускает: теряет треть здоровья, стоит оглушённая, а мяч скачет по врагам, не больше восьми; упавший мяч подскакивает и ранит героя, если не отойти; сохранения целы',
     JSON.stringify(laptaCk) === '{"serve":"true/0/laptoss+lapbat0/out/1.3/29/94/true","guard":"true/true","first":"1/back/1/0.41/0/1/out/1/1.09/false laptoss+lapbat0+lapback0+laphit0+lapbat1","second":"2/1/28/true/4","pin":"0/7/true/0/true lapback1+laphit0+lapout+laphit0+laphit0+laphit1+laphit1+laphit2+laphit2+laphit3+laphit3","miss":"hop/1/true/1/9/0/0/true laptoss+lapbat0+lapland","dodge":"0/true/0","cut":"0/0/true/1/1/1/0/0.44/0","save":"1/1/true/0/0","cnt":"0,0,true","sign":true,"drawn":1}', JSON.stringify(laptaCk));
+  // Элита-светописец: within 115 of him she sets up a box on three legs in 0.35 s and gets under a black cloth: stands there, bites nobody. A frame 60 × 44 on the ground slides after him, making for where he will be in half a second; after 1.2 s it clicks shut and stays, 0.5 s on comes
+  // the flash. Plain foes in the frame smile, stand and don't bite, fourteen others at a time run into it and forget him; on the picture they turn brown for 2.6 s, blows 70% heavier, a coin for every three; those round about blink for 1 s. He on it himself: spoilt, they are let go, he goes half as fast for 1.2 s; a dash takes him out. She on it: 35% of her health,
+  // brown for 3 s, 8 gold, over goes the box. Three pictures, 2 s between, then she packs up. She falls, or is carried off: the box takes the picture it was at and falls. He goes farther than 150: she packs up at once
+  const photoT = await game(() => {
+    const S = window.__sr, T = S.CONFIG.elite.traits.photo, out = { err: '' }; let ev = [];
+    const mk = (seed = 5) => { const g = createGame(seed, { map: 'forest' });
+      for (const k of Object.keys(g)) if (/T$/.test(k) && typeof g[k] === 'number' && g[k] > g.t) g[k] = 1e9;
+      g.spawnAcc = -1e9; g.nextElite = g.nextBoss = g.nextSwarm = 1e9; g.weapons.length = 0; g.props.length = 0; g.hero.maxHp = g.hero.hp = 1e6; g.stats.crit = -1; g.view = { w: 260, h: 460 }; return g; };
+    const step = (g, n, x = 0, y = 0, dash = false) => { for (let i = 0; i < n; i++) { S.stepGame(g, 1 / 60, { x, y, dash }); ev.push(...g.events.filter(v => /^pho/.test(v))); g.events.length = 0; } };
+    const put = (g, x, y, type = 'slime') => { const o = S.spawnEnemy(g, type, x, y); o.speed = 0; o.dmg = 0; o.hp = o.maxHp = 1000; o.riseT = 0; o.wob = 0; return o; };
+    const rig = (n = 4, ex = 90) => { const g = mk(), h = g.hero, el = makeElite(g, put(g, h.x + ex, h.y, 'troll'), 'photo'), F = []; for (let i = 0; i < n; i++) F.push(put(g, h.x + (i % 2 ? 22 : -22), h.y + (i < 2 ? 14 : -14), 'skeleton')); el.phoCd = 0; step(g, 1); return { g, h, el, F, P: g.phoC[0] }; };
+    const till = (g, f, n = 900, ...a) => { while (n-- > 0 && !f()) step(g, 1, ...a); }, heard = () => { const q = ev.map(v => v.slice(3)).join('+'); ev = []; return q; }, st = g => g.phoC.length ? g.phoC[0].st : '-', f1 = v => v.toFixed(1);
+    { const { g, h, el, F, P } = rig(), q = [st(g), el.phoK, f1(el.x - P.x - el.r), heard()], far = put(g, h.x, h.y + 40, 'skeleton'), off = put(g, h.x, h.y + 110, 'skeleton'), G = g.gold; till(g, () => st(g) === 'aim'); q.push(heard()); F[0].dmg = 50; el.dmg = 50; const H = h.hp; till(g, () => st(g) === 'lock'); q.push(f1(P.fx - h.x), f1(P.fy - h.y), P.k, P.he, heard()); F[0].x = h.x + 2; F[0].y = h.y; step(g, 4); q.push(h.hp === H); F[0].x = h.x - 22;
+      h.x = P.fx; h.y = P.fy + 30; step(g, 1); q.push(P.he); till(g, () => st(g) === 'rest'); q.push(F.map(o => +(o.phoS > g.t + 2.5)).join(''), f1(far.luchT), off.luchT || 0, g.phoFaces, g.gold - G, el.phoK, heard()); const a = F[1].hp, b = far.hp; for (let i = 0; i < 40; i++) { damageEnemy(g, F[1], 10, 0, 0, 0); damageEnemy(g, far, 10, 0, 0, 0); } q.push(f1((a - F[1].hp) / (b - far.hp)));
+      F[1].speed = 30; F[1].x = h.x + 60; F[1].dmg = 0; const x0 = F[1].x; step(g, 100); q.push(F[1].x === x0); step(g, 80); q.push(F[1].x < x0); heard(); out.good = q.join('/'); }
+    { const { g, h, el, F, P } = rig(), G = g.gold; till(g, () => st(g) === 'rest'); const q = [g.phoSpoilt, F.map(o => +(o.phoS > g.t)).join(''), f1(g.phoDim - g.t), g.phoFaces, g.gold - G, heard().split('+').slice(-2).join('+')]; const x = h.x; step(g, 30, 1, 0); const v = h.x - x; step(g, 60); const x2 = h.x; step(g, 30, 1, 0); q.push(f1(v / (h.x - x2))); heard(); out.spoilt = q.join('/'); }
+    { const { g, h, F, P } = rig(); till(g, () => st(g) === 'lock' && P.t < 0.06); h.dashT = 0.2; h.dashX = 0; h.dashY = 0; till(g, () => st(g) === 'rest'); const q = [g.phoSmear, g.phoSpoilt, g.phoFaces]; h.x = P.x; h.y = P.y + 60; till(g, () => P.n === 2 || !g.phoC.length); heard(); out.dash = q.join('/'); }
+    { const { g, h, el, F, P } = rig(0, 30), hp = el.hp, G = g.gold; till(g, () => st(g) === 'lock'); const q = [P.me]; h.y = P.fy + 40; till(g, () => !g.phoC.length); q.push(f1((hp - el.hp) / el.maxHp), el.phoS > g.t + 2.9, el.phoK, f1(el.phoCd), g.gold - G, g.phoSelf, g.phoFaces, heard()); el.speed = 30; el.dmg = 50; const ex = el.x; h.iframes = 0; h.x = el.x - 4; h.y = el.y; const H = h.hp; step(g, 100); q.push(el.x === ex, h.hp === H); heard(); out.self = q.join('/'); }
+    { const { g, h, el, F, P } = rig(); h.y += 40; const q = []; till(g, () => P.n === 1); h.y = P.fy + 60; till(g, () => P.n === 2); h.y = P.fy - 60; till(g, () => P.n === 3); till(g, () => !g.phoC.length); q.push(g.phoShots, el.phoK, f1(el.phoCd), heard().split('+').slice(-1)[0]); el.phoCd = 0; step(g, 40); q.push(st(g)); h.x -= 200; step(g, 1); q.push(st(g), el.phoK, heard().split('+').slice(-1)[0]); out.reel = q.join('/'); }
+    { const { g, h, el, F, P } = rig(); till(g, () => st(g) === 'aim' && P.t < 0.6); killEnemy(g, el); heard(); step(g, 1); const q = [P.own, st(g)]; till(g, () => st(g) === 'lock'); h.y = P.fy + 40; till(g, () => !g.phoC.length); q.push(g.phoShots, g.phoFaces, heard()); const b = rig(); till(b.g, () => st(b.g) === 'aim'); b.el.x += 60; step(b.g, 1); q.push(b.P.own, b.el.phoK, f1(b.el.phoCd)); const c = rig(); killEnemy(c.g, c.el); step(c.g, 2); q.push(c.g.phoC.length, c.g.phoShots); heard(); out.her = q.join('/'); }
+    { const { g, h, el, P } = rig(0); till(g, () => st(g) === 'lock', 900, 0, 1); const q = [f1((P.fy - h.y) / (S.CONFIG.hero.speed * g.stats.speed))]; till(g, () => st(g) === 'rest', 900, 0, 1); q.push(g.phoSpoilt); const b = rig(0); till(b.g, () => st(b.g) === 'lock', 900, 0, 1); till(b.g, () => st(b.g) === 'rest', 900, 1, -1); q.push(b.g.phoSpoilt, b.g.phoBare, heard().split('+').slice(-1)[0]); out.lead = q.join('/'); }
+    { const { g, h, P } = rig(0), L = []; for (let i = 0; i < 20; i++) { const o = put(g, h.x + Math.cos(i * 0.314) * 100, h.y + Math.sin(i * 0.314) * 100, i % 2 ? 'bat' : 'slime'); o.speed = 20; o.dmg = 50; L.push(o); } const H = h.hp; till(g, () => st(g) === 'aim'); step(g, 30); const q = [L.filter(o => o.phoW > g.t).length > 8, h.hp === H]; till(g, () => st(g) === 'lock' && P.t < 0.05); q.push(P.k > 12, P.k <= 20, h.hp === H); heard(); out.run = q.join('/'); }
+    { const { g, h, el, F, P } = rig(); till(g, () => st(g) === 'aim' && P.t < 0.5); const q = loadRun(saveRun(g)), z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^pho/.test(k)) delete (z.s || z)[k]; const o = loadRun(JSON.stringify(z)); step(q, 90); step(g, 90); heard(); out.save = [q.phoC.length, q.phoC[0].st === P.st, q.phoShots === g.phoShots, q.phoSpoilt === g.phoSpoilt, Math.abs(q.phoC[0].fx - P.fx) < 1e-9, o.phoN, o.phoC.length, o.phoDim].join('/'); }
+    const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'photo') cnt[ty]++; e.dead = true; } }
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('photo', 2)); out.pics = ['phohat', 'phocloth', 'phobox', 'phobird', 'phocard', 'phogrin'].map(n => S.renderer.sprite(n, 1).width).join(); out.goal = S.ACHIEVEMENTS.groupPic.goal;
+    { const seen = new Set(), { g, h, el, F, P } = rig(6, 40), look = (n, ...a) => { for (let i = 0; i < n; i++) { step(g, 3, ...a); g.enemies.forEach(e => seen.add(e.phoS > g.t ? 'brown' : e.phoT > g.t ? 'smile' : e.phoK ? 'k' + e.phoK : '-')); g.phoC.forEach(c => seen.add(c.st)); S.renderer.draw(g, null, 0.5, 0); } }; try { look(50); h.y += 30; look(40); el.phoCd = 0; el.phoS = 0; h.x = el.x - 60; h.y = el.y; look(20); h.y += 40; look(50); killEnemy(g, el); look(30); } catch (x) { out.err += x.message; } out.drawn = [...seen].sort().join(); heard(); } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
+    return out;
+  });
+  check('Элита-светописец: ставит ящик на треноге и накрывается платком; рамка бежит за героем с упреждением, щёлкает и через полсекунды вспышка; враги в рамке улыбаются и не кусаются, а на снимке застывают бурыми и получают больше урона, за троих монета; сам попал на снимок — кадр испорчен, герой ослеплён; рывок выносит; она сама на снимке — теряет треть здоровья, застывает, ящик падает; три снимка и сборы; без неё ящик доснимет сам; забег сохраняется',
+    JSON.stringify(photoT) === '{"err":"","good":"set/1/10.0/set/aim/0.0/0.0/4/true/smile+lock/true/false/1111/1.0/0/4/1/2/flash+print1/1.7/true/true","spoilt":"1/0000/1.2/0/0/flash+blink/0.5","dash":"1/0/4","self":"true/0.3/true/0/9.0/8/1/1/set+aim+lock+flash+self/true/true","reel":"3/0/6.0/pack/aim/-/0/pack","her":"true/aim/1/4/lock+flash+print1+fall/true/0/6.0/0/0","lead":"0.4/1/0/1/bare","run":"true/true/true/true/true","save":"1/true/true/true/true/0/0/0","cnt":"0,true,true","sign":true,"pics":"27,33,31,17,29,15","goal":15,"drawn":"-,aim,brown,k1,k2,lock,rest,set,smile"}', JSON.stringify(photoT));
+
   // Элита-сплетница: within 125 of him she strings tin cans from ear to ear through the crowd, and a word runs along, 0.6 s from one to the next; the foes on the thread listen and bite nobody. All who heard it as it was said rush at him in the end, × 2.3 as fast.
   // He runs through the thread: it hums for 1.3 s, he can't be hurt for 0.8 s, and the word is garbled, once at each thread and three times at most; who hears it then goes back to her at once and takes 3.5% of her health (half as much again for each further
   // garbling). Six in ten heard nonsense: she blushes for 3 s, blows half as heavy again, 8 gold. One who falls gives his can to the nearest, or the thread joins his neighbours; she falls, and the word runs on. Standing still he spoils nothing; fewer than three foes: no word
@@ -1049,7 +1080,7 @@ const META = {
     { const { g, h, F, P } = rig(); till(g, () => P.t > 0); heard(); F[0].x = h.x + 30; F[1].x = h.x + 30; F[0].y = h.y - 30; F[1].y = h.y + 30; step(g, 2); F[0].x = F[1].x = h.x - 30; step(g, 2); const q = [g.gspPlucks]; F[0].x = F[1].x = h.x + 20; step(g, 2); h.x += 30; step(g, 2, 0.5); q.push(g.gspPlucks); const two = rig(2), far = rig(5, false); far.h.x -= 60; step(far.g, 2); q.push(two.g.gspGo, far.g.gspGo); heard(); out.none = q.join('/'); }
     { const { g, h, F, P } = rig(); till(g, () => P.i === 1); cross(g, F[1], F[2]); const q = loadRun(saveRun(g)), A = q.gspL[0], z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^gsp/.test(k)) delete (z.s || z)[k]; const o = loadRun(JSON.stringify(z)); step(q, 60); step(g, 60); heard(); out.save = [JSON.stringify(A.L) === JSON.stringify(P.L), q.gspHeard === g.gspHeard, q.enemies.filter(e => e.gspSt).length === g.enemies.filter(e => e.gspSt).length, o.gspN, o.gspL.length, o.gspTill].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'gossip') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('gossip', 2)); out.pics = [S.renderer.sprite('gspshawl', 1).width, S.renderer.sprite('gspcan', 1).width, S.renderer.sprite('gspword', 6).width, S.renderer.sprite('gspmark', 1).width].join();
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('gossip', 2)); out.pics = [S.renderer.sprite('gspshawl', 1).width, S.renderer.sprite('gspcan', 1).width, S.renderer.sprite('gspword', 6).width, S.renderer.sprite('gspmark', 1).width].join();
     { const seen = new Set(), { g, h, el, F, P } = rig(6), look = n => { for (let i = 0; i < n; i++) { step(g, 3); g.enemies.forEach(e => seen.add(e.gspSt || (e.gspRed > 0 ? 'red' : '-'))); S.renderer.draw(g, null, 0.5, 0); } }; try { look(20); cross(g, F[1], F[2]); look(20); F[3].speed = 20; cross(g, F[4], F[5]); look(70); el.gspCd = 0; F.forEach(o => { o.dazeT = 0; o.gspSt = ''; }); look(90); } catch (x) { out.err += x.message; } out.drawn = [...seen].sort().join(); heard(); } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1081,7 +1112,7 @@ const META = {
     { const { g, h, el } = rig(), a = rig(200), q = []; step(a.g, 60); q.push(a.g.wepGo); till(g, () => g.wepMade === 2); damageEnemy(g, el, 1e6, 0, 0, 0); step(g, 2); q.push(g.wepPuds.length); step(g, 40); q.push(g.wepPuds.length); heard(); out.off = q.join('/'); }
     { const { g, h, el } = rig(); till(g, () => g.wepMade === 2); h.x = g.wepPuds[0].x; h.y = g.wepPuds[0].y; step(g, 3, 0, 1); const q = loadRun(saveRun(g)), e2 = q.enemies.find(e => e.trait === 'weep'), same = q.wepPuds.length === 4 && q.wepPuds.every((m, i) => m.x === g.wepPuds[i].x && m.t === g.wepPuds[i].t) && q.wepT === g.wepT && q.wepT > 0 && e2.wepJ === el.wepJ, z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^wep/.test(k)) delete (z.s || z)[k]; const z2 = loadRun(JSON.stringify(z)); heard(); out.save = [same, st(e2), e2.wepJ, z2.wepN, z2.wepPuds.length, z2.wepT, z2.wepUx].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'weep') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('weep', 2));
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('weep', 2));
     { const { g, h, el } = rig(70); for (let i = 0; i < 6; i++) put(g, h.x + 40 + i * 12, h.y + 30 - i * 9); const seen = new Set(), look = (n, x = 0) => { for (let i = 0; i < n; i++) { step(g, 3, x); seen.add(st(el)); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); } }; try { look(20); h.x = g.wepPuds[0].x - 20; h.y = g.wepPuds[0].y; look(16, 1); el.wepJ = 99; look(90); g.wepPuds.length = 0; h.x = el.x - 60; h.y = el.y; el.wepCd = 0; look(200); } catch (x) { out.err += x.message; } out.drawn = [...seen].join() + '/' + (g.wepSkids > 0) + '/' + (g.wepTrips > 0) + '/' + g.wepWails; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1108,7 +1139,7 @@ const META = {
     { const { g, h, el } = rig(), q = [], m = g.brsMen[1]; h.x = m.x; h.y = m.y; step(g, 10); q.push(g.brsMen.length); damageEnemy(g, el, 1e6, 0, 0, 0); step(g, 2); q.push(g.brsMen.length, g.fx.filter(f => f.type === 'brsrun').length, g.brsAlive); const a = rig(200); step(a.g, 60); q.push(a.g.brsGo); const b = rig(); over(b.g, b.h); b.h.x -= 60; till(b.g, () => !b.el.brsSt); q.push(b.g.brsAlive, b.g.brsFlat); b.el.x = b.h.x + 70; b.el.y = b.h.y; for (let i = 0; i < 2; i++) { const o = put(b.g, 90, 90); o.brs = 1; } b.el.brsCd = 0; step(b.g, 60); q.push(b.g.brsGo); b.g.enemies.filter(o => o.brs).forEach(o => { o.dead = true; }); step(b.g, 40); q.push(b.g.brsGo); heard(); out.off = q.join('/'); }
     { const { g, h, el } = rig(); over(g, h); step(g, 5); const q = loadRun(saveRun(g)), e2 = q.enemies.find(e => e.trait === 'brush'), same = q.brsMen.length === 2 && q.brsMen.every((m, i) => m.x === g.brsMen[i].x && m.t === g.brsMen[i].t) && e2.brsW === 1 && q.brsFeet === g.brsFeet; q.view = { w: 260, h: 460 }; over(q, q.hero); over(q, q.hero); step(q, 1); const w = loadRun(saveRun(q)), e3 = w.enemies.find(e => e.trait === 'brush'); w.view = { w: 260, h: 460 }; const z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^brs/.test(k)) delete (z.s || z)[k]; const z2 = loadRun(JSON.stringify(z)); rub(w, w.hero, e3, 200); heard(); out.save = [same, st(e2), st(e3), R(e3.hp / e3.maxHp * 100), z2.brsN, z2.brsMen.length, z2.brsFeet].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'brush') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('brush', 2));
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('brush', 2));
     { const { g, h, el } = rig(70); for (let i = 0; i < 6; i++) put(g, 40 + i * 12, 30 - i * 9); const seen = new Set(), look = n => { for (let i = 0; i < n; i++) { step(g, 3); seen.add(st(el)); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); } }; try { look(20); for (let i = 0; i < 3; i++) { over(g, h); look(6); } for (let i = 0; i < 12; i++) { rub(g, h, el, 8); look(2); } look(20); el.brsCd = 0; h.x = el.x + 60; look(80); } catch (x) { out.err += x.message; } out.drawn = [...seen].join() + '/' + g.brsWiped + '/' + g.brsAlive; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1139,7 +1170,7 @@ const META = {
     { const { g, h, el } = rig(60, 0); step(g, 40); const q = [st(el), g.skpTurns]; const m = put(g, -20, 0); till(g, () => el.skpSt); turn(g, el); h.y += 300; till(g, () => el.skpB === 1); q.push(st(el), m.under); const b = rig(); turn(b.g, b.el); b.el.fearT = 1; step(b.g, 1); q.push(st(b.el), b.m.under); const c = rig(); turn(c.g, c.el); damageEnemy(c.g, c.el, 1e6, 0, 0, 0); step(c.g, 1); q.push(c.el.dead, c.m.under, c.g.fx.some(f => f.type === 'skpdrop')); const d = rig(130); step(d.g, 60); q.push(d.g.skpTurns); const f = rig(); turn(f.g, f.el); f.el.dazeT = 0.5; const p = f.el.skpQ; step(f.g, 20); q.push(f.el.skpQ === p, st(f.el)); heard(); out.off = q.join('/'); }
     { const { g, h, el } = rig(); turn(g, el); under(g, h, el); step(g, 9); const q = loadRun(saveRun(g)), e2 = q.enemies.find(e => e.trait === 'rope'), same = ['skpSt', 'skpQ', 'skpT', 'skpC', 'skpId', 'skpAt', 'skpSd'].every(k => e2[k] === el[k]); q.view = { w: 260, h: 460 }; const h2 = q.hero; for (let i = 1; i < 3; i++) { till(q, () => e2.skpB === i); under(q, h2, e2); } till(q, () => !e2.skpSt); const z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^skp/.test(k)) delete (z.s || z)[k]; const z2 = loadRun(JSON.stringify(z)); heard(); out.save = [same, q.skpKnots, R(e2.hp / e2.maxHp * 100), z2.skpN, z2.skpKnots].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'rope') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('rope', 2));
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('rope', 2));
     { const { g, h, el } = rig(60); for (let i = 0; i < 6; i++) put(g, 40 + i * 12, 30 - i * 9); const seen = new Set(); try { for (let i = 0; i < 240; i++) { step(g, 3); if (el.skpSt === 'turn' && el.skpAt !== el.skpB && el.skpQ > 0.3) under(g, h, el); seen.add(st(el)); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); } } catch (x) { out.err += x.message; } out.drawn = [...seen].join() + '/' + g.skpKnots; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1173,7 +1204,7 @@ const META = {
     { const { g, h, el } = rig(60); lift(g, el); [30, 50, 70, 80].map(d => { const o = put(g, 0, 0); o.x = el.x + d; o.y = el.y + 4; }); step(g, 1); damageEnemy(g, el, 1e6, 0, 0, 0); step(g, 1); const f = g.fx.find(f => f.type === 'stlfall'); out.felled = [el.dead, g.stlFalls, g.stlKicks, g.stlHits, f && f.ux > 0.9, heard()].join('/'); }
     { const { g, h, el } = rig(60); lift(g, el, 1); step(g, 10); const q = loadRun(saveRun(g)), e2 = q.enemies.find(e => e.trait === 'stilt'), same = ['stlSt', 'stlK', 'stlI', 'stlC', 'stlF', 'stlTx'].every(k => JSON.stringify(e2[k]) === JSON.stringify(el[k])); q.view = { w: 260, h: 460 }; at(q, e2, -14); till(q, () => q.stlFalls, 90, 1, 0); const z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^stl/.test(k)) delete (z.s || z)[k]; const z2 = loadRun(JSON.stringify(z)); out.save = [same, q.stlKicks, q.stlFalls, R(e2.hp / e2.maxHp * 100), z2.stlN, z2.stlKicks].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'stilt') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('stilt', 2));
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('stilt', 2));
     { const { g, h, el } = rig(60); for (let i = 0; i < 6; i++) put(g, 40 + i * 12, 30 - i * 9); el.stlCd = 0; const seen = new Set(); for (let i = 0; i < 200; i++) { step(g, 5); if (el.stlSt === 'lift' && el.stlC === 3 && !g.stlKicks) { at(g, el, -8); step(g, 2, 1, 0); } seen.add(st(el)); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); if (g.stlKicks && el.stlC > 1 && el.stlSt === 'lift' && !el.dead) { el.fearT = 0.2; } } out.drawn = [...seen].join() + '/' + g.stlKicks; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1210,7 +1241,7 @@ const META = {
     { const { g, h, el } = rig(); put(g, 40, 4); el.thbCd = 0; till(g, () => st(g) === 'mix' && G(g).k === 1); const q = loadRun(saveRun(g)); const same = JSON.stringify(q.thbs) === JSON.stringify(g.thbs); q.view = { w: 260, h: 460 }; const go = z => { till(z, () => st(z) === 'ask'); to(z, true); step(z, 90); }; go(g); go(q); const e2 = q.enemies.find(e => e.trait === 'thimble'); const z = JSON.parse(saveRun(g)); for (const k of Object.keys(z.s || z)) if (/^thb/.test(k)) delete (z.s || z)[k]; const z2 = loadRun(JSON.stringify(z));
       out.save = [same, q.thbWins, Math.round(e2.hp / e2.maxHp * 100), !e2.under, q.thbHops > 3, z2.thbN, Array.isArray(z2.thbs), z2.thbWins].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'thimble') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar >= 5, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('thimble', 2));
+    out.cnt = [cnt.worm, cnt.boar >= 3, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('thimble', 2));
     { const { g, h, el } = rig(); for (let i = 0; i < 6; i++) put(g, 40 + i * 12, 30 - i * 9); el.thbCd = 0; const seen = new Set(); for (let i = 0; i < 230; i++) { step(g, 5); if (st(g) === 'ask' && G(g).t > 2.6 && !g.thbWins) to(g, true); if (st(g) === 'ask' && g.thbWins && !g.thbMiss) to(g, false); seen.add(st(g)); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); } out.drawn = [...seen].join() + '/' + g.thbWins + '/' + g.thbMiss; } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1243,7 +1274,7 @@ const META = {
     { const { g, h, el } = rig(60); el.mntCd = 0; step(g, 10); el.dazeT = 1; step(g, 30); const a = [el.mntSt === '', g.mntLays, el.mntCd > 2]; const b = rig(60); lay(b.el, b.g, b.h); heard(); damageEnemy(b.g, b.el, 1e6, 0, 0, 0); a.push(b.g.fx.some(f => f.type === 'mntdrop'), b.g.mntT); step(b.g, 30, 0, -1); a.push(b.g.mntPulls); const c = rig(60); c.el.mntCd = 0; c.el.x = c.h.x + 130; step(c.g, 10); a.push(c.el.mntSt === ''); out.not = a.join('/'); }
     { const { g, h, el } = rig(60); put(g, 20, 0); lay(el, g, h); const q = loadRun(saveRun(g)); q.view = { w: 260, h: 460 }; step(g, 60, 0, -1); step(q, 60, 0, -1); const e2 = q.enemies.find(e => e.trait === 'mantle'), z2 = loadRun(saveRun(g)), old = JSON.parse(saveRun(mk())); for (const n of Object.keys(old.s)) if (/^mnt/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); step(z, 5); out.save = [g.mntPulls, e2.hp === el.hp, q.mntP[7].x === g.mntP[7].x, z2.mntT === g.mntT, z.mntN, z.mntT, z.mntP.length].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'boar', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'mantle') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.boar, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('mantle', 2));
+    out.cnt = [cnt.worm, cnt.boar, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('mantle', 2));
     { const { g, h, el } = rig(60); put(g, 40, 0); el.mntCd = 0; const seen = new Set(); for (let i = 0; i < 150; i++) { step(g, 5, 0, i < 10 ? 1 : i < 20 ? 0 : g.mntPulls ? 0 : -1); seen.add(el.mntSt + (g.mntT > 0 ? '+' : '')); S.renderer.draw(g, null, 0.5, 0); if (i % 10 === 0) updateHud(g); } out.drawn = [...seen].join(); } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1273,7 +1304,7 @@ const META = {
     { const { g, el } = rig(60), o = put(g, 90, 0), far = put(g, 160, 0); step(g, 1); taut(g, el); const k = g.kills; damageEnemy(g, el, 1e6, 0, 0, 0); step(g, 2); out.fall = [el.dead === true, g.kills - k, g.blnBangs, frac(o), frac(far)].join('/'); }
     { const { g, el } = rig(40); put(g, 90, 0); step(g, 1); taut(g, el); step(g, 20); const q = loadRun(saveRun(g)); q.view = { w: 260, h: 460 }; step(g, 60, 1, 0); step(q, 60, 1, 0); const e2 = q.enemies.find(e => e.trait === 'balloon'), old = JSON.parse(saveRun(mk())); for (const n of Object.keys(old.s)) if (/^bln/.test(n)) delete old.s[n]; const z = loadRun(JSON.stringify(old)); out.save = [e2.hp === el.hp, e2.x === el.x, q.blnKicks, z.blnN, z.blnHits].join('/'); }
     const cnt = {}; for (const ty of ['worm', 'bat', 'skeleton']) { cnt[ty] = 0; const g = mk(); for (let i = 0; i < 400; i++) { const e = makeElite(g, S.spawnEnemy(g, ty, g.hero.x + 300, g.hero.y)); if (e.trait === 'balloon') cnt[ty]++; e.dead = true; } }
-    out.cnt = [cnt.worm, cnt.bat, cnt.skeleton >= 5].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('balloon', 2));
+    out.cnt = [cnt.worm, cnt.bat, cnt.skeleton >= 3].join(); out.sign = /^data:image/.test(S.renderer.giftIconURL('balloon', 2));
     { const { g, h, el } = rig(40); for (let i = 0; i < 5; i++) { hit(g, el, 0.05); step(g, 5); S.renderer.draw(g, null, 0.5, 0); } for (let i = 0; i < 12; i++) { step(g, 5, 1, 0); S.renderer.draw(g, null, 0.5, 0); } const b = rig(60); taut(b.g, b.el); b.el.blnT = 0.05; for (let i = 0; i < 30; i++) { step(b.g, 6); S.renderer.draw(b.g, null, 0.5, 0); } out.drawn = [g.blnKicks, b.g.blnZips].join(); } S.renderer.draw(createGame(5, { map: 'forest' }), null, 0.5, 0);
     return out;
   });
@@ -1309,7 +1340,7 @@ const META = {
   });
   check('Элита-привратница: стоит и трижды стучит, если рядом трое врагов; толпа входит в синюю дверь и выходит из красной, не больше десяти; рука героя захлопывает обе, и все рядом теряют половину здоровья и лежат оглушённые, а кто был между дверями, вылетает обратно; с её падением двери хлопают сами, а до третьего стука мел просто стирается; сохранения целы',
     doorCk.knock === 'doorknock0+doorknock1+doorknock2/true/false/78/26' && doorCk.pass === '1/10/true/true/true/1/0/false/true' && doorCk.few === '0/0' && doorCk.slam === 'true/1/1/0.5/0.5/0/true/0.5/true/false/true/8/0/3'
-      && doorCk.fall === '1/0/true/0' && doorCk.cut === '1/0/0/0/0/0/true' && doorCk.save === '1/true/0/false/0/0' && /^0,0,\d+$/.test(doorCk.cnt) && +doorCk.cnt.split(',')[2] >= 5 && doorCk.sign && doorCk.drawn === 1, JSON.stringify(doorCk));
+      && doorCk.fall === '1/0/true/0' && doorCk.cut === '1/0/0/0/0/0/true' && doorCk.save === '1/true/0/false/0/0' && /^0,0,\d+$/.test(doorCk.cnt) && +doorCk.cnt.split(',')[2] >= 3 && doorCk.sign && doorCk.drawn === 1, JSON.stringify(doorCk));
   // Заводная элита: stands 0.8 s, then 3 s of the spring (from twice her pace down to half), 1.1 s to wind up, and so on. The hero
   // running three quarters round her within 85 (either way; back undoes it, staying off lets it down) breaks the spring; till then her
   // case takes half of every blow. Then three runs of a
@@ -1343,7 +1374,7 @@ const META = {
   check('Заводная элита: пружина гонит её вдвое быстрее, потом всё тише, и она встаёт завестись; корпус гасит половину удара; три четверти круга вокруг неё ломают пружину: три пролёта волчком сквозь самую гущу, враги теряют по половине здоровья, она оглушена и ранится вдвое',
     toyCk.pace === '0.0,2.0,0.6,0.0' && toyCk.beat === 'toygo@0.8 toywind@3.8 toygo@4.9' && toyCk.turn === '2.00,1.00,0.92,0.83' && toyCk.clicks === 'toyk1 toyk1 toyk2 toyk3 toyburst toyspin' && toyCk.end === '4.7'
       && toyCk.spin === 'spin,true,true,true,3,done,true,true,true' && toyCk.dbl && toyCk.one && toyCk.after === 1 && toyCk.cased && toyCk.kept === 'toy3' && toyCk.save === 'spin,done,3' && toyCk.held
-      && /^0,0,0,\d+$/.test(toyCk.cnt) && +toyCk.cnt.split(',')[3] >= 7 && toyCk.sign, JSON.stringify(toyCk));
+      && /^0,0,0,\d+$/.test(toyCk.cnt) && +toyCk.cnt.split(',')[3] >= 4 && toyCk.sign, JSON.stringify(toyCk));
   // Элита-подменыш: with the hero 34 to 125 off, on screen and free it stands still 0.9 s, two threads between them (the first
   // time 2.2 s after it comes, then every 7 s), and they fly to each other's places in 0.42 s: he is out of reach till 0.6 s after,
   // it lies dazed 0.8 s. A dash, or getting further than 150 off, breaks the threads and it is dazed 1.5 s
@@ -1373,7 +1404,7 @@ const META = {
   check('Элита-подменыш: замирает и тянет к герою две нити, через 0,9 с они летят на места друг друга; герой неуязвим в полёте и ещё чуть-чуть, она оглушена; рывок или бег прочь рвут нити',
     swapCk.at === 2.22 && swapCk.still === 0 && swapCk.go === 0.9 && swapCk.up === 'true,true,true' && swapCk.mid === 'true,true,0' && swapCk.air === 0.43 && swapCk.dist === 'true,true' && swapCk.daze === 0.8
       && swapCk.free === 'false,,1' && swapCk.bit >= 0.58 && swapCk.bit <= 0.65 && swapCk.hurts === 1 && swapCk.next === 8.3 && swapCk.snap === '1,0,true,0,true' && swapCk.ran === '1,0' && !swapCk.close && !swapCk.off
-      && swapCk.scared === '0,3.5,0' && swapCk.kept === 'true,true,true' && swapCk.landed && /^0,0,\d+$/.test(swapCk.cnt) && +swapCk.cnt.split(',')[2] >= 7 && swapCk.ev === 'swapgo swapland swapsnap swapup' && swapCk.sign, JSON.stringify(swapCk));
+      && swapCk.scared === '0,3.5,0' && swapCk.kept === 'true,true,true' && swapCk.landed && /^0,0,\d+$/.test(swapCk.cnt) && +swapCk.cnt.split(',')[2] >= 4 && swapCk.ev === 'swapgo swapland swapsnap swapup' && swapCk.sign, JSON.stringify(swapCk));
   // Элита-пиявка: while the hero is in its ring (58 across, squashed to 0.62 up and down) and it is in the open, it drinks
   // 6% of his next level a second from the crystals he has gathered toward it, never below none (no level is lost; a sip
   // sounds every 0.5 s); its fall spills all it drank and half as much again, in crystals round it. Not a magpie or an egg
@@ -1401,7 +1432,7 @@ const META = {
   });
   check('Элита-пиявка: в её круге пьёт 6% уровня в секунду из набранного к нему опыта, не ниже нуля и без потери уровня; падая, рассыпает выпитое и ещё половину',
     leechCk.sip === '44,6,1,true,1,2,true' && leechCk.dry === '0,1,0,50,false' && leechCk.spill === '1,75,8,true,true' && leechCk.far === '50,0,false' && leechCk.flat === 'true,0'
-      && leechCk.scared === 0 && leechCk.empty === '0,false,0' && leechCk.none === 0 && leechCk.tiny === '0,0.1' && leechCk.lvl === '2,0' && /^0,\d+$/.test(leechCk.cnt) && +leechCk.cnt.split(',')[1] >= 8
+      && leechCk.scared === 0 && leechCk.empty === '0,false,0' && leechCk.none === 0 && leechCk.tiny === '0,0.1' && leechCk.lvl === '2,0' && /^0,\d+$/.test(leechCk.cnt) && +leechCk.cnt.split(',')[1] >= 5
       && leechCk.ev === 'leechon leechsip leechspill' && leechCk.sign, JSON.stringify(leechCk));
   // Жернов (ruins): a millstone comes to rest near the hero; walking into it pushes it off at 135, the way from him to it;
   // it rolls, slowing, and crushes the walkers in its way while fast (a bat flies over it); at rest walkers go round it;

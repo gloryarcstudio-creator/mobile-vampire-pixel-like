@@ -61,6 +61,7 @@ function botDash(s) {
 // `toBrush` (--to-brush): Элита-рисовальщица: up to her while she does not paint; then over the wet pictures one after another, and to and fro over her; every fourth time he lets the men get up
 // `toZhmur` (--to-zhmur): Платок для жмурок: before a game he goes to where the foes are; then he walks round him who is «it», one way or the other by its number; every fourth game he walks into his arms
 // `toCrock` (--to-crock): Горшеня: with the pot ready he walks up to the nearest foe and stops; under it, by its number: till it bursts by itself; a second and a half; hardly at all; dashes out of it
+// `toPhoto` (--to-photo): Элита-светописец: to her; then, by the number of the picture: brings the frame upon her and steps aside; stays in it; into the thick of the foes and aside once it has clicked; a dash through the flash; away from the box for good
 // `toGossip` (--to-gossip): Элита-сплетница: near her till she whispers; then, by the word's number: through the thread the word is on, again and again; through the one after it; stands where he is and hears them come; runs round the crowd and plucks nothing on purpose
 // `toWeep` (--to-weep): Элита-несмеяна: up to her while she does not weep; then, by the fit's number: skids through her puddles; stands and lets the crowd come through them; runs off from the crowd and lets her howl, in the ring
 // `toUzda` (--to-uzda): Уздечка: to the foes when it is ready; in the saddle, by the ride's number: sharp turns; straight on; off at a dash; round and round on one spot, then he stands
@@ -84,7 +85,7 @@ function botDash(s) {
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
 const TO_STOVE = process.argv.some(a => a.includes('find:emelya'));
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo, toRod) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo, toRod, toPhoto) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -522,6 +523,19 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
       let b = null, bd = 1e9; for (const e of s.enemies) if (!e.dead && !e.prop && !e.lasso && !e.under) { const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
       if (b) return bd < 45 && P.id % 3 !== 2 ? { x: 0, y: 0 } : { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
     }
+  }
+  if (toPhoto && !h.fly && s.phoN) {
+    const to = (x, y) => { const X = x - h.x, Y = y - h.y, d = Math.hypot(X, Y) || 1; return { x: X / d, y: Y / d }; }, P = s.phoC[0], m = s.phoShots % 7, e0 = P && s.enemies.find(q => q.id === P.of && !q.dead);
+    if (P && m === 6) return to(h.x * 2 - P.x, h.y * 2 - P.y);
+    if (P && P.st === 'aim') {
+      if ((m === 0 || m === 3) && e0) return to(e0.x, e0.y);
+      if (m === 1) return { x: Math.cos(s.t), y: Math.sin(s.t) };
+      let gx = 0, gy = 0; for (const q of s.enemies) if (!q.dead && !q.prop && !q.under) { const x = q.x - h.x, y = q.y - h.y, d = Math.hypot(x, y) || 1; if (d < 120) { gx += x / d / (d + 20); gy += y / d / (d + 20); } }
+      if (Math.hypot(gx, gy) > 1e-9) return to(h.x + gx * 1000, h.y + gy * 1000);
+    }
+    if (P && P.st === 'lock' && m !== 1) { const k = h.y > P.fy ? 1 : -1; return m === 4 ? { x: 1, y: 0, dash: P.t < 0.05 } : { x: 0.2, y: k * 0.98 }; }
+    let e = null, bd = 1e9; for (const q of s.enemies) if (!q.dead && q.trait === 'photo') { const d = Math.hypot(q.x - h.x, q.y - h.y); if (d < bd) { bd = d; e = q; } }
+    if (e && bd > 70 && bd < 300) return to(e.x, e.y);
   }
   if (toGossip && !h.fly && s.gspN) {
     const to = (x, y) => { const X = x - h.x, Y = y - h.y, d = Math.hypot(X, Y) || 1; return { x: X / d, y: Y / d }; }, P = s.gspL[0], m = s.gspGo % 4;

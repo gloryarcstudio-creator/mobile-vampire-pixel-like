@@ -585,6 +585,7 @@ namespace Twilight.Core
                 gyreBroken = 0,
                 gyreRegrown = 0,
                 gyreHits = 0,
+                phoC = new List<PhoBox>(), phoDim = 0, phoN = 0, phoGo = 0, phoShots = 0, phoPosed = 0, phoFaces = 0, phoBest = 0, phoSpoilt = 0, phoSmear = 0, phoBare = 0, phoSelf = 0, phoKills = 0,   // Элита-светописец
                 gspL = new List<GspLine>(), gspTill = 0, gspN = 0, gspGo = 0, gspHeard = 0, gspPicks = 0, gspPlucks = 0, gspTwists = 0, gspSpoilt = 0, gspBad = 0, gspMad = 0, gspBites = 0, gspScolds = 0, gspReds = 0, gspCut = 0, gspBest = 0, gspKills = 0,   // Элита-сплетница
                 wepPuds = new List<WepPud>(), wepUx = 1, wepT = 0, wepUy = 0, wepUp = 0, wepOf = 0, wepTill = 0, wepRow = 0, wepN = 0, wepGo = 0, wepMade = 0, wepTrips = 0, wepChain = 0, wepSkids = 0, wepBowls = 0, wepBest = 0, wepFun = 0, wepGiggles = 0, wepCalm = 0, wepWails = 0, wepHits = 0, wepKills = 0, wepDied = 0,   // Элита-несмеяна
                 brsMen = new List<BrsMan>(), brsFeet = 0, brsFk = 0, brsFx = 0, brsFy = 0, brsN = 0, brsGo = 0, brsMade = 0, brsWiped = 0, brsAlive = 0, brsFlat = 0, brsRubs = 0, brsOut = 0, brsKills = 0,   // Элита-рисовальщица

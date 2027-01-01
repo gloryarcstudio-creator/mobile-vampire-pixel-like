@@ -13007,6 +13007,74 @@ function mkBrsman(k, f) {
   for (const [x, y] of [[9, 5], [9, 6], [14, 5], [14, 6], [12, 7], [12, 8], [9, 9], [10, 10], [11, 10], [12, 10], [13, 10], [14, 9]]) PF.px(p, x, y + b, BRSINK);   // dot, dot, comma, a crooked smile
   return PF.outline(p);
 }
+// Элита-светописец: `phohat`, her beret (1: the tail twitches); `phocloth`, the black cloth over her head (0, 1: it stirs); `phobox`, the box on three legs, its lens to the right: 0 half unfolded, 1 up, 2 the cap is off and the lens shines, 3 on its side, the plate in pieces;
+// `phobird`, the birdie that flies out, wings up, level, down; `phocard`, a picture: 0 a crowd, 1 herself, 2 the hero who blinked, 3 nobody, a birch and the sun; `phogrin`, «Cheese!» over a head (1: a tooth flashes)
+function mkPhohat(f) {
+  const p = PF.create(27, 14), dot = (x, y, c) => PF.px(p, x, y, c), C = ['#7a1230', '#b41e3c', '#e0404e', '#ff8c84'];
+  for (let y = 2; y < 11; y++) for (let x = 1; x < 26; x++) { const u = (x - 13 - (y - 6) * 0.5) / 11.2, v = (y - 6.4) / 4.3; if (u * u + v * v > 1) continue; dot(x, y, v > 0.5 ? C[0] : u + v < -0.75 ? C[3] : u + v < -0.1 ? C[2] : C[1]); }
+  for (let x = 6; x < 20; x++) { dot(x, 11, '#3a1424'); dot(x, 12, x % 3 ? '#5a2034' : '#8a4050'); }
+  dot(12 + f, 1, C[1]); dot(12 + f * 2, 0, C[2]); dot(12, 2, C[1]);
+  return PF.outline(p);
+}
+function mkPhocloth(f) {
+  const p = PF.create(33, 31), dot = (x, y, c) => PF.px(p, x, y, c), C = ['#14101f', '#241c38', '#3a2f58', '#5c4f86'];
+  for (let y = 1; y < 29; y++) for (let x = 1; x < 32; x++) {
+    const w = y < 12 ? Math.sqrt(Math.max(0, 1 - ((12 - y) / 11) ** 2)) * 11 : 11 + (y - 12) * 0.22, u = (x - 16) / w; if (Math.abs(u) > 1) continue;
+    const hem = 26 + Math.round(Math.sin(x * 0.9 + f * 2) * 1.4); if (y > hem) continue;
+    const fold = Math.sin(x * 0.85 + y * 0.06 + f * 0.5) + (y < 12 ? 0.3 : 0);
+    dot(x, y, y >= hem - 1 ? (x % 2 ? '#ffd76a' : '#c98a2c') : u < -0.45 && y < 13 && u > -0.8 ? C[3] : fold > 0.55 && Math.abs(u) < 0.9 ? C[2] : fold < -0.5 ? C[0] : C[1]);
+  }
+  return PF.outline(p);
+}
+function mkPhobox(f) {
+  const p = PF.create(31, 35), dot = (x, y, c) => PF.px(p, x, y, c), W = ['#5a2c14', '#8a4a20', '#b8702e', '#e0a050'], B = ['#7a5410', '#c8901c', '#ffd75a', '#fff6c8'];
+  const box = (x0, y0) => {
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 11; x++) dot(x0 + x, y0 + y, y === 0 ? W[3] : y === 12 || x === 0 ? W[0] : (x === 1 || x === 10) && y % 4 === 2 ? B[2] : y % 5 === 4 ? W[1] : W[2]);
+    for (let x = 0; x < 7; x++) for (let y = 1 + (x % 2); y < 12 - (x % 2); y++) dot(x0 + 11 + x, y0 + y, x % 2 ? '#2a1420' : y < 4 ? '#a0404c' : '#6a2030');   // bellows
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 13; y++) dot(x0 + 18 + x, y0 + y, x === 2 ? W[1] : y === 0 ? W[3] : W[2]);
+    for (let x = 0; x < 4; x++) for (let y = -3; y < 4; y++) { if (Math.abs(y) === 3 && x < 1) continue; dot(x0 + 21 + x, y0 + 6 + y, x === 3 ? (f === 2 ? '#ffffff' : '#3a2410') : y < -1 ? B[3] : y < 1 ? B[2] : y < 3 ? B[1] : B[0]); }
+    for (let y = -2; y < 3; y++) dot(x0 + 24, y0 + 6 + y, f === 2 ? (y ? '#fff2a8' : '#ffffff') : f === 3 ? '#14101f' : '#c0202c');   // the cap, or the glass alight
+    for (let x = 3; x < 8; x++) dot(x0 + x, y0 - 1, B[2]); dot(x0 + 5, y0 - 2, B[3]);
+  };
+  if (f === 3) {   // over it went
+    for (let i = 0; i < 18; i++) for (const k of [0, 1, 2]) { const x = 2 + i, y = 29 - Math.round(i * (0.06 + k * 0.34)) + k; dot(x, y, k === 1 ? W[3] : W[1]); dot(x, y + 1, W[0]); }
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) dot(18 + x, 20 + y, y === 0 ? W[3] : y === 10 ? W[0] : x % 5 === 4 ? W[1] : W[2]);
+    for (let y = 0; y < 5; y++) for (let x = 1; x < 10; x++) dot(18 + x, 15 + y, y % 2 ? '#2a1420' : '#8a2c3c'); for (let x = 2; x < 9; x++) { dot(18 + x, 14, B[2]); dot(18 + x, 13, B[1]); }
+    for (const [x, y] of [[14, 30], [11, 31], [15, 32], [8, 32], [20, 32]]) { dot(x, y, '#dff4ff'); dot(x + 1, y, '#8ac0dc'); }
+    return PF.outline(p);
+  }
+  const y0 = f ? 4 : 12, L = f ? 18 : 10;
+  for (let i = 0; i < L; i++) for (const k of [-1, 0, 1]) { const x = 9 + Math.round(k * (2 + i * (f ? 0.42 : 0.2))), y = y0 + 13 + i - (k ? 0 : 1); dot(x, y, k < 0 ? W[3] : W[2]); dot(x + 1, y, W[0]); }
+  box(2, y0); return PF.outline(p);
+}
+function mkPhobird(f) {
+  const p = PF.create(17, 15), dot = (x, y, c) => PF.px(p, x, y, c), Y = ['#c87a10', '#ffb820', '#ffe04a', '#fffac0'];
+  for (let y = 4; y < 12; y++) for (let x = 2; x < 14; x++) { const a = Math.hypot((x - 7) / 4.6, (y - 8.4) / 3), b = Math.hypot(x - 11.5, y - 6.4) / 2.5; if (a < 1 || b < 1) dot(x, y, y > 9 ? Y[1] : x + y < 12 ? Y[3] : Y[2]); }
+  dot(1, 7, Y[1]); dot(1, 6, Y[1]); dot(2, 7, Y[1]); dot(2, 8, Y[0]); dot(12, 6, '#1a1020'); dot(12, 5, '#1a1020'); dot(14, 7, '#ff6a2c'); dot(15, 7, '#ff6a2c'); dot(14, 8, '#c8401c');
+  const w = f === 0 ? [[5, 4], [6, 3], [5, 3], [6, 2], [5, 2], [4, 1], [5, 1], [6, 4], [7, 4], [7, 3]] : f === 1 ? [[3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [2, 6], [3, 6], [4, 6]] : [[5, 9], [6, 9], [7, 9], [5, 10], [6, 10], [4, 11], [5, 11], [4, 12], [5, 12], [4, 13]];
+  for (const [x, y] of w) dot(x, y, y < 3 || y > 11 ? Y[0] : '#ff9a18');
+  return PF.outline(p);
+}
+function mkPhocard(k) {
+  const p = PF.create(29, 32), dot = (x, y, c) => PF.px(p, x, y, c), G = ['#4a2c1c', '#8a5c38', '#c49660', '#ecd0a0', '#fff0d0'];
+  for (let y = 1; y < 31; y++) for (let x = 1; x < 28; x++) dot(x, y, y === 1 || x === 1 ? '#ffffff' : y === 30 || x === 27 ? '#c8b898' : '#f8f0dc');
+  for (let y = 4; y < 24; y++) for (let x = 4; x < 25; x++) dot(x, y, y > 18 ? G[1] : y > 11 ? G[2] : G[3]);
+  const face = (x, y, r, h, m) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + 1) dot(x + i, y + j, i + j < -1 ? G[4] : j > 1 ? G[1] : G[3]); for (const s of [-1, 1]) dot(x + s, y - (r > 2 ? 1 : 0), G[0]); if (r > 2) for (let i = -1; i < 2; i++) dot(x + i, y + 2, m ? '#fffdf0' : G[0]); else dot(x, y + 1, m ? '#fffdf0' : G[0]); if (h) for (let i = -r; i <= r; i++) dot(x + i, y - r, G[0]); };
+  if (k === 0) { for (const [x, y] of [[8, 9], [14, 8], [20, 9]]) face(x, y, 2, 1, 1); for (const [x, y] of [[6, 15], [11, 15], [17, 15], [22, 15]]) face(x, y, 2, x % 2, 1); for (let x = 5; x < 24; x++) dot(x, 19, G[0]); }
+  if (k === 1) { for (let y = 17; y < 24; y++) for (let x = 7; x < 22; x++) if (Math.abs(x - 14) < 2 + (y - 15)) dot(x, y, G[0]); face(14, 13, 4, 0, 0); for (let y = 6; y < 10; y++) for (let x = 7; x < 21; x++) if (Math.abs(x - 13.5 - (y - 8)) < 4 + (y - 5) * 0.8) dot(x, y, y === 6 ? G[1] : G[0]); dot(13, 12, G[4]); dot(15, 12, G[4]); dot(13, 11, G[0]); dot(15, 11, G[0]); dot(14, 15, G[0]); dot(14, 16, G[0]); }
+  if (k === 2) { for (let y = 18; y < 24; y++) for (let x = 7; x < 22; x++) if (Math.abs(x - 14) < 3 + (y - 16)) dot(x, y, G[1]); face(14, 13, 5, 0, 0); for (let x = 9; x < 20; x++) for (let y = 7; y < 10; y++) if ((x + y) % 3 || y < 9) dot(x, y, G[0]); for (const s of [-1, 1]) { dot(14 + s, 12, G[3]); for (let i = 1; i < 4; i++) dot(14 + s * i, 12, G[0]); dot(14 + s * 2, 13, G[0]); } for (let i = -2; i < 3; i++) dot(14 + i, 16, i % 2 ? G[0] : G[1]); }
+  if (k === 3) { for (let y = -3; y < 4; y++) for (let x = -3; x < 4; x++) if (x * x + y * y < 10) dot(19 + x, 9 + y, G[4]); for (let y = 6; y < 21; y++) { dot(9, y, G[4]); dot(10, y, y % 3 ? G[3] : G[0]); } for (const [x, y] of [[7, 6], [8, 5], [11, 6], [12, 8], [6, 9], [7, 9], [12, 11], [13, 11], [8, 7], [11, 5], [10, 4], [9, 5]]) { dot(x, y, G[1]); dot(x + 1, y, G[1]); } for (let x = 4; x < 25; x++) dot(x, 20 + Math.round(Math.sin(x * 0.5)), G[0]); }
+  if (k === 2) for (let i = 0; i < 8; i++) for (const d of [0, 1]) { dot(17 + i + d, 19 + i, '#e0303c'); dot(25 - i - d, 19 + i, '#e0303c'); }
+  for (let x = 8; x < 21; x++) if (x % 4) dot(x, 27, '#b0a488');
+  return PF.outline(p);
+}
+function mkPhogrin(f) {
+  const p = PF.create(15, 10), dot = (x, y, c) => PF.px(p, x, y, c);
+  for (let x = 2; x < 13; x++) { const u = Math.abs(x - 7), t = u > 4 ? 0 : u > 2 ? 1 : 2; for (let y = 2; y < 4 + t + 1; y++) dot(x, y, y === 2 || y === 4 + t ? '#d8283c' : x % 3 === 1 && y > 3 ? '#b8c4e0' : '#ffffff'); }
+  dot(1, 1, '#d8283c'); dot(2, 1, '#d8283c'); dot(13, 1, '#d8283c'); dot(12, 1, '#d8283c'); dot(1, 2, '#d8283c'); dot(13, 2, '#d8283c');
+  if (f) for (const [x, y] of [[10, 3], [10, 1], [10, 2], [10, 4], [9, 3], [11, 3], [8, 3], [12, 3], [10, 0], [10, 5]]) dot(x, y, x === 10 && y === 3 ? '#ffffff' : '#fff27a');
+  return PF.outline(p);
+}
 // Элита-сплетница: `gspshawl`, her flowered kerchief, the ends knotted on the crown (1: they twitch); `gspcan`, a tin can on a thread (0 to the left ear, 1 to the right); `gspword0…6`, the word in its bubble: as it was said, «Catch him!», a sword, and what
 // people make of it: a fish, a felt boot, a samovar, a cabbage, a duck, a mushroom; `gspmark`, over a head: 0 «!», 1 «?!»
 function mkGspshawl(f) {
@@ -14693,6 +14761,7 @@ const SPRITES = {
   wrmstone: { n: 6, make: mkWrmstone }, wrmgauge: { n: 36, make: mkWrmgauge }, wrmword: { n: 8, make: mkWrmword }, wrmflake: { n: 2, make: mkWrmflake },   // «Холодно — горячо»
   kntmud: { n: 4, make: mkKntmud }, kntrib: { n: 4, make: mkKntrib }, kntword: { n: 6, make: mkKntword },   // «Кто кого перетянет»
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
+  phohat: { n: 2, make: mkPhohat }, phocloth: { n: 2, make: mkPhocloth }, phobox: { n: 4, make: mkPhobox }, phobird: { n: 3, make: mkPhobird }, phocard: { n: 4, make: mkPhocard }, phogrin: { n: 2, make: mkPhogrin },   // Элита-светописец
   gspshawl: { n: 2, make: mkGspshawl }, gspcan: { n: 2, make: mkGspcan }, gspword: { n: 7, make: mkGspword }, gspmark: { n: 2, make: mkGspmark },   // Элита-сплетница
   wepkok: { n: 2, make: mkWepkok }, wepface: { n: 6, make: mkWepface }, weptear: { n: 2, make: mkWeptear }, wepha: { n: 2, make: mkWepha },   // Элита-несмеяна
   brsman0: { n: 4, make: f => mkBrsman(0, f) }, brsman1: { n: 4, make: f => mkBrsman(1, f) }, brsman2: { n: 4, make: f => mkBrsman(2, f) }, brsbrush: { n: 6, make: mkBrsbrush },   // Элита-рисовальщица

@@ -1490,6 +1490,40 @@ namespace Twilight.Core
                             reel = 0.8,
                             daze = 2.4,
                         } },
+                        { "photo", new TraitDef
+                        {
+                            name = "Элита-светописец",
+                            first = 0.4,
+                            every = 6.0,
+                            retry = 0.4,
+                            far = 115.0,
+                            leave = 150.0,
+                            arm = 10.0,
+                            tie = 40.0,
+                            set = 0.35,
+                            aim = 1.2,
+                            @lock = 0.5,
+                            rest = 2.0,
+                            reel = 3.0,
+                            hw = 30.0,
+                            hh = 22.0,
+                            lead = 0.5,
+                            pan = 260.0,
+                            follow = 10.0,
+                            still = 2.6,
+                            frail = 0.7,
+                            face = 3.0,
+                            crave = 130.0,
+                            most = 14.0,
+                            keen = 125.0,
+                            glare = 34.0,
+                            blink = 1.0,
+                            blind = 1.2,
+                            dim = 0.5,
+                            shock = 3.0,
+                            self = 0.35,
+                            gift = 8.0,
+                        } },
                         { "gossip", new TraitDef
                         {
                             name = "Элита-сплетница",
@@ -11788,6 +11822,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Тук-тук-тук! Элита стучит, и впереди тебя открывается красная дверь: через неё к тебе выскочит толпа. Подбеги и коснись двери: обе захлопнутся и оглушат всех, кто столпился рядом",
                 } },
+                { "photo", new TipDef
+                {
+                    run = true,
+                    text = "Элита-светописец! «Сейчас вылетит птичка!» Рамка бежит за тобой и щёлкает: сразу сверни и выйди из неё до вспышки, и застынут все, кто остался на снимке. А заманишь рамку на саму элиту, она снимет себя!",
+                } },
                 { "gossip", new TipDef
                 {
                     run = true,
@@ -12588,6 +12627,14 @@ namespace Twilight.Core
                     goal = 100.0,
                     gold = 120.0,
                 } },
+                { "groupPic", new AchDef
+                {
+                    name = "Групповой портрет",
+                    text = "Пусть на один снимок элиты-светописца попадут 15 врагов",
+                    stat = "phoBest",
+                    goal = 15.0,
+                    gold = 120.0,
+                } },
                 { "rodRow", new AchDef
                 {
                     name = "Клёвое место",
@@ -13238,7 +13285,7 @@ namespace Twilight.Core
                     name = "Очевидец",
                     text = "Открой в бестиарии все события карт и все дары элиты",
                     stat = "witnessed",
-                    goal = 75.0,
+                    goal = 76.0,
                     gold = 200.0,
                 } },
             };
