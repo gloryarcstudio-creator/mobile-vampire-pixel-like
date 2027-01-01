@@ -5991,6 +5991,7 @@ namespace Twilight.Core
         public EnemyDefHowl howl;
         public EnemyDefProwl prowl;
         public EnemyDefRink rink;
+        public EnemyDefWrap wrap;
         public EnemyDefBurn burn;
         public EnemyDefBurrow burrow;
         public EnemyDefTrail trail;
@@ -6499,6 +6500,54 @@ namespace Twilight.Core
         public double bowlShare = double.NaN;
         public double down = double.NaN;
         public double frail = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefWrap
+    {
+        public double[] reach;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double aim = double.NaN;
+        public double fly = double.NaN;
+        public double lead = double.NaN;
+        public double @catch = double.NaN;
+        public double reel = double.NaN;
+        public double again = double.NaN;
+        public double slack = double.NaN;
+        public double coils = double.NaN;
+        public double step = double.NaN;
+        public double tow = double.NaN;
+        public double close = double.NaN;
+        public double haul = double.NaN;
+        public double slow = double.NaN;
+        public double guard = double.NaN;
+        public double top = double.NaN;
+        public double share = double.NaN;
+        public double dmg = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double trip = double.NaN;
+        public double rest = double.NaN;
+        public double orbit = double.NaN;
+        public double dance = double.NaN;
+        public double swath = double.NaN;
+        public double shake = double.NaN;
+        public double weigh = double.NaN;
+        public double hold = double.NaN;
+        public double wound = double.NaN;
+        public double shy = double.NaN;
+        public double flee = double.NaN;
+        public double bare = double.NaN;
+        public double frail = double.NaN;
+        public double laugh = double.NaN;
+        public double giggle = double.NaN;
+        public double heal = double.NaN;
+        public double gems = double.NaN;
+        public double xp = double.NaN;
+        public double dress = double.NaN;
+        public double far = double.NaN;
         public double max = double.NaN;
     }
 

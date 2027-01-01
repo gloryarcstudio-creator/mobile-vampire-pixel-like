@@ -797,6 +797,7 @@ namespace Twilight.Core
             if (T(d.egg)) e.hatchT = d.egg.hatch;   // Жаркое яйцо: seconds until it hatches
             if (T(d.rank)) s.castleSeen++;
             if (T(d.mime)) s.mimeSeen++;
+            if (T(d.wrap)) { s.mumSeen++; e.mumCd = d.wrap.first; e.mumN = e.mumU = e.mumLen = e.mumGo = 0; }   // Мумия-размотайка: how long till she may throw, turns paid out, part of the next, the bandage's length
             if (T(d.rink)) { s.ermSeen++; e.ermCd = d.rink.first; }   // Горностай-фигурист: how long till he may cut a ring
             if (T(d.whistle)) { s.rakSeen++; e.rakCd = d.whistle.first; e.rakN = 0; }   // Рак-свистун: how long till he may dig, whistles blown from this hill
             if (T(d.lace)) { s.lacSeen++; e.lacCd = d.lace.first; e.lacN = e.lacB = e.lacAll = 0; }   // Кружевница: how long till she may throw, threads snapped and jerks in this go

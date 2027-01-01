@@ -276,6 +276,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
     return { x: x / l, y: y / l };
   }
+  if (s.mumOn && !h.fly) {   // Мумия-размотайка: of four bandages he runs straight from her on the first, stands on the second till he is wound up, on the third stands till he is half wound and then runs (a dash if he has one), pays the fourth no heed
+    const e = s.enemies.find(q => q.id === s.mumOn && !q.dead), m = s.mumTies % 4; if (e && (m === 1 || m === 3 && (s.mumSw > 0.5 || s.mumTaut || e.mumN > 0))) { const x = h.x - e.x, y = h.y - e.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l, dash: m === 3 && s.mumSw > 0.5 && s.dashCd <= 0 }; }
+    if (e && m > 1) return { x: 0, y: 0 };
+  }
   if (s.ermR && !h.fly) {   // Горностай-фигурист: of four rings he stays on the floe of the first to the end, steps off the second at the last moment, runs into the skater on the third, pays the fourth no heed
     const p = s.ermR.find(q => q.st === 'cut' || q.st === 'jump' || q.st === 'crack'), m = p ? p.n % 4 : 3, e = p && s.enemies.find(q => q.id === p.id && !q.dead);
     if (p && m < 2) { const x = p.x - h.x, y = p.y - h.y - 5, l = Math.hypot(x, y) || 1; if (m === 1 && (p.u > 0.72 || p.st === 'crack')) return l < p.R + 14 ? { x: -x / l, y: -y / l } : { x: 0, y: 0 }; return l > 8 ? { x: x / l, y: y / l } : { x: 0, y: 0 }; }

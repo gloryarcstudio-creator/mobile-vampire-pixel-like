@@ -10,7 +10,7 @@ namespace Twilight.Core
 {
     public static partial class Sim
     {
-        static bool thbable(EnemyDef d) => hurlerable(d) && !(T(d.rides) || T(d.rank) || T(d.stove) || T(d.lode) || T(d.lace) || T(d.whistle) || T(d.rink) || T(d.mime) || T(d.gaggle) || T(d.plague) || T(d.knife) || T(d.jinn) || T(d.flax));   // Элита-напёрсточница: a walker that fits under a thimble
+        static bool thbable(EnemyDef d) => hurlerable(d) && !(T(d.rides) || T(d.rank) || T(d.stove) || T(d.lode) || T(d.lace) || T(d.whistle) || T(d.rink) || T(d.wrap) || T(d.mime) || T(d.gaggle) || T(d.plague) || T(d.knife) || T(d.jinn) || T(d.flax));   // Элита-напёрсточница: a walker that fits under a thimble
         // Элита-напёрсточница. A game of hers, in s.thbs. st: "drop" the thimbles come down over them; "mix" they trade places; "ask" the hero may pick; "hop" he has picked hers, and they bound
         // through the crowd. cups[i] stands in the place i of the row, or is on its way from it. While the game is on e.thbId is its number and e.under says that she sits under a thimble;
         // the foes under the other two are held in e.lasso (ph "thb", m: the game's id)

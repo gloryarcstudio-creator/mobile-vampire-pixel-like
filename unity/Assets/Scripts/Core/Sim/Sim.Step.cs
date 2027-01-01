@@ -96,6 +96,7 @@ namespace Twilight.Core
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
                 * (s.sea != null ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
+                * (T(s.mumOn) || s.mumSw > 0 ? mumPace(s) : 1)   // Мумия-размотайка: a taut bandage on his leg, or wound up in it
                 * (T(s.wrmId) ? wrmPace(s) : 1)   // «Холодно — горячо»: stiff with cold, or light on his feet
                 * (s.kntMud > s.t ? CONFIG.knt.mud : 1)   // «Кто кого перетянет»: muddy to the ears
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
@@ -323,6 +324,7 @@ namespace Twilight.Core
             double fdt = s.stats.stasis > 0 || s.stasisT > 0 ? stasisSystem(s, dt) : dt;   // Застывший миг: the foes' own step
             enemySystem(s, fdt);
             if (s.jins.Count > 0) jinSystem(s, dt);   // Джинн: his lamp, and he himself in the hero's service
+            if (T(s.mumOn) || s.mumSw > 0) mumSystem(s, dt);   // Мумия-размотайка
             if (s.ermR.Count > 0) ermSystem(s, dt);   // Горностай-фигурист
             if (s.rakH.Count > 0 || s.rakW.Count > 0 || s.rakP != null || s.t < s.rakTill) rakSystem(s, dt);   // Рак-свистун
             if (s.lacs.Count > 0) lacSystem(s, dt);   // Кружевница: her threads

@@ -277,6 +277,11 @@ namespace Twilight.App
                 traits.Add(("Перекормишь", "на " + JsNum.ToString(d.stove.need) + "-м враге лопнет и ударит всех вокруг"));
                 traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
             }
+            if (d.wrap != null) {
+                traits.Add(("Бинт", "бросит конец бинта и поймает тебя за ногу. Останешься рядом, за " + JsNum.ToString(d.wrap.swath).Replace('.', ',') + " с спеленает: ранит, и " + JsNum.ToString(d.wrap.hold).Replace('.', ',') + " с простоишь, как куколка. Рывок рвёт пелёнки"));
+                traits.Add(("Беги от неё", "бинт натянется, и мумия волчком покатится следом. Каждый из " + JsNum.ToString(d.wrap.coils) + " витков отнимет у врагов рядом " + JsNum.ToString(JsMath.Round(d.wrap.share * 100)) + "% здоровья, у элиты " + JsNum.ToString(JsMath.Round(d.wrap.own * 100)) + "%, а кто попадёт под натянутый бинт, споткнётся"));
+                traits.Add(("Подштанники", "размоталась вся: скелет стесняется " + JsNum.ToString(d.wrap.bare).Replace('.', ',') + " с и получает вдвое больше урона, толпа вокруг хохочет, а тебе +" + JsNum.ToString(d.wrap.heal) + " здоровья и кристаллы"));
+            }
             if (d.rink != null) {
                 traits.Add(("Прорезь", "прыгнет и за " + JsNum.ToString(d.rink.turn).Replace('.', ',') + " с вырежет кольцо вокруг тебя. Замкнёт, и льдина перевернётся: враги на ней потеряют " + JsNum.ToString(JsMath.Round(d.rink.share * 100)) + "% здоровья, элита " + JsNum.ToString(JsMath.Round(d.rink.own * 100)) + "%, а тебя ранит и остудит"));
                 traits.Add(("Сойди последним", "дай толпе собраться на льдине и шагни за прорезь перед самым концом. " + JsNum.ToString(d.rink.six) + " врагов в воде, и судьи поднимут 6,0, а на лёд полетят цветы с кристаллами"));

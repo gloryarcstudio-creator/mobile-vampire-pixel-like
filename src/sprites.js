@@ -8867,6 +8867,109 @@ function mkErmRose(k) {
   PF.ellipse(p, 6, 5, 3.9, 3.6, C, { bias: 0.5 }); PF.ellipse(p, 6, 4, 2.2, 1.8, C, { rim: false, bias: 0.7 }); PF.px(p, 6, 4, C[0]); PF.px(p, 7, 3, C[0]); PF.px(p, 5, 5, C[0]); PF.px(p, 6, 5, C[1]);
   return PF.outline(p);
 }
+// Мумия-размотайка. `mummy`: 0–3 the walk, arms out; 4, 5 twirling the loose end over her head; 6 the throw; 7–18 spinning, four quarters × three thicknesses (whole, half, nearly bare); 19, 20 hopping for joy; 21–24 a skeleton
+// in striped drawers on the run; 25, 26 winding on the spare bandage. `mumswad`: the hero swaddled, 0 half way, 1 whole with a bow. `mumroll`: a neat roll of bandage with a heart on it
+const MUML = ['#6e5a44', '#a08a68', '#cdbb94', '#eadcb8', '#fff8e2'], MUMB = ['#584c58', '#98897e', '#cfc2a8', '#f0e7cf', '#fffdf2'], MUMG = ['#6a3c0e', '#b0741a', '#eab234', '#ffe88c'], MUMD = ['#1c0e1a', '#2c1828'];
+function mumBands(p, ph, sl, y0, y1) {   // the turns of the linen: every fourth row along the slant a tone or two darker, the row under it lighter
+  for (let y = Math.max(0, y0); y < Math.min(p.h, y1); y++) for (let x = 0; x < p.w; x++) {
+    const i = MUML.indexOf(p.px[y * p.w + x]); if (i < 0) continue;
+    const v = ((Math.round(y + x * sl) + ph) % 4 + 4) % 4; if (v === 0) p.px[y * p.w + x] = MUML[Math.max(0, i - 2)]; else if (v === 1 && i < 4 && i > 1) p.px[y * p.w + x] = MUML[i + 1];
+  }
+}
+function mumHead(p, x, y, k) {   // k: 0 to us and a little to the right, 1 to the right, 2 away, 3 to the left
+  PF.ellipse(p, x, y, 5.4, 5.2, MUML, { bias: 0.6 }); mumBands(p, 1, k === 2 ? 0.3 : -0.35, Math.round(y - 6), Math.round(y + 6));
+  for (let i = -5; i <= 5; i++) { const q = Math.round(y - 3 + (i * i) * 0.03); PF.px(p, x + i, q, MUMG[Math.abs(i) > 3 ? 1 : 2]); PF.px(p, x + i, q + 1, MUMG[Math.abs(i) > 3 ? 0 : 1]); }
+  if (k === 2) { for (const [a, b] of [[4, -2], [5, 0], [5, 2], [6, 3]]) PF.px(p, x - a, y + b, MUML[3]); return; }
+  const o = k === 1 ? 3 : k === 3 ? -4 : 1;
+  for (let i = -3; i <= 3; i++) { const a = x + o + i; if (Math.abs(a - x) > 5) continue; PF.px(p, a, y, MUMD[0]); PF.px(p, a, y + 1, MUMD[1]); }   // the slit
+  if (k === 0) { for (const [a, b, c] of [[-1, 0, '#ffb02e'], [0, 0, '#fff2a8'], [0, 1, '#ffb02e'], [-1, 1, '#d8641a'], [3, 0, '#8a4a1c'], [3, 1, '#5a2c18']]) PF.px(p, x + o + a, y + b, c); }   // one eye glows, the other sleeps
+  else for (const [a, b, c] of [[0, 0, '#fff2a8'], [0, 1, '#ffb02e']]) PF.px(p, x + o + (k === 1 ? 1 : 0), y + b, c);
+  PF.px(p, x + o, y - 3, '#3ee0a0'); PF.px(p, x + o, y - 2, '#189468'); PF.px(p, x + o + 1, y - 3, '#b8ffdc');   // an emerald in the band
+  PF.px(p, x + o - 1, y + 3, MUML[0]); PF.px(p, x + o, y + 3, MUML[0]); PF.px(p, x + o + 1, y + 3, MUML[1]);
+}
+function mumRib(p, L, w) {   // a strip of linen along the points
+  for (let i = 1; i < L.length; i++) { const [x0, y0] = L[i - 1], [x1, y1] = L[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) * 1.5)); for (let j = 0; j <= n; j++) { const x = x0 + (x1 - x0) * j / n, y = y0 + (y1 - y0) * j / n; for (let q = 0; q < (w || 2); q++) PF.px(p, x, y + q, q ? MUML[2] : MUML[i % 3 === 0 ? 3 : 4]); } }
+}
+function mumBones(f) {   // all there was under it
+  const p = PF.create(34, 42), a = f / 4 * Math.PI * 2, b = f % 2 ? -1 : 0, x = 16, B = { rim: false };
+  for (const s of [-1, 1]) {   // knees high, running
+    const q = a + (s > 0 ? Math.PI : 0), kx = x + s * 1.6 + Math.cos(q) * 3.4 + 1, ky = 31 + b - Math.max(0, Math.sin(q)) * 2.4, fx = kx - 1.4 + Math.cos(q) * 2.6, fy = 38.4 - Math.max(0, Math.sin(q)) * 4.4, T = s < 0 ? MUMB.slice(0, 4) : MUMB;
+    PF.capsule(p, x + s * 1.8, 27 + b, kx, ky, 1, 1, T); PF.capsule(p, kx, ky, fx, fy, 0.9, 0.8, T); PF.ellipse(p, kx, ky, 1.3, 1.3, T, B); PF.ellipse(p, fx + 1, fy + 0.6, 2, 1, T);
+  }
+  PF.line(p, x, 15 + b, x, 24 + b, MUMB[2]);
+  for (const [y, w] of [[16, 4], [18, 3.9], [20, 3.1]]) { PF.capsule(p, x - w, y + b, x + w, y + b, 0.7, 0.7, MUMB, B); PF.px(p, x, y + 1 + b, MUMB[1]); }
+  for (let y = 23; y < 30; y++) { const w = y < 25 ? 4 : 5; for (let i = -w; i <= w; i++) { if (y > 27 && Math.abs(i) < 1) continue; const c = (i + 10) % 4 < 2; PF.px(p, x + i, y + b, y === 23 ? '#fff6e0' : c ? (Math.abs(i) === w ? '#8e1f3a' : '#d8405a') : (Math.abs(i) === w ? '#b8a8b8' : '#fdf3ee')); } }   // drawers, striped
+  for (const d of [-5, 5]) PF.px(p, x + d, 30 + b, '#fff6e0');
+  PF.px(p, x, 24 + b, '#ffd24a');
+  PF.ellipse(p, x + 0.6, 8.4 + b, 5.4, 5.1, MUMB); PF.box(p, x - 2, 11.4 + b, 6.4, 2.8, MUMB, { r: 1 });
+  for (const e of [-1, 3.6]) { PF.box(p, x + e - 0.6, 7 + b, 2.8, 3, MUMD, { r: 0, rim: false, flat: 0 }); PF.px(p, x + e + 0.6, 8 + b, '#ffb02e'); PF.px(p, x + e + 0.6, 7 + b, '#fff2a8'); }
+  for (const [e, y] of [[-3, 10.6], [-2, 10.6], [-3, 11.4], [5.4, 10.6], [6.4, 10.6], [5.6, 11.4]]) PF.px(p, x + e, y + b, '#ff9a9a');   // it blushes, though there is nothing to blush with
+  for (let i = -1; i <= 4; i++) PF.px(p, x + i, 13 + b, i % 2 ? MUMB[1] : MUMB[4]);
+  for (let i = -5; i <= 5; i++) { PF.px(p, x + 0.6 + i, 5 + b + i * i * 0.03, MUMG[Math.abs(i) > 3 ? 1 : 2]); PF.px(p, x + 0.6 + i, 4 + b + i * i * 0.03, MUMG[Math.abs(i) > 3 ? 0 : 1]); } PF.px(p, x + 2, 4 + b, '#3ee0a0');
+  PF.capsule(p, x - 4, 16 + b, x - 7, 20 + b, 0.9, 0.9, MUMB.slice(0, 4)); PF.capsule(p, x - 7, 20 + b, x - 1, 25 + b, 0.8, 0.8, MUMB); PF.ellipse(p, x - 0.4, 25.4 + b, 1.6, 1.3, MUMB, B);   // one hand over the drawers, the other over the ribs
+  PF.capsule(p, x + 4, 16 + b, x + 7.6, 19.6 + b, 0.9, 0.9, MUMB); PF.capsule(p, x + 7.6, 19.6 + b, x + 1.4, 18 + b, 0.8, 0.8, MUMB); PF.ellipse(p, x + 0.8, 18 + b, 1.6, 1.4, MUMB, B);
+  return PF.outline(p);
+}
+function mkMummy(f) {
+  if (f > 20 && f < 25) return mumBones(f - 21);
+  const p = PF.create(34, 42), x = 16, W = (q, l) => { for (const s of [-1, 1]) { const u = Math.sin(q + (s > 0 ? Math.PI : 0)) * l, up = Math.max(0, Math.cos(q + (s > 0 ? Math.PI : 0))) * (l ? 1.4 : 0); PF.capsule(p, x + s * 2.4, 27, x + s * 2.6 + u, 36.6 - up, 2.7, 2.3, MUML, { rim: false, bias: s > 0 ? 0.6 : 0.42 }); PF.ellipse(p, x + s * 2.6 + u + 1, 38.2 - up, 3, 1.6, MUML, { rim: false, bias: s > 0 ? 0.62 : 0.44 }); } };
+  if (f < 4) {   // plodding, arms out
+    const q = f / 4 * Math.PI * 2, b = f % 2 ? -1 : 0, sw = Math.sin(q);
+    mumRib(p, [[x - 4, 20 + b], [x - 8, 22 + b + sw], [x - 11, 26 - sw], [x - 13, 31 + sw], [x - 15, 34 - sw]]);
+    PF.capsule(p, x + 2, 18 + b, x + 11, 17.6 + b - sw, 2, 1.7, MUML, { rim: false, bias: 0.42 });
+    W(q, 2.6); PF.capsule(p, x, 27 + b, x, 18.4 + b, 4.8, 5.2, MUML, { bias: 0.56 }); mumBands(p, 0, 0.3, 14, 42);
+    PF.capsule(p, x - 2, 20 + b, x + 9, 20.4 + b + sw, 2.3, 1.9, MUML, { rim: false, bias: 0.64 }); PF.ellipse(p, x + 11, 20.4 + b + sw, 2, 1.8, MUML, { rim: false, bias: 0.66 }); for (const i of [1, 4, 7]) for (let j = -2; j <= 2; j++) PF.px(p, x + i, 20.4 + b + j, MUML[1]);
+    mumRib(p, [[x + 9, 21 + b + sw], [x + 9, 25 + b], [x + 8 - sw, 28 + b]]);
+    mumHead(p, x + 0.6, 9.4 + b, 0); return PF.outline(p);
+  }
+  if (f < 6) {   // the loose end goes round over her head
+    const s = f === 4 ? 1 : -1, L = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 1.7 + (s > 0 ? 0 : Math.PI); L.push([x + 3 + Math.cos(a) * 11, 3.6 + Math.sin(a) * 2.6]); }
+    W(0, 0); PF.capsule(p, x - 0.6, 27, x, 18.4, 4.8, 5.2, MUML, { bias: 0.56 }); mumBands(p, 0, 0.3, 14, 42);
+    PF.capsule(p, x - 3, 18, x - 9, 22, 2.1, 1.8, MUML, { rim: false, bias: 0.5 });
+    mumHead(p, x + 0.6, 10.4, 0); PF.capsule(p, x + 4, 18, x + 9, 13, 2.2, 1.9, MUML, { rim: false, bias: 0.64 }); PF.capsule(p, x + 9, 13, x + 7 + s, 6, 1.9, 1.6, MUML, { rim: false, bias: 0.68 }); mumRib(p, L); return PF.outline(p);
+  }
+  if (f === 6) {   // off it goes
+    PF.capsule(p, x - 4, 27, x - 9, 37, 2.6, 2.2, MUML, { rim: false, bias: 0.42 }); PF.capsule(p, x + 1, 27, x + 6, 36.6, 2.7, 2.3, MUML, { rim: false, bias: 0.6 }); for (const u of [-8, 7]) PF.ellipse(p, x + u, 38.2, 3, 1.6, MUML, { rim: false, bias: 0.56 });
+    PF.capsule(p, x - 1, 27, x + 3, 18.4, 4.8, 5.2, MUML, { bias: 0.56 }); mumBands(p, 0, 0.3, 14, 42);
+    PF.capsule(p, x - 1, 18.6, x - 9, 15, 2.1, 1.7, MUML, { rim: false, bias: 0.5 }); mumHead(p, x + 4, 10, 1);
+    PF.capsule(p, x + 5, 19, x + 15, 17.6, 2.3, 1.8, MUML, { rim: false, bias: 0.66 }); return PF.outline(p);
+  }
+  if (f < 19) {   // round like a top
+    const k = (f - 7) % 4, c = (f - 7 - k) / 4, r = [5.6, 4.3, 3][c], X = x + [0, 0.6, 0, -0.6][k];
+    if (c === 2) for (const s of [-1, 1]) { PF.capsule(p, X + s, 27, X + s * 1.4, 37, 1, 0.9, MUMB, { rim: false }); PF.ellipse(p, X + s * 1.4 + 0.6, 38.4, 1.8, 1, MUMB, { rim: false }); }
+    else PF.capsule(p, X, 27, X, 37.2, r * 0.9, r * 0.45, MUML, { bias: 0.54 });
+    if (c === 2) for (let y = 23; y < 30; y++) for (let i = -4; i <= 4; i++) PF.px(p, X + i, y, (i + k + 12) % 4 < 2 ? '#d8405a' : '#fdf3ee');
+    PF.capsule(p, X, c === 2 ? 21 : 27, X, 18, r, r * 1.04, MUML, { bias: 0.56 }); mumBands(p, k, k % 2 === 1 ? 0.5 : -0.5, 13, 42); mumHead(p, X, 9.6, k);
+    for (const [y, w, o] of [[17, 10 - c, 0], [23, 12 - c * 2, 1.6], [30, 9 - c, 3.1]]) { const L = []; for (let i = 0; i <= 8; i++) { const a = k * Math.PI / 2 + o + i / 8 * 2.1; L.push([X + Math.cos(a) * w, y + Math.sin(a) * 2.6]); } mumRib(p, L, 1); }   // what is coming off her
+    return PF.outline(p);
+  }
+  if (f < 21) {   // hurrah
+    const u = f === 20 ? -3 : 0; for (const s of [-1, 1]) { PF.capsule(p, x + s * 2.4, 27 + u, x + s * (u ? 5 : 3), 36 + u * 0.6, 2.7, 2.2, MUML, { rim: false, bias: 0.54 }); PF.ellipse(p, x + s * (u ? 6 : 4), 38 + u * 0.8, 2.8, 1.6, MUML, { rim: false, bias: 0.56 }); }
+    PF.capsule(p, x, 27 + u, x, 18.4 + u, 4.8, 5.2, MUML, { bias: 0.56 }); mumBands(p, 0, 0.3, 12, 42); mumHead(p, x + 0.6, 10.6 + u, 0);
+    for (const s of [-1, 1]) { PF.capsule(p, x + s * 4, 18 + u, x + s * 10, 14 + u, 2.1, 1.8, MUML, { rim: false, bias: 0.6 }); PF.capsule(p, x + s * 10, 14 + u, x + s * (u ? 12 : 9), 7 + u, 1.8, 1.6, MUML, { rim: false, bias: 0.66 }); }
+    return PF.outline(p);
+  }
+  const k = f - 25, L = [];   // the spare one, out of the drawers
+  for (const s of [-1, 1]) { PF.capsule(p, x + s * 2, 28, x + s * 3, 37, 1, 0.9, MUMB, { rim: false }); PF.ellipse(p, x + s * 3 + 1, 38.4, 2, 1, MUMB, { rim: false }); }
+  for (let y = 23; y < 30; y++) for (let i = -5; i <= 5; i++) PF.px(p, x + i, y, (i + 11) % 4 < 2 ? '#d8405a' : '#fdf3ee');
+  PF.capsule(p, x, 22, x, 18, 4, 4.6, MUML, { bias: 0.56 }); mumBands(p, k * 2, 0.4, 12, 24); mumHead(p, x + 0.6, 9.6, k ? 1 : 0);
+  for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2.6 + k * Math.PI; L.push([x + Math.cos(a) * 9, 15 + i * 0.9 + Math.sin(a) * 2]); } mumRib(p, L); return PF.outline(p);
+}
+function mkMumSwad(f) {   // a babe in arms, the head is his own
+  const p = PF.create(20, 24);
+  if (f === 0) { for (const [y, w] of [[8, 6], [13, 7], [18, 5.4]]) for (let i = -w; i <= w; i++) for (let q = 0; q < 3; q++) PF.px(p, 10 + i, y + q + (i * i < 9 ? 1 : 0) + i * 0.15, MUML[q === 2 ? 1 : Math.abs(i) > w - 2 ? 2 : q ? 3 : 4]); return PF.outline(p); }
+  PF.capsule(p, 10, 9, 10, 15.6, 6.6, 4.6, MUML, { bias: 0.6 }); mumBands(p, 1, 0.45, 0, 24);
+  const B = ['#7a1a34', '#b02c48', '#d8405a', '#ff8a96'];
+  for (const s of [-1, 1]) { PF.ellipse(p, 10 + s * 3.4, 11.4, 2.8, 1.9, B, { bias: 0.7 }); PF.capsule(p, 10 + s, 13, 10 + s * 3, 16.4, 0.9, 0.7, B, { rim: false, bias: 0.6 }); } PF.ellipse(p, 10, 11.6, 1.5, 1.5, B, { rim: false, bias: 0.4 });   // tied with a bow
+  return PF.outline(p);
+}
+function mkMumRoll() {
+  const p = PF.create(24, 24);
+  PF.capsule(p, 8, 12, 15, 9, 6.4, 6.4, MUML, { bias: 0.6 }); mumRib(p, [[9, 18], [14, 20], [19, 19], [22, 21]], 2);
+  PF.ellipse(p, 7.4, 12.6, 5.6, 6.2, MUML, { bias: 0.66 }); for (const r of [4.4, 2.8, 1.2]) for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; PF.px(p, 7.4 + Math.cos(a) * r * 0.9, 12.6 + Math.sin(a) * r, MUML[1]); }
+  for (const [a, b] of [[14, 6], [15, 6], [17, 6], [18, 6], [13, 7], [14, 7], [15, 7], [16, 7], [17, 7], [18, 7], [19, 7], [13, 8], [14, 8], [15, 8], [16, 8], [17, 8], [18, 8], [19, 8], [14, 9], [15, 9], [16, 9], [17, 9], [18, 9], [15, 10], [16, 10], [17, 10], [16, 11]]) PF.px(p, a, b, b < 7 || a < 15 ? '#ff6a7e' : '#d8304a');
+  return PF.outline(p);
+}
 // Рак-свистун. `cray`: a crayfish seen from the side, looking right. 0-3 he walks (tail first, so to the left), the clay whistle on a string at his chest; 4 + 5 L + k: upright on his tail on top of the hill, L how red he
 // has blown himself (0 mud brown .. 3 boiled), k 0 the whistle lowered, 1, 2 the cheeks full, 3, 4 blowing; 24, 25 on his back, legs in the air. `rakhill`: his hill of mud, with a tuft or two; `rakpipe`: the clay whistle, a painted
 // bird (0, 1: it hops); `rakicon`: the same, whistling
@@ -13917,6 +14020,7 @@ const SPRITES = {
   hex:      { n: 2, make: mkHex },
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
+  mummy:     { n: 27, make: mkMummy }, mumswad: { n: 2, make: mkMumSwad }, mumroll: { n: 1, make: mkMumRoll },   // Мумия-размотайка
   ermine:    { n: 20, make: mkErmine }, ermicon: { n: 1, make: mkErmIcon }, ermrose: { n: 3, make: mkErmRose },   // Горностай-фигурист
   cray:      { n: 26, make: mkCray }, rakhill: { n: 1, make: mkRakHill }, rakpipe: { n: 2, make: mkRakPipe }, rakicon: { n: 1, make: mkRakIcon },   // Рак-свистун
   lacer:     { n: 13, make: mkLacer }, lacbob: { n: 2, make: mkLacBob }, lacicon: { n: 1, make: mkLacIcon },   // Кружевница
