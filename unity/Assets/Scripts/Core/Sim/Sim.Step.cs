@@ -85,6 +85,7 @@ namespace Twilight.Core
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.pave != null && s.pave.road != null && s.pave.road.ph == "run" ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
                 * (s.kol != null && s.kol.R != null ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+                * (s.div != null && s.t < s.div.go ? CONFIG.hero.divo.quick : 1)   // Птичница: the goose has just shaken them off
                 * (s.scp != null && s.t < s.scp.go ? CONFIG.hero.scamp.quick : 1)   // Пострел: has just slipped through
                 * (s.lsh != null && s.lsh.small ? CONFIG.hero.leshy.quick : 1)   // Леший: lower than the grass
                 * (s.crk != null && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
@@ -306,6 +307,7 @@ namespace Twilight.Core
             if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
             if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
             if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
+            if (s.stats.divo > 0) divSystem(s, dt);   // Птичница
             if (s.stats.scamp > 0) scpSystem(s, dt);   // Пострел
             if (s.stats.leshy > 0) lshSystem(s, dt);   // Леший
             if (s.stats.comb > 0 || s.comb != null) combSystem(s, dt);   // Гребень Яги

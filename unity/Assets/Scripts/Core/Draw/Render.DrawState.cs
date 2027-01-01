@@ -49,6 +49,7 @@ namespace Twilight.Core
         internal Gate gateS;   // Ворота заставы
         internal Hut hutS;   // Избушка на курьих ножках
         internal Sundew dewS, dewH;   // Росянка: its leaves, and its head over the crowd
+        internal bool divG;   // Птичница: her wonder goose
         internal bool hatS;   // Шапка-невидимка: his likeness where they last saw him
         internal Camel camelS;   // Призрачный караван
         internal Mound mound;

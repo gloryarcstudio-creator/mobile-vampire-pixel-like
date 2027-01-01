@@ -610,6 +610,41 @@ namespace Twilight.Core
                             daze = 0.4,
                         },
                     },
+                    divo = new CfgHeroDivo
+                    {
+                        back = 15.0,
+                        step = 10.0,
+                        most = 10.0,
+                        mostPer = 0.5,
+                        touch = 8.0,
+                        goose = 5.0,
+                        beat = 0.25,
+                        lure = 60.0,
+                        pull = 50.0,
+                        run = 190.0,
+                        @catch = 12.0,
+                        lee = 0.8,
+                        need = 4.0,
+                        least = 1.2,
+                        ripple = 0.05,
+                        dmg = 26.0,
+                        grow = 0.14,
+                        row = 0.06,
+                        self = 1.5,
+                        big = 1.5,
+                        boss = 2.5,
+                        r = 28.0,
+                        kb = 170.0,
+                        daze = 1.2,
+                        mend = 0.5,
+                        quick = 1.25,
+                        dart = 1.5,
+                        guard = 0.8,
+                        hold = 14.0,
+                        loose = 1.0,
+                        rest = 1.5,
+                        full = new CfgHeroDivoFull { every = 0.1, again = 0.7, pad = 3.0, part = 0.3, kb = 90.0 },
+                    },
                     scamp = new CfgHeroScamp
                     {
                         gap = 56.0,
@@ -6576,6 +6611,7 @@ namespace Twilight.Core
         {
             return new Stats
             {
+                divo = 0.0,
                 sea = 0.0,
                 scamp = 0.0,
                 uzda = 0.0,
@@ -10614,6 +10650,21 @@ namespace Twilight.Core
                     },
                     mods = new Stats { kolob = 1.0, maxHp = -15.0 },
                 } },
+                { "ptichnitsa", new HeroDef
+                {
+                    name = "Птичница",
+                    sprite = "ptichnitsa",
+                    weapon = "pan",
+                    cost = 400.0,
+                    alt = 160.0,
+                    perks = new string[][]
+                    {
+                        new string[] { "+", "За ней идёт диво-гусь: кто его тронет, прилипнет, а кто тронет прилипшего, прилипнет к нему" },
+                        new string[] { "+", "Обеги кругом и догони хвост этой вереницы: гусь встряхнётся, и все разлетятся, сшибая остальных" },
+                        new string[] { "-", "Здоровья на 15 меньше" },
+                    },
+                    mods = new Stats { divo = 1.0, maxHp = -15.0 },
+                } },
                 { "scamp", new HeroDef
                 {
                     name = "Пострел",
@@ -10937,6 +10988,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Гребень встал лесом! Враги в нём вязнут, выстрелы застревают. Собери землянику, она лечит, а потом деревья рухнут на толпу",
+                } },
+                { "divo", new TipDef
+                {
+                    run = true,
+                    text = "Враг прилип к диво-гусю! Веди их за собой: кто тронет вереницу, тоже прилипнет. Потом обеги кругом и догони последнего, гусь встряхнётся, и все разлетятся",
                 } },
                 { "scamp", new TipDef
                 {
@@ -12124,7 +12180,7 @@ namespace Twilight.Core
                     gold = 300.0,
                     maps = new string[] { "marsh" },
                 } },
-                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 50.0, gold = 400.0 } },
+                { "allHeroes", new AchDef { name = "Мастер на все руки", text = "Победи Владыку каждым героем", stat = "heroesWon", goal = 51.0, gold = 400.0 } },
                 { "trader", new AchDef { name = "Щедрый гость", text = "Купи у торговца 3 товара за один забег", stat = "traderBuys", goal = 3.0, gold = 100.0 } },
                 { "winRuins", new AchDef
                 {

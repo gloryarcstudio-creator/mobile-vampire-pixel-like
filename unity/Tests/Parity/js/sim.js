@@ -64,6 +64,7 @@ function botDash(s) {
 // `toGossip` (--to-gossip): Элита-сплетница: near her till she whispers; then, by the word's number: through the thread the word is on, again and again; through the one after it; stands where he is and hears them come; runs round the crowd and plucks nothing on purpose
 // `toWeep` (--to-weep): Элита-несмеяна: up to her while she does not weep; then, by the fit's number: skids through her puddles; stands and lets the crowd come through them; runs off from the crowd and lets her howl, in the ring
 // `toUzda` (--to-uzda): Уздечка: to the foes when it is ready; in the saddle, by the ride's number: sharp turns; straight on; off at a dash; round and round on one spot, then he stands
+// `toDivo` (--to-divo): Птичница: into the crowd, now and then in circles or past it; once the string is long she runs after the last of it, but every fourth nine seconds she lets them come off by themselves
 // `toScamp` (--to-scamp): Пострел: into the crowd, now and then in circles; through the «ручеёк» to its end, but every fourth seven seconds he strays from it
 // `toSea` (--to-sea): Море в бутылке: to the foes when it is ready; then, by the game's number: with every wave into the thick of them and from figure to figure; a new way for each wave; he stands; off he runs and touches none
 // `toLeshy` (--to-leshy): Леший: by the clock, seven seconds each: into the crowd; round in circles; away from all; stands still
@@ -82,7 +83,7 @@ function botDash(s) {
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
 const TO_STOVE = process.argv.some(a => a.includes('find:emelya'));
-function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip) {
+function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo) {
   const h = s.hero;
   if (toGoose && !h.fly) {
     let b = null, bd = 60;
@@ -556,6 +557,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (P) { const f = Math.floor(P.t / 1.1) % 2 ? -1 : 1; return { x: Math.cos(a) * f, y: Math.sin(a) * f }; }
     let gx = 0, gy = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !e.under) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (d < 220) { const w = 1 / (d + 20); gx += x / d * w; gy += y / d * w; } }
     const l = Math.hypot(gx, gy); if (l > 1e-9) return { x: gx / l, y: gy / l };
+  }
+  if (toDivo && !h.fly && s.div) {
+    const m = Math.floor(s.t / 9) % 4, P = s.div;
+    if (P.st === 'go' && P.n >= (m === 1 ? 4 : 8) && m !== 3 && (m || s.t - P.since > 9)) { const o = s.enemies.find(e => !e.dead && e.lasso && e.lasso.ph === 'div' && e.lasso.m === P.id && e.lasso.i === P.n - 1); if (o) { const x = o.x - h.x, y = o.y - h.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; } }
+    if (m === 2) return { x: Math.cos(s.t * 1.4), y: Math.sin(s.t * 1.4) };
+    let gx = 0, gy = 0; for (const e of s.enemies) if (!e.dead && !e.prop && !e.under) { const x = e.x - h.x, y = e.y - h.y, d = Math.hypot(x, y) || 1; if (d > 20 && d < 220) { const w = 1 / (d + 20); gx += x / d * w; gy += y / d * w; } }
+    const l = Math.hypot(gx, gy); if (l > 1e-9) { const a = Math.atan2(gy, gx) + Math.sin(s.t * 1.3) * 1.1; return { x: Math.cos(a), y: Math.sin(a), dash: s.divStuck % 19 === 7 }; }
   }
   if (toScamp && !h.fly && s.scp) {
     const m = Math.floor(s.t / 7) % 4, R = s.scpRow;

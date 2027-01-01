@@ -159,6 +159,7 @@ function createGame(seed, opts = {}) {
     zhm: null, zhmT: CONFIG.hero.zhmur.first, zhmN: 0, zhmCaught: 0, zhmWon: 0, zhmBest: 0, zhmGot: 0, zhmShots: 0, zhmKills: 0, zhmMend: 0,   // Платок для жмурок: the game on, s till the next; games, foes caught, games won, the most in one, times he caught the hero, shots on his arms, felled, health
     mol: null, molT: CONFIG.hero.apple.first, molYoung: -9, molSnd: -9, molN: 0, molKids: 0, molTags: 0, molAll: 0, molBest: 0, molGrew: 0, molShots: 0, molMend: 0,   // Молодильное яблоко: the apple about, s till the next, till when he is young himself; apples, foes made children, tagged, times he tagged them all, the most of one apple, grown up again, shots in the juice, health
     pyt: null, pytT: CONFIG.hero.pyatak.first, pytN: 0, pytSaved: 0, pytFells: 0, pytSlips: 0, pytRolls: 0, pytPicks: 0, pytHits: 0, pytKills: 0, pytBest: 0, pytMend: 0, pytGold: 0, pytSafe: -9,   // Неразменный пятак: the coin while it is out, s till the next ransom; ransoms, wounds bought off, holders felled, times it slipped home, rolled away, was picked up, heads it struck, felled so, the most in one way home, health and gold it brought, till when nobody can touch him
+    div: null, divN: 0, divStuck: 0, divShots: 0, divLoose: 0, divShoved: 0, divFlew: 0, divHits: 0, divKills: 0, divMost: 0, divBest: 0, divMend: 0,   // Птичница: her goose; shakes, foes that stuck, shots that did, those who came off by themselves, were shoved aside by the string, flew off, were struck, felled, the longest string, the most struck by one shake, health
     scp: null, scpRow: null, scpN: 0, scpHits: 0, scpKills: 0, scpRows: 0, scpIn: 0, scpPast: 0, scpFull: 0, scpBest: 0,   // Пострел: what he is about, the «ручеёк»; pairs he slipped between, foes struck, felled, rows, foes in them, pairs passed in them, run through to the end, most foes felled in one
     lsh: null, lshSteps: 0, lshHits: 0, lshKills: 0, lshHoots: 0, lshLed: 0, lshShots: 0, lshOver: 0, lshFull: 0, lshBest: 0,   // Леший: how tall he is; steps that struck, foes struck, felled, hoots, foes led astray, shots broken by the hoot, shots that flew over him, s at his full height, most struck by a step
     crk: null, crkBits: [], crkN: 0, crkScare: 0, crkRaps: 0, crkShots: 0, crkFull: 0, crkHits: 0, crkCuts: 0, crkKills: 0, crkBest: 0, crkLeg: 0,   // Горшеня: his pot, the sherds; how often he hid, after a wound, raps, shots broken, pots rapped to the full, foes the bursts struck, the sherds struck, felled, most raps, the number of the last sherd
@@ -573,6 +574,7 @@ function stepGame(s, dt, input) {
     * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
     * (s.pave && s.pave.road && s.pave.road.ph === 'run' ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
     * (s.kol && s.kol.R ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
+    * (s.div && s.t < s.div.go ? CONFIG.hero.divo.quick : 1)   // Птичница: the goose has just shaken them off
     * (s.scp && s.t < s.scp.go ? CONFIG.hero.scamp.quick : 1)   // Пострел: has just slipped through
     * (s.lsh && s.lsh.small ? CONFIG.hero.leshy.quick : 1)   // Леший: lower than the grass
     * (s.crk && s.t < s.crk.go ? CONFIG.hero.crock.brisk : 1)   // Горшеня: out from under the pot
@@ -778,6 +780,7 @@ function stepGame(s, dt, input) {
   if (s.stats.bayun > 0) bayunSystem(s, dt);   // Кот учёный
   if (s.stats.pave > 0) paveSystem(s, dt);   // Китоврас
   if (s.stats.kolob > 0) kolSystem(s, dt);   // Колобок
+  if (s.stats.divo > 0) divSystem(s, dt);   // Птичница
   if (s.stats.scamp > 0) scpSystem(s, dt);   // Пострел
   if (s.stats.leshy > 0) lshSystem(s, dt);   // Леший
   if (s.stats.crock > 0) crkSystem(s, dt);   // Горшеня
@@ -14386,6 +14389,7 @@ function lassoFly(s, o, dt) {
   if (L.ph === 'skp') { if (!s.enemies.some(e => e.id === L.m && e.skpId === o.id && e.skpSt && !e.dead)) skpFree(o, 0.6); return; }   // Элита со скакалкой: at the other end of her rope (skpAct moves it)
   if (L.ph === 'lac') { if (o.lacI === L.m) lacFly(s, o, L, dt); else o.lasso = null; return; }   // Кружевница: jerked up on her thread
   if (L.ph === 'krs') { if (!s.krs || s.krs.n !== L.m || s.krs.st === 'gone') skpFree(o, 0.6); return; }   // Карусель на льду: riding in the sledge (krsSystem moves it)
+  if (L.ph === 'div') { if (!s.div || s.div.id !== L.m) skpFree(o, 0.6); return; }   // Птичница: stuck to her goose (divSystem moves it)
   if (L.ph === 'scp') { scpRush(s, o, L); return; }   // Пострел: at him, and into each other
   if (L.ph === 'scr') { scpStand(s, o, L); return; }   // …or in the row, hand in hand
   if (L.ph === 'kol') { kolFly(s, o, L); return; }   // Колобок has knocked it over
@@ -17899,6 +17903,100 @@ function pytChange(s, K, P) {   // and the change with it
   addFx(s, { type: 'pytback', x: h.x, y: h.y, n: Math.max(1, P.n), t: 0, life: 0.6 });
   s.events.push('pytback');
 }
+// Птичница: s.div {st 'go' they stick | 'shake' off they fly | 'rest' it preens itself, t s in it, id of this string, T the way she has come [x, y, how far she had run], D how far, gx, gy the goose, mv it walks, n in the string, at s.t of the last that
+// stuck, since of the first, go till when she is quick, k how many have flown off, cx, cy the middle of the ring, hit struck by this shake, el s till the next look whom to shove}. Those who stuck are held in `e.lasso`, ph 'div' {t, m the string's id, i the place in it}; a foe has e.divW, the last shake
+// that struck it, and e.divB, till when it is not shoved again
+const DIV_KEYS = ['divN', 'divStuck', 'divShots', 'divLoose', 'divShoved', 'divFlew', 'divHits', 'divKills', 'divMost', 'divBest', 'divMend'];
+const divFit = e => lassoable(e, 99) && goatFair(e) && !e.bub && !e.net && !e.pile;   // a plain foe of any size
+const divCap = s => CONFIG.hero.divo.most + Math.floor(CONFIG.hero.divo.mostPer * s.t / 60);
+const divRow = s => s.enemies.filter(e => !e.dead && e.lasso && e.lasso.ph === 'div' && e.lasso.m === s.div.id).sort((a, b) => a.lasso.i - b.lasso.i);
+function divAt(P, back) {   // where she was so far back
+  const T = P.T, d = P.D - back; let i = T.length - 1; while (i > 0 && T[i][2] > d) i--;
+  const a = T[i], b = T[i + 1]; if (!b || d <= a[2]) return [a[0], a[1]];
+  const k = (d - a[2]) / (b[2] - a[2] || 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+}
+function divSystem(s, dt) {
+  const K = CONFIG.hero.divo, h = s.hero, P = s.div || (s.div = { st: 'go', t: 0, id: 1, T: [[h.x - 300, h.y, -300], [h.x, h.y, 0]], D: 0, gx: h.x - K.back, gy: h.y, mv: false, n: 0, at: -9, since: -9, go: -9, k: 0, cx: 0, cy: 0, hit: 0, el: 0 });
+  const T = P.T, q = T[T.length - 1], go = Math.hypot(h.x - q[0], h.y - q[1]); P.t += dt;
+  if (go > 0) {
+    P.D += go; if (T.length < 3 || P.D - T[T.length - 2][2] >= 3) T.push([h.x, h.y, P.D]); else { q[0] = h.x; q[1] = h.y; q[2] = P.D; }
+    while (T.length > 2 && T[1][2] < P.D - K.back - K.step * (K.most + 12)) T.shift();
+  }
+  const near = (x, y, to) => { const a = to[0] - x, b = to[1] - y, d = Math.hypot(a, b), m = Math.min(d, K.run * dt); return d > 0.01 ? [x + a / d * m, y + b / d * m, m] : [x, y, 0]; };
+  if (P.st === 'shake') { h.iframes = Math.max(h.iframes, K.guard); divShake(s, K, P); return; }
+  { const g = near(P.gx, P.gy, divAt(P, K.back)); P.gx = g[0]; P.gy = g[1]; P.mv = g[2] > 0.15; }
+  const L = P.n > 0 ? divRow(s) : []; P.n = L.length;
+  for (let i = 0; i < L.length; i++) { const e = L[i], g = near(e.x, e.y, divAt(P, K.back + K.step * (i + 1))); e.lasso.i = i; e.x = g[0]; e.y = g[1]; }
+  if (P.st === 'rest') { if (P.t >= K.rest) { P.st = 'go'; P.t = 0; s.events.push('divready'); } return; }
+  if (clackBusy(s)) { if (P.n) divDrop(s, K, P, L); return; }
+  if (P.n) {
+    for (const z of s.hazards) if (flyingShot(z)) for (const e of L) if (Math.hypot(z.x - e.x, z.y - e.y) < e.r + z.r + 1) { z.dead = true; e.flash = 0.1; s.divShots++; addFx(s, { type: 'goatshot', x: z.x, y: z.y, tx: -(z.vx || 0) / 200, ty: -(z.vy || 0) / 200, t: 0, life: 0.4 }); s.events.push('blowoff'); break; }
+    const e = L[L.length - 1];
+    if (P.n >= K.need && s.t - P.since > K.least && (P.n > K.need || e.lasso.t > 0.5)) {
+      const d = Math.hypot(e.x - h.x, e.y - h.y) - h.r - e.r; if (d < K.catch) { divRing(s, K, P, L); return; }
+      if (d < K.lee * (K.back + K.step * P.n)) h.iframes = Math.max(h.iframes, 0.1);   // she has turned round for the tail: nobody gets at her
+    }
+    if (s.t - P.since > K.hold) { divDrop(s, K, P, L); return; }
+  }
+  if (P.n < divCap(s)) { divLure(s, K, P, L, dt); if (s.t - P.at >= K.beat) divStick(s, K, P, L); } else if ((P.el -= dt) <= 0) { P.el = K.full.every; divElbow(s, K, L); }
+}
+function divLure(s, K, P, L, dt) {   // gold! whoever is near the goose or the last of them makes for it
+  const o = L[L.length - 1], A = o ? [[P.gx, P.gy], [o.x, o.y]] : [[P.gx, P.gy]], d0 = (e, i) => Math.hypot(e.x - A[i][0], e.y - A[i][1]);
+  for (let i = 0; i < A.length; i++) forEnemiesNear(s, A[i][0], A[i][1], K.lure + 30, e => {
+    const d = d0(e, i); if (d > K.lure || d < 2 || i && d0(e, 0) <= d || !i && o && d0(e, 1) < d || !divFit(e) || e.dazeT > 0) return;
+    const m = Math.min(d, K.pull * dt); e.x += (A[i][0] - e.x) / d * m; e.y += (A[i][1] - e.y) / d * m;
+  });
+}
+function divElbow(s, K, L) {   // no room: they shove the rest aside
+  const F = K.full, src = s.dmgSrc, k0 = s.kills, dmg = K.dmg * (1 + K.grow * s.t / 60) * F.part, hit = [];
+  for (const e of L) forEnemiesNear(s, e.x, e.y, e.r + F.pad + 30, m => { const d = Math.hypot(m.x - e.x, m.y - e.y); if (d < e.r + m.r + F.pad && !(m.divB > s.t) && goatFair(m) && !m.lasso) { m.divB = s.t + F.again; hit.push([m, (m.x - e.x) / (d || 1), (m.y - e.y) / (d || 1)]); } });
+  if (!hit.length) return;
+  s.dmgSrc = null; for (const [m, x, y] of hit) if (!m.dead) { s.divShoved++; damageEnemy(s, m, dmg, x, y, m.boss ? 0 : F.kb); }
+  s.dmgSrc = src; s.divKills += s.kills - k0; s.events.push('divelbow');
+}
+function divStick(s, K, P, L) {   // who touches them, and where
+  let o = null, bd = 1e9, at = 0;
+  for (let i = 0; i <= L.length; i++) {
+    const x = i ? L[i - 1].x : P.gx, y = i ? L[i - 1].y : P.gy, r = i ? L[i - 1].r : K.goose;
+    forEnemiesNear(s, x, y, r + K.touch + 30, e => { const d = Math.hypot(e.x - x, e.y - y) - e.r - r; if (d < K.touch && d < bd && divFit(e)) { bd = d; o = e; at = i; } });
+  }
+  if (!o) return;
+  for (let i = at; i < L.length; i++) L[i].lasso.i = i + 1;
+  o.lasso = { ph: 'div', t: 0, m: P.id, i: at }; o.under = true; o.kbx = o.kby = 0; o.slowT = 0; o.state = null;
+  if (!P.n) P.since = s.t; P.n++; P.at = s.t; s.divStuck++; s.divMost = Math.max(s.divMost, P.n);
+  addFx(s, { type: 'divstick', x: o.x, y: o.y, t: 0, life: 0.45 });
+  s.events.push('divstick' + Math.min(8, P.n)); if (P.n === K.need) s.events.push('divset'); if (P.n === divCap(s)) s.events.push('divfull');
+}
+function divDrop(s, K, P, L) {   // they come off by themselves
+  for (const e of L) skpFree(e, K.loose);
+  s.divLoose += L.length; P.n = 0; P.id++; P.st = 'rest'; P.t = 0; s.events.push('divloose');
+}
+function divRing(s, K, P, L) {   // she has caught the tail
+  const h = s.hero; let x = 0, y = 0; for (const e of L) { x += e.x; y += e.y; }
+  P.cx = x / L.length; P.cy = y / L.length; P.st = 'shake'; P.t = 0; P.k = 0; P.hit = 0; P.n = L.length; s.divN++; P.go = s.t + K.dart; h.iframes = Math.max(h.iframes, K.guard);
+  addFx(s, { type: 'divring', x: P.cx, y: P.cy, n: L.length, t: 0, life: 0.7 }); s.events.push('divring');
+}
+function divShake(s, K, P) {
+  const L = divRow(s), h = s.hero, k0 = s.kills;
+  while (L.length && P.t >= P.k * K.ripple) {
+    const e = L.pop(), dmg = K.dmg * (1 + K.grow * s.t / 60) * (1 + K.row * P.n), all = [], src = s.dmgSrc; e.lasso = null; e.under = false; s.divFlew++;
+    forEnemiesNear(s, e.x, e.y, K.r + 34, m => { if (m !== e && m.divW !== P.id && goatFair(m) && !m.lasso && Math.hypot(m.x - e.x, m.y - e.y) < K.r + m.r * 0.6) all.push(m); });
+    s.dmgSrc = null; all.push(e); P.hit += all.length; s.divHits += all.length;
+    for (const m of all) {
+      if (m.dead) continue;
+      const ox = m === e ? P.cx : e.x, oy = m === e ? P.cy : e.y, a = m.x - ox, b = m.y - oy, d = Math.hypot(a, b) || 1; m.divW = P.id;
+      if (!m.boss) m.dazeT = Math.max(m.dazeT || 0, K.daze * (m.elite ? 0.4 : 1));
+      damageEnemy(s, m, dmg * (m === e ? K.self : m.boss ? K.boss : m.elite ? K.big : 1), a / d, b / d, K.kb);
+    }
+    s.dmgSrc = src; addFx(s, { type: 'divpop', x: e.x, y: e.y, r: K.r, k: P.k, seed: (s.divFlew * 13) % 97, t: 0, life: 0.5 }); s.events.push('divpop' + Math.min(9, P.k)); P.k++;
+  }
+  s.divKills += s.kills - k0;
+  if (L.length) return;
+  s.divBest = Math.max(s.divBest, P.hit); const v = h.hp > 0 ? Math.min(h.maxHp - h.hp, K.mend * P.k) : 0;
+  if (v > 0) { h.hp += v; s.divMend += v; if (v >= 1) addFx(s, { type: 'num', x: h.x, y: h.y - 14, v: Math.round(v), heal: true, t: 0, life: 0.7 }); }
+  P.n = 0; P.id++; P.st = 'rest'; P.t = 0; s.events.push('divdone');
+}
+
 // Пострел: s.scp {n pairs so far towards the next row, at s.t of the last one, go till when he is quick, set: the row is due, but there are too few of them, px, py where he was a step ago}. Two that rush together are held in `e.lasso`, ph 'scp' {t, x0, y0 whence, x1, y1 where they
 // meet, o the id of the other, lead: it is this one that strikes the blow, dmg, k heads in a row}. s.scpRow, the «ручеёк» {id, t, x, y where he was, ux, uy where to, n pairs, past how many he has run through, last when that was, far how far he has got, hit felled in it};
 // those in it are held in `e.lasso`, ph 'scr' {t, m the row's id, i which pair, k −1 | 1 the side, x0, y0 whence, x1, y1 its place}. A foe has e.scpT: till when it can't be paired again
@@ -24563,6 +24661,7 @@ function loadRun(json) {
   s.zhm = s.zhm || null; s.zhmT = s.zhmT ?? CONFIG.hero.zhmur.first; for (const k of ['zhmN', 'zhmCaught', 'zhmWon', 'zhmBest', 'zhmGot', 'zhmShots', 'zhmKills', 'zhmMend']) s[k] = s[k] || 0;   // before Платок для жмурок (C384)
   s.mol = s.mol || null; s.molT = s.molT ?? CONFIG.hero.apple.first; s.molYoung = s.molYoung ?? -9; s.molSnd = s.molSnd ?? -9; for (const k of ['molN', 'molKids', 'molTags', 'molAll', 'molBest', 'molGrew', 'molShots', 'molMend']) s[k] = s[k] || 0;   // before Молодильное яблоко (C375)
   s.pyt = s.pyt || null; s.pytT = s.pytT ?? CONFIG.hero.pyatak.first; s.pytSafe = s.pytSafe ?? -9; for (const k of ['pytN', 'pytSaved', 'pytFells', 'pytSlips', 'pytRolls', 'pytPicks', 'pytHits', 'pytKills', 'pytBest', 'pytMend', 'pytGold']) s[k] = s[k] || 0;   // before Неразменный пятак (C366)
+  s.div = s.div || null; for (const k of DIV_KEYS) s[k] = s[k] || 0;   // before Птичница (C410)
   s.scp = s.scp || null; s.scpRow = s.scpRow || null; for (const k of SCP_KEYS) s[k] = s[k] || 0;   // before Пострел (C401)
   s.lsh = s.lsh || null; for (const k of LSH_KEYS) s[k] = s[k] || 0;   // before Леший (C392)
   s.crk = s.crk || null; s.crkBits = s.crkBits || []; for (const k of ['crkN', 'crkScare', 'crkRaps', 'crkShots', 'crkFull', 'crkHits', 'crkCuts', 'crkKills', 'crkBest', 'crkLeg']) s[k] = s[k] || 0;   // before Горшеня (C383)

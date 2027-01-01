@@ -105,6 +105,7 @@ namespace Twilight.Core
         }
         if (!s.over) foreach (var p in s.glasses) actors.Add(new Foe { glass = p, x = p.x, y = p.y });   // Зеркальщица's mirrors
         if (s.hatT > 0 && !s.over) actors.Add(new Foe { hatS = true, x = s.hatX, y = s.hatY });   // Шапка-невидимка: his likeness where they last saw him
+        if (s.div != null && !s.over) actors.Add(new Foe { divG = true, x = s.div.gx, y = s.div.gy + 13 });   // Птичница: her goose
         for (var (l_w, i_w) = (s.weapons, 0); i_w < l_w.Count; i_w++) { var w = l_w[i_w]; if (T(w.pets) && WEAPONS[w.id].kind == "familiar") for (var (l_p, i_p) = (w.pets, 0); i_p < l_p.Count; i_p++) { var p = l_p[i_p]; actors.Add(new Foe { pet = p, moon = w.id == "moonpack", x = p.x, y = p.y }); } }
         if (T(s.herd) && T(s.herd.deer)) for (var (l_d, i_d) = (s.herd.deer, 0); i_d < l_d.Count; i_d++) { var d = l_d[i_d]; actors.Add(new Foe { stag = d, x = d.x, y = d.y }); }
         if (T(s.aval)) for (int i = 0; i < s.aval.crags.Count; i++) { var c = s.aval.crags[i]; actors.Add(new Foe { crag = c, i = i, x = c.x, y = c.y }); }
@@ -170,7 +171,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.sea != null && s.sea.st == "wave" && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp != null && (s.scpRow != null || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.sea != null && s.sea.st == "wave" && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp != null && (s.scpRow != null || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div != null && (s.div.st == "shake" || s.div.n >= CONFIG.hero.divo.need || s.div.st == "rest" && s.div.t < 0.6)) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -184,7 +185,7 @@ namespace Twilight.Core
               l.globalAlpha = 1;
             }
             double pose = T(sail) || aloft || onRug ? -1 : s.goat != null ? goatPose(s) : s.bayun != null ? bynPose(s) : s.pave != null ? pavPose(s) : -1;   // Коза-дереза, Кот учёный, Китоврас
-            double gait = h.moving && !T(sail) && !aloft && !onRug ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2, bun = s.kol != null && !T(sail) && !aloft && !onRug ? kolPose(s, gait) : s.crk != null ? crkPose(s, gait) : s.lsh != null && !T(sail) && !aloft && !onRug ? lshGait(s, gait) : s.scp != null && !T(sail) && !aloft && !onRug ? scpPose(s, gait) : -1;   // Колобок, Горшеня, Леший, Пострел
+            double gait = h.moving && !T(sail) && !aloft && !onRug ? Floor(s.t * 9) % 4 : 4 + Floor(s.t * 1.6) % 2, bun = s.kol != null && !T(sail) && !aloft && !onRug ? kolPose(s, gait) : s.crk != null ? crkPose(s, gait) : s.lsh != null && !T(sail) && !aloft && !onRug ? lshGait(s, gait) : s.scp != null && !T(sail) && !aloft && !onRug ? scpPose(s, gait) : s.div != null && !T(sail) && !aloft && !onRug ? divPose(s, gait) : -1;   // Колобок, Горшеня, Леший, Пострел, Птичница
             var fr = bun >= 0 ? bun : pose >= 0 ? pose : gait;   // aboard he stands
             double wood = s.lsh != null && bun >= 0 ? lshLook(s) : 0, my = sy + (T(wood) ? lshRise(wood) : 0);   // Леший: his middle is higher, the taller he is
             if (wood > 1) { shadow(sx, sy + 12, 10 + wood * 7); l.globalAlpha = 1; }
@@ -568,6 +569,7 @@ namespace Twilight.Core
           if (a.quilt != null) { drawQuilt(s, a.quilt, X, Y); return; }
           if (a.quiltN > 0) return;   // under a quilt: only its hump shows
           if (a.under && (a.thbId > 0 || (a.lasso != null && a.lasso.ph == "thb"))) return;   // Элита-напёрсточница: under a thimble
+          if (a.divG) { divGoose(s, X, Y); return; }   // Птичница
           if (a.hatS) { drawHatGhost(s, X, Y); return; }
           if (a.rugS != null) { drawRug(s, a.rugS, X, Y); return; }
           if (a.rugFlat != null) { var e = a.rugFlat; double ex = X(e.x), ey = Y(e.y); if (ex > -40 && ey > -40 && ex < W + 40 && ey < H + 40) drawCarpet(s, e, ENEMIES[e.type], ex, ey, frozen); return; }

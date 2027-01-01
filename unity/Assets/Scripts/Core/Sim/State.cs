@@ -640,6 +640,7 @@ namespace Twilight.Core
         public ZhmGame zhm; public double zhmT = double.NaN, zhmN = double.NaN, zhmCaught = double.NaN, zhmWon = double.NaN, zhmBest = double.NaN, zhmGot = double.NaN, zhmShots = double.NaN, zhmKills = double.NaN, zhmMend = double.NaN;   // Платок для жмурок
         public MolApple mol; public double molT = double.NaN, molYoung = double.NaN, molSnd = double.NaN, molN = double.NaN, molKids = double.NaN, molTags = double.NaN, molAll = double.NaN, molBest = double.NaN, molGrew = double.NaN, molShots = double.NaN, molMend = double.NaN;   // Молодильное яблоко
         public PytCoin pyt; public double pytT = double.NaN, pytSafe = double.NaN, pytN = double.NaN, pytSaved = double.NaN, pytFells = double.NaN, pytSlips = double.NaN, pytRolls = double.NaN, pytPicks = double.NaN, pytHits = double.NaN, pytKills = double.NaN, pytBest = double.NaN, pytMend = double.NaN, pytGold = double.NaN;   // Неразменный пятак
+        public DivGoose div; public double divN = double.NaN, divStuck = double.NaN, divShots = double.NaN, divLoose = double.NaN, divShoved = double.NaN, divFlew = double.NaN, divHits = double.NaN, divKills = double.NaN, divMost = double.NaN, divBest = double.NaN, divMend = double.NaN;   // Птичница (C410)
         public Scamp scp; public ScpRow scpRow; public double scpN = double.NaN, scpHits = double.NaN, scpKills = double.NaN, scpRows = double.NaN, scpIn = double.NaN, scpPast = double.NaN, scpFull = double.NaN, scpBest = double.NaN;   // Пострел (C401)
         public Leshy lsh; public double lshSteps = double.NaN, lshHits = double.NaN, lshKills = double.NaN, lshHoots = double.NaN, lshLed = double.NaN, lshShots = double.NaN, lshOver = double.NaN, lshFull = double.NaN, lshBest = double.NaN;   // Леший (C392)
         public Crock crk; public System.Collections.Generic.List<CrkBit> crkBits; public double crkN = double.NaN, crkScare = double.NaN, crkRaps = double.NaN, crkShots = double.NaN, crkFull = double.NaN, crkHits = double.NaN, crkCuts = double.NaN, crkKills = double.NaN, crkBest = double.NaN, crkLeg = double.NaN;   // Горшеня
@@ -1560,6 +1561,7 @@ namespace Twilight.Core
         public double uzdAt = double.NaN;   // Уздечка: from when it can be trodden down again
         public double zhmC = double.NaN, zhmAt = double.NaN, zhmH = double.NaN, zhmR = double.NaN;   // Платок для жмурок: the game it was caught in and when, till when it holds its breath, till when it runs there
         public bool molHome;   // Молодильное яблоко: tagged, off home (nothing but its crystal is left)
+        public double divW = double.NaN, divB = double.NaN;   // Птичница: the last shake that struck it; till when the string doesn't shove it again
         public double scpT = double.NaN;   // Пострел: till when it can't be paired again
         public double lshT = double.NaN;   // Леший: till when it is led astray
         public double crkP = double.NaN, crkAt = double.NaN, crkL = double.NaN;   // Горшеня: the time he was under the pot when it came up to the clay, its last rap, the last sherd that struck it
@@ -2835,6 +2837,8 @@ namespace Twilight.Core
     // s.bayun: where he was a step ago, how full the right and the left half of the chain at his feet are, when the last song and tale the chain has not used yet were, what he
     // did last ('song', 'tale', 'chain') and when, s till the next one, s till the chain runs, till when nobody can hurt him, the song on its way, the chain round him
     public sealed partial class BayunCat { public double x = double.NaN, sung = double.NaN, told = double.NaN, songAt = double.NaN, taleAt = double.NaN; public string act; public double at = double.NaN, rest = double.NaN, due = double.NaN, safe = double.NaN; public BynWave wave; public BynRing ring; }
+    // s.div (Птичница): 'go' | 'shake' | 'rest', s in it, the string's id, the way she has come [x, y, how far she had run], how far, the goose, how many stuck, s.t of the last and of the first, till when she is quick, flown off, the middle of the ring, struck by this shake, s till the next shove
+    public sealed partial class DivGoose { public string st; public double t = double.NaN, id = double.NaN, D = double.NaN, gx = double.NaN, gy = double.NaN, n = double.NaN, at = double.NaN, since = double.NaN, go = double.NaN, k = double.NaN, cx = double.NaN, cy = double.NaN, hit = double.NaN, el = double.NaN; public bool mv; public System.Collections.Generic.List<double[]> T; }
     // s.scp (Пострел): pairs so far towards the next row, s.t of the last one, till when he is quick, the row is due but there are too few of them, where he was a step ago
     public sealed partial class Scamp { public double n = double.NaN, at = double.NaN, go = double.NaN, px = double.NaN, py = double.NaN; public bool set; }
     // s.scpRow, the «ручеёк»: id, s in it, where he was, where to, pairs, how many he has run through, when the last one, how far he has got, felled in it

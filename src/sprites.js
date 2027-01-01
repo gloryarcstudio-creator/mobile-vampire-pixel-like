@@ -3148,6 +3148,75 @@ function mkLeshy(n) {
   if (tall > 2) { const x = hx - 0.6 * z, y = hy - 6.4 * z; PF.ellipse(p, x, y, 2.6 * z, 1.1 * z, LSHBARK); PF.ellipse(p, x, y - 0.9 * z, 1.4 * z, 0.9 * z, ['#3a5a8a', '#6a9ad8', '#b8dcff']); PF.ellipse(p, x + 1.2 * z, y - 1.7 * z, 0.8 * z, 0.7 * z, ['#3a5a8a', '#6a9ad8', '#b8dcff']); PF.px(p, x + 1.4 * z, y - 1.8 * z, ink); PF.px(p, x + 2.2 * z, y - 1.6 * z, '#ffb03a'); }
   return PF.outline(p, { ink });
 }
+// Птичница (C410) out of «Диво дивное, чудо чудное»: a stout, rosy countrywoman in a sunny kerchief with poppies on it, its tails flying, puffed white sleeves, a teal bodice, a wide brick-red skirt with a white apron over it, felt boots: frames 0–3 she walks, 4–5 stands, 6–7 throws up her hands
+const DIVKER = ['#8a4208', '#c8700e', '#f8a81a', '#ffca36', '#ffdc6a'], DIVSKIRT = ['#5c1420', '#96242c', '#cc4434', '#ee7450'], DIVTEAL = ['#0c4048', '#187078', '#2ca8a4', '#74e0d0'], DIVWHITE = ['#8a94b4', '#c8d0e4', '#f0f2fa', '#ffffff'], DIVBOOT = ['#3a2c34', '#665460', '#94828c'];
+function mkPtichnitsa(n) {
+  const p = PF.create(34, 34), up = n > 5, f = up ? 4 : n, { walk, sw, b: b0, flow } = heroGait(f), b = up ? (n === 6 ? -1 : 0) : b0, ink = '#150d1c', y = 5;
+  // felt boots
+  PF.capsule(p, 14.4 - sw, y + 23 + b * 0.3, 14 - sw, y + 25.4, 1.7, 1.8, DIVBOOT.slice(0, 2)); PF.ellipse(p, 14.8 - sw, y + 26.2, 2.6, 1.4, DIVBOOT.slice(0, 2));
+  PF.capsule(p, 19.4 + sw, y + 23 + b * 0.3, 19.4 + sw, y + 25.4 - (walk && sw > 1 ? 0.8 : 0), 1.8, 1.8, DIVBOOT); PF.ellipse(p, 20.4 + sw, y + 26.2 - (walk && sw > 1 ? 0.8 : 0), 2.7, 1.4, DIVBOOT);
+  // tails of the kerchief behind her
+  PF.poly(p, [[12.6, y + 5.6 + b], [14.4, y + 8 + b], [8.6 - flow, y + 12.6 + b], [7.4 - flow * 1.3, y + 9.6 + b]], DIVKER, { bias: 0.35 }); PF.px(p, 9.6 - flow, y + 10.4 + b, '#d8344a');
+  // the far sleeve
+  if (up) { PF.capsule(p, 12.8, y + 12 + b, 8.4, y + 7.4 + b, 2.4, 2, DIVWHITE.slice(0, 3)); PF.capsule(p, 8.2, y + 6.8 + b, 7, y + 4 + b, 1.1, 1.3, R.skin.slice(0, 3)); }
+  else { PF.capsule(p, 12.6, y + 12 + b, 11 - sw * 0.5, y + 15 + b, 2.4, 2, DIVWHITE.slice(0, 3)); PF.ellipse(p, 10.6 - sw * 0.8, y + 17.4 + b, 1.3, 1.3, R.skin.slice(0, 3)); }
+  // the skirt, a bell of it, a yellow hem
+  PF.poly(p, [[12.4, y + 15 + b], [21.4, y + 15 + b], [24.6 + sw * 0.25, y + 23.6 + b * 0.4], [24 + sw * 0.25, y + 24.8], [9.6 - flow * 0.5, y + 24.8], [9 - flow * 0.5, y + 23.4 + b * 0.4]], DIVSKIRT, { vShade: 0.45, bias: 0.55 });
+  for (const [x0, x1] of [[13.4, 11.6], [16, 15.4]]) PF.line(p, x0, y + 17 + b, x1 - flow * 0.3, y + 22 + b * 0.4, DIVSKIRT[1]);
+  PF.line(p, 9.4 - flow * 0.5, y + 22.6 + b * 0.4, 24.2 + sw * 0.25, y + 22.6 + b * 0.4, DIVKER[2]); PF.line(p, 9.4 - flow * 0.5, y + 23.4 + b * 0.4, 24.4 + sw * 0.25, y + 23.4 + b * 0.4, DIVKER[1]);
+  // the apron
+  PF.poly(p, [[17, y + 14.6 + b], [21.6, y + 14.6 + b], [23.6 + sw * 0.2, y + 21.4 + b * 0.5], [17.6 + sw * 0.1, y + 21.4 + b * 0.5]], DIVWHITE, { bias: 0.7 });
+  for (let i = 0; i < 6; i++) PF.px(p, 17.8 + i, y + 19.8 + b * 0.5, i % 2 ? '#d8344a' : DIVTEAL[2]);
+  // the bodice
+  PF.poly(p, [[12.2, y + 10 + b], [21.6, y + 10 + b], [21.8, y + 13 + b], [21.2, y + 15.6 + b], [12.6, y + 15.6 + b], [12, y + 13 + b]], DIVTEAL, { vShade: 0.3, bias: 0.6 }); PF.poly(p, [[16.6, y + 9.6 + b], [20.8, y + 9.6 + b], [19.2, y + 13 + b]], DIVWHITE.slice(1)); PF.line(p, 12.8, y + 15 + b, 21.4, y + 15 + b, DIVKER[2]);
+  for (const [x, c] of [[17, '#d8344a'], [18, '#ff8a6a'], [19, '#d8344a'], [20, '#ff8a6a']]) PF.px(p, x, y + 10.4 + b, c);   // her beads
+  // the head in its kerchief
+  const hx = 17.6, hy = y + 5 + b;
+  PF.ellipse(p, hx - 0.6, hy - 0.2, 6, 5.6, DIVKER, { bias: 0.4 }); PF.ellipse(p, hx + 1.5, hy + 0.7, 3.9, 3.9, R.skin, { bias: 0.68, rim: false });
+  PF.capsule(p, hx - 3.8, hy - 3.2, hx + 4.6, hy - 2.8, 1.6, 1.2, DIVKER.slice(1)); PF.capsule(p, hx - 2.2, hy + 4.6, hx + 2.6, hy + 4.8, 1, 1, DIVKER.slice(1, 4)); PF.px(p, hx + 0.4, hy + 5.8, DIVKER[1]); PF.px(p, hx + 1.4, hy + 6, DIVKER[2]);
+  for (const [x, yy] of [[-4.6, -1], [-2.6, -4], [1, -5], [-4, 2.4], [3.6, -3.4], [-1.4, -2], [-5.4, 0.8]]) { PF.px(p, hx + x, hy + yy, '#d8344a'); PF.px(p, hx + x + 1, hy + yy, '#ff8a6a'); }   // poppies
+  if (f === 5) { PF.line(p, hx + 0.6, hy + 0.6, hx + 1.4, hy + 0.6, ink); PF.line(p, hx + 3.4, hy + 0.6, hx + 4, hy + 0.6, ink); } else for (const x of [1, 3.6]) { PF.px(p, hx + x, hy - 0.2, ink); PF.px(p, hx + x, hy + 0.8, ink); }
+  for (const x of [-0.6, 4.4]) { PF.px(p, hx + x, hy + 2, '#f07a5c'); PF.px(p, hx + x + (x < 0 ? 1 : -1), hy + 2, '#f8a07c'); }   // her cheeks
+  if (up) { PF.line(p, hx + 1.4, hy + 2.8, hx + 3.2, hy + 2.8, '#7a1c24'); PF.px(p, hx + 2.4, hy + 3.4, '#d8344a'); } else { PF.px(p, hx + 1.4, hy + 2.8, '#9a2c2c'); PF.px(p, hx + 2.4, hy + 3, '#9a2c2c'); PF.px(p, hx + 3.2, hy + 2.6, '#9a2c2c'); }
+  // the near sleeve
+  if (up) { PF.capsule(p, 21, y + 12 + b, 25.4, y + 7.6 + b, 2.6, 2.2, DIVWHITE); PF.capsule(p, 25.8, y + 6.8 + b, 27, y + 3.8 + b, 1.2, 1.4, R.skin); }
+  else { const ex = 19.6 + sw * 0.5; PF.capsule(p, 15.2, y + 12 + b, 15.4 + sw * 0.4, y + 14.6 + b, 2.7, 2.3, DIVWHITE); PF.capsule(p, 16.4 + sw * 0.4, y + 16 + b, ex, y + 16.8 + b, 1.2, 1.2, R.skin); PF.px(p, 15 + sw * 0.4, y + 13 + b, '#d8344a'); }
+  return PF.outline(p, { ink });
+}
+// her wonder goose, all of gold, a red ribbon round its neck: frames 0–3 it waddles, 4–5 stands, 6–7 shakes itself, its wings out, 8–9 preens under its wing
+const DIVGOLD = ['#8a4408', '#cc7c10', '#ffb41c', '#ffd84c', '#fff09a'], DIVBEAK = ['#a83410', '#ee6420', '#ffa050'];
+function mkDivgoose(n) {
+  const p = PF.create(32, 28), walk = n < 4, shake = n === 6 || n === 7, preen = n > 7, b = walk ? (n % 2 ? -0.7 : 0) : n === 5 || n === 9 ? 0.5 : shake ? -2 : 0, s = walk ? [1.7, 0.2, -1.7, -0.2][n] : shake ? (n === 6 ? 1.4 : -1.4) : 0, ink = '#150d1c', W = DIVGOLD;
+  for (const [x, d, near] of [[12.6, -s, 0], [15.6, s, 1]]) { const gy = 24.6 - (walk && n === (near ? 1 : 3) ? 1.4 : 0); PF.capsule(p, x, 19 + b, x + d * 0.5, gy - 1, 0.7, 0.7, DIVBEAK.slice(0, 2)); PF.poly(p, [[x + d * 0.5 - 1, gy - 1], [x + d * 0.5 + 0.6, gy - 1], [x + d * 0.5 + 3, gy + 0.8], [x + d * 0.5 - 1, gy + 0.8]], DIVBEAK); }
+  if (shake) { const u = n === 6; PF.poly(p, u ? [[12, 15 + b], [4, 4.6 + b], [8.4, 4.4 + b], [11, 3.6 + b], [16.4, 13 + b]] : [[12, 14 + b], [1.6, 12 + b], [3, 15.4 + b], [5.6, 17.4 + b], [14, 17.6 + b]], W.slice(0, 4), { bias: 0.35 }); }
+  PF.poly(p, [[8, 14.6 + b], [2.4 - (shake ? 1 : 0), 11.4 + b + (shake ? s : 0)], [3.4, 14 + b], [2.8, 15.8 + b], [8, 18.4 + b]], W, { bias: 0.45 });   // its tail
+  PF.ellipse(p, 13.4, 16.6 + b, 7.4, 4.8, W, { bias: 0.6 });
+  if (preen) { PF.capsule(p, 18.4, 14.4 + b, 20, 9.4 + b, 2.6, 1.9, W); PF.capsule(p, 20, 9.2 + b, 15.6, 8.2 + b, 1.8, 1.7, W); PF.ellipse(p, 13.6, 10.4 + b, 2.7, 2.4, W, { bias: 0.6 }); PF.capsule(p, 12.4, 12 + b, 11, 14 + b + (n === 9 ? 0.6 : 0), 1, 0.7, DIVBEAK); PF.line(p, 13.2, 10 + b, 14.2, 10 + b, ink); PF.line(p, 18.4, 11.4 + b, 21.4, 12 + b, '#d0243c'); PF.line(p, 18.4, 12.3 + b, 21.4, 12.9 + b, '#8a1428'); }
+  else {
+    const q = shake ? s * 0.8 : walk ? [0.4, 0, -0.4, 0][n] : 0, hx = 22.4 + q, hy = 4.6 + b * 0.7;
+    PF.capsule(p, 18.2, 15 + b, 21.2, 10.4 + b, 2.9, 1.9, W); PF.capsule(p, 21.2, 10.4 + b, hx - 0.6, hy + 1, 1.9, 1.7, W);
+    PF.poly(p, [[19, 10.4 + b], [23.6, 10.8 + b], [23.2, 12.8 + b], [18.4, 12.2 + b]], ['#8a1428', '#d0243c', '#ff6a70']); PF.capsule(p, 19, 11.6 + b, 15.8 - (walk ? 0.6 : 0), 10.4 + b + (shake ? -s : 0), 0.8, 1.2, ['#8a1428', '#d0243c', '#ff6a70']); PF.capsule(p, 19, 12.2 + b, 16.6, 13.6 + b, 0.8, 1, ['#8a1428', '#d0243c']);   // the ribbon
+    PF.ellipse(p, hx, hy, 2.9, 2.6, W, { bias: 0.65 });
+    if (shake) { PF.poly(p, [[hx + 2, hy - 1.4], [hx + 6.6, hy - 2.6], [hx + 2.2, hy + 0.4]], DIVBEAK); PF.poly(p, [[hx + 2, hy + 0.8], [hx + 5.8, hy + 2.6], [hx + 1.6, hy + 2]], DIVBEAK.slice(0, 2)); PF.px(p, hx + 2.6, hy + 0.6, '#c0203a'); } else PF.poly(p, [[hx + 2, hy - 0.8], [hx + 6.2, hy + 0.8], [hx + 2, hy + 1.8]], DIVBEAK);
+    PF.px(p, hx + 0.8, hy - 0.8, ink); if (n === 5) PF.px(p, hx + 1.6, hy - 0.8, ink); else { PF.px(p, hx + 0.8, hy, ink); PF.px(p, hx + 1.6, hy - 1.4, '#ffffff'); }
+  }
+  if (shake) { const u = n === 6; PF.poly(p, u ? [[10, 16.4 + b], [0.8, 8 + b], [5.6, 7.6 + b], [8, 6 + b], [16, 15.4 + b]] : [[10, 15.4 + b], [0.6, 17 + b], [3.4, 19.4 + b], [6.6, 20.6 + b], [15.4, 18.6 + b]], W, { bias: 0.6 }); }
+  else { PF.poly(p, [[6.6, 16 + b], [12, 13.6 + b], [17, 15.4 + b], [14.6, 19 + b], [7.6, 19 + b]], W.slice(0, 4), { bias: 0.4 }); PF.line(p, 8, 18 + b, 14, 17.8 + b, W[1]); PF.line(p, 9, 16.4 + b, 14.6, 16 + b, W[1]); PF.line(p, 9.6, 15.2 + b, 14, 14.8 + b, W[3]); }
+  return PF.outline(p, { ink });
+}
+// `divword`: what it shouts as it shakes them off; `divplume`: a feather of gold, four ways
+function mkDivword() {
+  const A = { 'Г': ['11111', '11111', '11...', '11...', '11...', '11...', '11...'], 'А': ['.111.', '11.11', '11.11', '11111', '11111', '11.11', '11.11'], '-': ['...', '...', '...', '111', '111', '...', '...'], '!': ['11', '11', '11', '11', '..', '11', '11'] };
+  const G = [...'ГА-ГА-ГА!'].map(c => A[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), m = ((w + 10) >> 1) - 8;
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) if (!((x === 0 || x === w + 7) && (y === 0 || y === 12))) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? '#d88a14' : '#fff2b8');
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? '#d88a14' : '#fff2b8');
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, '#b8141e'); })); x += g[0].length + 1; } return PF.outline(p);
+}
+function mkDivplume(f) {
+  const p = PF.create(13, 13), a = f * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), at = (u, v) => [6 + u * c - v * s, 6 + u * s + v * c];
+  PF.poly(p, [at(-4.6, 0), at(-1.6, -2.2), at(2.4, -1.8), at(4.6, 0), at(2, 1.8), at(-1.8, 1.6)], DIVGOLD, { bias: 0.55 }); const [x0, y0] = at(-5, 0), [x1, y1] = at(3, 0); PF.line(p, x0, y0, x1, y1, DIVGOLD[1]);
+  return PF.outline(p, { ink: '#4a2004', amount: 1 });
+}
 // Пострел (C401), «наш пострел везде поспел»: a copper-haired, freckled boy, barefoot, in his grandfather's cornflower caftan, much too long, its sleeves rolled up and its tails flying; a catapult in the sash, a lump of chalk in his hand:
 // frames 0–3 he walks, 4–5 stands, 6–7 darts, bent low
 const SCPCOAT = ['#1a1f5c', '#2a3f9c', '#3f66d4', '#6a96f2', '#aecbff'], SCPHAIR = ['#6a1e0c', '#a83a12', '#dc6420', '#ff9a42', '#ffc98a'], SCPLINE = ['#b8741c', '#eab03a', '#ffe07a'], SCPRED = ['#8a1c34', '#d0344a', '#ff7a7a'];
@@ -4207,6 +4276,12 @@ const ICON_MAKERS = {
     for (let x = 1; x <= 13; x += 2) { PF.line(p, x, 7, x, 11, x === 1 || x === 13 ? '#c88a3c' : '#ffe2a0'); PF.px(p, x, 11, '#a8642a'); }
     PF.poly(p, [[0, 11], [15, 11], [15, 13], [12, 15.4], [3, 15.4], [0, 13]], ['#5a2e10', '#a8642a', '#dc9a4a', '#ffd48a'], { bias: 0.6 });
     for (const [x, y, c] of [[4, 13, '#e0342c'], [7, 13, '#3a9a5c'], [10, 13, '#e0342c']]) PF.px(p, x, y, c);
+  },
+  iPtichnitsa: p => {   // Птичница: the golden goose and a foot that can't let go of its tail
+    PF.ellipse(p, 7.4, 10.4, 5.2, 3.6, DIVGOLD, { bias: 0.6 }); PF.poly(p, [[3.6, 9.4], [0.6, 6.8], [0.8, 11.4], [3.6, 12.4]], DIVGOLD.slice(0, 4)); PF.capsule(p, 10.8, 8.8, 12.2, 4, 1.8, 1.4, DIVGOLD); PF.ellipse(p, 12.4, 3, 2.1, 1.9, DIVGOLD, { bias: 0.65 });
+    PF.poly(p, [[13.8, 2.4], [16.6, 3.6], [13.8, 4.4]], DIVBEAK); PF.px(p, 13, 2, '#150d1c'); PF.px(p, 13, 3, '#150d1c'); PF.line(p, 10.2, 6.6, 13, 7, '#d0243c'); PF.line(p, 10, 7.6, 12.8, 8, '#8a1428'); PF.capsule(p, 10, 7, 8, 5.8, 0.6, 1, ['#8a1428', '#d0243c', '#ff6a70']);
+    PF.poly(p, [[3.6, 10.2], [7.6, 8.2], [11, 9.8], [9, 12.6], [4.4, 12.4]], DIVGOLD.slice(0, 4), { bias: 0.35 }); PF.line(p, 5.2, 11.6, 9, 11.4, DIVGOLD[1]); PF.line(p, 6, 14, 6, 15, DIVBEAK[1]); PF.line(p, 9, 14, 9, 15, DIVBEAK[1]); PF.line(p, 6, 15, 8, 15, DIVBEAK[1]); PF.line(p, 9, 15, 11, 15, DIVBEAK[2]);
+    for (const [x, y] of [[2, 2], [5, 1], [4, 4]]) { PF.px(p, x, y, '#fffbe0'); PF.px(p, x + 1, y, DIVGOLD[2]); }
   },
   iScamp: p => {   // Пострел: the grin under the tufts
     PF.poly(p, [[3, 16], [4, 12.6], [13, 12.6], [14, 16]], SCPCOAT, { bias: 0.5 }); PF.poly(p, [[7, 12.6], [11, 12.6], [9, 15.4]], ['#c8b8a0', '#efe2c8', '#fff8e6']);
@@ -14591,6 +14666,7 @@ const SPRITES = {
   glassStand: { n: 12, make: mkGlassStand },   // Зеркальщица: a mirror she has set down, whole, cracked, cracked through
   goat: { n: 11, make: mkGoat },   // Коза-дереза
   bayun: { n: 14, make: mkBayun },   // Кот учёный
+  ptichnitsa: { n: 8, make: mkPtichnitsa }, divgoose: { n: 10, make: mkDivgoose }, divword: { n: 1, make: mkDivword }, divplume: { n: 4, make: mkDivplume },   // Птичница
   scamp: { n: 8, make: mkScamp },   // Пострел
   leshy: { n: 30, make: mkLeshy },   // Леший
   gorshenya: { n: 24, make: mkGorshenya }, crkpot: { n: 15, make: mkCrkpot }, crkbit: { n: 48, make: mkCrkbit },   // Горшеня
@@ -15019,7 +15095,7 @@ function hueTurn(p, rot, keep = []) {
   return q;
 }
 // colours a hero's second look keeps: the Stargazer's brass spyglass, gilt cord, little star and leather stay as they are
-const ALT_KEEP = { scamp: [...SCPHAIR, ...SCPLINE, ...SCPRED, ...R.skin, '#150d1c', '#ffffff', '#dfe8f6', '#8fa2c8', '#c8b8a0', '#efe2c8', '#fff8e6', '#c8683c', '#8a2c2c', '#5c3416', '#a8702e', '#3a2430', '#5e3e48', '#846064', '#6c4a52', '#9a7676'], leshy: [...LSHBARK, ...LSHBIRCH, ...LSHFACE, ...LSHSASH, '#140c10', '#a85a34', '#d88a54', '#f6bc84', '#ffe0b8', '#ffffc8', '#d8ff5a', '#2a4a10', '#2e2632', '#3a5a8a', '#6a9ad8', '#b8dcff', '#ffb03a', '#c8b89c', '#f6ecd6', '#ffffff'],
+const ALT_KEEP = { ptichnitsa: [...DIVKER, ...DIVWHITE, ...DIVTEAL, ...DIVBOOT, ...R.skin, '#150d1c', '#d8344a', '#ff8a6a', '#f07a5c', '#f8a07c', '#7a1c24', '#9a2c2c'], scamp: [...SCPHAIR, ...SCPLINE, ...SCPRED, ...R.skin, '#150d1c', '#ffffff', '#dfe8f6', '#8fa2c8', '#c8b8a0', '#efe2c8', '#fff8e6', '#c8683c', '#8a2c2c', '#5c3416', '#a8702e', '#3a2430', '#5e3e48', '#846064', '#6c4a52', '#9a7676'], leshy: [...LSHBARK, ...LSHBIRCH, ...LSHFACE, ...LSHSASH, '#140c10', '#a85a34', '#d88a54', '#f6bc84', '#ffe0b8', '#ffffc8', '#d8ff5a', '#2a4a10', '#2e2632', '#3a5a8a', '#6a9ad8', '#b8dcff', '#ffb03a', '#c8b89c', '#f6ecd6', '#ffffff'],
   gorshenya: [...CRKCLAY, ...CRKRAW, ...CRKHAIR, ...CRKAPRON, CRKSLIP, CRKBLUE, '#160c10', '#5c3416', '#a8702e', '#a8283a', '#ffd45a', '#7a4a1c', '#8a3a24', '#8a2c2c', '#f08a7a', '#6e4a22', '#a87c3e', '#dcb468', '#f0cc80'],
   kolobok: [...KOLCRUST, ...KOLBAST, ...KOLCRUMB, '#ffffff', '#fff6e0', '#d8d0e0', '#1a0c10', '#f0705a', '#e88a50', '#c8841e', '#ffd45a', '#fff0a8', '#8a9a3a', '#ffe48a', '#efe2c4', '#3a0a14', '#ff7a78'],
   kitovras: [...KVCOAT, ...KVSOCK, ...KVHAIR, ...KVWING, ...KVHOOF, ...R.skin, '#0c0a12', '#a8691a', '#eaa92e', '#ffe48a', '#2a1a22', '#5e4038', '#8c6850', '#e08a7a'],

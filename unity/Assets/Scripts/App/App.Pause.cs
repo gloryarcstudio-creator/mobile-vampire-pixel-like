@@ -462,6 +462,7 @@ namespace Twilight.App
             opt(st.crownSplit, "iDiadem", "Раскол осколка", () => "на " + JsNum.ToString(st.crownSplit));
             opt(st.tumbleMore, "iTumble", "Кусты", () => "+" + JsNum.ToString(st.tumbleMore));
             opt(st.tumbleHead, "iDryrush", "Куст подрос", () => "как после " + JsNum.ToString(st.tumbleHead));
+            opt(st.divo, "iPtichnitsa", "Прилипло к гусю, встряхнулся раз", () => JsNum.ToString(g.divStuck) + ", " + JsNum.ToString(g.divN));
             opt(st.scamp, "iScamp", "Стукнул лбами, ручейков до конца", () => JsNum.ToString(g.scpN + g.scpPast) + ", " + JsNum.ToString(g.scpFull));
             opt(st.leshy, "iLeshy", "Наступил на врагов, крикнул «Ау!»", () => JsNum.ToString(g.lshHits) + ", " + JsNum.ToString(g.lshHoots));
             opt(st.crock, "iGorshenya", "Прятался под корчагой, стуков по ней", () => JsNum.ToString(g.crkN) + ", " + JsNum.ToString(g.crkRaps));
