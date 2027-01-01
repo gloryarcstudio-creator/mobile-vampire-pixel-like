@@ -70,6 +70,7 @@ namespace Twilight.Core
         public CfgGrief grief;
         public CfgChasm chasm;
         public CfgCuf cuf;
+        public CfgWrm wrm;
         public CfgKnt knt;
         public CfgHedge hedge;
         public CfgVault vault;
@@ -2754,6 +2755,51 @@ namespace Twilight.Core
         public double soft = double.NaN;
         public double push = double.NaN;
         public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgWrm
+    {
+        public double first = double.NaN;
+        public double rest = double.NaN;
+        public double again = double.NaN;
+        public double from = double.NaN;
+        public double to = double.NaN;
+        public double hide = double.NaN;
+        public double time = double.NaN;
+        public double take = double.NaN;
+        public double reach = double.NaN;
+        public double[] band;
+        public double slack = double.NaN;
+        public double[] beat;
+        public double mild = double.NaN;
+        public double chill = double.NaN;
+        public double stall = double.NaN;
+        public double hot = double.NaN;
+        public double[] glow;
+        public double tick = double.NaN;
+        public double singe = double.NaN;
+        public double step = double.NaN;
+        public double prints = double.NaN;
+        public double hop = double.NaN;
+        public double scald = double.NaN;
+        public double hopCd = double.NaN;
+        public double crush = double.NaN;
+        public double dmg = double.NaN;
+        public double tough = double.NaN;
+        public double big = double.NaN;
+        public double kb = double.NaN;
+        public double blast = double.NaN;
+        public double sweep = double.NaN;
+        public double mend = double.NaN;
+        public double gold = double.NaN;
+        public double row = double.NaN;
+        public double thaw = double.NaN;
+        public double pace = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin2 = double.NaN;
+        public double stiff = double.NaN;
+        public double numb = double.NaN;
+        public double show = double.NaN;
     }
 
     public sealed partial class CfgKnt
@@ -7662,13 +7708,14 @@ namespace Twilight.Core
         public double grief = double.NaN;
         public double chasm = double.NaN;
         public double spud = double.NaN;
+        public double wrm = double.NaN;
         public double knt = double.NaN;
         public double cuf = double.NaN;
         public double hedge = double.NaN;
         public double vault = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "knt", "cuf", "hedge", "vault" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "wrm", "knt", "cuf", "hedge", "vault" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -7708,6 +7755,7 @@ namespace Twilight.Core
                     case "grief": return grief;
                     case "chasm": return chasm;
                     case "spud": return spud;
+                    case "wrm": return wrm;
                     case "knt": return knt;
                     case "cuf": return cuf;
                     case "hedge": return hedge;
@@ -7750,6 +7798,7 @@ namespace Twilight.Core
                     case "grief": grief = value; return;
                     case "chasm": chasm = value; return;
                     case "spud": spud = value; return;
+                    case "wrm": wrm = value; return;
                     case "knt": knt = value; return;
                     case "cuf": cuf = value; return;
                     case "hedge": hedge = value; return;

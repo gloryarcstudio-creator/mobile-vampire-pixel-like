@@ -927,6 +927,12 @@ namespace Twilight.Core
             foreach (var r in s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
             for (var (l_c, i_c) = (s.charms, 0); i_c < l_c.Count; i_c++) { var c = l_c[i_c]; if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6); }   // Заговорённая элита: the stone's rune glows in the dark
             if (T(s.blnN)) foreach (var e in s.enemies) if (T(e.blnSt) && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+            if (T(s.wrmId)) {   // «Холодно — горячо»: he glows, and so do his warm footprints
+              double q = wrmFeel(s); var R = s.wrm; var h = s.hero; if (q >= CONFIG.wrm.hot) light(X(h.x), Y(h.y), wrmGlow(q) * PPU * 1.6, 0.9);
+              if (R != null && R.st == "seek") for (int i = R.L.Count - 3; i >= 0 && i >= R.L.Count - 60; i -= 6) if (R.L[i + 2] > 0.5) light(X(R.L[i]), Y(R.L[i + 1]) + 9, 16, 0.55);
+              if (R != null && R.st == "out") light(X(R.x), Y(R.y), 170, 1); else if (R != null && R.st == "hide") light(X(h.x), Y(h.y) - 30, 60, 0.9);
+              foreach (var f in s.fx) if (f.type == "wrmhop") light(X(f.x), Y(f.y), 30, 0.9 * (1 - f.t / f.life));
+            }
             if (s.gspL.Count > 0) foreach (var P in s.gspL) { var A = gspPath(s, P, X, Y); for (int j = 1; j < A.Count; j++) { var (x, y) = gspAt(A[j - 1], A[j], j == 1 && P.t > 0 ? P.q : 0.5, 0); light(x, y, j == 1 ? 46 : 30, j == 1 ? 0.95 : 0.6); } }   // Элита-сплетница
             if (T(s.wepN)) { foreach (var p in s.wepPuds) if (p.t > 0) light(X(p.x), Y(p.y), 40, 0.75); foreach (var e in s.enemies) if (T(e.wepSt) && !e.dead) light(X(e.x), Y(e.y), e.wepSt == "fun" ? 80 : 56, 0.9); }   // Элита-несмеяна
             if (T(s.brsN)) { foreach (var m in s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); foreach (var e in s.enemies) if (e.brsSt == "flat" && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица
@@ -1072,6 +1078,7 @@ namespace Twilight.Core
         if (s.stare != null) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
         if (T(s.chmN)) { if (!s.over) chmOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("chm", StringComparison.Ordinal)) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
         if (T(s.hdgN)) { if (s.hdg != null) hdgSigns(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("hdg", StringComparison.Ordinal)) hdgFx(s, f, X, Y); }   // «Живая изгородь»
+        if (T(s.wrmId)) wrmAir(s, X, Y);   // «Холодно — горячо»
         if (T(s.kntN)) { if (s.kntMud > s.t) kntMuddy(s, X, Y); if (s.knt != null) kntAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("knt", StringComparison.Ordinal)) kntFx(f, X, Y); }   // «Кто кого перетянет»
         if (T(s.vltN)) { if (s.vlt != null) vltAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("vlt", StringComparison.Ordinal)) vltFx(f, X, Y); }   // «Чехарда»
         if (T(s.spdN)) { if (s.spud != null && !s.over) spudOver(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("spd", StringComparison.Ordinal)) spudFx(f, X, Y); }   // «Горячая картошка»

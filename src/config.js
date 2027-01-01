@@ -956,6 +956,13 @@ const CONFIG = {
   // Time over, it flicks him on the forehead: `hurt` + `perMin` a minute (that `soft` of it if he was all but there), pushed off at `push`; either way the hand is gone `gone` s later
   cuf: { first: 25, rest: 8, near: 200, least: 6, again: 1.5, call: 1.35, play: 12, warn: 3, touch: 3, hit: 0.6, dmg: 16, kb: 150, daze: 0.8, again2: 1.2, own: 0.12, boss: 0.02, meek: 0.85, left: 0.35, rush: 1.25, bite: 1.5,
     part: 0.3, few: 3, many: 6, eliteFor: 2, bossFor: 3, aim: 0.5, reach: 130, cone: 0.7, flick: 0.45, flickDmg: 18, flickOwn: 0.15, flickBoss: 0.04, flickKb: 330, hurt: 14, perMin: 1, soft: 0.5, push: 190, gone: 0.6 },
+  // Испытание «Холодно — горячо»: at `first` s, and `rest` s after each search, he counts for `hide` s and a glowing stone hides under the ground `from`..`to` from him (nowhere to hide, `again` s later); then he looks for it, for `time` s. How warm he is: 1 within `take` of it, 0 from
+  // `reach` on, and farther than that it does not stay behind: it creeps after him under the ground; `band` parts cold, cool, warm, hot and burning, and a voice says so when he goes from one to another (`slack` off on the way back); a tick, every `beat` s, the first number when it is coldest. Colder than `mild` he is up to `chill` slower, and his weapons up to `stall`. From `hot` on the ground smoulders round him, `glow` wide, as wide as the second when he all but
+  // stands on it: every `tick` s `singe` to everyone there (grows with theirs). He leaves footprints each `step`, the last `prints` of them, in the colour of the warmth there. A plain foe that treads within `hop` of the stone jumps with `scald` of its health gone, not again for `hopCd` s.
+  // Within `take`: found. It bursts out: `crush` of the health, `dmg` at least (`tough` of that for an elite, `big` for a guardian) and `kb` to all within `blast`, the crystals within `sweep` come to him, +`mend` health, `gold` for each found in a row, `row` at most, and for `thaw` s the heat goes
+  // with him, and he is `pace` as fast. Time out: he freezes: `hurt` + `perMin2` a minute, `stiff` of his pace for `numb` s, and the stone goes out, `show` s in sight
+  wrm: { first: 20, rest: 17, again: 1.5, from: 110, to: 175, hide: 1.2, time: 20, take: 16, reach: 215, band: [0.3, 0.5, 0.68, 0.85], slack: 0.03, beat: [0.95, 0.16], mild: 0.5, chill: 0.2, stall: 0.3, hot: 0.68, glow: [22, 46], tick: 0.4, singe: 3.5, step: 8, prints: 60, hop: 10, scald: 0.1, hopCd: 1.5,
+    crush: 0.15, dmg: 14, tough: 0.5, big: 0.1, kb: 240, blast: 80, sweep: 190, mend: 2, gold: 2, row: 5, thaw: 3.5, pace: 1.15, hurt: 12, perMin2: 0.8, stiff: 0.55, numb: 3, show: 1.2 },
   // Испытание «Кто кого перетянет»: tug of war over a puddle of mud. At `first` s, and then `rest` s after each bout, with `n` foes that have a back to bend within `far` of him and in sight (else `again` s later) and no guardian within `awe`, a puddle opens `half`
   // from the hero toward the thickest of them, a rope falls over it, and `n` + `perMin` a minute of them, `most` at most, take its other end, `gap` apart, in `call` s. From then on his weapons deal those `guard` of a blow and fell none, the rest of the crowd
   // looks on, walking at `meek` of its pace (a guardian halfway to that), and his weapons pick others and he can go no further from the puddle than his end of the rope is long; they shift round after him, `turn` rad a second. Over and over they catch their breath `breath` s, draw it in for `cue` s and heave for `heave` s.
@@ -3940,6 +3947,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  wrm:    { run: true, text: 'Жар-камень спрятан под землёй! Иди и слушай: «теплее» — верно, «холоднее» — поверни. Твои следы помнят, где было жарко. В мороз ты еле идёшь, а у самого камня под ногами горит земля. Не успеешь, замёрзнешь!' },
   knt:    { run: true, text: 'Канат через лужу! Беги прочь от неё, пока ватага переводит дух. Услышишь «и-и-и», шагни к луже: дёрнут впустую и сядут, вот тогда тяни изо всех сил' },
   cuf:    { run: true, text: 'Цу-е-фа! Зелёных оружие почти не берёт, зато об тебя они ломаются: беги прямо на них. От красных держись подальше. Наберёшь полный счёт, и щелбан достанется толпе, не успеешь, тебе' },
   hedge:  { run: true, text: 'Живая изгородь! Вокруг вырос лабиринт. Доберись до любого выхода с фонарями: изгородь захлопнется, и шипы достанутся врагам внутри. Не успеешь, достанутся тебе. Элита и стражи ломятся напролом' },
@@ -4132,6 +4140,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonWrm:    { name: 'Тёплое местечко', text: 'Победи Владыку в испытании «Холодно — горячо»', stat: 'wonWrm', goal: 1, gold: 200, chal: 'wrm' },
   wonKnt:    { name: 'Эй, ухнем!', text: 'Победи Владыку в испытании «Кто кого перетянет»', stat: 'wonKnt', goal: 1, gold: 200, chal: 'knt' },
   wonCuf:    { name: 'Лёгкая рука', text: 'Победи Владыку в испытании «Цу-е-фа»', stat: 'wonCuf', goal: 1, gold: 200, chal: 'cuf' },
   wonHedge:  { name: 'Без путеводной нити', text: 'Победи Владыку в испытании «Живая изгородь»', stat: 'wonHedge', goal: 1, gold: 200, chal: 'hedge' },
@@ -4298,6 +4307,8 @@ const CHALLENGES = {
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
   // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
   spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
+  // `wrm`: a hidden stone to be found by warmth, search after search (CONFIG.wrm)
+  wrm:    { name: 'Холодно — горячо', text: 'Ищи жар-камень: холодно, теплее… горячо!', gold: 0.3, mods: { wrm: 1 } },
   // `knt`: tug of war with a gang of foes over a puddle, bout after bout (CONFIG.knt)
   knt:    { name: 'Кто кого перетянет', text: 'Канат через лужу: тяни в такт и перетяни ватагу', gold: 0.3, mods: { knt: 1 } },
   // `cuf`: stone, scissors, paper with the whole crowd, round after round (CONFIG.cuf)

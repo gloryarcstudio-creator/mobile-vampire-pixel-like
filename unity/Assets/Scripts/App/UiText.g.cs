@@ -103,6 +103,7 @@ namespace Twilight.App
             ["hedge"] = new[] { "Живая изгородь", "iHedge" },
             ["cuf"] = new[] { "Цу-е-фа", "iCuf" },
             ["knt"] = new[] { "Кто кого перетянет", "iKnt" },
+            ["wrm"] = new[] { "Холодно — горячо", "iWrm" },
             ["apart"] = new[] { "Холод без души", "iApart" },
             ["odd"] = new[] { "Чёт и нечет", "iOdd" },
             ["stare"] = new[] { "Око сумрака", "iStare" },
@@ -132,6 +133,7 @@ namespace Twilight.App
             ["thunder"] = "Огонь бежит от удара молнии во все стороны: уходи на выгоревшую золу или проскочи пламя рывком",
             ["deadwood"] = "Скрипящее дерево показывает на земле, куда ляжет ствол: отойди из-под него",
             ["avalanche"] = "Под скалой снег расступается: пока склон гудит, вставай в светлую полосу под ней",
+            ["wrm"] = "Жар-камень не видно, но слышно: теплее или холоднее. Стало холоднее, поверни сразу. Твои следы цветные: красные ближе всего к камню. А если враг на ровном месте подпрыгнул, он на камень и наступил",
             ["knt"] = "Канат тянут по счёту. Пока ватага переводит дух, беги прочь от лужи. На «и-и-и» шагни к ней: ватага дёрнет впустую и сядет, вот тогда тяни. Если тряпица уйдёт за красную черту, в луже окажешься ты",
             ["cuf"] = "Знак над тобой бьёт всех с зелёными табличками: они не кусаются, но оружие их почти не берёт, беги прямо на них. Красные сильнее, их укус отнимает очко. Набери очки, пока не вышло время, и щелбан получит толпа, а не ты",
             ["hedge"] = "В лабиринте три выхода, у каждого по два фонаря, а стрелки по краям экрана ведут к ним. Не жди, пока ходы забьёт толпа: беги к тому выходу, где врагов меньше",
@@ -216,7 +218,7 @@ namespace Twilight.App
             ("Забег", new[] { "survive5", "survive10", "nohit", "rich", "kills1000", "kills5000", "level30", "evolve", "evolve2", "boss", "win", "night20" }),
             ("Карты", new[] { "winPass", "winAsh", "winMarsh", "winRuins", "winMines", "winDunes", "winField", "rainDry", "trample", "helmBowl", "caveCrush", "gasBlast", "veinHeart", "organFull", "funnelFeast", "sailRam", "rugRide", "fairyRings", "wildfire", "alarmReap", "watchHeld", "castleMate", "laceTorn", "hillKing", "freeSkate", "stoveFull", "lodeVain", "mimeBall", "gateBite", "tideDry", "dewBloom", "hutFace", "knifeRow", "genieRubs", "flaxTales", "wispChains", "murkGhost", "windGems", "avalDry", "snowmen", "duneSong", "samTea", "sawSky", "gooseRun", "drakes", "anvilKeys", "swanBest", "riddles", "sledRide", "noFear", "switchman" }),
             ("Враги и находки", new[] { "magpie3", "shookTicks", "untouched", "quiet", "bigSwing", "quietHour", "sevenLeague", "bigFeast", "bigPull", "appleRoll", "potStop", "milkRun", "sumaPlay", "allAlike", "needleEnd", "truSneeze", "seaGame", "rider", "buffWon", "allTagged", "thirdCock", "guestSwept", "goldCage", "growing", "shutOut", "fineGrind", "rolledUp", "onPeel", "wheelRoad", "noLook", "firebird", "bigCatch", "mortarDrop", "unpricked", "headFirst", "offKey", "windEars", "calm", "elites4", "starfall", "vows3", "trader", "bestiary", "witness" }),
-            ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "wonShy", "wonStare", "wonBelt", "wonGiant", "wonOdd", "wonApart", "wonChasm", "wonSpud", "wonVault", "wonHedge", "wonCuf", "wonKnt", "wonGrief", "daily3" }),
+            ("Мастерство", new[] { "allHeroes", "armory4", "trial", "wonDark", "wonLone", "wonPowder", "wonMelt", "wonIce", "wonHeels", "wonHunger", "wonFate", "wonClosing", "wonMoon", "wonSeasoned", "wonRestless", "wonSnares", "wonPouch", "wonScars", "wonShy", "wonStare", "wonBelt", "wonGiant", "wonOdd", "wonApart", "wonChasm", "wonSpud", "wonVault", "wonHedge", "wonCuf", "wonKnt", "wonWrm", "wonGrief", "daily3" }),
         };
         // each goal's picture: an icon, a sprite (s:), a map chip (m:) or an elite gift (g:)
         public static readonly Dictionary<string, string> ACH_PIC = new Dictionary<string, string>
@@ -243,8 +245,8 @@ namespace Twilight.App
             ["wonMoon"] = "iBloodMoon", ["wonSeasoned"] = "iRank", ["wonRestless"] = "iRestless", ["wonSnares"] = "s:trap", ["wonPouch"] = "s:gemBlue", ["wonScars"] = "iScar",
             ["wonShy"] = "iShy", ["wonStare"] = "iStare", ["wonBelt"] = "iBelt", ["wonGiant"] = "iGiant", ["wonOdd"] = "iOdd", ["wonApart"] = "iApart",
             ["wonChasm"] = "iChasm", ["wonSpud"] = "iSpud", ["wonVault"] = "iVault", ["wonHedge"] = "iHedge", ["wonCuf"] = "iCuf", ["wonKnt"] = "iKnt",
-            ["wonGrief"] = "iGrief", ["wonHunger"] = "iBread", ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog", ["daily3"] = "iDaily",
-            ["witness"] = "g:frost",
+            ["wonWrm"] = "iWrm", ["wonGrief"] = "iGrief", ["wonHunger"] = "iBread", ["wonFate"] = "iDice", ["calm"] = "iGust", ["unpricked"] = "s:hedgehog",
+            ["daily3"] = "iDaily", ["witness"] = "g:frost",
         };
         // what a weapon card's numbers are called: shared, then by weapon (an empty name leaves the number out)
         public static readonly Dictionary<string, string> W_NUM = new Dictionary<string, string>

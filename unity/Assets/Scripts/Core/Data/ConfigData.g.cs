@@ -2360,6 +2360,50 @@ namespace Twilight.Core
                     push = 190.0,
                     gone = 0.6,
                 },
+                wrm = new CfgWrm
+                {
+                    first = 20.0,
+                    rest = 17.0,
+                    again = 1.5,
+                    from = 110.0,
+                    to = 175.0,
+                    hide = 1.2,
+                    time = 20.0,
+                    take = 16.0,
+                    reach = 215.0,
+                    band = new double[] { 0.3, 0.5, 0.68, 0.85 },
+                    slack = 0.03,
+                    beat = new double[] { 0.95, 0.16 },
+                    mild = 0.5,
+                    chill = 0.2,
+                    stall = 0.3,
+                    hot = 0.68,
+                    glow = new double[] { 22.0, 46.0 },
+                    tick = 0.4,
+                    singe = 3.5,
+                    step = 8.0,
+                    prints = 60.0,
+                    hop = 10.0,
+                    scald = 0.1,
+                    hopCd = 1.5,
+                    crush = 0.15,
+                    dmg = 14.0,
+                    tough = 0.5,
+                    big = 0.1,
+                    kb = 240.0,
+                    blast = 80.0,
+                    sweep = 190.0,
+                    mend = 2.0,
+                    gold = 2.0,
+                    row = 5.0,
+                    thaw = 3.5,
+                    pace = 1.15,
+                    hurt = 12.0,
+                    perMin2 = 0.8,
+                    stiff = 0.55,
+                    numb = 3.0,
+                    show = 1.2,
+                },
                 knt = new CfgKnt
                 {
                     first = 25.0,
@@ -11025,6 +11069,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "wrm", new TipDef
+                {
+                    run = true,
+                    text = "Жар-камень спрятан под землёй! Иди и слушай: «теплее» — верно, «холоднее» — поверни. Твои следы помнят, где было жарко. В мороз ты еле идёшь, а у самого камня под ногами горит земля. Не успеешь, замёрзнешь!",
+                } },
                 { "knt", new TipDef
                 {
                     run = true,
@@ -12010,6 +12059,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonWrm", new AchDef
+                {
+                    name = "Тёплое местечко",
+                    text = "Победи Владыку в испытании «Холодно — горячо»",
+                    stat = "wonWrm",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "wrm",
+                } },
                 { "wonKnt", new AchDef
                 {
                     name = "Эй, ухнем!",
@@ -12902,6 +12960,13 @@ namespace Twilight.Core
                     text = "Отдай картошку врагу, пока не лопнула",
                     gold = 0.35,
                     mods = new ChalDefMods { spud = 1.0 },
+                } },
+                { "wrm", new ChalDef
+                {
+                    name = "Холодно — горячо",
+                    text = "Ищи жар-камень: холодно, теплее… горячо!",
+                    gold = 0.3,
+                    mods = new ChalDefMods { wrm = 1.0 },
                 } },
                 { "knt", new ChalDef
                 {

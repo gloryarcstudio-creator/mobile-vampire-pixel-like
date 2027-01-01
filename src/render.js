@@ -12079,6 +12079,77 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // «Холодно — горячо» (wrmSystem in core.js). `wrmGround`: his footprints in the colour of the warmth there, and the smouldering ground round him; `wrmAir`: the stone while he counts and when it is found, the glass by his side, the word over his head, ice on him,
+  // `wrmEdge`, hoarfrost or glow along the edges of the screen, and `wrmFx`
+  const WRM_COL = ['#3a6cff', '#4a9cff', '#7cd4ff', '#ffe27a', '#ffb02e', '#ff7420', '#ff3418'], wrmCol = q => WRM_COL[Math.max(0, Math.min(6, Math.floor(q * 6.99)))];
+  const wrmFeel = s => s.wrmIce > s.t ? 0 : s.wrmHot > s.t ? 1 : s.wrm && s.wrm.st === 'seek' ? s.wrm.q : 0.5;   // how warm he is now, all told
+  function wrmGround(s, X, Y) {
+    const C = CONFIG.wrm, R = s.wrm, h = s.hero, q = wrmFeel(s);
+    if (R && R.L.length) {
+      const L = R.L, n = L.length / 3, end = R.st === 'seek' ? 1 : Math.max(0, 1 - R.t / C.show);
+      for (let i = 0; i < n; i++) {
+        const x = L[i * 3], y = L[i * 3 + 1], v = L[i * 3 + 2], j = Math.min(n - 2, i), dx = n > 1 ? L[j * 3 + 3] - L[j * 3] : 1, dy = n > 1 ? L[j * 3 + 4] - L[j * 3 + 1] : 0, d = Math.hypot(dx, dy) || 1, m = i % 2 ? 3 : -3, px = Math.round(X(x) - dy / d * m), py = Math.round(Y(y) + 9 + dx / d * m);
+        if (px < -4 || py < -4 || px > W + 4 || py > H + 4) continue;
+        const hx = Math.round(dx / d * 4), hy = Math.round(dy / d * 4);
+        l.globalAlpha = end * (0.35 + 0.65 * (i + 1) / n); l.fillStyle = 'rgba(16,10,34,0.75)'; l.fillRect(px - 2, py - 2, 6, 6); l.fillRect(px - hx - 2, py - hy - 2, 5, 5); l.fillStyle = wrmCol(v); l.fillRect(px - 1, py - 1, 4, 4); l.fillRect(px - hx - 1, py - hy - 1, 3, 3);
+        if (v >= C.hot && Math.floor(s.t * 7 + i * 1.7) % 4 === 0) { l.fillStyle = '#fff2a0'; l.fillRect(px, py - 2 - Math.floor(s.t * 14 + i) % 3, 1, 2); }
+      }
+      l.globalAlpha = 1;
+    }
+    if (q >= C.hot && h.hp > 0) {   // embers in the grass, as far as they singe
+      const r = wrmGlow(q) * PPU, x = X(h.x), y = Y(h.y) + 4; l.fillStyle = 'rgba(255,90,20,0.16)'; l.beginPath(); l.ellipse(x, y, r, r * 0.9, 0, 0, Math.PI * 2); l.fill(); l.fillStyle = 'rgba(255,170,50,0.14)'; l.beginPath(); l.ellipse(x, y, r * 0.6, r * 0.54, 0, 0, Math.PI * 2); l.fill();
+      const n = Math.round(r * 0.55); for (let i = 0; i < n; i++) { const a = i * 2.39996, d = r * Math.sqrt((i + 0.5) / n), u = Math.round(x + Math.cos(a) * d), v = Math.round(y + Math.sin(a) * d * 0.9), k = (Math.floor(s.t * 6 + i * 1.3) + i) % 4; l.fillStyle = k === 0 ? '#fff2a0' : k === 1 ? '#ffb02e' : k === 2 ? '#ff6a1e' : '#a02410'; l.fillRect(u, v, k < 2 ? 2 : 3, 2); if (k === 0) l.fillRect(u, v - 3, 1, 2); }
+    }
+  }
+  function wrmAir(s, X, Y) {
+    const C = CONFIG.wrm, R = s.wrm, h = s.hero, x = Math.round(X(h.x)), y = Math.round(Y(h.y)), q = wrmFeel(s);
+    for (const f of s.fx) if (f.type.startsWith('wrm')) wrmFx(s, f, X, Y);
+    if (s.wrmIce > s.t) {   // ice to the waist, and icicles
+      const k = Math.min(1, (s.wrmIce - s.t) / 0.4); l.globalAlpha = 0.75 * k; l.fillStyle = '#1c2c5a'; l.fillRect(x - 9, y - 2, 18, 13); l.fillStyle = '#7cc4ff'; l.fillRect(x - 8, y - 1, 16, 11); l.fillStyle = '#d8f2ff'; l.fillRect(x - 7, y, 5, 3); l.fillRect(x + 3, y + 3, 3, 5); l.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) l.fillRect(x - 8 + i * 4, y - 3 - i * 3 % 4, 2, 3 + i * 3 % 4); l.globalAlpha = 1;
+    } else if (s.wrmHot > s.t) for (let i = 0; i < 7; i++) { const u = (s.t * 1.5 + i * 0.37) % 1; l.globalAlpha = Math.min(1, (s.wrmHot - s.t) / 0.5) * (1 - u); l.fillStyle = i % 2 ? '#ffe27a' : '#ff8a2a'; l.fillRect(Math.round(x + Math.sin(i * 2.3 + s.t * 2) * 12), Math.round(y + 8 - u * 32), 2, 3); l.globalAlpha = 1; }
+    if (R && R.st === 'hide') {   // it spins over his head, flares up, and down it goes, into the ground
+      const u = R.t / C.hide, z = u < 0.2 ? u / 0.2 : 1, a = u * 15, dive = Math.max(0, (u - 0.72) / 0.28); l.globalAlpha = dive > 0.85 ? (1 - dive) / 0.15 : 1; const sx = Math.round(x + Math.sin(a) * 9 * (1 - dive)), sy = Math.round(y - 20 - 18 * z - Math.sin(Math.min(1, dive * 2) * Math.PI / 2) * 14 + dive * dive * 56);
+      for (let i = 0; i < 8; i++) { const b = i / 8 * Math.PI * 2 + s.t * 3, d = 14 + Math.sin(s.t * 20 + i * 2) * 2; l.fillStyle = i % 2 ? '#ffe27a' : '#ff8a2a'; l.fillRect(Math.round(sx + Math.cos(b) * d), Math.round(sy + Math.sin(b) * d), 2, 2); }
+      spr('wrmstone', Math.floor(s.t * 9) % 4, sx, sy, false); l.globalAlpha = 1;
+    }
+    if (R && R.st === 'out') {   // up it leaps
+      const u = R.t / C.show, sx = Math.round(X(R.x)), sy = Math.round(Y(R.y) - Math.sin(Math.min(1, u * 1.15) * Math.PI) * 34); l.globalAlpha = u > 0.8 ? (1 - u) / 0.2 : 1; for (let i = 0; i < 12; i++) { const b = i / 12 * Math.PI * 2 + s.t * 2, d = 15 + i % 2 * 6; l.fillStyle = i % 2 ? '#ffe27a' : '#ff8a2a'; for (let j = 0; j < 4; j++) l.fillRect(Math.round(sx + Math.cos(b) * (d + j * 2)), Math.round(sy + Math.sin(b) * (d + j * 2)), 2, 2); } spr('wrmstone', Math.floor(s.t * 12) % 4, sx, sy, false); l.globalAlpha = 1;
+    }
+    wrmEdge(s, q);
+    if (!R || R.st === 'hide') return;
+    if (R.st === 'seek') { const v = R.q - R.p, tr = v > 0.006 ? 1 : v < -0.006 ? 2 : 0, jx = R.q >= C.band[3] ? Math.round(Math.sin(s.t * 50)) : 0; spr('wrmgauge', Math.round(R.q * 11) + 12 * (tr && Math.floor(s.t * 5) % 3 ? tr : 0), x - 21 + jx, y - 8, false); }
+    if (R.w >= 0 && R.wt < 1.1) { const u = Math.min(1, R.wt / 0.14), k = SP.wrmword[R.w]; l.globalAlpha = R.wt > 0.9 ? (1.1 - R.wt) / 0.2 : 1; spr('wrmword', R.w, Math.round(Math.max(k.w / 2 + 3, Math.min(W - k.w / 2 - 3, x))) + (R.w === 4 || R.w === 0 ? Math.round(Math.sin(s.t * 55)) : 0), Math.round(y - 26 - u * 10 + (u < 1 ? 0 : Math.sin(R.wt * 9) * 1)), false); l.globalAlpha = 1; }
+  }
+  function wrmFrame(v, c) { l.fillStyle = c; l.fillRect(0, 0, W, v); l.fillRect(0, H - v, W, v); l.fillRect(0, v, v, H - v * 2); l.fillRect(W - v, v, v, H - v * 2); }
+  function wrmEdge(s, q) {   // hoarfrost grows from the edges, or a glow
+    const C = CONFIG.wrm, cold = Math.max(0, (C.mild - q) / C.mild), hot = Math.max(0, (q - C.hot) / (1 - C.hot));
+    if (cold > 0.05) {
+      const n = Math.ceil(W / 7), m = Math.ceil(H / 7);
+      for (let i = 0; i < 3; i++) wrmFrame(3 + i * 4, `rgba(120,180,255,${(0.16 * cold).toFixed(3)})`);
+      for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const g = Math.round((3 + 15 * hash(i, 31 + k) ** 2) * cold), y = k ? H - g : 0; l.fillStyle = i % 3 ? `rgba(190,228,255,${(0.6 * cold).toFixed(3)})` : `rgba(244,252,255,${(0.75 * cold).toFixed(3)})`; l.fillRect(i * 7, y, 4, g); l.fillRect(i * 7 + 1, k ? y - 3 : g, 2, 3); }
+      for (let k = 0; k < 2; k++) for (let i = 0; i < m; i++) { const g = Math.round((2 + 13 * hash(i, 41 + k) ** 2) * cold), x = k ? W - g : 0; l.fillStyle = i % 3 ? `rgba(190,228,255,${(0.6 * cold).toFixed(3)})` : `rgba(244,252,255,${(0.75 * cold).toFixed(3)})`; l.fillRect(x, i * 7, g, 4); l.fillRect(k ? x - 3 : g, i * 7 + 1, 3, 2); }
+      for (let i = 0; i < 9; i++) { const u = (s.t * (0.1 + 0.05 * hash(i, 3)) + hash(i, 7)) % 1; l.globalAlpha = cold * Math.min(1, u * 6, (1 - u) * 6) * 0.9; spr('wrmflake', i % 2, Math.round((hash(i, 11) * W + Math.sin(s.t * 0.9 + i) * 12)), Math.round(u * H), false); } l.globalAlpha = 1;
+    } else if (hot > 0) {
+      for (let i = 0; i < 3; i++) wrmFrame(3 + i * 4, `rgba(255,110,30,${(0.13 * hot * (0.85 + 0.15 * Math.sin(s.t * 6))).toFixed(3)})`);
+      for (let i = 0; i < 12; i++) { const u = (s.t * (0.35 + 0.2 * hash(i, 5)) + hash(i, 9)) % 1; l.globalAlpha = hot * (1 - u); l.fillStyle = i % 3 ? '#ff9a3a' : '#ffe27a'; l.fillRect(Math.round(hash(i, 13) * W + Math.sin(s.t * 2 + i) * 6), Math.round(H - u * H * 0.5), 2, 3); } l.globalAlpha = 1;
+    }
+  }
+  function wrmFx(s, f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    const ring = L => { for (const [r0, w, c] of L) { const r = r0 * e; if (r > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r, r * 0.92, 0, 0, Math.PI * 2); l.stroke(); } } l.globalAlpha = 1; l.lineWidth = 1; };
+    if (f.type === 'wrmflare') {   // the heat rolls out
+      const r = f.r * PPU; if (q < 0.5) { l.globalAlpha = 0.35 * (1 - q * 2); l.fillStyle = '#ffb02e'; l.beginPath(); l.ellipse(x, y, r * e, r * e * 0.92, 0, 0, Math.PI * 2); l.fill(); l.globalAlpha = 1; }
+      ring([[r, 10, '#a02410'], [r, 6, '#ff6a1e'], [r * 0.94, 3, '#ffe27a'], [r * 0.7, 4, '#ff8a2a'], [r * 0.45, 2, '#fffbe0']]);
+      for (let i = 0; i < 40; i++) { const a = i * 2.39996, d = r * (0.3 + 0.75 * hash(f.seed, i)) * e, z = Math.sin(Math.min(1, q * 1.2) * Math.PI) * (10 + 24 * hash(i, 4)), g = Math.max(1, Math.round((i % 3 ? 4 : 6) * (1 - q * 0.7))), u = Math.round(x + Math.cos(a) * d), v = Math.round(y + Math.sin(a) * d * 0.9 - z); l.globalAlpha = Math.min(1, (1 - q) * 2.4); l.fillStyle = '#7a1410'; l.fillRect(u - 1, v - 1, g + 2, g + 2); l.fillStyle = WRM_COL[3 + i % 4]; l.fillRect(u, v, g, g); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'wrmhop') {   // it burnt its heel
+      ring([[16, 3, '#ff6a1e'], [10, 2, '#ffe27a']]); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + f.seed, d = (5 + 9 * hash(f.seed, i)) * e, z = e * (14 + 10 * hash(i, 6)), g = Math.max(1, Math.round(4 * (1 - q))); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = WRM_COL[3 + i % 4]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + 6 + Math.sin(a) * d * 0.5 - z), g, g + 1); }
+      l.globalAlpha = Math.min(1, (1 - q) * 3); for (let z = 0; z < 2; z++) { l.fillStyle = z ? '#ffe27a' : '#5a1408'; const w = z ? 0 : 1, t = Math.round(y - 20 - e * 8); l.fillRect(Math.round(x) - 1 - w, t - w, 3 + w * 2, 7 + w * 2); l.fillRect(Math.round(x) - 1 - w, t + 9 - w, 3 + w * 2, 3 + w * 2); } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'wrmfroze') { ring([[46, 6, '#3a6cff'], [46, 3, '#bfe6ff'], [30, 2, '#ffffff']]); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, d = 44 * e * (0.6 + 0.5 * hash(i, 2)); l.globalAlpha = 1 - q; spr('wrmflake', i % 2, Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.9), false); } l.globalAlpha = 1; return; }
+    if (f.type === 'wrmout') { l.globalAlpha = Math.min(1, (1 - q) * 4); ring([[24, 3, '#bfe6ff']]); l.globalAlpha = Math.min(1, (1 - q) * 4); spr('wrmstone', q < 0.25 ? Math.floor(s.t * 12) % 4 : q < 0.45 ? 4 : 5, Math.round(x), Math.round(y - Math.sin(Math.min(1, q * 2.5) * Math.PI) * 10), false); l.globalAlpha = 1; }
+  }
+
   // «Кто кого перетянет» (kntSystem in core.js). `kntGround`: the puddle, and two chalk lines: the rag over his, and he has won, over theirs, and he is in the mud; `kntFoe`: one of the gang at the rope: it leans back, draws in, heaves, sits down, hops
   // for joy, flies into the puddle, is up to the waist in it; `kntAir`: over the crowd, the rope with the rag on its middle, what they shout, arrowheads at his feet: whither to run now; `kntFx`: mud flying, dust
   const KNT_ROPE = ['#2a1608', '#f2d8a0', '#d6ac6a', '#a0723a', '#d6ac6a'], KNT_CLOD = ['#24140c', '#94683a', '#c89c62', '#6e4826'];
@@ -14538,6 +14609,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
     if (s.cuf) cufGround(s, X, Y);   // «Цу-е-фа»
     if (s.hdg) hdgGround(s, X, Y);   // «Живая изгородь»
+    if (s.wrmId) wrmGround(s, X, Y);   // «Холодно — горячо»
     if (s.kntN) kntGround(s, X, Y);   // «Кто кого перетянет»
     if (s.vlt) vltGround(s, X, Y);   // «Чехарда»
     if (s.spud || s.spudBits.length) spudGround(s, X, Y);   // «Горячая картошка»
@@ -17692,6 +17764,12 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        if (s.wrmId) {   // «Холодно — горячо»: he glows, and so do his warm footprints
+          const q = wrmFeel(s), R = s.wrm, h = s.hero; if (q >= CONFIG.wrm.hot) light(X(h.x), Y(h.y), wrmGlow(q) * PPU * 1.6, 0.9);
+          if (R && R.st === 'seek') for (let i = R.L.length - 3; i >= 0 && i >= R.L.length - 60; i -= 6) if (R.L[i + 2] > 0.5) light(X(R.L[i]), Y(R.L[i + 1]) + 9, 16, 0.55);
+          if (R && R.st === 'out') light(X(R.x), Y(R.y), 170, 1); else if (R && R.st === 'hide') light(X(h.x), Y(h.y) - 30, 60, 0.9);
+          for (const f of s.fx) if (f.type === 'wrmhop') light(X(f.x), Y(f.y), 30, 0.9 * (1 - f.t / f.life));
+        }
         if (s.gspL.length) for (const P of s.gspL) { const A = gspPath(s, P, X, Y); for (let j = 1; j < A.length; j++) { const [x, y] = gspAt(A[j - 1], A[j], j === 1 && P.t > 0 ? P.q : 0.5, 0); light(x, y, j === 1 ? 46 : 30, j === 1 ? 0.95 : 0.6); } }   // Элита-сплетница
         if (s.wepN) { for (const p of s.wepPuds) if (p.t > 0) light(X(p.x), Y(p.y), 40, 0.75); for (const e of s.enemies) if (e.wepSt && !e.dead) light(X(e.x), Y(e.y), e.wepSt === 'fun' ? 80 : 56, 0.9); }   // Элита-несмеяна
         if (s.brsN) { for (const m of s.brsMen) if (m.t > 0) light(X(m.x), Y(m.y), 34, 0.75); for (const e of s.enemies) if (e.brsSt === 'flat' && !e.dead) light(X(e.x), Y(e.y), 60, 0.9); }   // Элита-рисовальщица
@@ -17834,6 +17912,7 @@ const ELITE_GLOW = { gossip: '255,110,140', weep: '120,190,255', brush: '255,130
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
     if (s.hdgN) { if (s.hdg) hdgSigns(s, X, Y); for (const f of s.fx) if (f.type.startsWith('hdg')) hdgFx(s, f, X, Y); }   // «Живая изгородь»
+    if (s.wrmId) wrmAir(s, X, Y);   // «Холодно — горячо»
     if (s.kntN) { if (s.kntMud > s.t) kntMuddy(s, X, Y); if (s.knt) kntAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('knt')) kntFx(f, X, Y); }   // «Кто кого перетянет»
     if (s.vltN) { if (s.vlt) vltAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('vlt')) vltFx(f, X, Y); }   // «Чехарда»
     if (s.spdN) { if (s.spud && !s.over) spudOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('spd')) spudFx(f, X, Y); }   // «Горячая картошка»

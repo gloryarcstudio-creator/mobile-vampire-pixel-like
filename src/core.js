@@ -38,6 +38,7 @@ function createGame(seed, opts = {}) {
     bindLinks: 0, bindSnaps: 0, bindPassed: 0,   // Связующая элита: chains thrown, chains snapped, damage they carried off
     twinPops: 0, twinSwaps: 0,   // Двоящаяся элита: doubles burst, places swapped
     gluttonMeals: 0, gluttonSpills: 0, gluttonXp: 0,   // Ненасытная элита: foes swallowed, spills, the crystals' worth
+    wrm: null, wrmT: CONFIG.wrm.first, wrmId: 0, wrmFound: 0, wrmLost: 0, wrmRow: 0, wrmBest: 0, wrmK: 0, wrmSinged: 0, wrmHops: 0, wrmHit: 0, wrmKills: 0, wrmGems: 0, wrmMend: 0, wrmHot: 0, wrmIce: 0, wrmSum: 0,   // «Холодно — горячо»: the search, when the next may begin, its number; found, too late, in a row, the longest row; s till the ground singes again; singed, foes that trod on a stone, struck as one burst out, felled by it all, crystals washed to him, health back; till when he is warm, numb; s spent on those found
     knt: null, kntT: CONFIG.knt.first, kntId: 0, kntN: 0, kntWon: 0, kntLost: 0, kntFew: 0, kntHeaves: 0, kntSat: 0, kntDown: 0, kntWave: 0, kntKills: 0, kntMud: 0, kntGems: 0,   // «Кто кого перетянет»: the bout, when the next may begin, its number; bouts, won, lost, broken off, heaves, times they sat down, foes in the puddle, those the wave threw, felled by it all; till when he is muddy
     cuf: null, cufT: CONFIG.cuf.first, cufK: -1, cufId: 0, cufN: 0, cufWon: 0, cufLost: 0, cufBroke: 0, cufBit: 0, cufHits: 0, cufBest: 0, cufKills: 0,   // «Цу-е-фа»: the round, when the next may begin, his last sign, its number; rounds, won, lost, foes broken, bites of those that beat him, foes flicked, most at once, felled by it all
     hdg: null, hdgT: CONFIG.hedge.first, hdgId: 0, hdgN: 0, hdgOut: 0, hdgShut: 0, hdgIn: 0, hdgBest: 0, hdgTorn: 0, hdgKills: 0, hdgTime: 0,   // «Живая изгородь»: the maze, when the next one may grow, its number; mazes so far, how often he got out, how often it closed on him, foes caught inside, most at once, hedges torn, felled by the thorns, s spent in them
@@ -577,6 +578,7 @@ function stepGame(s, dt, input) {
     * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
     * (s.sea ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
     * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
+    * (s.wrmId ? wrmPace(s) : 1)   // «Холодно — горячо»: stiff with cold, or light on his feet
     * (s.kntMud > s.t ? CONFIG.knt.mud : 1)   // «Кто кого перетянет»: muddy to the ears
     * (s.grief && s.grief.st === 'neck' ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
     * (air ? CONFIG.props.mortar.speed : 1);
@@ -682,6 +684,7 @@ function stepGame(s, dt, input) {
   if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
   if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
   if (s.chmP.length || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+  if (s.wrm || wrmOn(s)) wrmSystem(s, dt);   // «Холодно — горячо»
   if ((s.knt || kntOn(s)) && !(s.freezeT > 0)) kntSystem(s, dt);   // «Кто кого перетянет»
   if (s.cuf || cufOn(s)) cufSystem(s, dt);   // «Цу-е-фа»
   if (s.hdg || hdgOn(s)) hdgSystem(s, dt);   // «Живая изгородь»
@@ -811,7 +814,7 @@ function stepGame(s, dt, input) {
   if (s.cloth) clothSystem(s, dt);   // Скатерть-самобранка
   if (s.fern || s.fernPots.length || s.fernQ.length) fernSystem(s, dt);   // Цвет папоротника
   if (st.mark > 0 || s.markId != null) markSystem(s);
-  const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1) * slmArms(s);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+  const wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1) * slmArms(s) * (s.wrmId ? wrmArms(s) : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
   weaponSystem(s, wdt); if (s.uhvOvs.length) uhvOvens(s, wdt);   // Садись на лопату
   if (s.sklCuts.length) sklSlices(s, wdt);   // Яблочный рулет
   if (s.rshW.length) rshWonders(s, wdt);   // Чудеса в решете
@@ -4445,6 +4448,86 @@ function oddFire(s, w) {
   s.events.push(w.k ? 'oddburn1' : 'oddburn0');
 }
 
+// Испытание «Холодно — горячо»: `s.wrm` {id, st: 'hide' he counts, 'seek' he looks for it, 'out' found, 'ice' he was too late; t s in that; x, y where the stone lies; q how warm he is, 0..1, p that a moment ago (eased), b in which band, k s till the next tick; L his footprints,
+// x, y, q of each in a row, lx, ly where the last one is; w which word was said last (0 frost, 1 cold, 2 warmer, 3 hot, 4 burning, 5 colder, 6 look for it, 7 found), wt s since}; `s.wrmHot`, `s.wrmIce` till when the heat goes with him, and till when he is numb. A foe: `e.wrmT` till
+// when it does not jump again. Placed by a hash of the run's seed (no s.rng)
+const wrmOn = s => chMod(s, 'wrm', 0, Math.max) > 0;
+function wrmSpot(s) {   // somewhere about him, on firm ground, inside the ring of «Тесный круг»
+  const C = CONFIG.wrm, h = s.hero, r = closingOn(s) ? closeRing(s.t + C.time).r - 16 : 0;
+  for (let i = 0; i < 24; i++) {
+    const a = bogHash(s.bogSeed, 8800 + s.wrmId, i * 2) * Math.PI * 2, d = C.from + bogHash(s.bogSeed, 8800 + s.wrmId, i * 2 + 1) * (C.to - C.from), x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d;
+    if (bogAt(s, x, y) || r && Math.hypot(x - s.closeX, y - s.closeY) > r || s.chmP.some(p => Math.hypot(p.x - x, p.y - y) < 40)) continue;
+    return [x, y];
+  }
+  return null;
+}
+const wrmBand = q => { let b = 0; for (const v of CONFIG.wrm.band) if (q >= v) b++; return b; };
+function wrmPace(s) {   // stiff with cold, or light on his feet
+  const C = CONFIG.wrm, R = s.wrm;
+  return s.wrmIce > s.t ? C.stiff : s.wrmHot > s.t ? C.pace : R && R.st === 'seek' && R.q < C.mild ? 1 - C.chill * (C.mild - R.q) / C.mild : 1;
+}
+function wrmArms(s) { const C = CONFIG.wrm, R = s.wrm; return 1 - C.stall * (s.wrmIce > s.t ? 1 : !(s.wrmHot > s.t) && R && R.st === 'seek' && R.q < C.mild ? (C.mild - R.q) / C.mild : 0); }   // his fingers freeze: how fast his weapons are
+function wrmGlow(q) { const C = CONFIG.wrm; return C.glow[0] + (C.glow[1] - C.glow[0]) * Math.max(0, Math.min(1, (q - C.hot) / (1 - C.hot))); }
+function wrmSinge(s, q, dt) {   // the ground smoulders round him
+  const C = CONFIG.wrm, h = s.hero; if ((s.wrmK -= dt) > 0) return;
+  s.wrmK = C.tick; const r = wrmGlow(q), N = [];
+  forEnemiesNear(s, h.x, h.y, r + 14, e => { if (!e.dead && !e.prop && !e.sleep && !e.under && Math.hypot(e.x - h.x, e.y - h.y) < r + e.r) N.push(e); });
+  if (!N.length) return;
+  const src = s.dmgSrc, k0 = s.kills; s.dmgSrc = null; s.softHit = true;
+  for (const e of N) { s.wrmSinged++; damageEnemy(s, e, C.singe * enemyHpMul(s), 0, 0, 0); }
+  s.softHit = false; s.dmgSrc = src; s.wrmKills += s.kills - k0;
+}
+function wrmSystem(s, dt) {
+  const C = CONFIG.wrm, h = s.hero, R = s.wrm;
+  if (s.wrmHot > s.t && h.hp > 0) wrmSinge(s, 1, dt);
+  if (!R) {
+    if (s.t < s.wrmT || !wrmOn(s) || s.knt || s.hdg || crkBusy(s) || uzdBusy(s) || uzdOn(s) || !mortarFree(s)) return;
+    s.wrm = { id: ++s.wrmId, st: 'hide', t: 0, x: h.x, y: h.y, q: C.mild, p: C.mild, b: 2, k: 0, L: [], lx: h.x, ly: h.y, w: -1, wt: 0 };
+    s.events.push('wrmhide');
+    return;
+  }
+  if (s.knt || s.hdg || crkBusy(s) || !mortarFree(s)) return;   // he has other things on his mind: the clock waits
+  R.t += dt; R.wt += dt;
+  if (R.st === 'hide') {
+    if (R.t < C.hide) return;
+    const at = wrmSpot(s); if (!at) { s.wrm = null; s.wrmT = s.t + C.again; return; }
+    [R.x, R.y] = at;
+  }
+  let d = Math.hypot(h.x - R.x, h.y - R.y); if (d > C.reach && R.st === 'seek') { R.x = h.x + (R.x - h.x) / d * C.reach; R.y = h.y + (R.y - h.y) / d * C.reach; d = C.reach; }
+  const q = 1 - Math.max(0, Math.min(1, (d - C.take) / (C.reach - C.take)));
+  if (R.st === 'hide') { R.st = 'seek'; R.t = 0; R.q = R.p = q; R.b = wrmBand(q); R.w = 6; R.wt = 0; R.lx = h.x; R.ly = h.y; s.events.push('wrmgo'); return; }
+  if (R.st !== 'seek') { if (R.t >= C.show) { s.wrm = null; s.wrmT = s.t + C.rest; } return; }
+  R.q = q; R.p += (q - R.p) * Math.min(1, dt * 3);
+  if ((R.k -= dt) <= 0) { R.k = C.beat[0] + (C.beat[1] - C.beat[0]) * q; s.events.push('wrmtick' + R.b); }   // a tick, the quicker the warmer
+  const b = Math.max(wrmBand(q), Math.min(R.b, wrmBand(q + C.slack)));
+  if (b !== R.b) { const up = b > R.b; R.b = b; R.w = up ? (b < 3 ? 2 : b) : b > 1 ? 5 : b; R.wt = 0; s.events.push((up ? 'wrmup' : 'wrmdn') + b); }
+  if (Math.hypot(h.x - R.lx, h.y - R.ly) >= C.step) { R.L.push(h.x, h.y, q); R.lx = h.x; R.ly = h.y; if (R.L.length > C.prints * 3) R.L.splice(0, 3); }
+  for (const e of s.enemies) if (!e.dead && !e.boss && !e.elite && !(e.wrmT > s.t) && Math.abs(e.x - R.x) < C.hop && Math.abs(e.y - R.y) < C.hop && vltFit(e)) {   // one of them has trodden on it
+    const x = e.x - R.x, y = e.y - R.y, l = Math.hypot(x, y) || 1, src = s.dmgSrc; e.wrmT = s.t + C.hopCd; s.wrmHops++; addFx(s, { type: 'wrmhop', x: e.x, y: e.y, seed: e.id % 97, t: 0, life: 0.5 }); s.events.push('wrmhop');
+    s.dmgSrc = null; s.pureHit = true; damageEnemy(s, e, e.maxHp * C.scald, x / l, y / l, 60); s.dmgSrc = src;
+  }
+  if (q >= C.hot && !(s.wrmHot > s.t)) wrmSinge(s, q, dt);
+  if (d < C.take) wrmFind(s, R);
+  else if (R.t >= C.time) wrmFreeze(s, R);
+}
+function wrmFind(s, R) {   // here it is!
+  const C = CONFIG.wrm, h = s.hero, N = [], src = s.dmgSrc, k0 = s.kills;
+  s.wrmSum += R.t; R.st = 'out'; R.t = 0; R.q = R.p = 1; R.b = 4; R.w = 7; R.wt = 0; s.wrmFound++; s.wrmRow++; s.wrmBest = Math.max(s.wrmBest, s.wrmRow); s.wrmHot = s.t + C.thaw; s.wrmIce = 0; s.wrmK = C.tick;
+  addFx(s, { type: 'wrmflare', x: R.x, y: R.y, r: C.blast, seed: R.id % 97, t: 0, life: 0.8 }); s.events.push('wrmfind');
+  forEnemiesNear(s, R.x, R.y, C.blast + 14, e => { if (!e.dead && !e.prop && !e.sleep && !e.under && Math.hypot(e.x - R.x, e.y - R.y) < C.blast + e.r) N.push(e); });
+  s.dmgSrc = null;
+  for (const e of N) { const x = e.x - R.x, y = e.y - R.y, l = Math.hypot(x, y) || 1; s.wrmHit++; s.pureHit = true; damageEnemy(s, e, Math.max(C.dmg * enemyHpMul(s), e.maxHp * C.crush) * (e.boss ? C.big : e.elite ? C.tough : 1), x / l, y / l, e.boss ? 0 : C.kb * (e.elite ? 0.4 : 1)); }
+  s.dmgSrc = src; s.wrmKills += s.kills - k0;
+  for (const g of s.gems) if (!g.mag && Math.hypot(g.x - R.x, g.y - R.y) < C.sweep) { g.mag = true; g.age = 0; s.wrmGems++; }
+  const v = h.hp > 0 ? Math.max(0, Math.min(h.maxHp - h.hp, C.mend)) : 0; h.hp += v; s.wrmMend += v;
+  addGold(s, C.gold * Math.min(C.row, s.wrmRow));
+}
+function wrmFreeze(s, R) {   // too late
+  const C = CONFIG.wrm, h = s.hero;
+  R.st = 'ice'; R.t = 0; R.w = 0; R.wt = 0; s.wrmLost++; s.wrmRow = 0; s.wrmIce = s.t + C.numb;
+  addFx(s, { type: 'wrmfroze', x: h.x, y: h.y, t: 0, life: 0.7 }); addFx(s, { type: 'wrmout', x: R.x, y: R.y, t: 0, life: C.show }); s.events.push('wrmfreeze');
+  hurtHero(s, C.hurt + C.perMin2 * s.t / 60, 'wrm', h.x, h.y);
+}
 // Испытание «Кто кого перетянет»: `s.knt` {id, st, t s in that, x, y the puddle, a which way he is from it, b which way they are, A how far from it his end of the rope lets him go (theirs: 2 × half − A), L the ids of those on it, the first one
 // nearest the puddle, n heaves so far, m how many came, d what this heave is worth}. st: 'call' the rope falls and they run to it, 'rest' they catch their breath, 'cue' they draw it in, 'heave', 'sit' they have sat down, 'won' they slide into
 // the puddle, 'lie' they are in it, 'lost' he is, and they laugh. Each is held in `e.lasso` like one in a noose, so nothing else moves it, though a blow finds it: ph 'knt', m the bout's id, k what it does (0 at the rope, 1 runs to it, 3 slides in,
@@ -23729,6 +23812,7 @@ function loadRun(json) {
   // content can change between versions: drop what no longer exists, rebuild weapon stats
   s.enemies = s.enemies.filter(e => ENEMIES[e.type]);
   s.weapons = s.weapons.filter(w => WEAPONS[w.id]);
+  s.wrm = s.wrm || null; s.wrmT = s.wrmT ?? CONFIG.wrm.first; for (const k of ['wrmId', 'wrmFound', 'wrmLost', 'wrmRow', 'wrmBest', 'wrmK', 'wrmSinged', 'wrmHops', 'wrmHit', 'wrmKills', 'wrmGems', 'wrmMend', 'wrmHot', 'wrmIce', 'wrmSum']) s[k] = s[k] || 0;   // saves before «Холодно — горячо» (C404)
   s.knt = s.knt || null; s.kntT = s.kntT ?? CONFIG.knt.first; for (const k of ['kntId', 'kntN', 'kntWon', 'kntLost', 'kntFew', 'kntHeaves', 'kntSat', 'kntDown', 'kntWave', 'kntKills', 'kntMud', 'kntGems']) s[k] = s[k] || 0;   // saves before «Кто кого перетянет» (C395)
   s.cuf = s.cuf || null; s.cufT = s.cufT ?? CONFIG.cuf.first; s.cufK = s.cufK ?? -1; for (const k of ['cufId', 'cufN', 'cufWon', 'cufLost', 'cufBroke', 'cufBit', 'cufHits', 'cufBest', 'cufKills']) s[k] = s[k] || 0;   // saves before «Цу-е-фа» (C386)
   s.hdg = s.hdg || null; s.hdgT = s.hdgT ?? CONFIG.hedge.first; for (const k of ['hdgId', 'hdgN', 'hdgOut', 'hdgShut', 'hdgIn', 'hdgBest', 'hdgTorn', 'hdgKills', 'hdgTime']) s[k] = s[k] || 0;   // saves before «Живая изгородь» (C377)
@@ -23987,7 +24071,7 @@ function loadRun(json) {
 function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
-    wonTrials: s.won ? (s.challenges || []).length : 0, wonKnt: s.won && (s.challenges || []).includes('knt') ? 1 : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
+    wonTrials: s.won ? (s.challenges || []).length : 0, wonWrm: s.won && (s.challenges || []).includes('wrm') ? 1 : 0, wonKnt: s.won && (s.challenges || []).includes('knt') ? 1 : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
     seaBest: s.seaBest || 0, uzdBest: s.uzdBest || 0, zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, oxoBest: s.oxoBest || 0, rshClean: s.rshClean || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, slmBest: s.slmBest || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, kosBest: s.kosBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, trlBest: s.trlBest || 0, sphRight: s.sphRight || 0, ermBest: s.ermBest || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };

@@ -96,6 +96,7 @@ namespace Twilight.Core
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
                 * (s.sea != null ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
                 * (s.clewOn > 0 ? CONFIG.hero.clew.speed : 1)   // Клубок-путеводник: along the thread
+                * (T(s.wrmId) ? wrmPace(s) : 1)   // «Холодно — горячо»: stiff with cold, or light on his feet
                 * (s.kntMud > s.t ? CONFIG.knt.mud : 1)   // «Кто кого перетянет»: muddy to the ears
                 * (s.grief != null && s.grief.st == "neck" ? 1 - CONFIG.grief.slow : 1)   // «Горе верёвочкой»: on his neck
                 * (air ? CONFIG.props.mortar.speed : 1);
@@ -216,6 +217,7 @@ namespace Twilight.Core
             if (apartOn(s)) apartSystem(s, dt);   // «Душа нараспашку»
             if (griefOn(s)) griefSystem(s, dt);   // «Горе верёвочкой»
             if (s.chmP.Count > 0 || chasmOn(s)) chasmSystem(s, dt);   // «Пропасть за спиной»
+            if (s.wrm != null || wrmOn(s)) wrmSystem(s, dt);   // «Холодно — горячо»
             if ((s.knt != null || kntOn(s)) && !(s.freezeT > 0)) kntSystem(s, dt);   // «Кто кого перетянет»
             if (s.cuf != null || cufOn(s)) cufSystem(s, dt);   // «Цу-е-фа»
             if (s.hdg != null || hdgOn(s)) hdgSystem(s, dt);   // «Живая изгородь»
@@ -345,7 +347,7 @@ namespace Twilight.Core
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка
             if (s.fern != null || s.fernPots.Count > 0 || s.fernQ.Count > 0) fernSystem(s, dt);   // Цвет папоротника
             if (st.mark > 0 || !Undef(s.markId)) markSystem(s);
-            double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1) * slmArms(s);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
+            double wdt = dt * (s.drumT > 0 ? CONFIG.props.drum.rate : 1) * (s.lullOn ? CONFIG.omen.lull.rate : 1) * (s.numbT > 0 ? s.numbRate : 1) * (inMortar(s) ? CONFIG.props.mortar.arms : 1) * slmArms(s) * (T(s.wrmId) ? wrmArms(s) : 1);   // Боевой барабан and Затишье: the weapons' clocks run faster; numb hands, slower
             weaponSystem(s, wdt); if (s.uhvOvs.Count > 0) uhvOvens(s, wdt);   // Садись на лопату
             if (s.sklCuts.Count > 0) sklSlices(s, wdt);   // Яблочный рулет
             if (s.rshW.Count > 0) rshWonders(s, wdt);   // Чудеса в решете

@@ -52,6 +52,7 @@ console.log(`steps ${inputs.length}, t ${s.t.toFixed(2)}, foes ${s.enemies.lengt
   + (s.pavN ? `, pave: ${s.pavN} roads, to the end ${s.pavEnds}, moved aside ${s.pavParted}, struck ${s.pavHits}, on the road ${s.pavFollow}, felled ${s.pavKills}, most ${s.pavBest}, shots ${s.pavShots}` : '')
   + (s.bowN ? `, bow: ${s.bowN} shots, full ${s.bowFull}, at the gleam ${s.bowGold}, blows ${s.bowHits}, felled ${s.bowKills}, most ${s.bowBest}, back ${s.bowHome}` : '')
   + (s.grdThrows ? `, throws: ${s.grdThrows}, from the line ${s.grdSure}, figures ${s.grdFigs}, blows ${s.grdHits}, felled ${s.grdKills}, most ${s.grdBest}, shots ${s.grdShots}, crystals ${s.grdGems}` : '')
+  + (s.wrmId ? `, warm: ${s.wrmId} searches, found ${s.wrmFound}, late ${s.wrmLost}, row ${s.wrmBest}, singed ${s.wrmSinged}, jumped ${s.wrmHops}, struck ${s.wrmHit}, felled ${s.wrmKills}, crystals ${s.wrmGems}, health ${s.wrmMend.toFixed(1)}` : '')
   + (s.kntN ? `, tug: ${s.kntN} bouts, won ${s.kntWon}, lost ${s.kntLost}, broken ${s.kntFew}, heaves ${s.kntHeaves}, sat ${s.kntSat}, in the mud ${s.kntDown}, the wave threw ${s.kntWave}, felled ${s.kntKills}, crystals ${s.kntGems}` : '')
   + (s.cufN ? `, cuefa: ${s.cufN} rounds, won ${s.cufWon}, lost ${s.cufLost}, broken ${s.cufBroke}, bitten ${s.cufBit}, flicked ${s.cufHits} (most ${s.cufBest}), felled ${s.cufKills}` : '')
   + (s.hdgN ? `, hedges: ${s.hdgN}, out ${s.hdgOut}, closed on him ${s.hdgShut}, caught ${s.hdgIn} (most ${s.hdgBest}), torn ${s.hdgTorn}, felled ${s.hdgKills}` : '')

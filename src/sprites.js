@@ -4966,6 +4966,9 @@ const ICON_MAKERS = {
   iHedge: p => {   // Испытание «Живая изгородь»: a corner of the maze, a way through it, a rose
     const G = ['3333333333333333', '3565565665565653', '3444444444444443', '3553333333333553', '3543.......3.543', '3553.22....3.553', '3543222133.3.543', '3553221133.33553', '3543.111.3.35653', '3553..43.3.34443', '3543..43.3.33333', '3553.333.3......', '3543.353.3...7..', '3553.343.33.77.3', '3565565656377773', '3333333333337733'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#96142e', 2: '#ff5a6e', 3: '#0c1c14', 4: '#1d5a30', 5: '#2f8a3e', 6: '#a4dc6a', 7: '#ffd86a' }[r[x]]); }); },
+  iWrm: p => {   // Испытание «Холодно — горячо»: half a snowflake, half a flame
+    const G = ['.......|......1.', '...1...|.....12.', '.1.1.1.|....1321', '..111..|.1..1321', '...1...|121.1331', '.1.1..1|13213431', '..1111.|13314431', '1111111|13444431', '..1111.|13455431', '.1.1..1|13455431', '...1...|13455431', '..111..|.1355431', '.1.1.1.|.1345531', '...1...|..134331', '.......|...1111.', '.......|........'];
+    G.forEach((r, y) => { const [a, b] = r.split('|'); for (let x = 0; x < 7; x++) if (a[x] === '1') PF.px(p, x, y, y < 7 ? '#eaf8ff' : '#8ad0ff'); for (let x = 0; x < 8; x++) if (b[x] !== '.') PF.px(p, 8 + x, y, { 1: '#7a1410', 2: '#e0401c', 3: '#ff6a1e', 4: '#ffb02e', 5: '#fff2a0' }[b[x]]); }); },
   iKnt: p => {   // Испытание «Кто кого перетянет»: a rope with a red rag on it over a puddle
     const G = ['................', '................', '..1.........1...', '.121.......121..', '12321.....12321.', '1232211111122321', '.122323232323221', '..11122454222111', '.....11444411...', '......144551....', '......15441.....', '...666616616666.', '.66777711777776.', '6777887777788776', '.66777777777766.', '...6666666666...'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#2a1608', 2: '#c89858', 3: '#f2d8a0', 4: '#f03a30', 5: '#ff8a70', 6: '#24140c', 7: '#6e4826', 8: '#c89c62' }[r[x]]); }); },
@@ -12398,6 +12401,47 @@ function mkKntword(f) {   // on a plate: pale while they draw it in, red as they
   let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; }
   return PF.outline(p);
 }
+// Испытание «Холодно — горячо»: `wrmstone`, the glowing stone: 0–3 hot, breathing, 4 going out, 5 cold and rimed; `wrmgauge`, the glass by his side: how warm (0–11) + 12 × (0 steady, 1 warmer, 2 colder); `wrmword`, what the voice says; `wrmflake`, a snowflake
+const WRM_HOT = ['#4a0a10', '#8e1414', '#d03418', '#ff6a1e', '#ffa63a', '#ffdc6a', '#fffbe0'], WRM_ICE = ['#1c2644', '#34446e', '#54689a', '#7c94c0', '#a8c0e0', '#d4e6f8', '#ffffff'];
+const WRM_COL = ['#3a6cff', '#4a9cff', '#7cd4ff', '#ffe27a', '#ffb02e', '#ff7420', '#ff3418'];
+function mkWrmstone(f) {
+  const p = PF.create(24, 24), R = [9.2, 8, 9.6, 8.4, 9, 7.8, 9.4, 8.6], A = f < 4 ? WRM_HOT : f === 4 ? WRM_HOT.map((c, i) => PF.mix(c, WRM_ICE[i], 0.6)) : WRM_ICE, T = [3, 2, 1, 1, 2, 4, 5, 4];
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+    const u = x + 0.5 - 12, v = y + 0.5 - 12, r = Math.hypot(u, v), a = (Math.atan2(v, u) / (Math.PI * 2) + 1) % 1 * 8, i = Math.floor(a), k = a - i, e = (R[i] + (R[(i + 1) % 8] - R[i]) * k) * (1 - 0.06 * Math.sin(k * Math.PI));
+    if (r > e) continue;
+    const edge = k < 0.07 && r > e * 0.42 || Math.abs(r - e * 0.46) < 0.5; let t = r < e * 0.46 ? 5 : T[i]; if (edge) t++; if (f < 4 && (i + f * 2) % 8 < 2) t++; if (f === 5 && v < -4) t += 1;
+    PF.px(p, x, y, A[Math.max(0, Math.min(6, t))]);
+  }
+  if (f === 5) for (const [x, y] of [[10, 9], [11, 10], [11, 11], [12, 12], [12, 13], [13, 14], [10, 12], [9, 13], [14, 11], [15, 10]]) PF.px(p, x, y, WRM_ICE[0]);
+  return PF.outline(p);
+}
+function mkWrmgauge(f) {
+  const q = f % 12, tr = Math.floor(f / 12), p = PF.create(18, 36), c = WRM_COL[Math.round(q / 11 * 6)], hi = PF.mix(c, '#ffffff', 0.55), lo = PF.mix(c, '#140a2a', 0.35), top = 23 - Math.round(q / 11 * 18);
+  for (let y = 2; y < 26; y++) for (let x = 3; x < 10; x++) if (!((x === 3 || x === 9) && y < 4)) PF.px(p, x, y, x === 3 || x === 9 || y === 2 ? '#e8ecf8' : y >= top ? (x === 4 ? hi : x === 8 ? lo : c) : '#2a2444');
+  for (let y = 23; y < 34; y++) for (let x = 0; x < 13; x++) { const r = Math.hypot(x + 0.5 - 6.5, y + 0.5 - 28.5); if (r < 5.4) PF.px(p, x, y, r > 4.4 ? '#e8ecf8' : x < 6 && y < 28 ? hi : y > 30 ? lo : c); }
+  for (let y = 23; y < 26; y++) for (let x = 4; x < 9; x++) PF.px(p, x, y, x === 4 ? hi : x === 8 ? lo : c);
+  for (let i = 0; i < 4; i++) PF.px(p, 8, 6 + i * 4, '#ffffff');
+  if (tr) for (let i = 0; i < 4; i++) for (let j = -i; j <= i; j++) { const y = tr === 1 ? 7 + i : 20 - i; if (14 + j > 10 && 14 + j < 18) PF.px(p, 14 + j, y, tr === 1 ? '#ffb02e' : '#7cd4ff'); }
+  return PF.outline(p);
+}
+const WRM_ABC = { М: ['1...1', '11.11', '1.1.1', '1...1', '1...1', '1...1', '1...1'], О: KNT_ABC.О, Р: KNT_ABC.Р, З: KNT_ABC.З, '!': KNT_ABC['!'], Х: KNT_ABC.Х, И: KNT_ABC.И, А: KNT_ABC.А, Л: ['..111', '.1..1', '.1..1', '.1..1', '.1..1', '.1..1', '1...1'], Д: ['..11.', '.1.1.', '.1.1.', '.1.1.', '.1.1.', '11111', '1...1'],
+  Н: ['1...1', '1...1', '1...1', '11111', '1...1', '1...1', '1...1'], Т: ['11111', '..1..', '..1..', '..1..', '..1..', '..1..', '..1..'], Е: ['11111', '1....', '1....', '1111.', '1....', '1....', '11111'], Ё: ['1.1.1', '.....', '11111', '1....', '1111.', '1....', '11111'], П: ['11111', '1...1', '1...1', '1...1', '1...1', '1...1', '1...1'],
+  Г: ['11111', '1....', '1....', '1....', '1....', '1....', '1....'], Я: ['.1111', '1...1', '1...1', '.1111', '..1.1', '.1..1', '1...1'], Ч: ['1...1', '1...1', '1...1', '.1111', '....1', '....1', '....1'], Ж: ['1..1..1', '1..1..1', '.1.1.1.', '..111..', '.1.1.1.', '1..1..1', '1..1..1'], К: ['1...1', '1..1.', '1.1..', '11...', '1.1..', '1..1.', '1...1'],
+  Щ: ['1.1.1.', '1.1.1.', '1.1.1.', '1.1.1.', '1.1.1.', '111111', '.....1'], Ш: ['1.1.1', '1.1.1', '1.1.1', '1.1.1', '1.1.1', '1.1.1', '11111'] };
+const WRM_SAY = ['МОРОЗ!', 'ХОЛОДНО', 'ТЕПЛЕЕ', 'ГОРЯЧО!', 'ЖАРКО!', 'ХОЛОДНЕЕ', 'ИЩИ!', 'НАШЁЛ!'], WRM_PLATE = [['#2438a8', '#a8d0ff', '#ffffff'], ['#3a78e0', '#a8d8ff', '#ffffff'], ['#ffd65a', '#fff6c8', '#6a3408'], ['#ff8a20', '#ffe08a', '#ffffff'], ['#e02a1a', '#ffb090', '#ffffff'], ['#9ad8ff', '#e8f8ff', '#16306a'], ['#fff6e0', '#e8a83a', '#4a2408'], ['#ffb02e', '#fffbe0', '#8a1a10']];
+function mkWrmword(f) {
+  const G = [...WRM_SAY[f]].map(c => WRM_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), [B, E, I] = WRM_PLATE[f], m = (w + 10) >> 1;
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) { const c = (x === 0 || x === w + 7) && (y === 0 || y === 12); if (!c) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B); }
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? E : B);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; }
+  return PF.outline(p);
+}
+function mkWrmflake(f) {
+  const p = PF.create(11, 11), c = f ? '#ffffff' : '#bfe6ff';
+  for (let i = -4; i <= 4; i++) { PF.px(p, 5 + i, 5, c); PF.px(p, 5, 5 + i, c); if (Math.abs(i) < 4) { PF.px(p, 5 + i, 5 + i, '#8ac4ff'); PF.px(p, 5 + i, 5 - i, '#8ac4ff'); } }
+  if (f) for (const [x, y] of [[4, 1], [6, 1], [4, 9], [6, 9], [1, 4], [1, 6], [9, 4], [9, 6]]) PF.px(p, x, y, '#dff2ff');
+  return p;
+}
 // Испытание «Цу-е-фа»: `cufsign`, a tag over a foe: stone, scissors, paper × 0 no matter, 1 he beats it, 2 it beats him, then (9–11) his own; `cufhand`, his own fist, V and palm; `cufflick`, the giant hand, his (0–2) or the dusk's (3–5): the middle
 // finger tucked under the thumb, strained, let go
 const CUF_G = [['.........', '...LLM...', '..LHLMMD.', '.LHLLMMD.', '.LLLMMDD.', 'LLMMMMDDD', 'LMMMDMMDD', 'DMDDDDDDK', '.DDDDDDK.'],
@@ -14099,6 +14143,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  wrmstone: { n: 6, make: mkWrmstone }, wrmgauge: { n: 36, make: mkWrmgauge }, wrmword: { n: 8, make: mkWrmword }, wrmflake: { n: 2, make: mkWrmflake },   // «Холодно — горячо»
   kntmud: { n: 4, make: mkKntmud }, kntrib: { n: 4, make: mkKntrib }, kntword: { n: 6, make: mkKntword },   // «Кто кого перетянет»
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»
   gspshawl: { n: 2, make: mkGspshawl }, gspcan: { n: 2, make: mkGspcan }, gspword: { n: 7, make: mkGspword }, gspmark: { n: 2, make: mkGspmark },   // Элита-сплетница
