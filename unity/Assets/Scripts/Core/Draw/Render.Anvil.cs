@@ -107,6 +107,29 @@ namespace Twilight.Core
         {
           var k = s.anv; var P = anvPose(k); if (k.st != "gone") light(X(k.x) + 6, Y(k.y) - 36, 40 + 26 * anvHeat(k), 0.5 + 0.4 * anvHeat(k)); light(X(k.hx), Y(k.hy) - P.up - 18, 44, 0.75 * P.a); if (k.prize != null) light(X(k.x), Y(k.y) + 20, 50, 0.9);
         }
+        static void nailHero(Game s, double sx, double sy)   // driven into the ash up to his waist; stars go round, and before he pops out he wriggles loose
+        {
+          var C = CONFIG.anvil.nail; var P = s.nail; var im = SP[heroSprite(s)][0]; double foot = Round(sy + im.h / 2.0) - 3, left = C.t - P.t, q = left < 0.3 ? 1 - left / 0.3 : 0,
+            sink = Round(im.h * 0.46 * Min(1, P.t / 0.05) - q * q * im.h * 0.14), x = Round(sx), bx = x + (q > 0 ? Round(Sin(P.t * 60) * 1.4) : 0), top = foot - im.h + 3 + sink;
+          pxEllipse(l, x, foot, 15, 6, "#140b10");
+          l.save(); l.beginPath(); l.rect(x - 40, foot - 90, 80, 92); l.clip(); l.drawImage(s.hero.facing < 0 ? im.f : im.n, Round(bx - im.w / 2.0), top); l.restore();
+          for (int i = 0; i < 11; i++) { double a = PI * i / 10, w = 3 + (i * 7) % 3; l.fillStyle = i % 3 == 0 ? "#8a7878" : i % 2 != 0 ? "#4a3c42" : "#63535a"; l.fillRect(Round(x + Cos(a) * 14 - w / 2), Round(foot + Sin(a) * 5 - w / 2 - (q > 0 ? Abs(Sin(P.t * 45 + i)) * 2 : 0)), w, w - 1); }   // clods heaped before him
+          for (int i = 0; i < 4; i++) { double a = s.t * 6 + i * PI / 2; l.fillStyle = i % 2 != 0 ? "#ffe06a" : "#fff6dc"; l.fillRect(Round(bx + Cos(a) * 12) - 1, Round(top - 2 + Sin(a) * 4), 3, 3); }
+        }
+        static void nailHole(Fx f, Func<double, double> X, Func<double, double> Y)   // the hole he leaves, filling up with ash
+        {
+          double t = f.t / f.life, x = Round(X(f.x)), y = Round(Y(f.y)), z = 1 - t * t; l.globalAlpha = Min(1, 3 * (1 - t));
+          pxEllipse(l, x, y, 13 * z + 2, 5 * z + 1, "#140b10"); for (int i = 0; i < 9; i++) { double a = PI * 2 * (i + hash(i, f.seed)) / 9, w = 2 + i % 3; l.fillStyle = i % 3 != 0 ? "#63535a" : "#8a7878"; l.fillRect(Round(x + Cos(a) * (15 * z + 2) - w / 2), Round(y + Sin(a) * (6 * z + 1) - w / 2), w, w - 1); }
+          l.globalAlpha = 1;
+        }
+        static void nailPop(Fx f, Func<double, double> X, Func<double, double> Y)   // out he comes: clods and a ring of ash
+        {
+          if (f.t >= 0.5) return;
+          double t = f.t / 0.5, e = 1 - (1 - t) * (1 - t), x = X(f.x), y = Y(f.y), R = CONFIG.anvil.nail.r * PPU;
+          l.globalAlpha = 0.7 * (1 - t); l.strokeStyle = "#d8c8b8"; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, R * e, R * e * 0.7, 0, 0, PI * 2); l.stroke();
+          for (int i = 0; i < 14; i++) { double a = PI * 2 * (i + hash(i, f.seed)) / 14, d = (14 + 30 * hash(i + 20, f.seed)) * e, w = 2 + Round(3 * (1 - t) * hash(i + 40, f.seed)); l.globalAlpha = Min(1, 2 * (1 - t)); l.fillStyle = i % 3 == 0 ? "#ffb060" : i % 2 != 0 ? "#4a3c42" : "#8a7878"; l.fillRect(Round(x + Cos(a) * d), Round(y + Sin(a) * d * 0.6 - (18 + 26 * hash(i + 60, f.seed)) * Sin(PI * t)), w, w); }
+          l.globalAlpha = 1;
+        }
         static void anvFx(Fx f, Func<double, double> X, Func<double, double> Y)
         {
           var C = CONFIG.anvil; double t = f.t / f.life, e = 1 - (1 - t) * (1 - t), cx = X(f.x), cy = Y(f.y), R = C.r * PPU;

@@ -1438,6 +1438,8 @@ namespace Twilight.Core
             sphFx(f, X, Y);
           } else if (f.type == "swnhit" || f.type == "swnpour" || f.type == "swnskin") {   // Царевна-лягушка
             swnFx(f, X, Y);
+          } else if (f.type == "anvhole") {
+            nailPop(f, X, Y);
           } else if (f.type == "anvhit") {   // Небесная кузня
             anvFx(f, X, Y);
           } else if (f.type == "sawslam" || f.type == "sawland" || f.type == "sawend") {   // Подкидная доска

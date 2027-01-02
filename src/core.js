@@ -218,7 +218,7 @@ function createGame(seed, opts = {}) {
     krsT: 1e9, krs: null, krsN: 0, krsPushed: 0, krsLaps: 0, krsDone: 0, krsLost: 0, krsHits: 0, krsKills: 0, krsRid: 0, krsBest: 0, krsRings: 0, krsAte: 0, krsTmp: 0, krsEased: 0,   // Карусель на льду: the next, the one now; how many came, those he pushed, whole turns, sledges let fly, those that sank unused, foes struck, felled, scooped up, most by one; bread rings eaten, health of them, till when wounds are lighter, harm spared
     sphT: 1e9, sph: null, sphN: 0, sphAsked: 0, sphRight: 0, sphWrong: 0, sphBored: 0, sphWhole: 0, sphSand: 0, sphStone: 0, sphBest: 0, sphOuch: 0,   // Каменный сфинкс: the next, the one now; how many came, riddles asked, answered right, wrong, those it gave up waiting for, visits with all of them right; foes turned to sand, to stone, most to sand at one answer, times its paw struck him
     swnT: 1e9, swn: null, swnLakes: [], swnFlocks: [], swnN: 0, swnTaken: 0, swnDone: 0, swnLost: 0, swnL: 0, swnR: 0, swnSoaked: 0, swnHits: 0, swnWet: 0, swnKills: 0, swnBest: 0, swnShots: 0, swnGifts: 0,   // Царевна-лягушка: the next, the one now, her lakes and flocks of swans; how many came, arrows picked up, brought, frogs gone without; lakes, flocks, foes in the water, under the swans, of those in the water, felled, most in one dance, shots beaten down, chests
-    anvT: 1e9, anv: null, anvN: 0, anvBlows: 0, anvForged: 0, anvDone: 0, anvLost: 0, anvHits: 0, anvKills: 0, anvBest: 0, anvHurt: 0, anvTmp: 0, anvEased: 0,   // Небесная кузня: the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
+    anvT: 1e9, anv: null, anvN: 0, anvBlows: 0, anvForged: 0, anvDone: 0, anvLost: 0, anvHits: 0, anvKills: 0, anvBest: 0, anvHurt: 0, anvTmp: 0, anvEased: 0, nail: null, anvNails: 0, anvPops: 0,   // Небесная кузня: the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
     sawT: 1e9, saw: null, sawN: 0, sawFlips: 0, sawThrown: 0, sawHits: 0, sawKills: 0, sawBest: 0, sawRich: 0, sawLost: 0, sawBored: 0,   // Подкидная доска: the next, the one now, how many fell, times it was slammed, foes thrown, foes they came down on, felled, most thrown at once, chests, those that fell apart, foes who got tired of sitting
     samT: 1e9, samovar: null, samN: 0, samCones: 0, samBoils: 0, samCold: 0, samHits: 0, samKills: 0, samBest: 0, samShots: 0, samTeas: 0, briskT: 0,   // Самовар: the next, the one now, how many stood, cones thrown in, boiled, gone cold, foes scalded, felled by steam, most by one, shots blown away, teas drunk; how long the tea still quickens him
     sundewT: 1e9, sundew: null, dewN: 0, dewEaten: 0, dewBites: 0, dewHits: 0, dewBlooms: 0, dewWithers: 0, dewXp: 0,   // Росянка: the next, the one now, how many unfolded, foes eaten, elites bitten, times it stung the hero, bloomed, withered, crystals' worth given back
@@ -619,14 +619,16 @@ function stepGame(s, dt, input) {
   const under = !!(s.shaft && s.shaft.ride);   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
   const down = !!s.chmIn;   // «Пропасть за спиной»: at the bottom, or leaping out (carried along in chasmSystem)
   const swing = kchOn(s);   // Качели: on the plank
-  if (input.dash && !riding && !under && !down && !s.swap && !swing) dashHero(s, ix, iy);
+  const nailed = !!s.nail && nailStep(s, h, ix, iy, !!input.dash, dt);   // Небесная кузня: in the ash like a nail; the stick and the dash pull him out
+  if (input.dash && !riding && !under && !down && !s.swap && !swing && !nailed) dashHero(s, ix, iy);
   if (h.dashT > 0) h.tumT = 0;
   if (h.dashT > 0 && s.latchN) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
   if (h.snareT > 0) {   // held by a Корнехват's roots: a dash tears free
     if (h.dashT > 0) { h.snareT = 0; s.events.push('unroot'); addFx(s, { type: 'puff', x: h.x, y: h.y + 8, r: 6, t: 0, life: 0.4 }); }
     else h.snareT -= dt;
   }
-  if (riding) sailMove(s, h, ix, iy, dt);
+  if (nailed) { if (grip) h.vx = h.vy = h.slip = 0; }
+  else if (riding) sailMove(s, h, ix, iy, dt);
   else if (swing) { kchRide(s, h, ix, iy, !!input.dash, dt); if (grip) h.vx = h.vy = h.slip = 0; }
   else if (under || down) { if (grip) h.vx = h.vy = h.slip = 0; }
   else if (puller) {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
@@ -7489,6 +7491,26 @@ function anvSystem(s, dt) {
   k.bt = 0; k.lock = false; k.at = 0;
   anvBlow(s, k);
 }
+function nailFree(s) { return !(s.hero.dashT > 0) && !s.swap && !s.gild && !jstOn(s) && !uzdOn(s) && mortarFree(s); }   // on his own two feet
+function nailStep(s, h, ix, iy, dash, dt) {   // in the ash up to his waist; true while it holds him
+  const C = CONFIG.anvil.nail, P = s.nail;
+  if (h.fly || h.hp <= 0 || s.over || !nailFree(s)) { s.nail = null; return false; }
+  P.t += dt; h.x = P.x; h.y = P.y; h.vx = h.vy = 0; h.slip = 0;
+  if (P.t < (dash ? C.least : C.t)) return true;
+  const l = Math.hypot(ix, iy), go = l > 0.1;   // out he pops
+  s.nail = null; s.anvPops++;
+  h.dashX = go ? ix / l : h.facing || 1; h.dashY = go ? iy / l : 0; h.dashT = C.air; h.fly = { v: go ? C.len / C.air : 0, t0: s.t, air: C.air };
+  h.iframes = Math.max(h.iframes, C.air + C.safe); h.snareT = 0; h.pullT = 0;
+  if (Math.abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+  const near = []; forEnemiesNear(s, h.x, h.y, C.r + 14, e => { if (smanPrey(e) && !e.blink && !e.boss) near.push(e); });
+  for (const e of near) {
+    const dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy) || 1, m = e.elite ? 0.5 : 1; if (d >= C.r + e.r * 0.5) continue;
+    e.kbx += dx / d * C.push * m; e.kby += dy / d * C.push * m; e.dazeT = Math.max(e.dazeT || 0, C.daze * m);
+  }
+  addFx(s, { type: 'anvhole', x: h.x, y: h.y + CONFIG.bog.foot, seed: bogHash(s.bogSeed, 7400, s.anvPops), t: 0, life: 4 });
+  s.events.push('anvpop');
+  return true;
+}
 function anvBlow(s, k) {   // down it comes
   const C = CONFIG.anvil, h = s.hero, foot = CONFIG.bog.foot, x = k.hx, y = k.hy, thanks = k.st === 'thanks', good = !thanks && anvIn(k.x, k.y, x, y, C.near), L = [], src = s.dmgSrc, k0 = s.kills;
   k.lx = x; k.ly = y; k.good = good; s.anvBlows++; s.dmgSrc = null;   // not a weapon: stays out of the damage report
@@ -7509,7 +7531,10 @@ function anvBlow(s, k) {   // down it comes
   }
   s.dmgSrc = src; s.anvHits += n; s.anvBest = Math.max(s.anvBest, n); s.anvKills += s.kills - k0; k.kills += s.kills - k0;
   const near = (cx, cy, R) => h.hp > 0 && !s.over && !h.fly && anvIn(cx, cy, h.x, h.y + foot, R);
-  if (!thanks && near(x, y, C.r + h.r * 0.4) && h.iframes <= 0) { s.anvHurt++; hurtHero(s, C.hurt, 'anvil', x, y - 20); }
+  if (!thanks && near(x, y, C.r + h.r * 0.4) && h.iframes <= 0) {
+    s.anvHurt++;
+    if (hurtHero(s, C.hurt, 'anvil', x, y - 20) !== false && h.hp > 0 && !s.over && !s.nail && nailFree(s)) { s.nail = { t: 0, x: h.x, y: h.y }; s.anvNails++; h.iframes = Math.max(h.iframes, C.nail.t + 0.1); s.events.push('anvnail'); }
+  }
   else if (good && near(k.x, k.y, C.ring)) h.iframes = Math.max(h.iframes, C.safe);
   if (good && near(k.x, k.y, C.ring)) s.anvTmp = s.t + C.temper;
   addFx(s, { type: 'anvhit', x, y, n, v: thanks ? 2 : good ? 1 : 0, ax: k.x, ay: k.y, seed: bogHash(s.bogSeed, 7300 + k.n, s.anvBlows), t: 0, life: good ? 0.8 : 0.5 });
@@ -25404,7 +25429,7 @@ function loadRun(json) {
   s.krsT = s.krsT ?? (MAPS[s.mapId].carousel ? s.t + 30 : 1e9); s.krs = s.krs || null; for (const k of ['krsN', 'krsPushed', 'krsLaps', 'krsDone', 'krsLost', 'krsHits', 'krsKills', 'krsRid', 'krsBest', 'krsRings', 'krsAte', 'krsTmp', 'krsEased']) s[k] = s[k] || 0;   // before Карусель на льду (C378)
   s.sphT = s.sphT ?? (MAPS[s.mapId].sphinx ? s.t + 30 : 1e9); s.sph = s.sph || null; for (const k of ['sphN', 'sphAsked', 'sphRight', 'sphWrong', 'sphBored', 'sphWhole', 'sphSand', 'sphStone', 'sphBest', 'sphOuch']) s[k] = s[k] || 0;   // and before the sphinx (C369)
   s.swnT = s.swnT ?? (MAPS[s.mapId].swans ? s.t + 30 : 1e9); s.swn = s.swn || null; s.swnLakes = s.swnLakes || []; s.swnFlocks = s.swnFlocks || []; for (const k of ['swnN', 'swnTaken', 'swnDone', 'swnLost', 'swnL', 'swnR', 'swnSoaked', 'swnHits', 'swnWet', 'swnKills', 'swnBest', 'swnShots', 'swnGifts']) s[k] = s[k] || 0;   // and before the frog tsarevna (C360)
-  s.anvT = s.anvT ?? (MAPS[s.mapId].anvil ? s.t + 30 : 1e9); s.anv = s.anv || null; for (const k of ['anvN', 'anvBlows', 'anvForged', 'anvDone', 'anvLost', 'anvHits', 'anvKills', 'anvBest', 'anvHurt', 'anvTmp', 'anvEased']) s[k] = s[k] || 0;   // and before the sky forge (C351)
+  s.anvT = s.anvT ?? (MAPS[s.mapId].anvil ? s.t + 30 : 1e9); s.anv = s.anv || null; s.nail = s.nail || null; for (const k of ['anvNails', 'anvPops', 'anvN', 'anvBlows', 'anvForged', 'anvDone', 'anvLost', 'anvHits', 'anvKills', 'anvBest', 'anvHurt', 'anvTmp', 'anvEased']) s[k] = s[k] || 0;   // and before the sky forge (C351)
   s.drakeT = s.drakeT ?? (MAPS[s.mapId].drake ? s.t + 30 : 1e9); s.drake = s.drake || null; for (const k of ['drakeN', 'drakeTaken', 'drakeLost', 'drakeHatched', 'drakeWarm', 'drakeGulps', 'drakeBlows', 'drakeHits', 'drakeKills', 'drakeBest', 'drakeSips']) s[k] = s[k] || 0;   // and before the dragon's egg (C288)
   s.sundewT = s.sundewT ?? (MAPS[s.mapId].sundew ? s.t + 30 : 1e9); s.sundew = s.sundew || null; for (const k of ['dewN', 'dewEaten', 'dewBites', 'dewHits', 'dewBlooms', 'dewWithers', 'dewXp']) s[k] = s[k] || 0;   // and before the sundew (C278)
   s.organT = s.organT ?? (MAPS[s.mapId].organ ? s.t + 30 : 1e9); s.organ = s.organ || null; for (const k of ['organN', 'organNotes', 'organMiss', 'organBest', 'organHits', 'organKills', 'organRich', 'organFull', 'organLost']) s[k] = s[k] || 0;   // and before the crystal organ (C333)

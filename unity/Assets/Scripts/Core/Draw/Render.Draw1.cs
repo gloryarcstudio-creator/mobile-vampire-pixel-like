@@ -1542,6 +1542,7 @@ namespace Twilight.Core
         if (s.bkh != null) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
         if (s.sman != null) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
         if (s.drake != null) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
+        if (T(s.anvPops)) foreach (var f in s.fx) if (f.type == "anvhole") nailHole(f, X, Y);   // Небесная кузня: where he was driven in
         if (s.anv != null) anvGround(s, X, Y);   // Небесная кузня: the hammer's shadow, where it will strike
         if (s.saw != null) sawGround(s, X, Y);   // Подкидная доска: its shadow, where to tread
         if (s.samovar != null) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes

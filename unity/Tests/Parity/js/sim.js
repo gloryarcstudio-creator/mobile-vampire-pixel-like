@@ -85,6 +85,7 @@ function botDash(s) {
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
 const TO_STOVE = process.argv.some(a => a.includes('find:emelya'));
+const TO_NAIL = process.argv.includes('--to-nail');
 const TO_SWAT = process.argv.some(a => a.includes('find:swatter'));
 function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo, toRod, toPhoto) {
   const h = s.hero;
@@ -318,6 +319,9 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.muh && !h.fly && s.muh.id % 4 !== 2 && s.muh.left < 14) {   // Мухобойка: of four flies he baits the first and leaps out once the shadow stands, goes on his way with the second, is the pancake with the third, and baits the fourth every other time
     const P = s.muh, D = P.bait && P.st === 'sit' && P.t > 0.5 || P.st === 'down', odd = P.id % 4 === 0 && P.n % 2; if (!odd) { if (P.id % 4 === 3) { if (P.st !== 'down') return { x: 0, y: 0 }; } else if (!D) return { x: 0, y: 0 }; else return { x: P.n % 2 ? 1 : -0.6, y: P.n % 2 ? 0 : 0.8 }; }
   }
+  if (TO_NAIL && s.nail && s.anvNails % 4 !== 0) return s.anvNails % 4 === 1 ? { x: -0.7, y: 0.5 } : s.anvNails % 4 === 2 ? { x: 1, y: 0, dash: s.nail.t > 0.4 } : { x: 0, y: -1, dash: true };   // in the ash like a nail: he waits for it, pulls with the dash late, or at once; every fourth time no stick
+  if (TO_NAIL && s.nail) return { x: 0, y: 0 };
+  if (TO_NAIL && !h.fly && s.anv && s.anv.st === 'up' && s.anv.lock && s.anvBlows % 5 !== 4) return { x: 0, y: 0 };   // stands under the hammer, four blows of five
   if (!h.fly && !s.muh && TO_SWAT) {   // with the swatter in every lantern: to it, or through the lantern
     let b = null, bd = 220; for (const p of [...s.pickups.filter(q => q.kind === 'swatter'), ...s.props]) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };

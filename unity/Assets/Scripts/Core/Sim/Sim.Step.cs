@@ -125,7 +125,8 @@ namespace Twilight.Core
             bool under = s.shaft != null && s.shaft.ride != null;   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
             bool down = s.chmIn != null;   // «Пропасть за спиной»: at the bottom, or leaping out (carried along in chasmSystem)
             bool swing = kchOn(s);   // Качели: on the plank
-            if (input.dash && !riding && !under && !down && s.swap == null && !swing) dashHero(s, ix, iy);
+            bool nailed = s.nail != null && nailStep(s, h, ix, iy, input.dash, dt);   // Небесная кузня: in the ash like a nail; the stick and the dash pull him out
+            if (input.dash && !riding && !under && !down && s.swap == null && !swing && !nailed) dashHero(s, ix, iy);
             if (h.dashT > 0) h.tumT = 0;
             if (h.dashT > 0 && T(s.latchN)) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
             if (h.snareT > 0)
@@ -133,7 +134,8 @@ namespace Twilight.Core
                 if (h.dashT > 0) { h.snareT = 0; s.events.Add("unroot"); addFx(s, new Fx { type = "puff", x = h.x, y = h.y + 8, r = 6, t = 0, life = 0.4 }); }
                 else h.snareT -= dt;
             }
-            if (riding) sailMove(s, h, ix, iy, dt);
+            if (nailed) { if (T(grip)) h.vx = h.vy = h.slip = 0; }
+            else if (riding) sailMove(s, h, ix, iy, dt);
             else if (swing) { kchRide(s, h, ix, iy, input.dash, dt); if (T(grip)) h.vx = h.vy = h.slip = 0; }
             else if (under || down) { if (T(grip)) h.vx = h.vy = h.slip = 0; }
             else if (puller != null)

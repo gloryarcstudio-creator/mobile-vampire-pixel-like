@@ -67,6 +67,27 @@ namespace Twilight.Core
           k.bt = 0; k.@lock = false; k.at = 0;
           anvBlow(s, k);
         }
+        static bool nailFree(Game s) => !(s.hero.dashT > 0) && s.swap == null && s.gild == null && !jstOn(s) && !uzdOn(s) && mortarFree(s);   // on his own two feet
+        static bool nailStep(Game s, Hero h, double ix, double iy, bool dash, double dt)
+        {   // in the ash up to his waist; true while it holds him
+          var C = CONFIG.anvil.nail; var P = s.nail;
+          if (h.fly != null || h.hp <= 0 || s.over || !nailFree(s)) { s.nail = null; return false; }
+          P.t += dt; h.x = P.x; h.y = P.y; h.vx = h.vy = 0; h.slip = 0;
+          if (P.t < (dash ? C.least : C.t)) return true;
+          double l = Hypot(ix, iy); bool go = l > 0.1;   // out he pops
+          s.nail = null; s.anvPops++;
+          h.dashX = go ? ix / l : T(h.facing) ? h.facing : 1; h.dashY = go ? iy / l : 0; h.dashT = C.air; h.fly = new HeroFly { v = go ? C.len / C.air : 0, t0 = s.t, air = C.air };
+          h.iframes = Max(h.iframes, C.air + C.safe); h.snareT = 0; h.pullT = 0;
+          if (Abs(h.dashX) > 0.1) h.facing = h.dashX > 0 ? 1 : -1;
+          var near = new List<Foe>(); forEnemiesNear(s, h.x, h.y, C.r + 14, e => { if (smanPrey(e) && e.blink == null && !e.boss) near.Add(e); });
+          foreach (var e in near) {
+            double dx = e.x - h.x, dy = e.y - h.y, d = Hypot(dx, dy); if (d == 0) d = 1; double m = e.elite ? 0.5 : 1; if (d >= C.r + e.r * 0.5) continue;
+            e.kbx += dx / d * C.push * m; e.kby += dy / d * C.push * m; e.dazeT = Max(Or(e.dazeT, 0), C.daze * m);
+          }
+          addFx(s, new Fx { type = "anvhole", x = h.x, y = h.y + CONFIG.bog.foot, seed = bogHash(s.bogSeed, 7400, s.anvPops), t = 0, life = 4 });
+          s.events.Add("anvpop");
+          return true;
+        }
         static void anvBlow(Game s, Anvil k)
         {   // down it comes
           var C = CONFIG.anvil; var h = s.hero; double foot = CONFIG.bog.foot, x = k.hx, y = k.hy; bool thanks = k.st == "thanks", good = !thanks && anvIn(k.x, k.y, x, y, C.near); var L = new List<Foe>(); var src = s.dmgSrc; double k0 = s.kills;
@@ -88,7 +109,10 @@ namespace Twilight.Core
           }
           s.dmgSrc = src; s.anvHits += n; s.anvBest = Max(s.anvBest, n); s.anvKills += s.kills - k0; k.kills += s.kills - k0;
           bool near(double cx, double cy, double R) => h.hp > 0 && !s.over && h.fly == null && anvIn(cx, cy, h.x, h.y + foot, R);
-          if (!thanks && near(x, y, C.r + h.r * 0.4) && h.iframes <= 0) { s.anvHurt++; hurtHero(s, C.hurt, "anvil", x, y - 20); }
+          if (!thanks && near(x, y, C.r + h.r * 0.4) && h.iframes <= 0) {
+            s.anvHurt++;
+            if (hurtHero(s, C.hurt, "anvil", x, y - 20) && h.hp > 0 && !s.over && s.nail == null && nailFree(s)) { s.nail = new Nail { t = 0, x = h.x, y = h.y }; s.anvNails++; h.iframes = Max(h.iframes, C.nail.t + 0.1); s.events.Add("anvnail"); }
+          }
           else if (good && near(k.x, k.y, C.ring)) h.iframes = Max(h.iframes, C.safe);
           if (good && near(k.x, k.y, C.ring)) s.anvTmp = s.t + C.temper;
           addFx(s, new Fx { type = "anvhit", x = x, y = y, n = n, v = thanks ? 2 : good ? 1 : 0, ax = k.x, ay = k.y, seed = bogHash(s.bogSeed, 7300 + k.n, s.anvBlows), t = 0, life = good ? 0.8 : 0.5 });

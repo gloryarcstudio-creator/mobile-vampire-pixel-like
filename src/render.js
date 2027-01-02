@@ -8704,6 +8704,26 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     for (let i = 0; i < 6; i++) { const q = (s.t * 0.9 + hash(i, 5)) % 1, x = sx + (hash(i, 7) - 0.5) * 20; l.globalAlpha = (1 - q) * k; l.fillStyle = i % 3 ? '#ffb648' : '#fff0b0'; l.fillRect(Math.round(x + Math.sin(q * 6 + i) * 2), Math.round(sy + 10 - q * 26), 1, 1 + i % 2); }
     l.globalAlpha = 1;
   }
+  function nailHero(s, sx, sy) {   // Небесная кузня: driven into the ash up to his waist; stars go round, and before he pops out he wriggles loose
+    const C = CONFIG.anvil.nail, P = s.nail, im = SP[heroSprite(s)][0], foot = Math.round(sy + im.h / 2) - 3, left = C.t - P.t, q = left < 0.3 ? 1 - left / 0.3 : 0,
+      sink = Math.round(im.h * 0.46 * Math.min(1, P.t / 0.05) - q * q * im.h * 0.14), x = Math.round(sx), bx = x + (q > 0 ? Math.round(Math.sin(P.t * 60) * 1.4) : 0), top = foot - im.h + 3 + sink;
+    pxEllipse(l, x, foot, 15, 6, '#140b10');
+    l.save(); l.beginPath(); l.rect(x - 40, foot - 90, 80, 92); l.clip(); l.drawImage(s.hero.facing < 0 ? im.f : im.n, Math.round(bx - im.w / 2), top); l.restore();
+    for (let i = 0; i < 11; i++) { const a = Math.PI * i / 10, w = 3 + (i * 7) % 3; l.fillStyle = i % 3 === 0 ? '#8a7878' : i % 2 ? '#4a3c42' : '#63535a'; l.fillRect(Math.round(x + Math.cos(a) * 14 - w / 2), Math.round(foot + Math.sin(a) * 5 - w / 2 - (q > 0 ? Math.abs(Math.sin(P.t * 45 + i)) * 2 : 0)), w, w - 1); }   // clods heaped before him
+    for (let i = 0; i < 4; i++) { const a = s.t * 6 + i * Math.PI / 2; l.fillStyle = i % 2 ? '#ffe06a' : '#fff6dc'; l.fillRect(Math.round(bx + Math.cos(a) * 12) - 1, Math.round(top - 2 + Math.sin(a) * 4), 3, 3); }
+  }
+  function nailHole(f, X, Y) {   // the hole he leaves, filling up with ash
+    const t = f.t / f.life, x = Math.round(X(f.x)), y = Math.round(Y(f.y)), z = 1 - t * t; l.globalAlpha = Math.min(1, 3 * (1 - t));
+    pxEllipse(l, x, y, 13 * z + 2, 5 * z + 1, '#140b10'); for (let i = 0; i < 9; i++) { const a = Math.PI * 2 * (i + hash(i, f.seed)) / 9, w = 2 + i % 3; l.fillStyle = i % 3 ? '#63535a' : '#8a7878'; l.fillRect(Math.round(x + Math.cos(a) * (15 * z + 2) - w / 2), Math.round(y + Math.sin(a) * (6 * z + 1) - w / 2), w, w - 1); }
+    l.globalAlpha = 1;
+  }
+  function nailPop(f, X, Y) {   // out he comes: clods and a ring of ash
+    if (f.t >= 0.5) return;
+    const t = f.t / 0.5, e = 1 - (1 - t) * (1 - t), x = X(f.x), y = Y(f.y), R = CONFIG.anvil.nail.r * PPU;
+    l.globalAlpha = 0.7 * (1 - t); l.strokeStyle = '#d8c8b8'; l.lineWidth = 3; l.beginPath(); l.ellipse(x, y, R * e, R * e * 0.7, 0, 0, Math.PI * 2); l.stroke();
+    for (let i = 0; i < 14; i++) { const a = Math.PI * 2 * (i + hash(i, f.seed)) / 14, d = (14 + 30 * hash(i + 20, f.seed)) * e, w = 2 + Math.round(3 * (1 - t) * hash(i + 40, f.seed)); l.globalAlpha = Math.min(1, 2 * (1 - t)); l.fillStyle = i % 3 === 0 ? '#ffb060' : i % 2 ? '#4a3c42' : '#8a7878'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.6 - (18 + 26 * hash(i + 60, f.seed)) * Math.sin(Math.PI * t)), w, w); }
+    l.globalAlpha = 1;
+  }
   function anvFx(f, X, Y) {
     const C = CONFIG.anvil, t = f.t / f.life, e = 1 - (1 - t) * (1 - t), cx = X(f.x), cy = Y(f.y), R = C.r * PPU;
     l.globalAlpha = 0.8 * (1 - t); l.strokeStyle = '#1a0c10'; l.lineWidth = 2;   // the ground cracks under it
@@ -16251,6 +16271,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.bkh) bkhGround(s, X, Y);   // Бархан: the dune, its crest, the sand on its way down
     if (s.sman) smanGround(s, X, Y);   // Снеговик: the furrow behind the ball, the ring round it
     if (s.drake) drakeGround(s, X, Y);   // Драконье яйцо: its nest's ring, the dragon's shadow
+    if (s.anvPops) for (const f of s.fx) if (f.type === 'anvhole') nailHole(f, X, Y);   // Небесная кузня: where he was driven in
     if (s.anv) anvGround(s, X, Y);   // Небесная кузня: the hammer's shadow, where it will strike
     if (s.saw) sawGround(s, X, Y);   // Подкидная доска: its shadow, where to tread
     if (s.samovar) samGround(s, X, Y);   // Самовар: the cones round it, how far its steam goes
@@ -16580,6 +16601,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (s.gild) { gildSnake(s, X, Y); continue; }   // Змеёвка: a little snake for a moment
         if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); continue; }   // Элита-несмеяна: skidding through her tears
         if (kchOn(s) && !s.over) { kchHero(s, X, Y); continue; }   // Качели: on the plank
+        if (s.nail && !s.over && !h.fly) { nailHero(s, sx, sy); continue; }   // Небесная кузня: in the ash like a nail
         if (s.muhFlat > 0 && !s.over && !h.fly) continue;   // Мухобойка: he is the pancake, drawn over the others (muhHero)
         if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
           const im = SP[heroSprite(s)][4];
@@ -20536,6 +20558,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         l.globalAlpha = 1;
       } else if (f.type === 'swnhit' || f.type === 'swnpour' || f.type === 'swnskin') swnFx(f, X, Y);   // Царевна-лягушка
       else if (f.type === 'sphsand' || f.type === 'sphgaze' || f.type === 'sphslam') sphFx(f, X, Y);   // Каменный сфинкс
+      else if (f.type === 'anvhole') nailPop(f, X, Y);
       else if (f.type === 'anvhit') anvFx(f, X, Y);   // Небесная кузня
       else if (f.type === 'sawslam' || f.type === 'sawland' || f.type === 'sawend') sawFx(f, X, Y);   // Подкидная доска
       else if (f.type === 'samfuel') {   // Самовар: a cone goes down the pipe: sparks shoot up out of it

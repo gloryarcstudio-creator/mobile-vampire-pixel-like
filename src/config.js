@@ -1399,7 +1399,9 @@ const CONFIG = {
   // Пепельная пустошь: Небесная кузня. Every `every` s (from `first`) an anvil comes up out of the ash `dist` from the hero (ahead of
   // him if he walks) over `rise` s, a white-hot blank on it, and out of a cloud a hammer hangs over the field. Its shadow runs
   // after the hero's feet at `follow` a second; `warn` s before each blow it stands still, and every `beat` s (the first `come` s
-  // later) the hammer comes down there: the hero is struck for `hurt`, every foe within `r` (an ellipse `squash` as deep as
+  // later) the hammer comes down there: the hero is struck for `hurt` and driven into the ash up to his waist like a nail (`nail`: for `t` s
+  // he cannot stir and nothing hurts him; then, or at a dash but not before `least`, he pops out and flies `len` the way of the stick (none: straight up) in `air` s,
+  // safe for `safe` s more, and the foes within `r` of the hole are thrown back (`push`) and dazed (`daze`)); every foe within `r` (an ellipse `squash` as deep as
   // wide) loses `foe` of its greatest health, an elite `elite`, a guardian `boss`, and lies dazed `daze` s. For `lift` s after a blow it
   // does not move. A blow within `near` of the anvil forges the iron: the clang throws every foe within `ring` back (`push`) and stuns it for
   // `stun` s, keeps the hero there safe for `safe` s and tempers him: for `temper` s his wounds are lighter by `soft`. `need` such blows while the iron is hot (`hot` s) make a key: a chest comes up
@@ -1408,7 +1410,7 @@ const CONFIG = {
   // `last` of its health. The iron gone cold, hammer and anvil are gone (`fade` s). The anvil is solid, `body` round. Placed by a
   // hash of the run's seed. Not in the finale
   anvil: { first: 100, every: 150, dist: [52, 70], squash: 0.72, body: 9, rise: 0.9, hot: 28, come: 1, beat: 2.3, warn: 0.75, follow: 3.8, lift: 0.4,
-           r: 25, near: 24, hurt: 12, foe: 1, elite: 0.1, boss: 0.02, daze: 0.9, kb: 110, ring: 68, push: 210, stun: 1.5, safe: 1, temper: 6, soft: 0.5, need: 4,
+           r: 25, near: 24, hurt: 6, nail: { t: 0.8, least: 0.2, len: 62, air: 0.5, safe: 0.35, r: 42, push: 190, daze: 0.8 }, foe: 1, elite: 0.1, boss: 0.02, daze: 0.9, kb: 110, ring: 68, push: 210, stun: 1.5, safe: 1, temper: 6, soft: 0.5, need: 4,
            thanks: 5, quick: 0.6, scan: [76, 120], clear: 36, last: 1, show: 0.9, front: 17, fade: 1.4, coin: 12 },
   // Поющие пески: Каменный сфинкс. Every `every` s (from `first`) a stone sphinx comes up out of the sand over `rise` s, three slabs before it (`slab`: where each lies, from the middle
   // one's place, `r` round, `squash` as deep as wide), that place `dist` from the hero, always up the screen from him, the statue `back` behind it (solid, `body` round). It asks up to `riddles`
@@ -4199,6 +4201,7 @@ const TIPS = {
   carousel: { run: true, text: 'Карусель на льду! Упрись в жердь у самого столба и бегай по кругу: сани на другом конце сметут толпу. Чем ближе к столбу, тем быстрее. После шести кругов сани сорвутся и сметут всех вокруг' },
   snowman: { run: true, text: 'Снежный ком! Иди прямо на него и кати перед собой: он растёт и гасит выстрелы. Оставь его в покое, и он встанет снеговиком. Чем больше ком, тем сильнее снеговик' },
   drake: { run: true, text: 'Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее' },
+  anvnail: { run: true, text: 'Молот вбил тебя в пепел, как гвоздь! Держи стик: туда и выскочишь, через головы врагов. Рывок выдернет раньше' },
   anvil: { run: true, text: 'Небесная кузня! Молот бьёт по твоей тени. Встань у наковальни, а когда тень замрёт, отбеги. Четыре удара, пока железо горячо, и сундук твой' },
   samovar: { run: true, text: 'Самовар косарей! Пробеги по пяти шишкам вокруг: каждая сама летит в трубу. Закипит и восемь секунд будет хлестать врагов паром и сбивать их выстрелы, а потом подойди и выпей чаю' },
   seesaw: { run: true, text: 'Доска через бревно! Враги сбегаются посидеть на нижнем конце и тебя не трогают. Когда их наберётся побольше, прыгни на верхний: все полетят в небо и свалятся на головы остальным' },

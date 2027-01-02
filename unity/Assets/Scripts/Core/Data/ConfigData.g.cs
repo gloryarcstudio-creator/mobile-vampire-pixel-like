@@ -3825,7 +3825,8 @@ namespace Twilight.Core
                     lift = 0.4,
                     r = 25.0,
                     near = 24.0,
-                    hurt = 12.0,
+                    hurt = 6.0,
+                    nail = new CfgAnvilNail { t = 0.8, least = 0.2, len = 62.0, air = 0.5, safe = 0.35, r = 42.0, push = 190.0, daze = 0.8 },
                     foe = 1.0,
                     elite = 0.1,
                     boss = 0.02,
@@ -12241,6 +12242,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Драконье яйцо! Подбери его и постой у лавы или горящей земли: там оно греется впятеро быстрее. Пока несёшь его, огонь на земле жжёт тебя вдвое слабее",
+                } },
+                { "anvnail", new TipDef
+                {
+                    run = true,
+                    text = "Молот вбил тебя в пепел, как гвоздь! Держи стик: туда и выскочишь, через головы врагов. Рывок выдернет раньше",
                 } },
                 { "anvil", new TipDef
                 {

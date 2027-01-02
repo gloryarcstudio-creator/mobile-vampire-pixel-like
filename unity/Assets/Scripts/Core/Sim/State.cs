@@ -566,7 +566,7 @@ namespace Twilight.Core
         public double swnN = double.NaN, swnTaken = double.NaN, swnDone = double.NaN, swnLost = double.NaN, swnL = double.NaN, swnR = double.NaN, swnSoaked = double.NaN, swnHits = double.NaN, swnWet = double.NaN, swnKills = double.NaN, swnBest = double.NaN, swnShots = double.NaN, swnGifts = double.NaN;
         public double anvT = double.NaN;   // Небесная кузня (C351): the next, the one now, how many came, blows, those on the iron, keys, irons gone cold, foes under the hammer, felled, most under one blow, times the hero was, till when he is tempered, wounds it spared him
         public Anvil anv;
-        public double anvN = double.NaN, anvBlows = double.NaN, anvForged = double.NaN, anvDone = double.NaN, anvLost = double.NaN, anvHits = double.NaN, anvKills = double.NaN, anvBest = double.NaN, anvHurt = double.NaN, anvTmp = double.NaN, anvEased = double.NaN;
+        public double anvN = double.NaN, anvBlows = double.NaN, anvForged = double.NaN, anvDone = double.NaN, anvLost = double.NaN, anvHits = double.NaN, anvKills = double.NaN, anvBest = double.NaN, anvHurt = double.NaN, anvTmp = double.NaN, anvEased = double.NaN, anvNails = double.NaN, anvPops = double.NaN; public Nail nail;
         public double sawT = double.NaN;   // Подкидная доска (C342): the next, the one now, how many fell, times it was slammed, foes thrown, foes they came down on, felled, most thrown at once, chests, those that fell apart, foes who got tired of sitting
         public Seesaw saw;
         public double sawN = double.NaN, sawFlips = double.NaN, sawThrown = double.NaN, sawHits = double.NaN, sawKills = double.NaN, sawBest = double.NaN, sawRich = double.NaN, sawLost = double.NaN, sawBored = double.NaN;
@@ -2149,6 +2149,8 @@ namespace Twilight.Core
     public sealed partial class SwnFlock { public double x = double.NaN, y = double.NaN, ux = double.NaN, uy = double.NaN, t = double.NaN, n = double.NaN; public List<double> hit; }
     // s.anv (Небесная кузня): `st` up, thanks, gone; `hx`, `hy` the hammer's shadow, `bt` how far into the beat, `lock` it stands still, `at` s since the last blow (at `lx`, `ly`, `good`
     // on the iron); `step` blows on the iron, `left` blows still to come in thanks, `tx`, `ty` where the next of them goes
+    // s.nail: the hammer has driven him into the ash there, `t` s ago
+    public sealed partial class Nail { public double t = double.NaN, x = double.NaN, y = double.NaN; }
     public sealed partial class Anvil
     {
         public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN;

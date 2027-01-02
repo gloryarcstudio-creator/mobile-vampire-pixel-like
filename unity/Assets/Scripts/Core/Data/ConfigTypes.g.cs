@@ -4333,6 +4333,7 @@ namespace Twilight.Core
         public double r = double.NaN;
         public double near = double.NaN;
         public double hurt = double.NaN;
+        public CfgAnvilNail nail;
         public double foe = double.NaN;
         public double elite = double.NaN;
         public double boss = double.NaN;
@@ -4354,6 +4355,18 @@ namespace Twilight.Core
         public double front = double.NaN;
         public double fade = double.NaN;
         public double coin = double.NaN;
+    }
+
+    public sealed partial class CfgAnvilNail
+    {
+        public double t = double.NaN;
+        public double least = double.NaN;
+        public double len = double.NaN;
+        public double air = double.NaN;
+        public double safe = double.NaN;
+        public double r = double.NaN;
+        public double push = double.NaN;
+        public double daze = double.NaN;
     }
 
     public sealed partial class CfgSphinx

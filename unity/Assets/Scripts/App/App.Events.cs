@@ -237,7 +237,7 @@ namespace Twilight.App
             ["kchup"] = ("swing", 0.6), ["krvup"] = ("karavay", 0.6), ["trlup"] = ("trolley", 0.6), ["jstup"] = ("joust", 0.6), ["krsup"] = ("carousel", 0.6), ["sphup"] = ("sphinx", 0.6), ["swnup"] = ("swans", 0.6), ["dewup"] = ("sundew", 0.6),
             ["samup"] = ("samovar", 0.6), ["sawup"] = ("seesaw", 0.6),
             ["smanfound"] = ("snowman", 0.6), ["hutstand"] = ("hut", 0.4), ["gateup"] = ("gate", 0.6), ["orgup"] = ("organ", 0.6), ["bkhup"] = ("barkhan", 1),
-            ["drakeup"] = ("drake", 0.6), ["anvup"] = ("anvil", 0.8),
+            ["drakeup"] = ("drake", 0.6), ["anvup"] = ("anvil", 0.8), ["anvnail"] = ("anvnail", 0.05),
             ["rickup"] = ("rick", 0.6),
             ["dwup"] = ("deadwood", 0.6),
             ["lshadeup"] = ("longshade", 0.6),

@@ -165,6 +165,7 @@ namespace Twilight.Core
             if (s.gild != null) { gildSnake(s, X, Y); return; }   // Змеёвка: a little snake for a moment
             if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); return; }   // Элита-несмеяна: skidding through her tears
             if (Sim.kchOn(s) && !s.over) { kchHero(s, X, Y); return; }   // Качели: on the plank
+            if (s.nail != null && !s.over && h.fly == null) { nailHero(s, sx, sy); return; }   // Небесная кузня: in the ash like a nail
             if (s.muhFlat > 0 && !s.over && h.fly == null) return;   // Мухобойка: he is the pancake, drawn over the others (muhHero)
             if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
               var im = SP[heroSprite(s)][4];

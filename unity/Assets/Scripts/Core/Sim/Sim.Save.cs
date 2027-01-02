@@ -169,6 +169,7 @@ namespace Twilight.Core
             s.swnLakes ??= new List<SwnLake>(); s.swnFlocks ??= new List<SwnFlock>();
             if (double.IsNaN(s.swnN)) { s.swnN = 0; s.swnTaken = 0; s.swnDone = 0; s.swnLost = 0; s.swnL = 0; s.swnR = 0; s.swnSoaked = 0; s.swnHits = 0; s.swnWet = 0; s.swnKills = 0; s.swnBest = 0; s.swnShots = 0; s.swnGifts = 0; }
             if (double.IsNaN(s.anvT)) s.anvT = MAPS[s.mapId].anvil ? s.t + 30 : 1e9;   // and before the sky forge (C351)
+            if (double.IsNaN(s.anvNails)) { s.anvNails = 0; s.anvPops = 0; }
             if (double.IsNaN(s.anvN)) { s.anvN = 0; s.anvBlows = 0; s.anvForged = 0; s.anvDone = 0; s.anvLost = 0; s.anvHits = 0; s.anvKills = 0; s.anvBest = 0; s.anvHurt = 0; s.anvTmp = 0; s.anvEased = 0; }
             if (double.IsNaN(s.drakeT)) s.drakeT = MAPS[s.mapId].drake ? s.t + 30 : 1e9;   // and before the dragon's egg (C288)
             if (double.IsNaN(s.drakeN)) { s.drakeN = 0; s.drakeTaken = 0; s.drakeLost = 0; s.drakeHatched = 0; s.drakeWarm = 0; s.drakeGulps = 0; s.drakeBlows = 0; s.drakeHits = 0; s.drakeKills = 0; s.drakeBest = 0; s.drakeSips = 0; }

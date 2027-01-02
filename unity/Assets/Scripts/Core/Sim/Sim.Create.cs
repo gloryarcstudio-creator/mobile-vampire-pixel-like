@@ -469,7 +469,7 @@ namespace Twilight.Core
                 krsT = 1e9, krs = null, krsN = 0, krsPushed = 0, krsLaps = 0, krsDone = 0, krsLost = 0, krsHits = 0, krsKills = 0, krsRid = 0, krsBest = 0, krsRings = 0, krsAte = 0, krsTmp = 0, krsEased = 0,
                 sphT = 1e9, sph = null, sphN = 0, sphAsked = 0, sphRight = 0, sphWrong = 0, sphBored = 0, sphWhole = 0, sphSand = 0, sphStone = 0, sphBest = 0, sphOuch = 0,
                 swnT = 1e9, swn = null, swnLakes = new List<SwnLake>(), swnFlocks = new List<SwnFlock>(), swnN = 0, swnTaken = 0, swnDone = 0, swnLost = 0, swnL = 0, swnR = 0, swnSoaked = 0, swnHits = 0, swnWet = 0, swnKills = 0, swnBest = 0, swnShots = 0, swnGifts = 0,
-                anvT = 1e9, anv = null, anvN = 0, anvBlows = 0, anvForged = 0, anvDone = 0, anvLost = 0, anvHits = 0, anvKills = 0, anvBest = 0, anvHurt = 0, anvTmp = 0, anvEased = 0,
+                anvT = 1e9, anv = null, anvN = 0, anvBlows = 0, anvForged = 0, anvDone = 0, anvLost = 0, anvHits = 0, anvKills = 0, anvBest = 0, anvHurt = 0, anvTmp = 0, anvEased = 0, nail = null, anvNails = 0, anvPops = 0,
                 sawT = 1e9, saw = null, sawN = 0, sawFlips = 0, sawThrown = 0, sawHits = 0, sawKills = 0, sawBest = 0, sawRich = 0, sawLost = 0, sawBored = 0,
                 samT = 1e9, samovar = null, samN = 0, samCones = 0, samBoils = 0, samCold = 0, samHits = 0, samKills = 0, samBest = 0, samShots = 0, samTeas = 0, briskT = 0,
                 sundewT = 1e9, sundew = null, dewN = 0, dewEaten = 0, dewBites = 0, dewHits = 0, dewBlooms = 0, dewWithers = 0, dewXp = 0,
