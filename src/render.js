@@ -5647,6 +5647,127 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Костяной пожарный (ENEMIES.fireman.hose). `hosFrame`, `hosFlip`: which picture of him, which way (in flight the water drives him backwards); `hosLift`: how high he is drawn; `hosMouth`: where the water leaves the nozzle; `hosPath`: the hose's points
+  // on the screen, lying in waves, or lashing about in flight; `hosTubes`: canvas along them, a red thread in it, its shade; `hosGround`: puddles, the hose on the ground and how it swells under the hero's foot; `hosBarrels`: the barrel;
+  // `hosAir`: the water, the hose in flight, an arrow over the hose till somebody stands on it, what he thinks of it
+  const HOS_LIFT = 10;
+  function hosFrame(a, t) {
+    if (!a.state) return Math.floor(t * 5 + a.phase) % 4;
+    if (a.state === 'hosset') return 4 + Math.floor(t * 8) % 2;
+    if (a.state === 'hosrun') return 6 + Math.floor(t * 14) % 4;
+    if (a.state === 'hosfly') return 19 + Math.floor(t * 12) % 4;
+    if (a.state === 'hossit') return 23 + Math.floor(t * 4) % 2;
+    if (a.state === 'hospack') return 25 + Math.floor(t * 8) % 2;
+    if (a.hosF > 0) return 18;
+    if (a.hosB > 0) return 16 + Math.floor(t * 4) % 2;
+    const c = Math.cos(a.hosA); return (Math.abs(c) > 0.55 ? 10 : Math.sin(a.hosA) > 0 ? 12 : 14) + Math.floor(t * 16) % 2;
+  }
+  function hosFlip(s, a) { return !a.state ? s.hero.x < a.x : a.state === 'hosfly' ? a.cdx > 0 : a.state === 'hospack' ? a.hosX > a.x : a.cdx < 0; }
+  function hosLift(s, a, ice) {
+    const z = a.elite ? 1.7 : 1, up = a.state === 'hosfly' ? Math.min(1, a.stateT * 5) * (11 + (ice ? 0 : Math.sin(s.t * 13) * 4)) : 0;
+    return Math.round(HOS_LIFT * z + up);
+  }
+  function hosMouth(s, e, X, Y) {
+    const z = e.elite ? 1.7 : 1, x = X(e.x), y = Y(e.y), c = Math.cos(e.hosA);
+    if (e.state === 'hosfly') return [x + (e.cdx > 0 ? -1 : 1) * 15 * z, y - hosLift(s, e, false) + 8 * z];
+    return Math.abs(c) > 0.55 ? [x + (e.cdx < 0 ? -1 : 1) * 13 * z, y - 9 * z] : Math.sin(e.hosA) > 0 ? [x, y - 7 * z] : [x, y - 20 * z];
+  }
+  function hosPath(s, e, X, Y) {
+    const z = e.elite ? 1.7 : 1, m = hosFlip(s, e) ? -1 : 1, x0 = X(e.hosX) + 8, y0 = Y(e.hosY) + 1, fly = e.state === 'hosfly', run = e.state === 'hosrun', L = [];
+    const x1 = X(e.x) - m * (fly ? 18 : run ? 18 : 10) * z, y1 = Y(e.y) + (fly ? -hosLift(s, e, false) + 12 * z : run ? 2 : 9 * z), d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d, ny = (x1 - x0) / d, n = fly ? 26 : 20;
+    for (let i = 0; i <= n; i++) {
+      const q = i / n, k = Math.sin(q * Math.PI), w = fly ? k * (Math.sin(q * 11 - s.t * 26) * 13 + Math.sin(q * 5 + s.t * 17) * 9) : Math.min(1, k * 1.8) * Math.sin(q * 12.6) * 4.5 * (run ? 0.5 : 1), g = fly ? 0 : Math.sin(Math.min(1, q * 5) * Math.PI / 2) * (1 - q) * 8;
+      L.push([x0 + (x1 - x0) * q + nx * w, y0 + (y1 - y0) * q + ny * w + g]);
+    }
+    return L;
+  }
+  function hosTubes(L, shade) {
+    for (let p = shade ? 0 : 1; p < (shade ? 1 : 3); p++) {
+      let k = 0;
+      for (let i = 1; i < L.length; i++) {
+        const [x0, y0] = L[i - 1], [x1, y1] = L[i], n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2));
+        for (let j = 0; j < n; j++, k++) {
+          const x = Math.round(x0 + (x1 - x0) * j / n), y = Math.round(y0 + (y1 - y0) * j / n);
+          if (p === 0) { l.fillRect(x - 2, y + 3, 5, 2); continue; }
+          if (p === 1) { l.fillStyle = '#2a1c1e'; l.fillRect(x - 2, y - 2, 5, 5); } else { l.fillStyle = '#f6ecd0'; l.fillRect(x - 1, y - 1, 3, 2); l.fillStyle = k % 4 < 2 ? '#d8402e' : '#b8a078'; l.fillRect(x - 1, y + 1, 3, 1); }
+        }
+      }
+    }
+  }
+  function hosBulge(s, e, L) {   // it swells beside his foot, where there is more room
+    const q = e.hosQ + (e.hosQ > 0.55 ? -1 : 1) * (6 + e.hosB * 9) / ENEMIES[e.type].hose.len, i = Math.min(L.length - 1, Math.round(q * (L.length - 1))), b = e.hosB, j = b > 0.55 ? Math.sin(s.t * 46) * b * 1.4 : 0, r = 3 + b * 10, x = Math.round(L[i][0] + j), y = Math.round(L[i][1] - r * 0.55);
+    l.fillStyle = 'rgba(20,10,14,0.35)'; l.fillRect(Math.round(x - r), Math.round(y + r * 0.8), Math.round(r * 2), 3);
+    pxEllipse(l, x, y, r + 1.4, r * 0.86 + 1.4, '#2a1c1e'); pxEllipse(l, x, y, r, r * 0.86, b > 0.7 && Math.floor(s.t * 14) % 2 ? '#ffb89a' : '#dccba4'); pxEllipse(l, x - r * 0.14, y - r * 0.16, r * 0.76, r * 0.62, '#f6ecd0'); pxEllipse(l, x - r * 0.34, y - r * 0.36, r * 0.3, r * 0.22, '#ffffff');
+    l.fillStyle = '#d8402e'; for (let a = -4; a <= 4; a++) l.fillRect(Math.round(x + a / 4 * r * 0.86), Math.round(y + r * 0.34 + (16 - a * a) / 16 * r * 0.24), Math.max(1, Math.round(r / 5)), 1 + (b > 0.5 ? 1 : 0));
+    for (let n = 0; n < 2 + Math.floor(b * 8); n++) { const t = (s.t * 2.6 + n * 0.37) % 1, a = hash(n, 23) * 6.3; l.fillStyle = n % 2 ? '#ffffff' : '#9fdcf8'; l.fillRect(Math.round(x + Math.cos(a) * (r + t * 12)), Math.round(y + Math.sin(a) * (r + t * 9) * 0.8 + t * t * 9), 2, 2); }   // it leaks at the seams
+  }
+  const hosLaid = e => e.state === 'hosrun' || e.state === 'hosjet' || e.state === 'hospack';
+  function hosGround(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || e.under || !ENEMIES[e.type].hose || !e.state) continue;
+      const K = ENEMIES[e.type].hose, x = X(e.x), y = Y(e.y) + 9, z = e.elite ? 1.5 : 1;
+      if (e.state === 'hosjet' && e.hosL > 10) {   // wet ground under the water
+        const c = Math.cos(e.hosA), n = Math.sin(e.hosA); l.fillStyle = 'rgba(40,70,110,0.4)'; for (let d = 10; d < e.hosL; d += 4) { const r = 3 + d / e.hosL * 6; l.fillRect(Math.round(X(e.x + c * d) - r), Math.round(Y(e.y + n * d) + 7 - r * 0.3), Math.round(r * 2), Math.round(r * 0.7)); }
+      }
+      if (e.state === 'hossit') {   // sat in it
+        const k = Math.min(1, (K.sit - e.stateT) * 5, e.stateT * 3); pxEllipse(l, x, y, 20 * k * z, 7 * k * z, '#274a72'); pxEllipse(l, x - 1, y - 1, 17 * k * z, 5.4 * k * z, '#3f7cae');
+        for (let i = 0; i < 3; i++) { const q = (s.t * 0.9 + i / 3) % 1; l.globalAlpha = 1 - q; l.strokeStyle = '#bfefff'; l.lineWidth = 1; l.beginPath(); l.ellipse(x, y - 1, (4 + q * 15) * k * z, (1.4 + q * 5) * k * z, 0, 0, Math.PI * 2); l.stroke(); } l.globalAlpha = 1;
+      }
+      if (!hosLaid(e)) continue;
+      let L = hosPath(s, e, X, Y); if (e.state === 'hospack') L = L.slice(Math.min(L.length - 2, Math.floor((1 - e.stateT / K.pack) * L.length)));
+      l.fillStyle = 'rgba(20,10,14,0.35)'; hosTubes(L, true); hosTubes(L, false);
+    }
+  }
+  function hosBarrel(s, a, X, Y) {   // the barrel: the pump goes by itself, and the faster the worse
+    const e = a.hosE, x = Math.round(X(e.hosX)) + 2, y = Math.round(Y(e.hosY)) + 9 - 15, b = e.state === 'hosjet' && e.hosB > 0 ? e.hosB : 0, fly = e.state === 'hosfly', j = fly || b > 0.4 ? Math.round(Math.sin(s.t * 50) * 1.3) : 0;
+    shadow(x - 2, y + 15, 16);
+    if (e.state === 'hossit') { spr('hosbar', 2, x, y, false, false, Math.min(1, e.stateT * 2)); return; }
+    const f = e.state === 'hospack' ? 1 : Math.floor(s.t * (fly ? 15 : b > 0 ? 0 : 7)) % 2; spr('hosbar', f, x + j, y, false);
+    if (b > 0 || fly) for (let i = 0; i < 4; i++) { const q = (s.t * 2.4 + i / 4) % 1, m = i % 2 ? 1 : -1; l.globalAlpha = 1 - q; l.fillStyle = i > 1 ? '#ffffff' : '#9fdcf8'; l.fillRect(Math.round(x - 2 + m * (6 + q * 10)), Math.round(y - 6 - Math.sin(q * 3) * 9), 2, 3); } l.globalAlpha = 1;
+  }
+  function hosJetDraw(s, e, X, Y) {   // four layers, each narrower than the one under it; foam where it ends
+    const [x0, y0] = hosMouth(s, e, X, Y), c = Math.cos(e.hosA), n = Math.sin(e.hosA), x1 = X(e.x + c * e.hosL), y1 = Y(e.y + n * e.hosL) + 1, d = Math.hypot(x1 - x0, y1 - y0), N = Math.max(2, Math.round(d / 3)), P = [];
+    for (let i = 0; i <= N; i++) { const q = i / N; P.push([x0 + (x1 - x0) * q + Math.sin(i * 0.7 - s.t * 40) * q * 1.6, y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * Math.min(7, d * 0.06), 2.2 + q * 5.2 * Math.min(1, d / 90)]); }
+    for (const [o, w, col] of [[1.5, 1, '#1e4a80'], [0, 1, '#4aa0d8'], [-0.6, 0.66, '#a6e4fa'], [-1, 0.3, '#ffffff']]) { l.fillStyle = col; for (const [x, y, r] of P) { const k = Math.max(0.6, r * w + (o > 0 ? o : 0)); l.fillRect(Math.round(x - k), Math.round(y - k * 0.8 + (w < 1 ? -r * 0.16 : 0)), Math.round(k * 2), Math.round(k * 1.6)); } }
+    for (let i = 0; i < 9; i++) { const q = (s.t * 4.2 + i / 9) % 1, p = P[Math.min(N, Math.floor(q * N))]; l.fillStyle = i % 2 ? '#ffffff' : '#dff6ff'; l.fillRect(Math.round(p[0] + (hash(i, 7) - 0.5) * p[2]), Math.round(p[1] + (hash(i, 19) - 0.6) * p[2]), 4, 2); }   // it runs
+    for (let i = 0; i < 5; i++) { const a = i * 1.26 + s.t * 9, r = 4.5 + Math.sin(s.t * 31 + i * 2) * 1.5; pxEllipse(l, x1 + Math.cos(a) * 5, y1 + Math.sin(a) * 3.6, r, r * 0.8, i % 2 ? '#ffffff' : '#c4ecfc'); }   // foam
+    for (let i = 0; i < 20; i++) { const q = (s.t * 3 + hash(i, 41)) % 1, a = hash(i, 13) * 6.3, r = 5 + q * 17; l.globalAlpha = 1 - q * 0.8; l.fillStyle = i % 3 ? '#ffffff' : '#8fd4f4'; l.fillRect(Math.round(x1 + Math.cos(a) * r), Math.round(y1 + Math.sin(a) * r * 0.7 - Math.sin(q * 3) * 8), i % 4 ? 2 : 3, 2); } l.globalAlpha = 1;
+  }
+  const HOS_Q = ['.###.', '#...#', '....#', '..##.', '..#..', '.....', '..#..'];
+  function hosAir(s, X, Y) {
+    for (const e of s.enemies) {
+      if (e.dead || e.under || !ENEMIES[e.type].hose || !e.state) continue;
+      const x = X(e.x), y = Y(e.y), z = e.elite ? 1.7 : 1;
+      if (e.state === 'hosjet') {
+        if (e.hosL > 6 && !(e.hosB > 0)) hosJetDraw(s, e, X, Y);
+        if (e.hosB > 0.1) {   // and where has it gone?
+          const u = Math.round(x + 12 * z), v = Math.round(y - 34 * z + Math.sin(s.t * 7) * 1.5); for (const [o, col] of [[1, '#2a1a24'], [0, '#ffe27a']]) { l.fillStyle = col; HOS_Q.forEach((r, j) => { for (let i = 0; i < 5; i++) if (r[i] === '#') l.fillRect(u + i * 2 - o, v + j * 2 - o, 2 + o * 2, 2 + o * 2); }); }
+          for (let i = 0; i < 2; i++) { const q = (s.t * 1.3 + i / 2) % 1, [a, b] = hosMouth(s, e, X, Y); l.fillStyle = '#9fdcf8'; l.fillRect(Math.round(a), Math.round(b + 2 + q * q * 16), 2, 3); }
+        } else if (!(e.hosF > 0) && e.stateT > 0.5) {   // here, on this
+          const L = hosPath(s, e, X, Y), [a, b] = L[L.length >> 1], v = Math.round(b - 15 + Math.sin(s.t * 8) * 3), u = Math.round(a); l.fillStyle = '#2a1a24'; l.fillRect(u - 3, v - 10, 7, 9); for (let i = 0; i < 7; i++) l.fillRect(u - 7 + i, v - 2 + i, 15 - i * 2, 2); l.fillStyle = '#ffe27a'; l.fillRect(u - 2, v - 9, 5, 8); for (let i = 0; i < 5; i++) l.fillRect(u - 5 + i, v - 1 + i, 11 - i * 2, 1); l.fillStyle = '#fff8d8'; l.fillRect(u - 2, v - 9, 2, 8);
+        }
+      } else if (e.state === 'hosfly') {
+        hosTubes(hosPath(s, e, X, Y), false);
+        const [a, b] = hosMouth(s, e, X, Y), A = e.hosA + Math.PI, W = Math.cos(A) * (e.cdx > 0 ? -1 : 1) < 0.2 ? (e.cdx > 0 ? Math.PI : 0) : A;   // it beats the way he does not fly
+        for (let i = 0; i < 26; i++) { const q = (s.t * 4 + hash(i, 5)) % 1, t = W + (hash(i, 29) - 0.5) * 0.9 + Math.sin(s.t * 20) * 0.2, r = q * 42; l.globalAlpha = 1 - q * 0.7; l.fillStyle = ['#ffffff', '#a6e4fa', '#4aa0d8'][i % 3]; l.fillRect(Math.round(a + Math.cos(t) * r), Math.round(b + Math.sin(t) * r * 0.8 + q * q * 10), i % 2 ? 3 : 2, 2); } l.globalAlpha = 1;
+      } else if (e.state === 'hossit') {
+        dazeStars(x, y - 20 * z, s.t * 5 + e.phase, e.elite ? 2 : 1);
+        for (let i = 0; i < 3; i++) { const q = (s.t * 1.1 + i / 3) % 1; l.fillStyle = i ? '#9fdcf8' : '#ffffff'; l.fillRect(Math.round(x + (i - 1) * 8 * z), Math.round(y - 12 * z + q * q * 20), 2, 3); }
+      }
+    }
+    for (const f of s.fx) if (f.type.startsWith('hos')) hosFx(s, f, X, Y);
+  }
+  function hosFx(s, f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    const drops = (n, r, up, big) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + hash(i, 31), d = r * (0.45 + hash(i, 57) * 0.65) * e; l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = ['#ffffff', '#a6e4fa', '#4aa0d8'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * up * (0.5 + hash(i, 11) * 0.7)), i % 2 ? big : 2, big); } l.globalAlpha = 1; };
+    if (f.type === 'hosbonk') { l.globalAlpha = 1 - q; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.4, r = 4 + e * 10; l.fillStyle = i % 2 ? '#ffe27a' : '#ffffff'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 4 + Math.sin(a) * r) - 1, 3, 3); } l.globalAlpha = 1; drops(6, 16, 6, 2); return; }
+    if (f.type === 'hossteam') { for (let i = 0; i < 5; i++) { const r = 2 + e * 4 * (0.6 + hash(i, 3) * 0.6); l.globalAlpha = (1 - q) * 0.7; pxEllipse(l, x + (hash(i, 9) - 0.5) * 14, y - e * (10 + i * 3), r, r * 0.8, i % 2 ? '#e8eef4' : '#b8c4d0'); } l.globalAlpha = 1; return; }
+    if (f.type === 'hosleak') { drops(18, f.r * PPU, 8, 3); return; }
+    if (f.type === 'hossquirt') { drops(12, 18, 16, 3); return; }
+    if (f.type === 'hostear') { drops(22, 40, 18, 3); l.globalAlpha = 1 - q; l.strokeStyle = '#dff6ff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 6, 6 + e * 34, 3 + e * 19, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1; return; }
+    if (f.type === 'hosoff') { l.globalAlpha = Math.min(1, (1 - q) * 2); spr('hosbar', 2, Math.round(x) + 2, Math.round(y) - 6, false, false, Math.min(1, (1 - q) * 2)); const L = []; for (let i = 0; i <= 12; i++) { const k = i / 12; L.push([x + (X(f.x1) - x) * k, y + 8 + (Y(f.y1) - y) * k + Math.sin(k * 14) * 4]); } hosTubes(L, false); l.globalAlpha = 1; return; }
+    drops(26 + Math.min(14, f.n), 46, 30, 3);   // hosplop
+  }
   // Мумия-размотайка (ENEMIES.mummy.wrap). `mumFrame`, `mumFlip`: which picture of her, which way; `mumHand`: where the bandage leaves her; `mumPath`: its points on the screen, sagging to the ground when loose, straight and trembling when
   // taut; `mumStrip`: linen along them, its shade on the sand; `mumGround`: that shade and the ring a turn of hers sweeps; `mumAir`: the bandage, its turns paid out (a row of pips at his foot), drops off the shy one; `mumBind`: what is wound on the hero
   const MUM_LIFT = 9;
@@ -15672,6 +15793,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.flxWraths) for (const e of s.enemies) if (!e.dead && e.state === 'flxup') flxSlice(s, e, X, Y);   // Полудница: where her sickle will come down
     if (s.knives.length) vlkGround(s, X, Y);   // Волкодлак: the knife's way, the prints before a spring
     for (const e of s.enemies) if (!e.dead && ENEMIES[e.type].mime && e.state) mimeLineOn(s, e, X, Y);   // Передразница: the line between them
+    if (s.hosSeen) hosGround(s, X, Y);   // Костяной пожарный
     if (s.mumSeen) mumGround(s, X, Y);   // Мумия-размотайка
     if (s.ermR.length) ermGround(s, X, Y);   // Горностай-фигурист
     if (s.rakH.length) rakGround(s, X, Y);   // Рак-свистун
@@ -16262,6 +16384,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.kos) kosActors(s, actors);   // Кощеев ларец
     if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
+    if (s.hosSeen) for (const e of s.enemies) if (ENEMIES[e.type].hose && e.state && !e.dead && !e.under) { actors.push({ hosE: e, x: e.hosX, y: e.hosY + 0.5 }); if (e.state === 'hosjet' && e.hosB > 0) actors.push({ hosE: e, hosU: true, x: h.x, y: h.y - 0.3 }); }   // Костяной пожарный: his barrel, and the swelling behind the hero's foot
     if (s.kch) for (const [p, d] of [[0, -6], [1, -0.5], [2, 6]]) actors.push({ kchS: s.kch, p, x: s.kch.x, y: s.kch.y - CONFIG.bog.foot + d });   // Качели: the far trestle, the plank, the near one
     if (s.krv) actors.push({ krvS: s.krv, x: s.krv.x, y: s.krv.y });   // Каравай: the loaf
     if (s.trl) trlActors(s, actors);   // Вагонетки
@@ -16749,6 +16872,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       if (a.kosA) { kosDraw(s, a, X, Y); continue; }   // Кощеев ларец
       if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
+      if (a.hosE) { if (a.hosU) hosBulge(s, a.hosE, hosPath(s, a.hosE, X, Y)); else hosBarrel(s, a, X, Y); continue; }   // Костяной пожарный
       if (a.kchS) { kchDraw(s, a, X, Y); continue; }   // Качели
       if (a.krvS) { krvLoaf(s, a, X, Y); continue; }   // Каравай
       if (a.trlS) { trlDraw(s, a, X, Y); continue; }   // Вагонетки
@@ -16997,6 +17121,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       else if (d.stove) { const k = a.elite ? 1.5 : 1; for (const o of [-7, 0, 7]) pxEllipse(l, sx, Math.round(sy + (17 - (a.elite ? 8 : 0)) * k + 2 + o * 0.6 * k), Math.round(19 * k - Math.abs(o) * 0.6), Math.round(6 * k), 'rgba(12,6,14,0.3)'); }   // Печь-погорелица: a broad one, under her feet
       else if (d.plague) shadow(sx, sy + sz.h / 2 - 1, a.state === 'swarm' ? 9 : 11);   // Саранча: its shadow stays on the ground
       else if (d.flax) shadow(sx, sy + 10, 18);   // Полудница
+      else if (d.hose) shadow(sx, sy + 10, a.elite ? 32 : a.state === 'hosfly' ? 13 : 18);   // Костяной пожарный
       else if (d.wrap) shadow(sx, sy + 11, a.elite ? 30 : 17);   // Мумия-размотайка
       else if (d.rink) shadow(sx, sy + 9, (a.elite ? 1.7 : 1) * (a.state === 'ermjump' ? 12 : a.state === 'ermslip' || a.state === 'ermdown' ? 30 : 20));   // Горностай-фигурист
       else if (d.whistle) { const u = rakRise(a), p = s.rakH.find(q => q.id === a.id && (q.st === 'up' || a.state === 'rakoff')); if (u > 0 && p) rakMound(Math.round(X(p.x)), Math.round(Y(p.y)) + 4, u, s.t); else shadow(sx, sy + 9, a.elite ? 40 : 28); }   // Рак-свистун: his hill
@@ -17076,7 +17201,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         l.beginPath(); l.ellipse(sx, sy - 4, rr, rr * 0.8, 0, 0, Math.PI * 2); l.stroke(); l.globalAlpha = 1;
       }
       const hop = d.charge && d.charge.hop;   // toads: 0 sit, 1 crouch, 2 in the air, 3 land
-      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.stove ? stoveFrame(s, a, ice, fr) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.rink ? ermFrame(s, a, ice) : d.wrap ? mumFrame(s, a, ice) : fr;
+      const hfr = hop ? (ice ? 0 : { windup: 1, dash: 2, rest: 3 }[a.state] || 0) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.stove ? stoveFrame(s, a, ice, fr) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.rink ? ermFrame(s, a, ice) : d.wrap ? mumFrame(s, a, ice) : d.hose ? hosFrame(a, ice ? 0 : s.t) : fr;
       const lift = (d.dive ? flyLift(a, d.dive) : hop && a.state === 'dash' && !ice ? Math.round(Math.sin(Math.PI * (1 - a.stateT / d.charge.dash)) * 7) : 0)
         + (a.tossAt != null && s.t - a.tossAt < a.tossDur ? Math.round(Math.sin(Math.PI * (s.t - a.tossAt) / a.tossDur) * 16) : 0)   // Гейзеры: flung up by the steam
         + (a.state === 'ringrush' && !ice ? Math.round(Math.sin(Math.PI * Math.max(0, Math.min(1, 1 - (a.stateT - ENEMIES.shewolf.howl.on) / ENEMIES.shewolf.howl.fly))) * 11) : 0)   // Седая волчица: her wolves in the leap
@@ -17097,6 +17222,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         + (d.gaze && a.state === 'hop' && !ice ? crowLift(a, d.gaze) : 0)   // Пугало: up off its pole and down
         + (d.plague && !ice ? locustLift(a, d.plague, s.plague, s.t) : 0)   // Саранча: hopping, or on the wing
         + (d.gaggle && a.state === 'flee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9 + a.phase)) * 5) : 0)   // Гуси: half running, half flying
+        + (d.hose ? hosLift(s, a, ice) : 0)   // Костяной пожарный
         + (d.wrap ? Math.round(MUM_LIFT * (a.elite ? 1.7 : 1)) + (a.state === 'mumglee' && !ice ? Math.round(Math.abs(Math.sin(s.t * 9)) * 7) : 0) : 0)   // Мумия-размотайка: her feet on the sand; hopping for joy
         + (d.rink ? ermLift(a) : 0)   // Горностай-фигурист: in the air on his jump
         + (d.whistle ? rakLift(a) : 0)   // Рак-свистун: up on his hill
@@ -17123,7 +17249,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         const doll = a.matN > 0 ? CONFIG.elite.traits.matry.n - a.matN : -1, k1 = (sz.w > 24 ? 1.5 : 2) * (a.grow || 1);   // Элита-матрёшка: which of her shells she has on
         const k = doll >= 0 ? 1 : k1, list = SP[heave ? 'yetiHeave' : d.sprite], im = doll >= 0 ? SP.matry[doll] : list[((hfr % list.length) + list.length) % list.length];   // Ненасытная элита grows on its meals
         const whirl = a.toySt === 'spin' && !ice;   // Заводная элита: spinning like a top
-        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.wepSt === 'fun' ? a.id % 2 === 1 : d.stove || d.lode || d.lace ? false : d.wrap ? mumFlip(s, a) : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
+        const flip = whirl ? Math.cos(s.t * 24) < 0 : a.wepSt === 'fun' ? a.id % 2 === 1 : d.stove || d.lode || d.lace ? false : d.hose ? hosFlip(s, a) : d.wrap ? mumFlip(s, a) : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.state && a.state !== 'cast' ? a.cdx < 0 : h.x < a.x;
         const img = a.flash > 0 ? (flip ? im.wf : im.wn) : a.phoS > s.t && !ice ? sepia(flip ? im.f : im.n) : ice ? icy(flip ? im.f : im.n) : (flip ? im.f : im.n);
         const tr = a.trait, tc = ELITE_GLOW[tr] || '255,210,80';
         glow(sx, sy, Math.round(26 * (a.grow || 1)), `rgba(${tc},A)`, (tr === 'volatile' ? 0.4 + Math.sin(s.t * 11) * 0.18 : 0.35 + Math.sin(s.t * 6) * 0.1));
@@ -17307,10 +17433,10 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         continue;
       }
       const charging = a.state === 'windup' || a.state === 'dash' || a.state === 'rest' || a.state === 'aim' || a.state === 'rush';
-      const flip = d.stove || d.lode || d.lace ? false : d.wrap ? mumFlip(s, a) : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' && a.lasso.ph !== 'lac' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
+      const flip = d.stove || d.lode || d.lace ? false : d.hose ? hosFlip(s, a) : d.wrap ? mumFlip(s, a) : d.rink ? ermFlip(s, a) : d.whistle ? a.cdx < 0 : d.rank ? castleFrame(a, ice) >= 2 && a.cdx < 0 : a.jigT > 0 && !a.net ? a.jigK % 2 === 0 : a.turT === 2 && s.turnip ? s.turnip.x < a.x : a.feastT > 1 && !a.net ? feastFlip(s, a) : a.gazeT > 0 && !a.net ? a.gazeX < a.x : a.rideP === 'fall' ? Math.floor(s.t * 14 + a.rideI) % 2 === 0 : a.net ? Math.floor(s.t * 2.2 + a.phase * 3) % 2 === 0 : a.hurl && a.hurl.ph === 'air' ? Math.floor(a.hurl.t * 10) % 2 === 0 : a.lasso && a.lasso.ph !== 'pull' && a.lasso.ph !== 'lac' ? Math.floor(a.lasso.t * 12) % 2 === 0 : charging || d.thief || d.watch || d.chain || (d.dive && a.state !== 'sky') || (d.hook && a.state) || (d.sting && a.state) || (d.blast && a.state) || (d.blow && a.state) || (d.eat && a.gem) || (d.sap && a.state) || (d.siege && a.state) || (d.lens && a.state) || (d.jet && a.state) || (d.prowl && a.state) || (d.knife && a.state) || (d.howl && a.state) || a.den > 0 || (d.hear && a.state) || d.plague || a.gan > 0 || (d.jab && a.state && a.state !== 'stand' && a.state !== 'rest') || d.elk || d.skate || a.fearT > 0 || a.lost ? a.cdx < 0 : h.x < a.x;   // the magpie faces where it flies, an angler down his line
       const jit = (a.fearT > 0 && !ice && Math.floor(s.t * 20 + a.id) % 3 === 0) || (a.state === 'windup' && !ice && !hop) || (d.elk && a.state === 'tell' && !ice) || (a.state === 'vlkcrouch' && !ice && a.stateT < d.knife.spring.crouch * 0.5) || (d.stove && !ice && (a.state === 'stovebake' || a.state === 'stovefull') && Math.floor(s.t * 24) % 2 === 0) || (d.rank && a.state === 'rankset' && !ice && a.stateT < d.rank.tell * 0.5) || (d.blast && a.state === 'swell' && !ice && a.stateT < d.blast.fuse * 0.65) || (d.song && a.state === 'wake' && !ice) || (d.egg && a.hatchT < d.egg.crack && !ice && Math.floor(s.t * (8 + 16 * (1 - a.hatchT / d.egg.crack))) % 3 === 0) || a.state === 'slam' || a.state === 'aim' || a.state === 'roar' || a.state === 'root' || (a.state === 'heft' && a.stateT < CONFIG.guardThrow.heft * 0.7) ? (Math.floor(s.t * 30) % 2 ? 1 : -1) : 0;
       const raise = a.state === 'slam' ? Math.round((1 - a.stateT / d.slam.windup) * 5) : a.state === 'heft' ? Math.round((1 - a.stateT / CONFIG.guardThrow.heft) * 3) : 0;   // rising up before the blow (or the throw)
-      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.rink ? ermFrame(s, a, ice) : d.wrap ? mumFrame(s, a, ice) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
+      const afr = d.stove ? stoveFrame(s, a, ice, fr) : d.knife ? vlkFrame(a, ice, s.t, fr) : d.flax ? noonFrame(s, a, ice) : d.jinn ? jinFrame(s, a, ice) : d.lode ? lodeFrame(s, a, ice, fr) : d.lace ? lacerFrame(s, a, ice, fr) : d.whistle ? rakFrame(s, a, ice, fr) : d.rink ? ermFrame(s, a, ice) : d.wrap ? mumFrame(s, a, ice) : d.hose ? hosFrame(a, ice ? 0 : s.t) : d.mime ? (a.state === 'mimebow' ? 2 : a.state === 'mimetired' ? 3 + (ice ? 0 : Math.floor(s.t * 4) % 2) : fr % 2) : d.egg ? Math.min(2, Math.floor(Math.max(0, 1 - a.hatchT / d.egg.hatch) * 3)) : d.song ? (a.state === 'sing' ? 1 + Math.floor(s.t * 8) % 2 : a.state === 'wake' ? 1 : 0) : hop ? hfr : d.prowl ? (ice || a.state === 'rest' ? 0 : a.state === 'crouch' ? 2 : a.state === 'leap' ? 3 : fr % 2) : d.howl || a.den > 0 ? packFrame(a, d, ice, s.t, fr): d.gaggle ? gooseFrame(a, ice, s.t, fr) : d.plague ? locustFrame(a, d.plague, s.plague, s.t, ice): d.gaze ? crowFrame(a, d.gaze, ice) : d.toss ? harvFrame(a, fr) : d.jab ? heronFrame(a, ice, s.t) : d.elk ? elkFrame(a, ice, s.t, fr) : d.rank ? castleFrame(a, ice) : d.hear ? (ice ? 0 : a.state === 'listen' ? 2 : a.state === 'sniff' ? 3 + Math.floor(s.t * 5 + a.phase) % 2 : a.state === 'run' ? Math.floor(s.t * 16 + a.phase) % 2 : fr % 2) : d.thief ? (a.state === 'perch' || ice ? 0 : 1 + Math.floor(s.t * 12 + a.phase) % 3)
         : ice ? fr : d.lens && a.state ? (a.state === 'focus' ? Math.floor(s.t * 6 + a.phase) : 0) : d.jet && a.state ? (a.state === 'pump' ? Math.floor(s.t * 5 + a.phase) : 0) : d.skate ? (a.skT < d.skate.push ? 2 : a.skT > d.skate.push + d.skate.glide - 0.14 ? 1 : 0) : d.siege ? (a.state === 'span' ? Math.floor(s.t * 5 + a.phase) : a.state === 'sight' && a.aimLock ? 1 : a.state ? 0 : fr) : d.sap ? (a.state === 'run' || a.state === 'flee' ? Math.floor(s.t * 14 + a.phase) : a.state === 'plant' ? Math.floor(s.t * 12) : a.state ? 0 : fr) : a.state === 'dash' || a.state === 'rush' ? Math.floor(s.t * 16) : d.dive ? Math.floor(s.t * 4 + a.phase) : d.watch ? (a.state === 'turn' ? 0 : a.state === 'horn' ? Math.floor(s.t * 12) : fr) : a.state ? 0 : fr;   // a vulture's slow wingbeat
       if (slowed && SLOW_RING[a.slowBy] && !d.dive && !d.float && !d.ghost && !d.wobble) pxEllipse(l, sx, sy + sz.h / 2 - 1, Math.max(4, Math.round(sz.w * 0.4)), 1.6, SLOW_RING[a.slowBy]);   // rime (or star dust, or rune light) on the ground at its feet
       if (d.thief && !ice) glow(sx, sy + bob, 16, 'rgba(255,214,90,A)', 0.22 + Math.sin(s.t * 8) * 0.08);   // the hoard glints
@@ -17831,7 +17957,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.uzdU || a.emlK) continue;   // Уздечка: the foe under him; Емелина печь
-        if (a.krvS || a.kchS) continue;   // Каравай, Качели
+        if (a.krvS || a.kchS || a.hosE) continue;   // Каравай, Качели
         if (a.trlS) continue;   // Вагонетки: low, and gone at once
         if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
         if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
@@ -18406,6 +18532,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
           else if (ed.jinn) light(X(e.x), Y(e.y) - (e.jin ? 12 : 2), e.jin ? 40 : 22, e.jin ? 0.75 : 0.6);   // Джинн
           else if (ed.flax) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
           else if (ed.knife) light(X(e.x), Y(e.y) - 3, e.vlk ? 24 : 15, e.vlk ? 0.6 : 0.4);   // Волкодлак: his eyes
+          else if (ed.hose) light(X(e.x), Y(e.y) - 10, 24, 0.6);   // Костяной пожарный
           else if (ed.wrap) light(X(e.x), Y(e.y) - 10, 24, 0.6);   // Мумия-размотайка
           else if (ed.rink) light(X(e.x), Y(e.y) - 8, e.state === 'ermcut' ? 36 : 24, 0.6);   // Горностай-фигурист
           else if (ed.whistle) light(X(e.x), Y(e.y) - (e.state && e.state !== 'rakback' ? 22 : 6), e.state ? 40 : 24, e.state ? 0.8 : 0.5);   // Рак-свистун
@@ -18735,6 +18862,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.jins.length) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
     if (s.knives.length) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
     if (s.stoveAir.length) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
+    if (s.hosSeen) hosAir(s, X, Y);   // Костяной пожарный
     if (s.mumSeen) mumAir(s, X, Y);   // Мумия-размотайка
     if (s.ermSeen) ermAir(s, X, Y);   // Горностай-фигурист
     if (s.rakH.length || s.rakW.length || s.rakP || s.t < s.rakTill) rakAir(s, X, Y);   // Рак-свистун: the whistles

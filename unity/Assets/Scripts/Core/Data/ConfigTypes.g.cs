@@ -6406,6 +6406,7 @@ namespace Twilight.Core
         public EnemyDefEgg egg;
         public EnemyDefBlast blast;
         public EnemyDefStove stove;
+        public EnemyDefHose hose;
         public EnemyDefJet jet;
         public EnemyDefMoth moth;
         public EnemyDefTongue tongue;
@@ -7080,6 +7081,58 @@ namespace Twilight.Core
         public double dmg = double.NaN;
         public double foe = double.NaN;
         public double wide = double.NaN;
+    }
+
+    public sealed partial class EnemyDefHose
+    {
+        public double[] near;
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double set = double.NaN;
+        public double run = double.NaN;
+        public double len = double.NaN;
+        public double lean = double.NaN;
+        public double water = double.NaN;
+        public double build = double.NaN;
+        public double reach = double.NaN;
+        public double w = double.NaN;
+        public double turn = double.NaN;
+        public double[] push;
+        public double sting = double.NaN;
+        public double beat = double.NaN;
+        public double crowd = double.NaN;
+        public double soak = double.NaN;
+        public double foot = double.NaN;
+        public double fail = double.NaN;
+        public double swell = double.NaN;
+        public double least = double.NaN;
+        public EnemyDefHoseLeak leak;
+        public double[] fly;
+        public double v = double.NaN;
+        public double leash = double.NaN;
+        public double hit = double.NaN;
+        public double share = double.NaN;
+        public double dmg = double.NaN;
+        public double own = double.NaN;
+        public double boss = double.NaN;
+        public double kb = double.NaN;
+        public double again = double.NaN;
+        public double sit = double.NaN;
+        public double frail = double.NaN;
+        public double guard = double.NaN;
+        public double heal = double.NaN;
+        public double gems = double.NaN;
+        public double xp = double.NaN;
+        public double pack = double.NaN;
+        public double far = double.NaN;
+        public double max = double.NaN;
+    }
+
+    public sealed partial class EnemyDefHoseLeak
+    {
+        public double every = double.NaN;
+        public double r = double.NaN;
+        public double kb = double.NaN;
     }
 
     public sealed partial class EnemyDefJet

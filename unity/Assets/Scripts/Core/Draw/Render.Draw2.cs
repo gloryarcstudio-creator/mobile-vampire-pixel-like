@@ -227,7 +227,7 @@ namespace Twilight.Core
             if (a.thbS != null) { if (a.thbS.st != "drop" && a.thbS.st != "hop" && Abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
             if (a.doorS != null) { if (a.doorS.t > CONFIG.elite.traits["door"].knock && Abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
             if (a.uzdU || a.emlK != null) continue;   // Уздечка: the foe under him; Емелина печь
-            if (a.krvS != null || a.kchS != null) continue;   // Каравай, Качели
+            if (a.krvS != null || a.kchS != null || a.hosE != null) continue;   // Каравай, Качели
             if (a.trlS != null) continue;   // Вагонетки: low, and gone at once
             if (a.jstS != null) continue;   // Призрачный турнир: his own horse, the low barrier
             if (a.krsS != null) { if (a.krsK == 0 && Abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
@@ -804,6 +804,7 @@ namespace Twilight.Core
               else if (T(ed.jinn)) light(X(e.x), Y(e.y) - (T(e.jin) ? 12 : 2), T(e.jin) ? 40 : 22, T(e.jin) ? 0.75 : 0.6);   // Джинн
               else if (T(ed.flax)) light(X(e.x), Y(e.y) - 22, 46, 0.85);   // Полудница in a rage
               else if (T(ed.knife)) light(X(e.x), Y(e.y) - 3, T(e.vlk) ? 24 : 15, T(e.vlk) ? 0.6 : 0.4);   // Волкодлак: his eyes
+              else if (T(ed.hose)) light(X(e.x), Y(e.y) - 10, 24, 0.6);   // Костяной пожарный
               else if (T(ed.wrap)) light(X(e.x), Y(e.y) - 10, 24, 0.6);   // Мумия-размотайка
               else if (T(ed.rink)) light(X(e.x), Y(e.y) - 8, e.state == "ermcut" ? 36 : 24, 0.6);   // Горностай-фигурист
               else if (T(ed.whistle)) light(X(e.x), Y(e.y) - (T(e.state) && e.state != "rakback" ? 22 : 6), T(e.state) ? 40 : 24, T(e.state) ? 0.8 : 0.5);   // Рак-свистун
@@ -1133,6 +1134,7 @@ namespace Twilight.Core
         if (s.jins.Count > 0) jinAir(s, X, Y);   // Джинн: the palms, and he himself in the hero's service
         if (s.knives.Count > 0) vlkAir(s, X, Y);   // Волкодлак: the knife in the air
         if (s.stoveAir.Count > 0) stoveAirDraw(s, X, Y, false);   // Печь-погорелица: loaves and coals in the air
+        if (s.hosSeen > 0) hosAir(s, X, Y);   // Костяной пожарный
         if (s.mumSeen > 0) mumAir(s, X, Y);   // Мумия-размотайка
         if (s.ermSeen > 0) ermAir(s, X, Y);   // Горностай-фигурист
         if (s.rakH.Count > 0 || s.rakW.Count > 0 || s.rakP != null || s.t < s.rakTill) rakAir(s, X, Y);   // Рак-свистун: the whistles

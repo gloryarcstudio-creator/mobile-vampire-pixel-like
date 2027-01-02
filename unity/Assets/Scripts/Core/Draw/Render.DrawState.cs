@@ -37,6 +37,7 @@ namespace Twilight.Core
         internal string kosA;   // Кощеев ларец: the casket or the hare
         internal BtrMan btrK; internal bool btrD, btrC; internal int btrJ, btrM; internal double btrSd;   // Тридцать три богатыря: one of the men, the old man, a piece of the wave (which, of how many, how far to the side)
         internal DvoLad dvoL; internal int dvoK;   // Двое из сумы: one of the two lads, which
+        internal Foe hosE; internal bool hosU;   // Костяной пожарный: his barrel, and the swelling behind the hero's foot
         internal KchSwing kchS; internal int kchP;   // Качели: the far trestle (0), the plank (1), the near one (2)
         internal KrvRound krvS;   // Каравай: the loaf
         internal Trolley trlS; internal int trlK; internal double trlF;   // Вагонетки: which piece: -1 the lever, 0 and on the carts, 9 the loose one; how far beyond the points

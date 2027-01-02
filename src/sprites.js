@@ -9127,6 +9127,112 @@ function mkMumRoll() {
   for (const [a, b] of [[14, 6], [15, 6], [17, 6], [18, 6], [13, 7], [14, 7], [15, 7], [16, 7], [17, 7], [18, 7], [19, 7], [13, 8], [14, 8], [15, 8], [16, 8], [17, 8], [18, 8], [19, 8], [14, 9], [15, 9], [16, 9], [17, 9], [18, 9], [15, 10], [16, 10], [17, 10], [16, 11]]) PF.px(p, a, b, b < 7 || a < 15 ? '#ff6a7e' : '#d8304a');
   return PF.outline(p);
 }
+// Костяной пожарный. `fireman`: 0–3 the walk, the barrel on his back, the hose in a coil over his shoulder; 4, 5 at the pump; 6–9 off at a run with the nozzle; 10, 11 water to the side, 12, 13 towards us, 14, 15 away; 16, 17 what is the matter with it?
+// 18 in the face; 19–22 riding the nozzle; 23, 24 in a puddle, the helmet over his eyes; 25, 26 winding the hose up. `hosbar`: the barrel, 0, 1 its pump handle up and down, 2 burst. `hosicon`: his helmet over two crossed axes
+const HOSC = ['#14243a', '#22466a', '#32709c', '#58a2c8', '#a4dcee'], HOSH = ['#6a3c0e', '#a86a16', '#e2a62c', '#ffd75e', '#fff6c4'], HOSB = ['#584c58', '#98897e', '#cfc2a8', '#f0e7cf', '#fffdf2'], HOSK = ['#1a1218', '#35262c', '#5a4446', '#86696a'], HOSL = ['#7a3a2a', '#b8a078', '#e6d8b4', '#fff8e0'], HOSW = ['#4a2a1c', '#7a4a2a', '#a86c3c', '#d09a58', '#f0c684'], HOSY = '#ffd24a';
+function hosHead(p, x, y, o = {}) {   // a skull with whiskers of soot, under a brass helmet with a comb. k: 0 to us and a little to the right, 1 to the right, 2 away
+  const k = o.k || 0;
+  PF.ellipse(p, x, y + 1, 4.8, 4.8, HOSB, { bias: 0.62 });
+  if (k !== 2) {
+    PF.box(p, x - 2 + k, y + 3.6, 6, 3, HOSB, { r: 1 });
+    for (const e of k ? [2.6] : [-1.4, 3]) { PF.box(p, x + e - 0.6, y - 0.4, 2.8, 3, ['#1c0e1a', '#2c1828'], { r: 0, rim: false, flat: 0 }); if (!o.shut) { PF.px(p, x + e + 0.6, y + 0.6, '#7ce8ff'); PF.px(p, x + e + 0.6, y - 0.4, '#e4fbff'); } }
+    const m = x + 1.4 + k * 1.6; for (const s of [-1, 1]) { PF.capsule(p, m, y + 3.8, m + s * 4, y + (o.up ? 2.6 : 5.2), 1.3, 0.8, ['#3a3038', '#6e6068', '#a89aa0', '#d8ccd0'], { rim: false, bias: 0.6 }); }   // whiskers
+    if (o.open) { PF.box(p, m - 1, y + 5.4, 3, 3, ['#1c0e1a', '#3a1420'], { r: 1, rim: false, flat: 0 }); }
+  }
+  const hx = x - 0.2, hy = y - 4 + (o.low || 0);   // the helmet: a dome, a brim, a comb from front to back
+  PF.ellipse(p, hx, hy - 1, 5.6, 4.2, HOSH, { bias: 0.6 }); for (let i = -8; i <= 8; i++) { const q = Math.round(hy + 1.6 + i * i * 0.018 + (i < -5 ? 1 : 0)); PF.px(p, hx + i, q, HOSH[Math.abs(i) > 5 ? 1 : 3]); PF.px(p, hx + i, q + 1, HOSH[Math.abs(i) > 5 ? 0 : 1]); }
+  for (let i = -4; i <= 5; i++) { const q = Math.round(hy - 5.6 + i * i * 0.1); PF.px(p, hx + i, q, HOSH[4]); PF.px(p, hx + i, q + 1, HOSH[2]); }
+  if (k !== 2) { PF.px(p, hx + 1 + k * 2, hy - 2, '#d8302c'); PF.px(p, hx + 2 + k * 2, hy - 2, '#ff6a4a'); PF.px(p, hx + 1 + k * 2, hy - 1, '#a81e28'); PF.px(p, hx + 2 + k * 2, hy - 1, '#d8302c'); }   // a badge
+}
+function hosLegs(p, x, y, L) {   // L: [hip dx, knee x, knee y, foot x, foot y] for the far leg, then the near one
+  L.forEach(([u, kx, ky, fx, fy], i) => { const T = i ? HOSC : HOSC.slice(0, 4); PF.capsule(p, x + u, y, x + kx, ky, 2, 1.7, T, { rim: false, bias: i ? 0.5 : 0.34 }); PF.capsule(p, x + kx, ky, x + fx, fy - 1, 1.6, 1.7, HOSK, { rim: false, bias: 0.6 }); PF.ellipse(p, x + fx + 0.9, fy + 0.4, 2.9, 1.5, HOSK, { rim: false, bias: 0.66 }); });
+}
+function hosBody(p, x0, y0, x1, y1) {   // the coat, two rows of buttons, a yellow belt
+  PF.capsule(p, x0, y0, x1, y1, 4.4, 4.9, HOSC, { bias: 0.44 });
+  const dx = x1 - x0, dy = y1 - y0; for (const t of [0.35, 0.7, 1]) for (const s of [-1.6, 2.2]) PF.px(p, x0 + dx * t + s, y0 + dy * t, HOSY);
+  for (let i = -4; i <= 4; i++) { PF.px(p, x0 + i, y0 + 0.4 + i * dx * -0.06, i === 0 ? '#fff6c4' : '#e2a62c'); PF.px(p, x0 + i, y0 + 1.4 + i * dx * -0.06, '#8a5414'); }
+}
+function hosArm(p, x0, y0, x1, y1, x2, y2, far) { const T = far ? HOSC.slice(0, 4) : HOSC; PF.capsule(p, x0, y0, x1, y1, 2, 1.7, T, { rim: false, bias: far ? 0.3 : 0.5 }); PF.capsule(p, x1, y1, x2, y2, 1.6, 1.4, T, { rim: false, bias: far ? 0.32 : 0.54 }); PF.ellipse(p, x2, y2, 1.7, 1.5, HOSB, { rim: false, bias: 0.66 }); }
+function hosNoz(p, x, y, a) {   // the nozzle, its mouth the way `a`
+  const c = Math.cos(a), n = Math.sin(a); PF.capsule(p, x - c * 4, y - n * 4, x + c * 3, y + n * 3, 2, 1.5, HOSH, { rim: false, bias: 0.66 }); PF.capsule(p, x + c * 3, y + n * 3, x + c * 6, y + n * 6, 1.3, 1.9, HOSH, { rim: false, bias: 0.8 });
+}
+function hosTube(p, L, w = 1) {   // canvas hose along the points, a red thread in it
+  for (let i = 1; i < L.length; i++) { const [x0, y0] = L[i - 1], [x1, y1] = L[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) * 1.5)); for (let j = 0; j <= n; j++) { const x = x0 + (x1 - x0) * j / n, y = y0 + (y1 - y0) * j / n; PF.px(p, x, y - 1, HOSL[3]); PF.px(p, x, y, HOSL[2]); PF.px(p, x, y + w, (i * 3 + j) % 5 < 2 ? '#c8402e' : HOSL[1]); } }
+}
+function hosKeg(p, x, y, r, h) {   // staves and two hoops
+  for (let j = -h; j <= h; j++) { const w = r * (1 - (j / h) * (j / h) * 0.2), o = Math.abs(j) === h - 2 || Math.abs(j) === h - 3; for (let i = -Math.round(w); i <= Math.round(w); i++) { const u = (i / w + 1) / 2, k = Math.max(0, Math.min(4, Math.round(3.6 - Math.abs(u - 0.36) * 5.4))); PF.px(p, x + i, y + j, o ? ['#2c2a38', '#4a4a5e', '#767a90', '#a8aec2', '#dce2f0'][k] : (i + 30) % 3 === 0 ? HOSW[Math.max(0, k - 1)] : HOSW[k]); } }
+}
+function mkFireman(f) {
+  const p = PF.create(44, 44), x = 20, g = 40.4;
+  if (f < 4) {   // with all his goods on him
+    const q = f / 4 * Math.PI * 2, b = f % 2 ? -1 : 0, S = s => { const a = q + (s > 0 ? Math.PI : 0), u = Math.sin(a) * 3, up = Math.max(0, Math.cos(a)) * 1.8; return [s * 2, s * 2 + u * 0.5 + 0.6, 34 - up * 0.5, s * 2 + u, g - up]; };
+    hosKeg(p, x - 8, 21 + b, 6, 8); PF.capsule(p, x - 8, 12 + b, x - 4, 9 + b, 0.9, 0.9, ['#2c2a38', '#767a90', '#dce2f0'], { rim: false });
+    hosArm(p, x - 2, 20 + b, x + 4, 24 + b, x + 7, 22 + b, true);
+    hosLegs(p, x, 29 + b, [S(-1), S(1)]); hosBody(p, x, 28 + b, x + 0.6, 20 + b);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; for (const r of [4.6, 3.2]) { PF.px(p, x + 2 + Math.cos(a) * r, 23.6 + b + Math.sin(a) * r * 1.15, r > 4 ? HOSL[2 + (i % 5 < 2 ? -1 : 0)] : i % 4 ? HOSL[3] : '#c8402e'); } }   // the coil
+    hosArm(p, x - 3, 19.6 + b, x - 5, 24.6 + b, x - 1, 27 + b); hosHead(p, x + 1, 11 + b); return PF.outline(p);
+  }
+  if (f < 6) {   // up, down: the pump
+    const u = f === 4 ? 0 : 1; hosLegs(p, x, 29 + u, [[-2, -3, 34, -3, g], [2, 3.4, 34, 3.6, g]]); hosBody(p, x - 1, 28 + u, x + 1 + u, 20 + u * 2.4); hosArm(p, x - 2, 20 + u * 2, x + 4, 18 + u * 6, x + 9, 15 + u * 9, true); hosHead(p, x + 2 + u, 11 + u * 2.6, { shut: u === 1 }); hosArm(p, x + 3, 20 + u * 2.4, x + 7, 20 + u * 5, x + 11, 15 + u * 9); return PF.outline(p);
+  }
+  if (f < 10) {   // off he goes
+    const q = (f - 6) / 4 * Math.PI * 2, b = f % 2 ? -1 : 0, S = s => { const a = q + (s > 0 ? Math.PI : 0), u = Math.sin(a) * 6, up = Math.max(0, Math.cos(a)) * 4; return [s * 1.6, s + u * 0.5 + 1.8, 34 - up * 0.6, s + u - 1, g - up]; };
+    hosLegs(p, x - 1, 29 + b, [S(-1), S(1)]); hosTube(p, [[x - 18, 27 - b], [x - 12, 26 + b], [x - 6, 27 + b], [x + 2, 26 + b]]); hosBody(p, x - 1, 28 + b, x + 2, 20 + b); hosHead(p, x + 4, 11 + b, { open: true }); hosNoz(p, x + 6, 26 + b, 0.1); hosArm(p, x + 1, 20.6 + b, x - 2, 25 + b, x + 4, 26.4 + b); return PF.outline(p);
+  }
+  if (f < 16) {   // water: feet planted, leaning back from it
+    const k = (f - 10) >> 1, u = f % 2;
+    hosLegs(p, x, 30, k === 0 ? [[-2, -5, 35, -7, g], [2, 5, 34, 6, g]] : [[-2, -4, 35, -5, g], [2, 4, 35, 4, g]]);
+    if (k === 2) { hosNoz(p, x + 1, 17 + u, -Math.PI / 2); hosArm(p, x + 3, 21, x + 6, 20, x + 2, 18 + u, true); }
+    hosBody(p, x, 29, x - (k === 0 ? 2.4 : 0), 20.6 + u * 0.5); if (k === 2) for (const t of [20, 23, 26]) PF.px(p, x, t, HOSC[1]);
+    hosHead(p, x - (k === 0 ? 2 : 0), 11.4 + u * 0.6, { k: k === 0 ? 1 : k === 1 ? 0 : 2, up: true });
+    if (k === 0) { hosTube(p, [[x - 9, g], [x - 7, 34], [x - 4, 28], [x + 2, 24.6]]); hosNoz(p, x + 7, 23.4 + u * 0.8, -0.05); hosArm(p, x - 3, 21, x - 2, 25.6, x + 4, 24.6 + u * 0.6); hosArm(p, x + 1, 21, x + 5, 24, x + 8, 24 + u * 0.8); }
+    else if (k === 1) { hosTube(p, [[x - 9, g], [x - 8, 34], [x - 6, 28], [x - 2, 24]]); hosArm(p, x - 4, 21, x - 6, 25, x - 2, 25.4 + u); hosArm(p, x + 4, 21, x + 7, 25, x + 4, 25.4 + u); PF.ellipse(p, x + 1, 23.6 + u, 3.6, 3.6, HOSH, { rim: false, bias: 0.7 }); PF.ellipse(p, x + 1, 23.8 + u, 2, 2, ['#14243a', '#1c3450', '#2c5a80'], { rim: false }); PF.px(p, x, 23 + u, '#bfefff'); }
+    else { hosTube(p, [[x - 9, g], [x - 7, 33], [x - 5, 27]]); hosArm(p, x - 4, 21, x - 6, 24, x - 3, 20 + u); }
+    return PF.outline(p);
+  }
+  if (f < 19) {   // where is it, then? and there it is
+    const u = f - 16; hosLegs(p, x, 30, [[-2, -3, 35, -4, g], [2, 3, 35, 3, g]]); hosTube(p, [[x - 9, g], [x - 4, 35], [x + 5, 31], [x + 10, 24]]);
+    hosBody(p, x, 29, x - 0.4, 20.6); hosArm(p, x - 3, 21, x - 1, 25, x + 7, 21, true); hosHead(p, x - (u === 2 ? 2.4 : 0), 11.4, { k: u === 2 ? 1 : 0, low: u === 2 ? -1 : 0, up: u === 2, open: u === 2, shut: u === 2 });
+    hosNoz(p, x + 10 - u % 2, 14.6 + u % 2, Math.PI * 1.02); hosArm(p, x + 3, 21, x + 8, 22, x + 11, 16);
+    if (u === 2) for (const [a, b, c] of [[4, 12, '#ffffff'], [3, 9, '#bfefff'], [1, 7, '#ffffff'], [5, 15, '#8fd8f4'], [2, 16, '#bfefff'], [-5, 6, '#8fd8f4'], [-7, 9, '#ffffff'], [-8, 13, '#8fd8f4'], [3, 13, '#ffffff'], [4, 10, '#ffffff'], [0, 5, '#8fd8f4']]) { PF.px(p, x + a, b, c); PF.px(p, x + a + 1, b, c); PF.px(p, x + a, b + 1, c); }
+    return PF.outline(p);
+  }
+  if (f < 23) {   // astride the nozzle, legs in the air
+    const k = f - 19, a = [0.15, -0.35, -0.1, 0.4][k], w = Math.sin(k / 4 * Math.PI * 2), y = 26 + [0, -1, 0, 1][k];
+    for (const [s, T] of [[-1, 0], [1, 1]]) { const u = w * 4 * s; PF.capsule(p, x - 4, y + 1, x - 9, y + 3 + u, 2, 1.7, T ? HOSC : HOSC.slice(0, 4), { rim: false, bias: T ? 0.56 : 0.36 }); PF.capsule(p, x - 9, y + 3 + u, x - 14, y + 1 + u * 1.4, 1.6, 1.7, HOSK, { rim: false, bias: 0.6 }); PF.ellipse(p, x - 15.4, y - 0.4 + u * 1.5, 1.7, 2.6, HOSK, { rim: false, bias: 0.66 }); }
+    hosTube(p, [[x - 19, y + 9 - w * 3], [x - 12, y + 7 + w * 2], [x - 4, y + 7], [x + 4, y + 5]]); hosNoz(p, x + 9, y + 4, a * 0.6);
+    hosBody(p, x - 3, y, x + 4, y - 4); hosHead(p, x + 8, y - 11, { k: 1, low: -1 - (k % 2), open: true, up: true });
+    hosArm(p, x + 3, y - 3, x + 6, y + 2, x + 9, y + 3.4); hosArm(p, x + 1, y - 5, x - 1, y - 11 + w, x + 3, y - 17 + w); return PF.outline(p);   // one hand for the helmet
+  }
+  if (f < 25) {   // sat down in it
+    const u = f - 23; for (const s of [-1, 1]) { PF.capsule(p, x + s * 2, 35, x + s * 8, 36.4, 2.3, 2, s < 0 ? HOSC.slice(0, 4) : HOSC, { rim: false, bias: 0.54 }); PF.ellipse(p, x + s * 11.4, 35.4, 2.2, 3, HOSK, { rim: false, bias: 0.66 }); }
+    hosBody(p, x, 34, x + u * 0.8, 26.6); hosArm(p, x - 4, 27, x - 7, 31, x - 7, 36, true); hosArm(p, x + 4, 27, x + 7, 31, x + 7, 36); hosHead(p, x + 0.4 + u, 18 + u * 0.4, { low: 4, open: true }); return PF.outline(p);
+  }
+  const u = f - 25; hosLegs(p, x, 31, [[-2, -4, 35, -4, g], [2, 4, 35, 4, g]]); hosBody(p, x - 1, 30, x + 2, 23 + u * 0.6); hosHead(p, x + 4, 14.6 + u * 0.6);   // and winds it up
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + u; for (const r of [5.4, 4, 2.6]) PF.px(p, x + 8 + Math.cos(a) * r, 30 + Math.sin(a) * r, r > 5 ? HOSL[1 + (i % 5 < 2 ? 0 : 1)] : r > 3 ? HOSL[3] : i % 4 ? HOSL[2] : '#c8402e'); }
+  hosTube(p, [[x - 14, g], [x - 6, g - 1], [x + 2, 37], [x + 8, 35]]); hosArm(p, x + 4, 24, x + 8, 26 - u, x + 11 - u * 3, 27 + u * 5); return PF.outline(p);
+}
+function mkHosbar(f) {   // the barrel on its feet, the pump on its lid
+  const p = PF.create(34, 36), x = 15, y = 24, I = ['#2c2a38', '#4a4a5e', '#767a90', '#a8aec2', '#dce2f0'];
+  if (f === 2) {   // staves every way
+    for (const [x0, y0, x1, y1] of [[9, 31, 3, 20], [12, 32, 9, 17], [18, 32, 20, 16], [21, 31, 28, 21], [6, 32, 1, 30], [24, 32, 31, 30]]) PF.capsule(p, x0, y0, x1, y1, 2, 1.6, HOSW, { bias: 0.6 });
+    for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; PF.px(p, x + Math.cos(a) * 9, 31 + Math.sin(a) * 2.6, I[i % 4 + 1]); PF.px(p, x + Math.cos(a) * 9, 32 + Math.sin(a) * 2.6, I[0]); }
+    return PF.outline(p);
+  }
+  hosKeg(p, x, y, 9, 9); PF.ellipse(p, x, y - 9, 7.4, 2.2, HOSW, { bias: 0.7 }); PF.capsule(p, x, y - 10, x, y - 15, 1.8, 1.6, HOSH, { rim: false, bias: 0.7 }); PF.ellipse(p, x, y - 15.6, 2.6, 1.6, HOSH, { rim: false, bias: 0.8 });
+  const u = f ? 5 : -4; PF.capsule(p, x, y - 15, x + 13, y - 15 + u, 1, 1, I, { rim: false, bias: 0.7 }); PF.capsule(p, x + 13, y - 15 + u, x + 16, y - 15 + u, 1.3, 1.3, HOSW, { rim: false, bias: 0.7 });
+  PF.capsule(p, x + 6, y + 4, x + 11, y + 5, 1.6, 1.6, HOSH, { rim: false, bias: 0.7 });   // the tap the hose is screwed to
+  PF.px(p, x - 3, y, '#dff6ff'); PF.px(p, x - 3, y + 1, '#7cc8ec'); PF.px(p, x - 4, y + 2, '#7cc8ec'); PF.px(p, x - 3, y + 2, '#bfefff'); PF.px(p, x - 2, y + 2, '#7cc8ec');   // a drop painted on it
+  return PF.outline(p);
+}
+function mkHosicon() {
+  const p = PF.create(20, 20);
+  for (const s of [-1, 1]) { PF.capsule(p, 10 - s * 7, 18, 10 + s * 6, 6, 1, 1, HOSW, { rim: false, bias: 0.6 }); PF.capsule(p, 10 + s * 7, 3.4, 10 + s * 8.4, 8, 1.7, 1.2, ['#4a4a5e', '#767a90', '#a8aec2', '#eef4ff'], { rim: false, bias: 0.7 }); }
+  PF.ellipse(p, 10, 9.6, 5.8, 5, HOSH, { bias: 0.66 }); for (let i = -8; i <= 8; i++) { const q = Math.round(13 + i * i * 0.02); PF.px(p, 10 + i, q, HOSH[Math.abs(i) > 5 ? 1 : 3]); PF.px(p, 10 + i, q + 1, HOSH[Math.abs(i) > 5 ? 0 : 1]); }
+  for (let i = -4; i <= 4; i++) { const q = Math.round(4 + i * i * 0.12); PF.px(p, 10 + i, q, HOSH[4]); PF.px(p, 10 + i, q + 1, HOSH[2]); } for (const [a, b, c] of [[9, 9, '#ff6a4a'], [10, 9, '#d8302c'], [9, 10, '#d8302c'], [10, 10, '#a81e28']]) PF.px(p, a, b, c);
+  return PF.outline(p);
+}
+
 // Рак-свистун. `cray`: a crayfish seen from the side, looking right. 0-3 he walks (tail first, so to the left), the clay whistle on a string at his chest; 4 + 5 L + k: upright on his tail on top of the hill, L how red he
 // has blown himself (0 mud brown .. 3 boiled), k 0 the whistle lowered, 1, 2 the cheeks full, 3, 4 blowing; 24, 25 on his back, legs in the air. `rakhill`: his hill of mud, with a tuft or two; `rakpipe`: the clay whistle, a painted
 // bird (0, 1: it hops); `rakicon`: the same, whistling
@@ -14571,6 +14677,7 @@ const SPRITES = {
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
   mummy:     { n: 27, make: mkMummy }, mumswad: { n: 2, make: mkMumSwad }, mumroll: { n: 1, make: mkMumRoll },   // Мумия-размотайка
+  fireman:   { n: 27, make: mkFireman }, hosbar: { n: 3, make: mkHosbar }, hosicon: { n: 1, make: mkHosicon },   // Костяной пожарный
   ermine:    { n: 20, make: mkErmine }, ermicon: { n: 1, make: mkErmIcon }, ermrose: { n: 3, make: mkErmRose },   // Горностай-фигурист
   cray:      { n: 26, make: mkCray }, rakhill: { n: 1, make: mkRakHill }, rakpipe: { n: 2, make: mkRakPipe }, rakicon: { n: 1, make: mkRakIcon },   // Рак-свистун
   lacer:     { n: 13, make: mkLacer }, lacbob: { n: 2, make: mkLacBob }, lacicon: { n: 1, make: mkLacIcon },   // Кружевница

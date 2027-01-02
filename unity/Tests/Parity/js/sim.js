@@ -289,6 +289,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     const x = tx - h.x, y = ty - h.y - 5, l = Math.hypot(x, y) || 1;
     return { x: x / l, y: y / l };
   }
+  if (s.hosSeen && !h.fly) {   // Костяной пожарный: of four hoses he stands on the first till it tears, on the second for half a second, touches the third and is off again, pays the fourth no heed
+    const e = s.enemies.find(q => !q.dead && q.type === 'fireman' && (q.state === 'hosjet' || q.state === 'hosrun')), m = s.hosSets % 4;
+    if (e && m && !(m === 3 && s.hosSquirts % 2 > 0)) { const x = e.hosX + (e.x - e.hosX) * 0.5 - h.x, y = e.hosY + (e.y - e.hosY) * 0.5 - h.y, l = Math.hypot(x, y) || 1, out = m === 2 && e.hosB > 0.34 || m === 3 && e.hosB > 0.04; return out ? { x: -(e.y - e.hosY) / 54, y: (e.x - e.hosX) / 54 } : l < 2 ? { x: 0, y: 0 } : { x: x / l, y: y / l }; }
+  }
   if (s.mumOn && !h.fly) {   // Мумия-размотайка: of four bandages he runs straight from her on the first, stands on the second till he is wound up, on the third stands till he is half wound and then runs (a dash if he has one), pays the fourth no heed
     const e = s.enemies.find(q => q.id === s.mumOn && !q.dead), m = s.mumTies % 4; if (e && (m === 1 || m === 3 && (s.mumSw > 0.5 || s.mumTaut || e.mumN > 0))) { const x = h.x - e.x, y = h.y - e.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l, dash: m === 3 && s.mumSw > 0.5 && s.dashCd <= 0 }; }
     if (e && m > 1) return { x: 0, y: 0 };

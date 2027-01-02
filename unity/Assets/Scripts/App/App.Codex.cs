@@ -277,6 +277,11 @@ namespace Twilight.App
                 traits.Add(("Перекормишь", "на " + JsNum.ToString(d.stove.need) + "-м враге лопнет и ударит всех вокруг"));
                 traits.Add(("Кирпич", "за закрытой дверцей удары слабее на " + JsNum.ToString(JsMath.Round((1 - d.stove.closed) * 100)) + "%, в открытую топку сильнее на " + JsNum.ToString(JsMath.Round((d.stove.opened - 1) * 100)) + "%"));
             }
+            if (d.hose != null) {
+                traits.Add(("Вода", "до " + JsNum.ToString(d.hose.water) + " с бьёт из шланга на " + JsNum.ToString(d.hose.reach) + " шагов и поворачивает за тобой: отталкивает и ранит, сносит врагов и тушит огонь. Пока он занят, урон по нему меньше на " + JsNum.ToString(JsMath.Round((1 - d.hose.guard) * 100)) + "%"));
+                traits.Add(("Наступи на шланг", "вода встанет, а шланг за " + JsNum.ToString(d.hose.swell).Replace('.', ',') + " с раздуется. Из швов бьёт вода и отпихивает тех, кто рядом"));
+                traits.Add(("Сойди", "и пожарный до " + JsNum.ToString(d.hose.fly[1]).Replace('.', ',') + " с полетит на шланге по толпе: кого заденет, потеряет " + JsNum.ToString(JsMath.Round(d.hose.share * 100)) + "% здоровья, элита " + JsNum.ToString(JsMath.Round(d.hose.own * 100)) + "%. Потом он " + JsNum.ToString(d.hose.sit).Replace('.', ',') + " с сидит в луже, урон по нему больше на " + JsNum.ToString(JsMath.Round((d.hose.frail - 1) * 100)) + "%, а тебе +" + JsNum.ToString(d.hose.heal) + " здоровья и кристаллы"));
+            }
             if (d.wrap != null) {
                 traits.Add(("Бинт", "бросит конец бинта и поймает тебя за ногу. Останешься рядом, за " + JsNum.ToString(d.wrap.swath).Replace('.', ',') + " с спеленает: ранит, и " + JsNum.ToString(d.wrap.hold).Replace('.', ',') + " с простоишь, как куколка. Рывок рвёт пелёнки"));
                 traits.Add(("Беги от неё", "бинт натянется, и мумия волчком покатится следом. Каждый из " + JsNum.ToString(d.wrap.coils) + " витков отнимет у врагов рядом " + JsNum.ToString(JsMath.Round(d.wrap.share * 100)) + "% здоровья, у элиты " + JsNum.ToString(JsMath.Round(d.wrap.own * 100)) + "%, а кто попадёт под натянутый бинт, споткнётся"));
