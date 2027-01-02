@@ -264,7 +264,7 @@ namespace Twilight.App
             ["snaresee"] = ("snares", 0.6),
             ["pouchheavy"] = ("pouch", 0.3),
             ["scar"] = ("scars", 0.6),
-            ["oddroll"] = ("odd", 0.1), ["aptopen"] = ("apart", 0.1), ["grfhaul"] = ("grief", 0.1), ["chmfirst"] = ("chasm", 0.3), ["spdcatch"] = ("spud", 0.1), ["wrmhide"] = ("wrm", 0.3), ["kntcall"] = ("knt", 0.5), ["cufshow0"] = ("cuf", 0.2), ["cufshow1"] = ("cuf", 0.2), ["cufshow2"] = ("cuf", 0.2), ["hdggrow"] = ("hedge", 0.6), ["vltcall"] = ("vault", 0.3),
+            ["oddroll"] = ("odd", 0.1), ["aptopen"] = ("apart", 0.1), ["grfhaul"] = ("grief", 0.1), ["chmfirst"] = ("chasm", 0.3), ["spdcatch"] = ("spud", 0.1), ["pnkcall"] = ("pnk", 0.5), ["wrmhide"] = ("wrm", 0.3), ["kntcall"] = ("knt", 0.5), ["cufshow0"] = ("cuf", 0.2), ["cufshow1"] = ("cuf", 0.2), ["cufshow2"] = ("cuf", 0.2), ["hdggrow"] = ("hedge", 0.6), ["vltcall"] = ("vault", 0.3),
             ["giantup"] = ("giant", 0.1),
             ["stareopen"] = ("stare", 0.2), ["beltland"] = ("belt", 0.1),
             ["shyrun"] = ("shy", 0.1),
@@ -330,6 +330,7 @@ namespace Twilight.App
         void syncAmb()
         {
             bool live = game != null && opts.life && AMB_ON.Contains(mode);
+            sfx.softMusic(live && game.pnk != null && (game.pnk.st == "form" || game.pnk.st == "play" || game.pnk.st == "rush") ? 0.15 : 1);   // «Займи пенёк»: to hear when the barrel organ stops
             sfx.ambience(live ? game.mapId ?? "forest" : null, live && (game.dusk || game.challenges.Exists(id => CHALLENGES.Has(id) && T(CHALLENGES[id].mods?.dark ?? double.NaN))));
             sfx.pauseAmb(hidden || mode == "pause");
         }

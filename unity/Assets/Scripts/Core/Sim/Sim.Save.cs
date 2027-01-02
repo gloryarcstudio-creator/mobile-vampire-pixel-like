@@ -46,6 +46,7 @@ namespace Twilight.Core
             // the copy, so his first bite after a resume misses)
             foreach (var e in s.enemies) e.gem = null;
             s.weapons = (s.weapons ?? new List<Weapon>()).FindAll(w => w != null && w.id != null && WEAPONS.Has(w.id));
+            if (double.IsNaN(s.pnkId)) { s.pnkT = CONFIG.pnk.first; s.pnkId = 0; s.pnkN = 0; s.pnkRounds = 0; s.pnkWon = 0; s.pnkLost = 0; s.pnkLeft = 0; s.pnkOff = 0; s.pnkEarly = 0; s.pnkRow = 0; s.pnkBest = 0; s.pnkHit = 0; s.pnkKills = 0; s.pnkMend = 0; s.pnkLate = 0; s.pnkCrown = 0; s.pnkKx = 0; s.pnkKy = 0; s.pnkKt = 0; }   // saves before «Займи пенёк» (C413)
             if (double.IsNaN(s.wrmId)) { s.wrmT = CONFIG.wrm.first; s.wrmId = 0; s.wrmFound = 0; s.wrmLost = 0; s.wrmRow = 0; s.wrmBest = 0; s.wrmK = 0; s.wrmSinged = 0; s.wrmHops = 0; s.wrmHit = 0; s.wrmKills = 0; s.wrmGems = 0; s.wrmMend = 0; s.wrmHot = 0; s.wrmIce = 0; s.wrmSum = 0; }   // saves before «Холодно — горячо» (C404)
             if (double.IsNaN(s.kntN)) { s.kntT = CONFIG.knt.first; s.kntId = 0; s.kntN = 0; s.kntWon = 0; s.kntLost = 0; s.kntFew = 0; s.kntHeaves = 0; s.kntSat = 0; s.kntDown = 0; s.kntWave = 0; s.kntKills = 0; s.kntMud = 0; s.kntGems = 0; }   // saves before «Кто кого перетянет» (C395)
             if (double.IsNaN(s.cufN)) { s.cufT = CONFIG.cuf.first; s.cufK = -1; s.cufId = 0; s.cufN = 0; s.cufWon = 0; s.cufLost = 0; s.cufBroke = 0; s.cufBit = 0; s.cufHits = 0; s.cufBest = 0; s.cufKills = 0; }   // saves before «Цу-е-фа» (C386)

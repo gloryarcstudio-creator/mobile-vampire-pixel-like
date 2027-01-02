@@ -5048,6 +5048,9 @@ const ICON_MAKERS = {
   iHedge: p => {   // Испытание «Живая изгородь»: a corner of the maze, a way through it, a rose
     const G = ['3333333333333333', '3565565665565653', '3444444444444443', '3553333333333553', '3543.......3.543', '3553.22....3.553', '3543222133.3.543', '3553221133.33553', '3543.111.3.35653', '3553..43.3.34443', '3543..43.3.33333', '3553.333.3......', '3543.353.3...7..', '3553.343.33.77.3', '3565565656377773', '3333333333337733'];
     G.forEach((r, y) => { for (let x = 0; x < 16; x++) if (r[x] !== '.') PF.px(p, x, y, { 1: '#96142e', 2: '#ff5a6e', 3: '#0c1c14', 4: '#1d5a30', 5: '#2f8a3e', 6: '#a4dc6a', 7: '#ffd86a' }[r[x]]); }); },
+  iPnk: p => {   // Испытание «Займи пенёк»: a stump, and a note over it
+    const G = ['.........11.....', '.........121....', '.........1121...', '.........1..1...', '.........1......', '.......111......', '......1221......', '.......11.......', '...3333333333...', '..355555555553..', '..354444444453..', '..333333333333..', '..367766667763..', '..367676676763..', '..366666666663..', '.33.33....33.33.'];
+    const C = { 1: '#ffe27a', 2: '#fffbe0', 3: '#4a2410', 4: '#e8bc70', 5: '#ffe2a0', 6: '#96582a', 7: '#c07c3c' }; G.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') PF.px(p, x, y, C[c]); })); },
   iWrm: p => {   // Испытание «Холодно — горячо»: half a snowflake, half a flame
     const G = ['.......|......1.', '...1...|.....12.', '.1.1.1.|....1321', '..111..|.1..1321', '...1...|121.1331', '.1.1..1|13213431', '..1111.|13314431', '1111111|13444431', '..1111.|13455431', '.1.1..1|13455431', '...1...|13455431', '..111..|.1355431', '.1.1.1.|.1345531', '...1...|..134331', '.......|...1111.', '.......|........'];
     G.forEach((r, y) => { const [a, b] = r.split('|'); for (let x = 0; x < 7; x++) if (a[x] === '1') PF.px(p, x, y, y < 7 ? '#eaf8ff' : '#8ad0ff'); for (let x = 0; x < 8; x++) if (b[x] !== '.') PF.px(p, 8 + x, y, { 1: '#7a1410', 2: '#e0401c', 3: '#ff6a1e', 4: '#ffb02e', 5: '#fff2a0' }[b[x]]); }); },
@@ -12915,6 +12918,53 @@ function mkDsystem() {
 }
 const DSY_ABC = { ...KRV_ABC, Ю: ['1..111', '1.1..1', '1.1..1', '111..1', '1.1..1', '1.1..1', '1..111'], Ц: ['1..1.', '1..1.', '1..1.', '1..1.', '1..1.', '11111', '....1'], С: ['.1111', '1....', '1....', '1....', '1....', '1....', '.1111'], ' ': ['..', '..', '..', '..', '..', '..', '..'] };
 const DSY_SAY = ['ЛЮБИТ', 'НЕ ЛЮБИТ', 'ПЛЮНЕТ', 'ПОЦЕЛУЕТ', 'К СЕРДЦУ', 'К ЧЁРТУ'], DSY_PLATE = [['#ffffff', '#ff8aa8', '#c01840'], ['#ff8a2e', '#ffd08a', '#4a1404'], ['#3a8ae0', '#b0e0ff', '#ffffff'], ['#d81c4a', '#ffb0c0', '#ffffff'], ['#ff6a8a', '#ffe0e4', '#6a0420'], ['#2a1030', '#ff5a2e', '#ffb03a']];
+// Испытание «Займи пенёк»: `pnkstump`, a stump on root legs: 0 humming to itself, 1 the other foot taps, 2 the music has stopped: eyes wide, «sit on me!», 3 kicking, and how it scowls, 4 squashed under whoever sits on it, and glad, 5 half out of the ground; `pnkorgan`, a barrel organ on a wheel, its handle
+// in 4 positions; `pnknote`, notes: 0 a quaver, 1 a pair of them, 2, 3 the same gone sour; `pnkcrown`, a paper crown; `pnkword`, what is called out; `pnkhand`, a pair of clapping hands, apart and together
+function mkPnkstump(f) {
+  const p = PF.create(27, 25), dot = (x, y, c) => PF.px(p, x, y, c), B = ['#3a1c10', '#6a3a1c', '#96582a', '#c07c3c'], W = ['#b8803c', '#e8bc70', '#ffe2a0'], sq = f === 4 ? 2 : 0, top = (f === 2 ? 2 : 4) + sq, bot = 20;
+  for (const [x, d] of [[5, -1], [10, 0], [16, 0], [21, 1]]) { const up = f === 3 && x === 21 ? 5 : f === 1 && x === 5 ? 1 : f === 0 && x === 21 ? 1 : 0; for (let i = 0; i < 4; i++) { const X = x + Math.round(d * i * (up === 5 ? 1.3 : 0.7)), Y = bot - 1 + i - up + (up === 5 ? -i * 0.6 : 0); dot(X, Math.round(Y), B[1]); dot(X + 1, Math.round(Y), B[0]); } }   // roots
+  for (let y = top + 4; y <= bot; y++) { const w = 9 + sq + Math.round(((y - top) / (bot - top)) ** 3 * 3); for (let x = -w; x <= w; x++) { const u = x / w; dot(13 + x, y, Math.abs(x) === w ? B[0] : (x * 7 + y * 3) % 11 === 0 || (x * 3 - y) % 13 === 0 ? B[1] : u < -0.45 ? B[3] : u > 0.5 ? B[1] : B[2]); } }
+  for (let y = -4; y <= 4; y++) for (let x = -10 - sq; x <= 10 + sq; x++) { const r = (x / (10 + sq)) ** 2 + (y / 4) ** 2; if (r > 1.05) continue; dot(13 + x, top + 4 + y, r > 0.82 ? B[1] : r > 0.55 ? W[1] : r > 0.34 ? W[2] : r > 0.18 ? W[1] : r > 0.07 ? W[2] : W[0]); }   // the cut, ring within ring
+  if (f !== 4) { dot(13 + 8, top + 1, '#4a9a2c'); dot(13 + 9, top, '#7ad040'); dot(13 + 10, top - 1, '#a8f060'); dot(13 + 10, top + 1, '#7ad040'); }   // a green shoot
+  const y = top + 11, eye = (x, k) => { if (k === 0) { for (let i = 0; i < 3; i++) dot(x + i, y + (i === 1 ? 0 : 1), '#1c0c08'); } else if (k === 1) { for (let j = -1; j < 3; j++) for (let i = 0; i < 4; i++) dot(x + i, y + j, '#ffffff'); dot(x + 1, y, '#1c0c08'); dot(x + 2, y, '#1c0c08'); dot(x + 1, y + 1, '#1c0c08'); dot(x + 2, y + 1, '#1c0c08'); } else { for (let i = 0; i < 4; i++) dot(x + i, y + (x < 13 ? (i >> 1) : 1 - (i >> 1)) - 1, '#1c0c08'); dot(x + 1, y + 1, '#ffffff'); dot(x + 2, y + 1, '#d01c1c'); } };
+  const k = f === 2 ? 1 : f === 3 ? 2 : 0; eye(7, k); eye(16, k);
+  if (f < 2) { dot(13, y + 3, '#1c0c08'); dot(14, y + 3, '#1c0c08'); dot(13, y + 4, '#8a1c24'); dot(14, y + 4, '#8a1c24'); } else if (f === 2) for (let i = 0; i < 6; i++) { dot(11 + i, y + 3, '#1c0c08'); dot(11 + i, y + 4, i % 5 ? '#e0404e' : '#1c0c08'); } else if (f === 3) for (let i = 0; i < 6; i++) { dot(11 + i, y + 4, i % 2 ? '#ffffff' : '#1c0c08'); dot(11 + i, y + 3, '#1c0c08'); } else if (f === 4) for (let i = 0; i < 6; i++) dot(11 + i, y + 2 + (i && i < 5 ? 1 : 0), '#1c0c08');
+  for (const x of [5, 20]) { dot(x, y + 2, '#ff9a7a'); dot(x + 1, y + 2, '#ff9a7a'); }
+  if (f === 5) { for (let j = 15; j < 25; j++) for (let x = 0; x < 27; x++) p.px[j * p.w + x] = null; for (let x = 1; x < 26; x++) { const h = 2 + Math.round(Math.abs(Math.sin(x * 1.3)) * 2); for (let j = 0; j < h; j++) dot(x, 16 - j, j === h - 1 ? '#8a5a30' : '#5a3418'); } }
+  return PF.outline(p);
+}
+function mkPnkorgan(f) {
+  const p = PF.create(37, 37), dot = (x, y, c) => PF.px(p, x, y, c), R = ['#6a1020', '#a81c34', '#d8384a', '#ff7a78'], G = ['#8a5c10', '#d8a020', '#ffe070'];
+  for (let i = 0; i < 15; i++) { dot(9 + (i >> 3), 20 + i, '#7a4420'); dot(10 + (i >> 3), 20 + i, '#4a2410'); }   // the leg
+  for (let a = 0; a < 48; a++) { const u = a / 48 * Math.PI * 2; dot(Math.round(22 + Math.cos(u) * 6), Math.round(28 + Math.sin(u) * 6), '#4a2410'); dot(Math.round(22 + Math.cos(u) * 5), Math.round(28 + Math.sin(u) * 5), G[1]); }
+  for (let a = 0; a < 4; a++) for (let d = 0; d < 5; d++) { const u = a * Math.PI / 2 + 0.4; dot(Math.round(22 + Math.cos(u) * d), Math.round(28 + Math.sin(u) * d), G[0]); } dot(22, 28, G[2]);
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 25; x++) dot(5 + x, 9 + y, y === 0 || y === 14 || x === 0 || x === 24 ? G[y === 14 || x === 24 ? 0 : 1] : y < 3 ? R[3] : x > 20 || y > 11 ? R[1] : R[2]);
+  for (let i = 0; i < 6; i++) { const h = [5, 7, 8, 8, 7, 5][i]; for (let j = 0; j < h; j++) { dot(9 + i * 3, 21 - j, G[2]); dot(10 + i * 3, 21 - j, G[0]); } dot(9 + i * 3, 21, '#1c0c08'); dot(10 + i * 3, 21, '#1c0c08'); }   // pipes
+  for (let x = 0; x < 25; x++) { const h = Math.round(3 + 3 * Math.cos((x - 12) / 24 * Math.PI * 2)); for (let j = 0; j < h; j++) dot(5 + x, 8 - j, j === h - 1 ? G[2] : R[1]); } dot(17, 5, '#ffffff'); dot(16, 5, '#8ad0ff'); dot(18, 5, '#8ad0ff'); dot(17, 4, '#8ad0ff'); dot(17, 6, '#8ad0ff');
+  const u = f * Math.PI / 2, hx = 31 + Math.round(Math.cos(u) * 2), hy = 16 + Math.round(Math.sin(u) * 4); for (let i = 0; i <= 4; i++) dot(30 + Math.round((hx - 30) * i / 4), 16 + Math.round((hy - 16) * i / 4), '#c8d0e0'); for (let i = 0; i < 3; i++) { dot(hx + i, hy, '#b8702e'); dot(hx + i, hy - 1, '#e0a050'); }   // the handle
+  return PF.outline(p);
+}
+function mkPnknote(f) {
+  const p = PF.create(14, 15), sour = f > 1, two = f % 2, C = sour ? ['#7a1020', '#ff5a4a', '#ffc0a8'] : ['#4a2a86', '#ffe27a', '#fffbe0'], head = (x, y) => { for (let j = -1; j < 2; j++) for (let i = -2; i < 2; i++) if (Math.abs(j) + Math.abs(i + 0.5) < 2.6) PF.px(p, x + i, y + j, j < 0 && i < 0 ? C[2] : C[1]); };
+  const st = (x, y0, y1) => { for (let y = y0; y <= y1; y++) PF.px(p, x + (sour && y < (y0 + y1) / 2 ? (y % 2 ? 1 : 0) : 0), y, C[1]); };
+  if (two) { head(4, 11); head(10, 10); st(5, 3, 11); st(11, 2, 10); for (let x = 5; x < 12; x++) { PF.px(p, x, 3 - (x > 8 ? 1 : 0), C[1]); PF.px(p, x, 4 - (x > 8 ? 1 : 0), C[1]); } } else { head(5, 11); st(6, 2, 11); for (const [x, y] of [[7, 2], [8, 3], [9, 4], [9, 5], [8, 6]]) PF.px(p, x, y, C[1]); }
+  return PF.outline(p, C[0]);
+}
+function mkPnkcrown(f) {
+  const p = PF.create(17, 11), G = ['#c88a14', '#ffd23a', '#fff2a0'];
+  for (let x = 1; x < 16; x++) { const h = 3 + [0, 2, 4, 5, 3, 1][Math.abs(((x + 4) % 6) - 0) % 6]; for (let y = 0; y < h; y++) PF.px(p, x, 9 - y, y === 0 ? G[0] : x < 5 ? G[2] : x > 12 ? G[0] : G[1]); }
+  for (const [x, c] of [[3, '#e0404e'], [8, '#4a9cff'], [13, '#3cc05a']]) { PF.px(p, x, 7, c); PF.px(p, x + 1, 7, c); } if (f) PF.px(p, 8, 2, '#ffffff');
+  return PF.outline(p);
+}
+const PNK_ABC = { ...DSY_ABC, Ь: ['1....', '1....', '1....', '1111.', '1...1', '1...1', '1111.'] };
+const PNK_SAY = ['ИГРАЕМ!', 'РАНО!', 'САДИСЬ!', 'СИЖУ!', 'ЛИШНИЙ!', 'ПОБЕДА!'], PNK_PLATE = [['#fff6e0', '#e8a83a', '#4a2408'], ['#e02a1a', '#ffb090', '#ffffff'], ['#ffd65a', '#fff6c8', '#8a1a10'], ['#3cae4a', '#c8ffb0', '#ffffff'], ['#3a4a9a', '#a8b8f0', '#ffffff'], ['#ffb02e', '#fffbe0', '#7a1410']];
+function mkPnkword(f) {
+  const G = [...PNK_SAY[f]].map(c => PNK_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), [B, E, I] = PNK_PLATE[f], m = (w + 10) >> 1;
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) { const c = (x === 0 || x === w + 7) && (y === 0 || y === 12); if (!c) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B); }
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? E : B);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; }
+  return PF.outline(p);
+}
 function mkDsyword(f) {
   const [B, E, I] = DSY_PLATE[f], G = [...DSY_SAY[f]].map(c => DSY_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), m = (w + 10) >> 1;
   for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) if (!((x === 0 || x === w + 7) && (y === 0 || y === 12))) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B);
@@ -14758,6 +14808,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  pnkstump: { n: 6, make: mkPnkstump }, pnkorgan: { n: 4, make: mkPnkorgan }, pnknote: { n: 4, make: mkPnknote }, pnkcrown: { n: 2, make: mkPnkcrown }, pnkword: { n: 6, make: mkPnkword },   // «Займи пенёк»
   wrmstone: { n: 6, make: mkWrmstone }, wrmgauge: { n: 36, make: mkWrmgauge }, wrmword: { n: 8, make: mkWrmword }, wrmflake: { n: 2, make: mkWrmflake },   // «Холодно — горячо»
   kntmud: { n: 4, make: mkKntmud }, kntrib: { n: 4, make: mkKntrib }, kntword: { n: 6, make: mkKntword },   // «Кто кого перетянет»
   cufsign: { n: 12, make: mkCufsign }, cufhand: { n: 3, make: mkCufhand }, cufflick: { n: 6, make: mkCufflick },   // «Цу-е-фа»

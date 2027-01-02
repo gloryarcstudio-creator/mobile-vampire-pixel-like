@@ -375,7 +375,9 @@ namespace Twilight.Core.Sound
                 nextT += sd; step = (step + 1) % (16 * T.bars.Length);
             }
         }
-        double level() => musicOn && !paused && track != null ? 0.7 * volGain(musLvl) : 0;
+        double soft = 1;   // «Займи пенёк»: the music makes way for the barrel organ
+        double level() => musicOn && !paused && track != null ? 0.7 * volGain(musLvl) * soft : 0;
+        public void softMusic(double k) { if (k == soft) return; Locked(() => { bool up = k > soft; soft = k; if (ctx != null) fadeTo(level(), up ? 0.8 : 0.25); }); }
         void fadeTo(double v, double sec)
         {
             if (musicBus == null) return;

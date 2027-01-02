@@ -70,6 +70,7 @@ namespace Twilight.Core
         public CfgGrief grief;
         public CfgChasm chasm;
         public CfgCuf cuf;
+        public CfgPnk pnk;
         public CfgWrm wrm;
         public CfgKnt knt;
         public CfgHedge hedge;
@@ -2957,6 +2958,56 @@ namespace Twilight.Core
         public double soft = double.NaN;
         public double push = double.NaN;
         public double gone = double.NaN;
+    }
+
+    public sealed partial class CfgPnk
+    {
+        public double first = double.NaN;
+        public double rest = double.NaN;
+        public double again = double.NaN;
+        public double least = double.NaN;
+        public double call = double.NaN;
+        public double form = double.NaN;
+        public double[] N;
+        public double[] R;
+        public double more = double.NaN;
+        public double @out = double.NaN;
+        public double pace = double.NaN;
+        public double stir = double.NaN;
+        public double quick = double.NaN;
+        public double[] tune;
+        public double sour = double.NaN;
+        public double hall = double.NaN;
+        public double[] stands;
+        public double walk = double.NaN;
+        public double near = double.NaN;
+        public double early = double.NaN;
+        public double buck = double.NaN;
+        public double kick = double.NaN;
+        public double kickCd = double.NaN;
+        public double[] wits;
+        public double dash = double.NaN;
+        public double sit = double.NaN;
+        public double rush = double.NaN;
+        public double breath = double.NaN;
+        public double[] wave;
+        public double crush = double.NaN;
+        public double dmg = double.NaN;
+        public double tough = double.NaN;
+        public double big = double.NaN;
+        public double kb = double.NaN;
+        public double[] mend;
+        public double safe = double.NaN;
+        public double gold = double.NaN;
+        public double row = double.NaN;
+        public double crown = double.NaN;
+        public double might = double.NaN;
+        public double leave = double.NaN;
+        public double hurt = double.NaN;
+        public double perMin2 = double.NaN;
+        public double jeer = double.NaN;
+        public double[] rage;
+        public double show = double.NaN;
     }
 
     public sealed partial class CfgWrm
@@ -8115,6 +8166,7 @@ namespace Twilight.Core
         public double grief = double.NaN;
         public double chasm = double.NaN;
         public double spud = double.NaN;
+        public double pnk = double.NaN;
         public double wrm = double.NaN;
         public double knt = double.NaN;
         public double cuf = double.NaN;
@@ -8122,7 +8174,7 @@ namespace Twilight.Core
         public double vault = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "wrm", "knt", "cuf", "hedge", "vault" };
+        public static readonly string[] Keys = { "spawnMul", "enemySpeed", "hpMul", "might", "potions", "dark", "weapons", "passives", "powder", "gemLife", "grip", "gripGo", "heels", "hunger", "fate", "closing", "moon", "seasoned", "restless", "snares", "pouch", "scars", "shy", "stare", "belt", "giant", "odd", "apart", "grief", "chasm", "spud", "pnk", "wrm", "knt", "cuf", "hedge", "vault" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -8162,6 +8214,7 @@ namespace Twilight.Core
                     case "grief": return grief;
                     case "chasm": return chasm;
                     case "spud": return spud;
+                    case "pnk": return pnk;
                     case "wrm": return wrm;
                     case "knt": return knt;
                     case "cuf": return cuf;
@@ -8205,6 +8258,7 @@ namespace Twilight.Core
                     case "grief": grief = value; return;
                     case "chasm": chasm = value; return;
                     case "spud": spud = value; return;
+                    case "pnk": pnk = value; return;
                     case "wrm": wrm = value; return;
                     case "knt": knt = value; return;
                     case "cuf": cuf = value; return;

@@ -4879,6 +4879,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'knt') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Кто кого перетянет»: running to the rope
+    if (L.ph === 'pnk') return L.k === 2 ? 10 + (L.t < 0.15 ? Math.round((0.15 - L.t) * 60) : Math.round(Math.abs(Math.sin(L.t * 12 + a.phase)) * 2)) : Math.round(Math.abs(Math.sin(L.t * 11 + L.i)) * 5);   // «Займи пенёк»: on the stump, laughing; else hopping round
     if (L.ph === 'krv') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // Каравай: running to take hands
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
     if (L.ph === 'lac') return lacLift(L);   // Кружевница: jerked up on her thread, then in the leap
@@ -4928,7 +4929,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'krv' || L.ph === 'rod' || L.ph === 'div' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'pnk' || L.ph === 'krv' || L.ph === 'rod' || L.ph === 'div' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -12629,6 +12630,51 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // «Займи пенёк» (pnkSystem in core.js). `pnkGround`: the trodden ring, the stumps, the barrel organ at the far side; `pnkAir`: paper caps on the dancers, clapping hands over those who watch, notes, the word, the crown on his head; `pnkFx`
+  const PNK_CAP = ['#ff5a6a', '#4a9cff', '#ffd23a', '#5ad06a'];
+  const pnkOrg = R => [R.x, R.y - CONFIG.pnk.R[0] - CONFIG.pnk.out - 16];   // where the organ stands
+  function pnkGround(s, X, Y) {
+    const C = CONFIG.pnk, R = s.pnk, x = X(R.x), y = Y(R.y), on = R.st === 'form' ? Math.min(1, R.t / 0.5) : 1, r = pnkR(R) * PPU * (0.6 + 0.4 * on), live = R.st === 'play' || R.st === 'form';
+    l.globalAlpha = R.st === 'king' || R.st === 'lost' ? 0.5 : 1; l.strokeStyle = 'rgba(60,36,18,0.34)'; l.lineWidth = 13; l.beginPath(); l.ellipse(x, y + 6, r, r, 0, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1;   // trodden flat
+    const n = Math.round(r * 0.42); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + (live ? R.a * 0.5 : 0), d = r + (i % 2 ? 6 : -6); l.fillStyle = i % 3 ? 'rgba(255,240,200,0.55)' : 'rgba(255,210,90,0.8)'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + 6 + Math.sin(a) * d), 2, 2); }
+    l.globalAlpha = 1;
+    const [ox, oy] = pnkOrg(R), t = R.st === 'play' ? Math.floor(R.t * (1 + C.quick * R.r) * 10) % 4 : 0; l.fillStyle = 'rgba(0,0,0,0.25)'; l.fillRect(Math.round(X(ox)) - 15, Math.round(Y(oy)) + 15, 30, 4); spr('pnkorgan', t, Math.round(X(ox)), Math.round(Y(oy) + (R.st === 'play' ? t % 2 : 0)), false);
+    R.S.map((p, i) => [p, i]).sort((a, b) => a[0].y - b[0].y).forEach(([p, i]) => {
+      const u = Math.round(X(p.x)), v = Math.round(Y(p.y)), kick = R.st === 'play' && p.bk !== undefined && s.t - p.bk < 0.35, f = R.st === 'form' && R.t < 0.35 ? 5 : p.by ? 4 : R.st === 'rush' ? 2 : kick ? 3 : Math.floor(s.t * 5 + i) % 2, hop = R.st === 'rush' && !p.by ? Math.abs(Math.sin(R.t * 16 + i)) * 4 : R.st === 'form' && R.t < 0.6 ? Math.sin(Math.min(1, R.t / 0.6) * Math.PI) * 7 : 0;
+      l.fillStyle = 'rgba(0,0,0,0.28)'; l.fillRect(u - 12, v + 7, 24, 5); l.fillRect(u - 9, v + 12, 18, 2);
+      if (R.st === 'play') { l.globalAlpha = kick ? 0.9 : 0.45; l.strokeStyle = kick ? '#ff4a3a' : '#ffb0a0'; l.setLineDash([3, 4]); l.beginPath(); l.arc(u, v, C.near * PPU, 0, Math.PI * 2); l.stroke(); l.setLineDash([]); l.globalAlpha = 1; }   // not so near!
+      if (R.st === 'rush' && !p.by) { const k = (R.t * 2.4) % 1; l.globalAlpha = 1 - k * 0.6; l.strokeStyle = '#fff27a'; l.lineWidth = 2; l.beginPath(); l.arc(u, v, 12 + k * 13, 0, Math.PI * 2); l.stroke(); l.lineWidth = 1; l.globalAlpha = 1; }
+      spr('pnkstump', f, u + (kick ? Math.round(Math.sin(s.t * 60)) : 0), v - Math.round(hop) + (f === 5 ? 4 : 0), false);
+    });
+  }
+  function pnkAir(s, X, Y) {
+    const C = CONFIG.pnk, R = s.pnk, h = s.hero, x = Math.round(X(h.x)), y = Math.round(Y(h.y));
+    for (const f of s.fx) if (f.type.startsWith('pnk')) pnkFx(f, X, Y);
+    if (s.pnkCrown > s.t && h.hp > 0) { const k = s.pnkCrown - s.t; if (k > 1.5 || Math.floor(k * 8) % 2) spr('pnkcrown', Math.floor(s.t * 3) % 3 ? 0 : 1, x, y - 17 - (C.crown - k < 0.4 ? Math.round((0.4 - C.crown + k) * 60) : 0), false); }
+    if (!R) return;
+    const beat = Math.floor(R.t * (1 + C.quick * R.r) / 0.2) % 2;
+    for (const e of s.enemies) {
+      if (e.dead || e.under) continue; const own = e.lasso && e.lasso.ph === 'pnk'; if (!own && (!(e.pnkT > s.t) || e.pnkOut)) continue;
+      const [, eh] = gspSize(e), u = Math.round(X(e.x)), v = Math.round(Y(e.y) - eh / 2 - (own ? lassoLift(e) : 0));
+      if (own) { const c = PNK_CAP[e.id % 4]; for (let i = 0; i < 6; i++) { l.fillStyle = '#1c1430'; l.fillRect(u - (i >> 1) - 1, v - 7 + i, (i >> 1) * 2 + 3, 1); } for (let i = 0; i < 6; i++) { l.fillStyle = i === 2 || i === 4 ? '#ffffff' : c; l.fillRect(u - (i >> 1), v - 7 + i, (i >> 1) * 2 + 1, 1); } l.fillStyle = '#fff27a'; l.fillRect(u - 1, v - 9, 3, 2); }   // a paper cap
+      else if (R.st === 'play' || R.st === 'king' || R.st === 'won') { const g = beat ? 0 : 4; l.fillStyle = '#2a1830'; l.fillRect(u - g - 5, v - 9, 5, 7); l.fillRect(u + g, v - 9, 5, 7); l.fillRect(u - g, v - 7, 1, 3); l.fillRect(u + g - 1, v - 7, 1, 3); l.fillStyle = '#ffd9b0'; l.fillRect(u - g - 4, v - 7, 3, 4); l.fillRect(u + g + 1, v - 7, 3, 4); l.fillRect(u - g - 4, v - 8, 1, 1); l.fillRect(u - g - 2, v - 8, 1, 1); l.fillRect(u + g + 1, v - 8, 1, 1); l.fillRect(u + g + 3, v - 8, 1, 1); l.fillRect(u - g - 1, v - 6, 1, 1); l.fillRect(u + g, v - 6, 1, 1); l.fillStyle = '#e08a5a'; l.fillRect(u - g - 4, v - 4, 3, 1); l.fillRect(u + g + 1, v - 4, 3, 1); if (beat) { l.fillStyle = '#fff27a'; l.fillRect(u, v - 13, 1, 3); l.fillRect(u - 6, v - 12, 1, 2); l.fillRect(u + 5, v - 12, 1, 2); } }   // clap, clap
+      else if (R.st === 'lost') { l.fillStyle = Math.floor(s.t * 9 + e.id) % 2 ? '#ffffff' : '#a8b8f0'; l.fillRect(u + 5, v - 5, 1, 3); l.fillRect(u + 7, v - 7, 1, 3); l.fillRect(u + 9, v - 5, 1, 3); }
+    }
+    const [ox, oy] = pnkOrg(R), a = Math.round(X(ox)), b = Math.round(Y(oy) - 20);
+    if (R.st === 'play') { const sour = R.T - R.t < C.sour; for (let i = 0; i < 5; i++) { const k = (R.t * 0.7 + i * 0.37) % 1; if (R.t * 0.7 + i * 0.37 < 1 && k < i * 0.37) continue; spr('pnknote', (sour ? 2 : 0) + i % 2, Math.round(a + Math.sin(k * 5 + i * 2) * (8 + 26 * k) + (sour ? Math.sin(s.t * 40 + i) * 2 : 0)), Math.round(b - k * 34), false, false, Math.min(1, k * 6, (1 - k) * 3)); } }
+    let w = -1, t = R.t, at = 0; if (R.st === 'play' && t < 0.9) { w = 0; at = 1; } else if (R.st === 'play' && s.pnkKt > 0.1) { w = 1; t = C.kickCd - s.pnkKt; } else if (R.st === 'rush') w = 2; else if (R.st === 'won' && t < 0.9) w = 3; else if (R.st === 'lost') w = 4; else if (R.st === 'king') w = 5;
+    if (w >= 0) { const u = Math.min(1, t / 0.12), k = SP.pnkword[w], px = at ? a : x, py = at ? b - 8 : y - 24; spr('pnkword', w, Math.round(Math.max(k.w / 2 + 3, Math.min(W - k.w / 2 - 3, px))) + (w === 1 || w === 2 ? Math.round(Math.sin(s.t * 50)) : 0), Math.round(py - u * 10), false); }
+  }
+  function pnkFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    if (f.type === 'pnkwave') {   // the seat is his: chips and notes fly
+      const r = f.r * PPU; for (const [k, w, c] of [[1, 9, '#8a5c10'], [1, 5, '#ffd23a'], [0.92, 2, '#fffbe0'], [0.6, 4, '#e8a83a']]) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r * k * e, r * k * e, 0, 0, Math.PI * 2); l.stroke(); } l.lineWidth = 1;
+      for (let i = 0; i < 30; i++) { const a = i * 2.39996, d = r * (0.35 + 0.65 * hash(f.seed, i)) * e, z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (8 + 22 * hash(i, 4)), u = Math.round(x + Math.cos(a) * d), v = Math.round(y + Math.sin(a) * d - z); l.globalAlpha = Math.min(1, (1 - q) * 2.4); if (i % 5 === 0) spr('pnknote', i % 2, u, v, false, false, Math.min(1, (1 - q) * 2.4)); else { l.fillStyle = '#4a2410'; l.fillRect(u - 1, v - 1, 5, 4); l.fillStyle = ['#ffe2a0', '#e8bc70', '#ff5a6a', '#4a9cff'][i % 4]; l.fillRect(u, v, 3, 2); } } l.globalAlpha = 1; return;
+    }
+    if (f.type === 'pnkpuff') { for (let i = 0; i < 10; i++) { const a = i * 0.63 + f.seed, r = Math.max(1, Math.round((i % 2 ? 7 : 5) * (1 - q))), u = Math.round(x + Math.cos(a) * (6 + 14 * e)), v = Math.round(y + 6 + Math.sin(a) * (3 + 7 * e) - e * 8); l.globalAlpha = 0.75 * (1 - q); l.fillStyle = i % 3 ? '#c8b090' : '#8a6a48'; l.fillRect(u - (r >> 1), v - (r >> 1), r, r); } l.globalAlpha = 1; return; }
+    if (f.type === 'pnkout') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, d = 12 + 24 * e; l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#a8b8f0' : '#6a7ad0'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 3, 3); } l.globalAlpha = 1; }
+  }
+
   // «Холодно — горячо» (wrmSystem in core.js). `wrmGround`: his footprints in the colour of the warmth there, and the smouldering ground round him; `wrmAir`: the stone while he counts and when it is found, the glass by his side, the word over his head, ice on him,
   // `wrmEdge`, hoarfrost or glow along the edges of the screen, and `wrmFx`
   const WRM_COL = ['#3a6cff', '#4a9cff', '#7cd4ff', '#ffe27a', '#ffb02e', '#ff7420', '#ff3418'], wrmCol = q => WRM_COL[Math.max(0, Math.min(6, Math.floor(q * 6.99)))];
@@ -15232,6 +15278,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.chmP.length) chmGround(s, X, Y);   // «Пропасть за спиной»
     if (s.cuf) cufGround(s, X, Y);   // «Цу-е-фа»
     if (s.hdg) hdgGround(s, X, Y);   // «Живая изгородь»
+    if (s.pnk) pnkGround(s, X, Y);   // «Займи пенёк»
     if (s.wrmId) wrmGround(s, X, Y);   // «Холодно — горячо»
     if (s.kntN) kntGround(s, X, Y);   // «Кто кого перетянет»
     if (s.vlt) vltGround(s, X, Y);   // «Чехарда»
@@ -16253,7 +16300,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.rod && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div && (s.div.st === 'shake' || s.div.n >= CONFIG.hero.divo.need || s.div.st === 'rest' && s.div.t < 0.6)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.pnk && (s.pnk.st === 'won' || s.pnk.st === 'king') && h.iframes <= CONFIG.pnk.safe) && !(s.rod && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div && (s.div.st === 'shake' || s.div.n >= CONFIG.hero.divo.need || s.div.st === 'rest' && s.div.t < 0.6)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -18411,6 +18458,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         for (const r of s.rugs) light(X(r.x), Y(r.y) - 4, 30, 0.6);   // Шальной ковёр, tame, glints in the dark
         for (const c of s.charms) if (!c.dead) light(X(c.x), Y(c.y) - 10, 26, 0.6);   // Заговорённая элита: the stone's rune glows in the dark
         if (s.blnN) for (const e of s.enemies) if (e.blnSt && !e.dead) light(X(e.x), Y(e.y), 60, 0.8);   // Надутая элита
+        if (s.pnk) { const P = s.pnk, [u, v] = pnkOrg(P); light(X(P.x), Y(P.y), (pnkR(P) + 30) * PPU, 0.85); light(X(u), Y(v), 44, 1); }   // «Займи пенёк»
         if (s.wrmId) {   // «Холодно — горячо»: he glows, and so do his warm footprints
           const q = wrmFeel(s), R = s.wrm, h = s.hero; if (q >= CONFIG.wrm.hot) light(X(h.x), Y(h.y), wrmGlow(q) * PPU * 1.6, 0.9);
           if (R && R.st === 'seek') for (let i = R.L.length - 3; i >= 0 && i >= R.L.length - 60; i -= 6) if (R.L[i + 2] > 0.5) light(X(R.L[i]), Y(R.L[i + 1]) + 9, 16, 0.55);
@@ -18565,6 +18613,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.stare) drawStare(s, X, Y, true);   // «Око сумрака», over the crowd
     if (s.chmN) { if (!s.over) chmOver(s, X, Y); for (const f of s.fx) if (f.type.startsWith('chm')) chmFx(s, f, X, Y); }   // «Пропасть за спиной»
     if (s.hdgN) { if (s.hdg) hdgSigns(s, X, Y); for (const f of s.fx) if (f.type.startsWith('hdg')) hdgFx(s, f, X, Y); }   // «Живая изгородь»
+    if (s.pnkId) pnkAir(s, X, Y);   // «Займи пенёк»
     if (s.wrmId) wrmAir(s, X, Y);   // «Холодно — горячо»
     if (s.kntN) { if (s.kntMud > s.t) kntMuddy(s, X, Y); if (s.knt) kntAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('knt')) kntFx(f, X, Y); }   // «Кто кого перетянет»
     if (s.vltN) { if (s.vlt) vltAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('vlt')) vltFx(f, X, Y); }   // «Чехарда»

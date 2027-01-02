@@ -992,6 +992,12 @@ const CONFIG = {
   // Time over, it flicks him on the forehead: `hurt` + `perMin` a minute (that `soft` of it if he was all but there), pushed off at `push`; either way the hand is gone `gone` s later
   cuf: { first: 25, rest: 8, near: 200, least: 6, again: 1.5, call: 1.35, play: 12, warn: 3, touch: 3, hit: 0.6, dmg: 16, kb: 150, daze: 0.8, again2: 1.2, own: 0.12, boss: 0.02, meek: 0.85, left: 0.35, rush: 1.25, bite: 1.5,
     part: 0.3, few: 3, many: 6, eliteFor: 2, bossFor: 3, aim: 0.5, reach: 130, cone: 0.7, flick: 0.45, flickDmg: 18, flickOwn: 0.15, flickBoss: 0.04, flickKb: 330, hurt: 14, perMin: 1, soft: 0.5, push: 190, gone: 0.6 },
+  // Испытание «Займи пенёк»: musical chairs with tree stumps. At `first` s, and `rest` s after each game (nobody to play with, `again` s later), if `least` plain foes are within `call`: rounds with `N` stumps in a ring of `R` about where he stood. With him there is one more than stumps, and `more` besides; they go round `out` farther off at `pace`, and the stumps themselves go the other way at `stir`, and all turn back when half the tune is over
+  // (`quick` faster each round) while a hurdy-gurdy plays for `tune` s, sour the last `sour`. Who of the plain ones is within `hall` of the middle stands in a ring `stands` [nearest, how much farther at most] and watches: no steps, no bites. Within `near` of a stump while it plays: it bucks, `early` damage and a shove of `buck` for `kick` s.
+  // The music stops: each dancer makes for the nearest free stump at `dash` after `wits` [s, how much more at most], and he sits down within `sit` of one. In time: a wave of `wave` [by round]: `crush` of the health, `dmg` at least (`tough` of that for an elite, `big` for a guardian), `kb`, +`mend` [by round] health, unhurt for `safe` s; the next round `breath` s later.
+  // All rounds won: `gold` for each game won in a row, `row` at most, and a paper crown for `crown` s: weapons `might` as fast. Nothing left to sit on, or `rush` s gone, or he walked off farther than `leave`: `hurt` + `perMin2` a minute, all laugh for `jeer` s, and then for `rage` [s, times] they come faster
+  pnk: { first: 20, rest: 15, again: 1.5, least: 4, call: 140, form: 1.1, N: [3, 2, 1], R: [34, 27, 15], more: 1, out: 18, pace: 62, stir: 26, quick: 0.18, tune: [2.6, 5.2], sour: 0.45, hall: 150, stands: [72, 30], walk: 70, near: 20, early: 3, buck: 90, kick: 0.18, kickCd: 0.7, wits: [0.3, 0.35], dash: 105, sit: 9, rush: 2.2,
+    breath: 1.1, wave: [80, 95, 125], crush: 0.12, dmg: 12, tough: 0.5, big: 0.1, kb: 230, mend: [2, 3, 5], safe: 0.8, gold: 3, row: 5, crown: 8, might: 1.3, leave: 115, hurt: 14, perMin2: 0.9, jeer: 1.4, rage: [5, 1.3], show: 1.2 },
   // Испытание «Холодно — горячо»: at `first` s, and `rest` s after each search, he counts for `hide` s and a glowing stone hides under the ground `from`..`to` from him (nowhere to hide, `again` s later); then he looks for it, for `time` s. How warm he is: 1 within `take` of it, 0 from
   // `reach` on, and farther than that it does not stay behind: it creeps after him under the ground; `band` parts cold, cool, warm, hot and burning, and a voice says so when he goes from one to another (`slack` off on the way back); a tick, every `beat` s, the first number when it is coldest. Colder than `mild` he is up to `chill` slower, and his weapons up to `stall`. From `hot` on the ground smoulders round him, `glow` wide, as wide as the second when he all but
   // stands on it: every `tick` s `singe` to everyone there (grows with theirs). He leaves footprints each `step`, the last `prints` of them, in the colour of the warmth there. A plain foe that treads within `hop` of the stone jumps with `scald` of its health gone, not again for `hopCd` s.
@@ -4049,6 +4055,7 @@ const TIPS = {
   stare:  { run: true, text: 'Око сумрака открывается и ищет тебя. Пока веки расходятся, уйди от толпы, а когда оно посмотрит, замри: кто движется, того оно бьёт. Не найдёт тебя, и взгляд обожжёт врагов вокруг' },
   belt:   { run: true, text: 'Дырявый пояс: ремешок лопнул, и оружие торчит из земли позади. Пока лежит, не бьёт, зато враги сбегаются на него поглазеть. Вернись к нему, и герой размахнётся: зевак раскидает, а отдохнувшее оружие будет бить чаще' },
   grief:  { run: true, text: 'Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею' },
+  pnk:    { run: true, text: 'Пеньков меньше, чем желающих! Пока играет шарманка, ходи между ними, но не касайся: пенёк лягается. Музыка фальшивит и обрывается? Скорее садись на свободный! Кому не хватило, тот лишний' },
   wrm:    { run: true, text: 'Жар-камень спрятан под землёй! Иди и слушай: «теплее» — верно, «холоднее» — поверни. Твои следы помнят, где было жарко. В мороз ты еле идёшь, а у самого камня под ногами горит земля. Не успеешь, замёрзнешь!' },
   knt:    { run: true, text: 'Канат через лужу! Беги прочь от неё, пока ватага переводит дух. Услышишь «и-и-и», шагни к луже: дёрнут впустую и сядут, вот тогда тяни изо всех сил' },
   cuf:    { run: true, text: 'Цу-е-фа! Зелёных оружие почти не берёт, зато об тебя они ломаются: беги прямо на них. От красных держись подальше. Наберёшь полный счёт, и щелбан достанется толпе, не успеешь, тебе' },
@@ -4244,6 +4251,7 @@ const ACHIEVEMENTS = {
   wonGiant:  { name: 'Колыбельная', text: 'Победи Владыку в испытании «Спящий великан»', stat: 'wonGiant', goal: 1, gold: 200, chal: 'giant' },
   wonOdd:    { name: 'Сорвать банк', text: 'Победи Владыку в испытании «Чёт и нечет»', stat: 'wonOdd', goal: 1, gold: 200, chal: 'odd' },
   wonGrief:  { name: 'Горе не беда', text: 'Победи Владыку в испытании «Горе верёвочкой»', stat: 'wonGrief', goal: 1, gold: 200, chal: 'grief' },
+  wonPnk:    { name: 'Мягкое место', text: 'Победи Владыку в испытании «Займи пенёк»', stat: 'wonPnk', goal: 1, gold: 200, chal: 'pnk' },
   wonWrm:    { name: 'Тёплое местечко', text: 'Победи Владыку в испытании «Холодно — горячо»', stat: 'wonWrm', goal: 1, gold: 200, chal: 'wrm' },
   wonKnt:    { name: 'Эй, ухнем!', text: 'Победи Владыку в испытании «Кто кого перетянет»', stat: 'wonKnt', goal: 1, gold: 200, chal: 'knt' },
   wonCuf:    { name: 'Лёгкая рука', text: 'Победи Владыку в испытании «Цу-е-фа»', stat: 'wonCuf', goal: 1, gold: 200, chal: 'cuf' },
@@ -4418,6 +4426,8 @@ const CHALLENGES = {
   chasm:  { name: 'Пропасть за спиной', text: 'Земля проваливается за тобой: назад ни шагу', gold: 0.25, mods: { chasm: 1 } },
   // `spud`: a hot potato is thrown to the hero; it bursts in the hands of whoever has it (CONFIG.spud)
   spud:   { name: 'Горячая картошка', text: 'Отдай картошку врагу, пока не лопнула', gold: 0.35, mods: { spud: 1 } },
+  // `pnk`: musical chairs with tree stumps, game after game (CONFIG.pnk)
+  pnk:    { name: 'Займи пенёк', text: 'Музыка стихла, садись! Пеньков на всех не хватит', gold: 0.3, mods: { pnk: 1 } },
   // `wrm`: a hidden stone to be found by warmth, search after search (CONFIG.wrm)
   wrm:    { name: 'Холодно — горячо', text: 'Ищи жар-камень: холодно, теплее… горячо!', gold: 0.3, mods: { wrm: 1 } },
   // `knt`: tug of war with a gang of foes over a puddle, bout after bout (CONFIG.knt)

@@ -840,6 +840,7 @@ namespace Twilight.Core
         if (s.chmP.Count > 0) chmGround(s, X, Y);   // «Пропасть за спиной»
         if (s.cuf != null) cufGround(s, X, Y);   // «Цу-е-фа»
         if (s.hdg != null) hdgGround(s, X, Y);   // «Живая изгородь»
+        if (s.pnk != null) pnkGround(s, X, Y);   // «Займи пенёк»
         if (T(s.wrmId)) wrmGround(s, X, Y);   // «Холодно — горячо»
         if (T(s.kntN)) kntGround(s, X, Y);   // «Кто кого перетянет»
         if (s.vlt != null) vltGround(s, X, Y);   // «Чехарда»

@@ -256,6 +256,15 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
   if (s.vanka && s.vanka.st === 'sway' && s.vanka.id % 3 && s.vanka.t > 1 && s.vankaShoves < s.vanka.id && !h.fly) {   // Ванька-встанька: he goes back to give him a shove at two outings of three, at every second of those at a dash
     const v = s.vanka, dx = v.x - h.x, dy = v.y - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d, ...(v.id % 3 === 1 && d < 45 && s.dashCd <= 0 && h.dashT <= 0 ? { dash: true } : {}) };
   }
+  if (s.pnk && !h.fly && s.pnk.id % 6 !== 4) {   // «Займи пенёк»: by the game's number: plays as he should (0, 1, 5); up to a stump too soon (2); stands in the middle and is late (3); pays it no mind (4); 5: walks off in the second round
+    const R = s.pnk, m = R.id % 6, to = (x, y) => { const X = x - h.x, Y = y - h.y, d = Math.hypot(X, Y); return d < 2 ? { x: 0, y: 0 } : { x: X / d, y: Y / d }; };
+    if (m === 5 && R.r > 0) return to(h.x * 2 - R.x + 1, h.y * 2 - R.y);
+    if (m === 3 || R.st === 'won' || R.st === 'king' || R.st === 'lost') return to(R.x, R.y);
+    let b = null, bd = 1e9; for (const p of R.S) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (!p.by && d < bd) { bd = d; b = p; } }
+    if (!b) return { x: 0, y: 0 };
+    if (R.st === 'rush' || m === 2 && R.st === 'play') return to(b.x, b.y);
+    const k = 25 / (bd || 1); return to(b.x + (h.x - b.x) * k, b.y + (h.y - b.y) * k);
+  }
   if (s.wrm && s.wrm.st === 'seek' && !h.fly && s.wrm.id % 4 !== 3) {   // «Холодно — горячо»: by the search's number: round about and nearer, then there; straight there; away from it, and there in the end; pays it no mind
     const R = s.wrm, m = R.id % 4, X = R.x - h.x, Y = R.y - h.y, d = Math.hypot(X, Y) || 1, a = m === 0 && R.t < 9 ? 1.25 : m === 2 && R.t < 4 ? Math.PI : 0;
     return { x: (X * Math.cos(a) - Y * Math.sin(a)) / d, y: (X * Math.sin(a) + Y * Math.cos(a)) / d };

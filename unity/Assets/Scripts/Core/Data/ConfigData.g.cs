@@ -2532,6 +2532,55 @@ namespace Twilight.Core
                     push = 190.0,
                     gone = 0.6,
                 },
+                pnk = new CfgPnk
+                {
+                    first = 20.0,
+                    rest = 15.0,
+                    again = 1.5,
+                    least = 4.0,
+                    call = 140.0,
+                    form = 1.1,
+                    N = new double[] { 3.0, 2.0, 1.0 },
+                    R = new double[] { 34.0, 27.0, 15.0 },
+                    more = 1.0,
+                    @out = 18.0,
+                    pace = 62.0,
+                    stir = 26.0,
+                    quick = 0.18,
+                    tune = new double[] { 2.6, 5.2 },
+                    sour = 0.45,
+                    hall = 150.0,
+                    stands = new double[] { 72.0, 30.0 },
+                    walk = 70.0,
+                    near = 20.0,
+                    early = 3.0,
+                    buck = 90.0,
+                    kick = 0.18,
+                    kickCd = 0.7,
+                    wits = new double[] { 0.3, 0.35 },
+                    dash = 105.0,
+                    sit = 9.0,
+                    rush = 2.2,
+                    breath = 1.1,
+                    wave = new double[] { 80.0, 95.0, 125.0 },
+                    crush = 0.12,
+                    dmg = 12.0,
+                    tough = 0.5,
+                    big = 0.1,
+                    kb = 230.0,
+                    mend = new double[] { 2.0, 3.0, 5.0 },
+                    safe = 0.8,
+                    gold = 3.0,
+                    row = 5.0,
+                    crown = 8.0,
+                    might = 1.3,
+                    leave = 115.0,
+                    hurt = 14.0,
+                    perMin2 = 0.9,
+                    jeer = 1.4,
+                    rage = new double[] { 5.0, 1.3 },
+                    show = 1.2,
+                },
                 wrm = new CfgWrm
                 {
                     first = 20.0,
@@ -11501,6 +11550,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Горе привязалось и лезет к тебе по верёвке. Пробеги маленький круг, и оно раскрутится вокруг тебя, сметая врагов. Чем ближе подпустишь, тем сильнее закружит, но не дай сесть на шею",
                 } },
+                { "pnk", new TipDef
+                {
+                    run = true,
+                    text = "Пеньков меньше, чем желающих! Пока играет шарманка, ходи между ними, но не касайся: пенёк лягается. Музыка фальшивит и обрывается? Скорее садись на свободный! Кому не хватило, тот лишний",
+                } },
                 { "wrm", new TipDef
                 {
                     run = true,
@@ -12501,6 +12555,15 @@ namespace Twilight.Core
                     gold = 200.0,
                     chal = "grief",
                 } },
+                { "wonPnk", new AchDef
+                {
+                    name = "Мягкое место",
+                    text = "Победи Владыку в испытании «Займи пенёк»",
+                    stat = "wonPnk",
+                    goal = 1.0,
+                    gold = 200.0,
+                    chal = "pnk",
+                } },
                 { "wonWrm", new AchDef
                 {
                     name = "Тёплое местечко",
@@ -13460,6 +13523,13 @@ namespace Twilight.Core
                     text = "Отдай картошку врагу, пока не лопнула",
                     gold = 0.35,
                     mods = new ChalDefMods { spud = 1.0 },
+                } },
+                { "pnk", new ChalDef
+                {
+                    name = "Займи пенёк",
+                    text = "Музыка стихла, садись! Пеньков на всех не хватит",
+                    gold = 0.3,
+                    mods = new ChalDefMods { pnk = 1.0 },
                 } },
                 { "wrm", new ChalDef
                 {

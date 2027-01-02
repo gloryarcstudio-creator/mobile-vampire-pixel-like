@@ -62,6 +62,7 @@ namespace Twilight.App
         public void play(string ev) => a.play(ev);
         public void music(string name) => a.music(name);
         public void pauseMusic(bool p) => a.pauseMusic(p);
+        public void softMusic(double k) => a.softMusic(k);
         public void ambience(string map, bool dusk) => a.ambience(map, dusk);
         public void pauseAmb(bool p) => a.pauseAmb(p);
         public void footfall(double k) => a.footfall(k);
