@@ -1,0 +1,4 @@
+<!-- Saves (JsJson) build the game's own classes by reflection: keep the whole core assembly when IL2CPP strips code -->
+<linker>
+  <assembly fullname="Twilight.Core" preserve="all"/>
+</linker>

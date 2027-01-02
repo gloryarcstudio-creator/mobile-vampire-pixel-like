@@ -148,5 +148,6 @@ const PF = (() => {
     return c;
   }
 
-  return { create, get, set, px, line, ellipse, capsule, box, poly, fill, outline, toCanvas, mix, hex };
+  const dither = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];   // -0.47 … 0.47
+  return { create, get, set, px, line, ellipse, capsule, box, poly, fill, outline, toCanvas, mix, hex, dither };
 })();

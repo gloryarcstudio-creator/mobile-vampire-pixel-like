@@ -1,0 +1,27 @@
+# Unity makes these on every machine
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/*.csproj
+/*.sln
+/*.slnx
+.vs/
+.idea/
+*.pidb
+*.userprefs
+# the parity tool's build output
+/Tests/Parity/bin/
+/Tests/Parity/obj/
+/Tests/Standard/bin/
+/Tests/Standard/obj/
+/Tools/JsFix/bin/
+/Tools/JsFix/obj/
+/Tests/UnityCheck/bin/
+/Tests/UnityCheck/obj/
+/Tests/EditorCheck/bin/
+/Tests/EditorCheck/obj/

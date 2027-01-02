@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the Unity front end (Assets/Scripts/App) with the core against UnityEngine reference assemblies, so a
+       wrong name or type shows up without the Unity editor. Unity itself is the final word: these references are an
+       older Unity's (UnityEngine.Modules 2021.3.33 from nuget.org), so an API Unity 6 added or dropped can slip by.
+         curl -sL -o /tmp/um.nupkg https://api.nuget.org/v3-flatcontainer/unityengine.modules/2021.3.33/unityengine.modules.2021.3.33.nupkg
+         unzip -q /tmp/um.nupkg -d /tmp/unityref
+         dotnet build unity/Tests/UnityCheck -p:UnityRefs=/tmp/unityref/lib/netstandard2.0 -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Twilight.App</AssemblyName>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>CS0618</NoWarn>
+    <DefineConstants>$(DefineConstants);ENABLE_LEGACY_INPUT_MANAGER;UNITY_2021_3_OR_NEWER</DefineConstants>
+    <UnityRefs Condition="'$(UnityRefs)' == ''">/tmp/unityref/lib/netstandard2.0</UnityRefs>
+  </PropertyGroup>
+  <!-- the core is an assembly of its own, as its asmdef makes it in Unity: what is `internal` there must not be used here
+       (compiled together, that mistake of cycle 280 showed only in the phone build) -->
+  <ItemGroup>
+    <ProjectReference Include="../Standard/Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/App/**/*.cs" />
+    <Reference Include="$(UnityRefs)/UnityEngine.CoreModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.UIElementsModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.UIElementsNativeModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.TextRenderingModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.TextCoreFontEngineModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.TextCoreTextEngineModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.InputLegacyModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.IMGUIModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.AudioModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.ImageConversionModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.JSONSerializeModule.dll" />
+    <Reference Include="$(UnityRefs)/UnityEngine.SharedInternalsModule.dll" />
+  </ItemGroup>
+</Project>

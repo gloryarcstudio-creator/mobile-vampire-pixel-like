@@ -1,0 +1,17 @@
+{ "w": 160, "h": 120, "calls": [
+  ["set", "fillStyle", "#1a2030"], ["fillRect", 0, 0, 160, 120],
+  ["set", "fillStyle", "#ff8040"], ["fillRect", 4, 4, 10, 6],
+  ["set", "fillStyle", "rgba(120,200,255,0.5)"], ["fillRect", 10.5, 7.25, 12.3, 8.6],
+  ["set", "fillStyle", "#80ff80"], ["beginPath"], ["ellipse", 40, 20, 12, 7, 0, 0, 6.283185307179586], ["fill"],
+  ["set", "strokeStyle", "#ffffff"], ["set", "lineWidth", 1], ["beginPath"], ["ellipse", 70, 20, 14, 8, 0, 0, 6.283185307179586], ["stroke"],
+  ["set", "lineWidth", 2], ["set", "strokeStyle", "#ffd54a"], ["beginPath"], ["arc", 100, 20, 10, 0.3, 4.0], ["stroke"],
+  ["set", "lineWidth", 3], ["set", "strokeStyle", "rgba(255,80,80,0.8)"], ["beginPath"], ["moveTo", 115, 8], ["lineTo", 150, 30], ["lineTo", 125, 34], ["stroke"],
+  ["set", "lineWidth", 1], ["set", "strokeStyle", "#c0d0ff"], ["setLineDash", [4, 3]], ["set", "lineDashOffset", 1], ["beginPath"], ["moveTo", 5.5, 45.5], ["lineTo", 70.5, 45.5], ["stroke"], ["setLineDash", []],
+  ["set", "globalCompositeOperation", "lighter"], ["set", "fillStyle", "rgba(255,140,40,0.6)"], ["beginPath"], ["arc", 90, 55, 14, 0, 6.283185307179586], ["fill"], ["beginPath"], ["arc", 100, 60, 14, 0, 6.283185307179586], ["fill"],
+  ["set", "globalCompositeOperation", "source-over"],
+  ["set", "globalAlpha", 0.5], ["set", "fillStyle", "#40ffd0"], ["fillRect", 120, 45, 30, 20], ["set", "globalAlpha", 1],
+  ["radial", 30, 85, 2, 30, 85, 24, [[0, "rgba(255,240,180,0.9)"], [0.5, "rgba(255,120,40,0.4)"], [1, "rgba(255,40,0,0)"]]], ["fillRect", 4, 60, 52, 52],
+  ["save"], ["translate", 85, 95], ["rotate", 0.6], ["set", "fillStyle", "#e0a0ff"], ["fillRect", -12, -4, 24, 8], ["restore"],
+  ["save"], ["beginPath"], ["rect", 110, 80, 20, 20], ["clip"], ["set", "fillStyle", "#ff4060"], ["beginPath"], ["arc", 125, 95, 14, 0, 6.283185307179586], ["fill"], ["restore"],
+  ["set", "lineWidth", 2], ["set", "lineCap", "round"], ["set", "strokeStyle", "#a0ffa0"], ["beginPath"], ["moveTo", 140, 75], ["quadraticCurveTo", 160, 90, 140, 112], ["stroke"]
+] }
