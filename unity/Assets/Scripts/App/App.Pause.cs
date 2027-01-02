@@ -502,6 +502,7 @@ namespace Twilight.App
             if (omen("strew")) row("iOmenStrew", "Вспышки россыпи", JsNum.ToString(Or(g.strewN, 0)), Or(g.strewN, 0));
             if (omen("debt")) row("iOmenDebt", "Списано с ран", JsNum.ToString(JsMath.Round(Or(g.debtCut, 0))), Or(g.debtCut, 0));
             if (g.sneeze != null) row("iOmenSneeze", "Чихнули следом", JsNum.ToString(Or(g.snzBest, 0)), Or(g.snzN, 0));
+            if (g.rub != null) { row("iOmenInside", "Тумаков за одну рубаху", JsNum.ToString(Or(g.rubBest, 0)), Or(g.rubCuffs, 0)); row("iOmenInside", "Вывернуто врагов", JsNum.ToString(Or(g.rubTurned, 0)), Or(g.rubTurned, 0)); }
             if (g.daisy != null) { row("iOmenDaisy", "Слов ромашки сбылось", JsNum.ToString(Or(g.dsyKinds, 0)) + " из 6", Or(g.dsyHeld, 0)); row("iOmenDaisy", "Больше всего одним словом", JsNum.ToString(Or(g.dsyBest, 0)), Or(g.dsyHits, 0)); }
             if (g.slumber != null) { row("iOmenSlumber", "Растоптано за один сон", JsNum.ToString(Or(g.slmBest, 0)), Or(g.slmN, 0)); row("iOmenSlumber", "Подрос во сне", "+" + JsNum.ToString(Or(g.slmGrew, 0)), Or(g.slmGrew, 0)); }
             if (g.eagle != null) row("iOmenEagle", "Больше всех в клетке", JsNum.ToString(Or(g.eglBest, 0)), Or(g.eglHead, 0) + Or(g.eglTail, 0));

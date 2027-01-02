@@ -214,6 +214,7 @@ namespace Twilight.Core
             if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
             if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
             if (seat) departSeat(s, sx, sy, fr);
+            else if (rubOn(s) && !(veil > 0) && !s.over) rubHero(s, sx, my, fr);   // Рубаха наизнанку
             else if (s.sneeze != null && s.sneeze.st != "rest" && !(veil > 0) && !aloft && !T(sail) && pose < 0) sneezeHero(s, sx, my, fr);   // Чих к правде
             else if (veil > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, false, 1 - 0.8 * veil);
             else if (!blink && wood > 1) { spr(heroSprite(s), fr, sx, my, h.facing < 0, false); if (h.hurt > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, "white", 0.45); }   // Леший: a white giant would be too much
@@ -681,6 +682,7 @@ namespace Twilight.Core
           if (a.frogT > 0) { irisFrog(s, a, X, Y); return; }   // …and a frog
           if (a.gildT > 0) { gildFoe(s, a, X, Y); return; }   // Змеёвка: a golden statue
           if (s.sneeze != null && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); return; }   // Чих к правде
+          if (a.rubT > 0) { rubFoe(s, a, X, Y); return; }   // Рубаха наизнанку
           if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); return; }   // Сон-трава: yawning, or asleep
           if (a.feastT == 4) return;   // Скатерть-самобранка: rolled up in it
           if (a.pile > 0 && s.piles.Exists(P => P.id == a.pile && P.st == "mill")) return;   // Просыпанная соль: drawn with the free-for-all

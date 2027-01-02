@@ -374,6 +374,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (m === 4) to = [4, 0, 5, 7, 2, 3, 8, 1, 6].find(i => !B.m[i]); else for (const L of R) { if (L.some(i => B.m[i] === 2)) continue; const free = L.filter(i => !B.m[i]), q = free.map(i => Math.hypot(X(i) - h.x, Y(i) - h.y)), d = Math.min(...q) + free.length * B.c; if (d < bd) { bd = d; to = free[q.indexOf(Math.min(...q))]; } }
     if (to >= 0) { const dx = X(to) - h.x, dy = Y(to) - h.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; }
   }
+  if (s.rub && s.rub.st === 'on' && s.rub.id % 4 && !h.fly) {   // Рубаха наизнанку: into the nearest of them, three shirts of four; the third of them he only stands
+    let b = null, bd = 120; for (const e of s.enemies) { if (e.dead || e.prop || e.under || e.illusion || e.rubT > 0) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d < bd) { bd = d; b = e; } }
+    if (s.rub.id % 4 === 3) return { x: 0, y: 0 }; if (b) return { x: (b.x - h.x) / (bd || 1), y: (b.y - h.y) / (bd || 1) };
+  }
   if (s.daisy && (s.daisy.st === 'pick' || s.daisy.st === 'last') && s.daisy.n > 0) { const w = (s.daisy.id + 3) % 7; if (w < 6 && (s.daisy.n - 1) % 6 === w) return { x: 0, y: 0 }; }   // Любит, не любит: each daisy he stands at another word, the seventh he pays no heed
   if (s.slumber && s.slumber.st === 'dream' && s.slumber.id % 5) {   // Летал во сне: of five dreams the first he leads from foe to foe, the second in a ring, the third along the edge, the fourth he hardly stirs, the fifth he pays no heed
     const k = s.slumber, m = k.id % 5; if (m === 2) return { x: Math.cos(k.t * 2.4), y: Math.sin(k.t * 2.4) }; if (m === 3) return { x: k.t < 1.2 ? 1 : k.t < 2.6 ? 0.2 : -1, y: k.t < 1.2 ? 0.3 : 1 }; if (m === 4) return k.t < 0.3 ? { x: 1, y: 0 } : { x: 0, y: 0 };

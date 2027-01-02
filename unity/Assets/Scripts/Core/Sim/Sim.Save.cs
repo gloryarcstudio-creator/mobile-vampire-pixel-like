@@ -257,6 +257,7 @@ namespace Twilight.Core
             if (double.IsNaN(s.toadSnaps)) s.toadSnaps = 0;
             if (double.IsNaN(s.toadSndT)) s.toadSndT = -9;   // and before the toads' tongues (C257)
             if (double.IsNaN(s.snzN)) { s.sneeze = null; s.snzSafe = -9; s.snzSnd = -9; s.snzN = 0; s.snzHits = 0; s.snzKills = 0; s.snzF = 0; s.snzBest = 0; s.snzShots = 0; s.snzBless = 0; s.snzHeal = 0; }   // C363
+            if (double.IsNaN(s.rubN)) { s.rub = null; s.rubN = 0; s.rubCuffs = 0; s.rubBest = 0; s.rubTurned = 0; s.rubHits = 0; s.rubKills = 0; s.rubHeal = 0; s.rubShook = 0; s.rubOwn = 0; }   // before Рубаха наизнанку (C418)
             if (double.IsNaN(s.dsyN)) { s.daisy = null; s.dsyN = 0; s.dsyPet = 0; s.dsyHeld = 0; s.dsyAuto = 0; s.dsyKinds = 0; s.dsyHits = 0; s.dsyKills = 0; s.dsyBest = 0; s.dsyLove = 0; s.dsyHeal = 0; s.dsyTaken = 0; }   // before Любит, не любит (C408)
             s.dsyW ??= new List<double> { 0, 0, 0, 0, 0, 0 };
             if (double.IsNaN(s.slmN)) { s.slumber = null; s.slmN = 0; s.slmWay = 0; s.slmEarly = 0; s.slmHits = 0; s.slmKills = 0; s.slmBest = 0; s.slmGrew = 0; }   // before Летал во сне (C399)

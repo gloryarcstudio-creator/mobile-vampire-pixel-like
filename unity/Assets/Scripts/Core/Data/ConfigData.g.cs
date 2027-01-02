@@ -4262,6 +4262,38 @@ namespace Twilight.Core
                         bless = 10.0,
                         heal = 3.0,
                     },
+                    inside = new CfgOmenInside
+                    {
+                        first = 3.0,
+                        every = 15.0,
+                        need = 6.0,
+                        sees = 130.0,
+                        turn = 0.6,
+                        on = 4.0,
+                        due = 5.0,
+                        own = 2.0,
+                        call = 120.0,
+                        rush = 26.0,
+                        touch = 2.0,
+                        heal = 0.5,
+                        cap = 10.0,
+                        gap = 0.25,
+                        foe = new CfgOmenInsideFoe { v = 95.0, seek = 80.0, again = 0.35 },
+                        bash = new CfgOmenInsideBash { dmg = 10.0, part = 0.15, kb = 170.0, elite = 0.02, boss = 0.004, every = 0.5 },
+                        snap = new CfgOmenInsideSnap { dmg = 14.0, part = 0.5, kb = 150.0, elite = 0.1, daze = 0.8 },
+                        crack = new CfgOmenInsideCrack
+                        {
+                            r = 46.0,
+                            per = 1.6,
+                            most = 110.0,
+                            dmg = 10.0,
+                            part = 0.1,
+                            kb = 240.0,
+                            elite = 0.03,
+                            boss = 0.01,
+                            safe = 0.6,
+                        },
+                    },
                     daisy = new CfgOmenDaisy
                     {
                         first = 3.0,
@@ -11187,6 +11219,12 @@ namespace Twilight.Core
                     icon = "iOmenSneeze",
                     text = "Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»",
                 } },
+                { "inside", new OmenDef
+                {
+                    name = "Рубаха наизнанку",
+                    icon = "iOmenInside",
+                    text = "Раз в 15 секунд рубаха выворачивается наизнанку: быть битому! Но и тумаки наизнанку: не ранят, а лечат. Кто тебя стукнет, сам вывернется и поколотит своих, а ты встряхнёшь рубаху и разметаешь толпу. Меньше пяти тумаков, и рубаха сама тебя отхлещет",
+                } },
                 { "daisy", new OmenDef
                 {
                     name = "Любит, не любит",
@@ -11428,6 +11466,11 @@ namespace Twilight.Core
                 {
                     run = true,
                     text = "Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее",
+                } },
+                { "inside", new TipDef
+                {
+                    run = true,
+                    text = "Рубаха наизнанку: быть битому! Не убегай, лезь в толпу: пока видны швы, тумаки тебя лечат, а кто дотронулся, тот сам вывернется и побьёт своих. Набери хотя бы пять тумаков, не то рубаха сама тебя отхлещет",
                 } },
                 { "daisy", new TipDef
                 {
@@ -12932,6 +12975,14 @@ namespace Twilight.Core
                     text = "Намотай толстый рулет, от восьми врагов, 50 раз за один забег",
                     stat = "sklFull",
                     goal = 50.0,
+                    gold = 120.0,
+                } },
+                { "cuffed", new AchDef
+                {
+                    name = "Битый небитого везёт",
+                    text = "Рубаха наизнанку: получи 20 тумаков за один раз",
+                    stat = "rubBest",
+                    goal = 20.0,
                     gold = 120.0,
                 } },
                 { "allWords", new AchDef

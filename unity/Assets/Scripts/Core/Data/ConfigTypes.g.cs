@@ -4612,6 +4612,7 @@ namespace Twilight.Core
         public CfgOmenChina china;
         public CfgOmenDepart depart;
         public CfgOmenSneeze sneeze;
+        public CfgOmenInside inside;
         public CfgOmenDaisy daisy;
         public CfgOmenSlumber slumber;
         public CfgOmenEagle eagle;
@@ -5018,6 +5019,67 @@ namespace Twilight.Core
         public double kb = double.NaN;
         public double self = double.NaN;
         public double after = double.NaN;
+    }
+
+    public sealed partial class CfgOmenInside
+    {
+        public double first = double.NaN;
+        public double every = double.NaN;
+        public double need = double.NaN;
+        public double sees = double.NaN;
+        public double turn = double.NaN;
+        public double on = double.NaN;
+        public double due = double.NaN;
+        public double own = double.NaN;
+        public double call = double.NaN;
+        public double rush = double.NaN;
+        public double touch = double.NaN;
+        public double heal = double.NaN;
+        public double cap = double.NaN;
+        public double gap = double.NaN;
+        public CfgOmenInsideFoe foe;
+        public CfgOmenInsideBash bash;
+        public CfgOmenInsideSnap snap;
+        public CfgOmenInsideCrack crack;
+    }
+
+    public sealed partial class CfgOmenInsideFoe
+    {
+        public double v = double.NaN;
+        public double seek = double.NaN;
+        public double again = double.NaN;
+    }
+
+    public sealed partial class CfgOmenInsideBash
+    {
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double every = double.NaN;
+    }
+
+    public sealed partial class CfgOmenInsideSnap
+    {
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgOmenInsideCrack
+    {
+        public double r = double.NaN;
+        public double per = double.NaN;
+        public double most = double.NaN;
+        public double dmg = double.NaN;
+        public double part = double.NaN;
+        public double kb = double.NaN;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double safe = double.NaN;
     }
 
     public sealed partial class CfgOmenDaisy

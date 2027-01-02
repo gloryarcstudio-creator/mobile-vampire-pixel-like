@@ -553,6 +553,7 @@ namespace Twilight.Core
           } else if (f.type == "pancrumb" || f.type == "panflop" || f.type == "pancatch") { panFx(f, X, Y);   // Сковорода
           } else if (f.type == "oxomark") { oxoMark(f, X, Y);   // Крестики-нолики
           } else if (f.type == "oxodust") { oxoDust(f, X, Y);
+          } else if (f.type.StartsWith("rub", StringComparison.Ordinal)) { rubFx(s, f, X, Y);   // Рубаха наизнанку
           } else if (f.type.StartsWith("dsy", StringComparison.Ordinal)) { dsyFx(f, X, Y);   // Любит, не любит
           } else if (f.type.StartsWith("slm", StringComparison.Ordinal)) { slmFx(f, X, Y);   // Летал во сне
           } else if (f.type.StartsWith("egl", StringComparison.Ordinal)) { eglFx(f, X, Y);   // Орёл или решка

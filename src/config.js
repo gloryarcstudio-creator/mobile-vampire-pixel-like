@@ -1609,6 +1609,13 @@ const CONFIG = {
                     after: [0.55, 1.15], sway: 0.5, gen: 4, most: 80, daze: 0.35,
                     foe: { len: 42, half: 0.8, dmg: 7, kb: 150, self: 0.06 }, elite: { len: 80, half: 0.8, dmg: 16, kb: 220, self: 0.04 },
                     boss: { len: 130, half: 0.7, dmg: 40, kb: 280, self: 0.01, after: 1.6 }, bless: 10, heal: 3 },
+          // Рубаха наизнанку: who puts his shirt on inside out will be beaten. `first` s after the omen, and `every` s after the last time, as soon as `need` foes are within `sees`, his shirt goes over his head (`turn` s, nothing touches him) and comes down
+          // inside out for `on` s. All within `call` can't wait to cuff him (`rush` units a second faster). And everything goes the other way round: a cuff does not hurt but mends `heal` health (`cap` in all a time), not more than one in `gap` s from those who
+          // stay as they are (elites busy with a spell, guardians, shots). `foe`: whoever touches him (`touch` past the two bodies) is inside out as well: back first, at `v`, it runs at the nearest of its own kind within `seek`, looks anew every `again` s, and
+          // `bash`: cuffs it: `dmg` × the growth of the foes' health, `part` of its health, `kb`; one is cuffed no more than once in `every` s. `snap`: his shirt is right again, and so are they, with a crack. `crack`: he shakes the dust out of it, the wider the more he was cuffed:
+          // `r` + `per` a cuff, `most` at most; `safe` s nothing hurts him. But what was foretold comes true: who ran away and was cuffed less than `due` times gets the rest from the shirt itself, `own` health each, and no dust flies. `elite`, `boss`: so much of their health
+          inside: { first: 3, every: 15, need: 6, sees: 130, turn: 0.6, on: 4, due: 5, own: 2, call: 120, rush: 26, touch: 2, heal: 0.5, cap: 10, gap: 0.25, foe: { v: 95, seek: 80, again: 0.35 },
+                    bash: { dmg: 10, part: 0.15, kb: 170, elite: 0.02, boss: 0.004, every: 0.5 }, snap: { dmg: 14, part: 0.5, kb: 150, elite: 0.1, daze: 0.8 }, crack: { r: 46, per: 1.6, most: 110, dmg: 10, part: 0.1, kb: 240, elite: 0.03, boss: 0.01, safe: 0.6 } },
           // Любит, не любит: a daisy answers whatever one asks it. `first` s after the omen, and `every` s after the last word has come true, as soon as `need` foes are within `sees`, a daisy opens in his hand (`grow` s) with `petals` of them
           // (from, to). As he runs they come off, one every `way` units (`run`: he runs if he is faster than that), each with its word, always in this order: loves, loves not, will spit, will kiss, will press to his heart, will send to the devil, and
           // round again. He stands still for `hold` s: that word comes true. The last petal does it by itself after `last` s, but only with `auto` of its strength. Every petal off adds `more` to it. All below times that strength
@@ -3961,6 +3968,7 @@ const OMENS = {
   china: { name: 'Посуда к счастью', icon: 'iOmenChina', text: 'Раз в 12 секунд враги рядом подхватывают стопки посуды: идут осторожно и не кусают, оружие их не берёт. Задень одного, и звон побежит по соседям. Каждая разбитая стопка прибавит удачи' },
   depart: { name: 'Присядем на дорожку', icon: 'iOmenDepart', text: 'Замри на миг, и ты присядешь на узелок, а с тобой и все враги вокруг: таков обычай. Потом беги прочь: на пути встанут верстовые столбы, каждый даёт +8% урона. Но возвращаться нельзя' },
   sneeze: { name: 'Чих к правде', icon: 'iOmenSneeze', text: 'Раз в 15 секунд перо щекочет тебе нос. Повернись к толпе и чихни: врагов сдует, а отдача унесёт тебя прочь. Кого задело, тот скоро чихнёт сам и заразит соседей. Каждый десятый чих: «Будь здоров!»' },
+  inside: { name: 'Рубаха наизнанку', icon: 'iOmenInside', text: 'Раз в 15 секунд рубаха выворачивается наизнанку: быть битому! Но и тумаки наизнанку: не ранят, а лечат. Кто тебя стукнет, сам вывернется и поколотит своих, а ты встряхнёшь рубаху и разметаешь толпу. Меньше пяти тумаков, и рубаха сама тебя отхлещет' },
   daisy: { name: 'Любит, не любит', icon: 'iOmenDaisy', text: 'Раз в 8 секунд в руке ромашка. Бежишь, и лепестки говорят по очереди: любит, не любит, плюнет, поцелует, к сердцу прижмёт, к чёрту пошлёт. Замри на нужном слове, и оно сбудется' },
   slumber: { name: 'Летал во сне', icon: 'iOmenSlumber', text: 'Раз в 12 секунд ты засыпаешь и летаешь во сне. Проведи путь над толпой, и твой сон, ростом до неба, пройдёт по нему и всех растопчет. Летаешь, значит растёшь: +1 здоровья за 10 врагов' },
   eagle: { name: 'Орёл или решка', icon: 'iOmenEagle', text: 'Раз в 7 секунд на дороге крутится монета. Подними её орлом, и орёл пять раз ударит по самым крепким. Решкой, и на толпу рухнет клетка. Трижды подряд одной стороной: вдвое сильнее' },
@@ -4026,6 +4034,7 @@ const TIPS = {
   kubar:  { run: true, text: 'Кубарь теряет ход! Подбеги к нему, и кнут подстегнёт его снова. Чем дольше он не падает, тем сильнее бьёт' },
   league: { run: true, text: 'Сапоги-скороходы! Держи, куда скакать: шаг в толпу бьёт её, и каждый следующий сильнее. Попадёшь семь раз подряд, и седьмой шаг выйдет семимильным. Шаг мимо сбивает счёт' },
   sneeze: { run: true, text: 'Перо щекочет нос, сейчас чихнёшь! Повернись к врагам: их сдует, а тебя отбросит прочь. Кто попал под чих, начихает на соседей, и так по всей толпе. Начихали десятеро, и ты здоровее' },
+  inside: { run: true, text: 'Рубаха наизнанку: быть битому! Не убегай, лезь в толпу: пока видны швы, тумаки тебя лечат, а кто дотронулся, тот сам вывернется и побьёт своих. Набери хотя бы пять тумаков, не то рубаха сама тебя отхлещет' },
   daisy: { run: true, text: 'Ромашка гадает! Беги, и лепестки облетают, каждый со своим словом. Замри на миг, и слово сбудется: поцелует, значит вылечит, к чёрту пошлёт, значит самых крепких врагов утащат под землю. Чем меньше осталось лепестков, тем сильнее' },
   slumber: { run: true, text: 'Спи спокойно, во сне тебя никто не тронет. Веди себя по небу над врагами: за тобой останется звёздная дорожка. Проснёшься, и по ней пройдёт великан из твоего сна. Рывок разбудит раньше' },
   eagle: { run: true, text: 'Монета на счастье! Она переворачивается: подбеги и подними той стороной, какая нужна. Орёл бьёт элиту и стражей, решка запирает толпу в клетку. Третий раз подряд та же сторона, и сила двойная' },
@@ -4317,6 +4326,7 @@ const ACHIEVEMENTS = {
   shutOut: { name: 'Всухую', text: 'Выиграй 20 партий в крестики-нолики подряд за один забег', stat: 'oxoBest', goal: 20, gold: 120 },
   fineGrind: { name: 'Мелкий помол', text: 'Просей решето дочиста, хотя бы с пятью врагами, 120 раз за один забег', stat: 'rshClean', goal: 120, gold: 120 },
   rolledUp: { name: 'Раскатал губу', text: 'Намотай толстый рулет, от восьми врагов, 50 раз за один забег', stat: 'sklFull', goal: 50, gold: 120 },
+  cuffed: { name: 'Битый небитого везёт', text: 'Рубаха наизнанку: получи 20 тумаков за один раз', stat: 'rubBest', goal: 20, gold: 120 },
   allWords: { name: 'Вся правда', text: 'Любит, не любит: замри на каждом из шести слов за один забег', stat: 'dsyKinds', goal: 6, gold: 120 },
   growing: { name: 'Растёт не по дням', text: 'Летал во сне: растопчи 50 врагов за один сон', stat: 'slmBest', goal: 50, gold: 120 },
   goldCage: { name: 'Золотая клетка', text: 'Орёл или решка: запри в одной клетке 40 врагов', stat: 'eglBest', goal: 40, gold: 120 },

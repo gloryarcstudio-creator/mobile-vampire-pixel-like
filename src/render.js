@@ -10782,6 +10782,80 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const q = f.t / f.life, r = (f.k ? 9 : 7) * (1 + 1.2 * Math.max(0, 1 - q * 5)); l.globalAlpha = Math.min(1, (1 - q) * 2.5); oxoCross2(Math.round(X(f.x)), Math.round(Y(f.y)) - 4, r, 6, ['#6a1408', '#6a1408', '#6a1408'], 1, f.seed); oxoCross2(Math.round(X(f.x)), Math.round(Y(f.y)) - 4, r - 1, 3, OXO_RED, 1, f.seed + 1); l.globalAlpha = 1;
   }
 
+  // Рубаха наизнанку (insideStep in core.js). `seamy`: a picture turned inside out: light where it was dark, a checked lining, a seam along its edge (of its rows from y0 to y1, in one of three cloths; cached per image); `rubGround`: how far
+  // he will shake the dust, wider with every cuff; `rubHero`: the shirt over his head, then on him, seams and tag out; `rubFoe`: a foe inside out, running back first; `rubAir`: fists over those who can't wait; `rubFx`
+  const seamCache = new WeakMap();
+  const RUB_LINING = [[[58, 90, 154], [106, 152, 216], [168, 208, 244], [228, 244, 255]], [[154, 52, 92], [224, 116, 148], [250, 182, 196], [255, 236, 236]], [[44, 112, 84], [96, 176, 116], [176, 224, 150], [240, 250, 214]]];
+  const RUB_SEWN = [[208, 40, 72], [255, 250, 240], [200, 60, 40]];
+  function seamy(img, v, y0, y1) {
+    let m = seamCache.get(img); if (!m) seamCache.set(img, m = []); const key = v + (y0 > 0 ? 3 : 0); if (m[key]) return m[key];
+    const w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h), q = d.data, A = new Uint8Array(w * h), P = RUB_LINING[v], N = RUB_SEWN[v], on = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? A[y * w + x] : 0;
+    for (let i = 0; i < w * h; i++) A[i] = q[i * 4 + 3] ? 1 : 0;
+    for (let i = 0; i < w * h; i++) if (A[i]) { const x = i % w, y = (i - x) / w; if (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1)) A[i] = 2; }   // its outline
+    for (let i = 0; i < w * h; i++) {
+      const x = i % w, y = (i - x) / w; if (A[i] !== 1 || y < y0 || y >= y1) continue;
+      let s = 3 - Math.floor(Math.min(0.999, Math.pow((q[i * 4] * 0.34 + q[i * 4 + 1] * 0.5 + q[i * 4 + 2] * 0.16) / 255, 0.7)) * 4), C = P;
+      if (on(x - 1, y) === 2 || on(x + 1, y) === 2 || on(x, y - 1) === 2 || on(x, y + 1) === 2) { if ((x + y * 2) % 3 < 2) { C = [N]; s = 0; } else s = Math.max(1, s); }
+      else { if (s < 1 && (x + y) % 2) s = 1; if (s > 1 && (x % 4 === 1 ? y % 4 !== 1 : y % 4 === 1)) s--; }
+      for (let j = 0; j < 3; j++) q[i * 4 + j] = C[s][j];
+    }
+    g.putImageData(d, 0, 0); return m[key] = c;
+  }
+  function rubGround(s, X, Y) {
+    const k = s.rub, h = s.hero, C = CONFIG.omen.inside.crack; if (k.st !== 'on' || h.hp <= 0) return;
+    const x = X(h.x), y = Y(h.y), up = Math.max(0, 1 - (s.t - k.pt) * 5), r = (Math.min(C.most, C.r + C.per * k.n) + up * 3) * PPU, n = 40, a0 = s.t * 0.4; l.globalAlpha = 0.07 + 0.06 * up; l.fillStyle = '#a8d0f4'; l.beginPath(); l.ellipse(x, y, r, r, 0, 0, Math.PI * 2); l.fill(); if (k.n < CONFIG.omen.inside.due) { l.globalAlpha = 1; for (let i = 0; i < CONFIG.omen.inside.due; i++) { l.fillStyle = '#1a2450'; l.fillRect(Math.round(x) - 19 + i * 8, Math.round(y) + 22, 6, 6); l.fillStyle = i < k.n ? '#8af0a0' : '#d02848'; l.fillRect(Math.round(x) - 18 + i * 8, Math.round(y) + 23, 4, 4); } }   // the cuffs he is due
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2; l.globalAlpha = 0.5 + 0.4 * up; l.fillStyle = i % 2 ? '#e4f4ff' : '#d02848'; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 3, 2); } l.globalAlpha = 1;
+  }
+  const rubWorn = s => s.rub.st === 'on' && !(CONFIG.omen.inside.on - s.rub.t < 0.8 && Math.floor(s.t * 12) % 2);   // it blinks before it is right again
+  function rubHero(s, sx, sy, fr) {
+    const k = s.rub, C = CONFIG.omen.inside, h = s.hero, f = h.facing < 0, sp = SP[heroSprite(s)][fr], im = f ? sp.f : sp.n, x = Math.round(sx - sp.w / 2), y = Math.round(sy - sp.h / 2);
+    if (k.st === 'turn') { const q = k.t / C.turn; l.drawImage(im, x, y); spr('rubbag', q > 0.75 ? 2 : Math.floor(k.t * 9) % 2, sx + Math.round(Math.sin(s.t * 46)), sy - 5 + (q > 0.75 ? 2 : 0), false, false); return; }
+    const on = rubWorn(s); if (on) spr('rubtag', Math.floor(s.t * 7) % 2, sx + (f ? 7 : -7), sy - 3, f, false);
+    l.drawImage(on ? seamy(im, 0, Math.round(sp.h * 0.46), Math.round(sp.h * 0.8)) : im, x, y);
+  }
+  function rubFoe(s, e, X, Y) {
+    const x = X(e.x), y = Y(e.y); if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const [sp, k, under, name] = foeBody(e), foot = Math.round(y + under), back = e.rubX > 0, t = s.t * 16 + e.id, hop = Math.round(Math.abs(Math.sin(t)) * 2), w = Math.round(sp.w * k), h = Math.round(sp.h * k), on = Math.min(1, e.rubT / 0.16), ww = Math.max(2, Math.round(w * Math.abs(1 - 2 * on))), px = Math.round(x + Math.sin(t) * 0.6);
+    shadow(x, foot - 1, Math.max(8, Math.round(w * 0.7)));   // it turns over, then runs back first: its face is where it comes from
+    const im = back ? sp.f : sp.n; l.drawImage(e.flash > 0 ? (back ? sp.wf : sp.wn) : on < 0.5 ? im : seamy(im, e.id % 3, 0, 999), 0, 0, sp.w, sp.h, px - (ww >> 1), foot - h - hop, ww, h);
+    if (on >= 1) spr('rubtag', Math.floor(s.t * 9 + e.id) % 2, px + (back ? 1 : -1) * w * 0.34, foot - hop - h * 0.62, !back, false);
+    if (e.elite) spr('frogcrown', 0, x, foot - h - hop - 3);
+    for (let i = 0; i < 2; i++) { const q = (s.t * 4 + i * 0.5 + e.phase * 0.1) % 1; l.globalAlpha = 0.6 * (1 - q); l.fillStyle = '#e8e0d0'; l.fillRect(Math.round(x - e.rubX * q * 12 + (i ? 3 : -3)), Math.round(foot - 1 - q * 4), 2, 2); } l.globalAlpha = 1;
+  }
+  function rubAir(s, X, Y) {
+    const k = s.rub, h = s.hero; if (k.st !== 'on' || h.hp <= 0) return; let n = 0;
+    for (const e of s.enemies) {
+      if (e.dead || n > 7 || e.elite || !rubFit(e)) continue; const dx = h.x - e.x, dy = h.y - e.y, d = Math.hypot(dx, dy); if (d > 50 || d < 18) continue; n++;
+      const name = e.spr || ENEMIES[e.type].sprite, u = Math.sin(s.t * 13 + e.id * 1.7); spr('rubfist', 0, X(e.x) + (dx > 0 ? 3 : -3) + Math.round(u), Y(e.y) - SP[name][0].h * 0.5 - 5 - Math.round(Math.abs(u) * 3), dx < 0, false);
+    }
+  }
+  function rubDust(x, y, q, n, R, L, sq) {   // `n` puffs of dust out to R
+    const e = 1 - (1 - q) * (1 - q); for (let i = 0; i < n; i++) { const a = i * 2.399, d = R * e * (0.55 + 0.45 * hash(i, n)), w = Math.max(1, Math.round((i % 3 + 2) * (1 - q * 0.6))); l.globalAlpha = Math.min(1, (1 - q) * 1.6) * 0.85; l.fillStyle = L[i % L.length]; l.fillRect(Math.round(x + Math.cos(a) * d) - (w >> 1), Math.round(y + Math.sin(a) * d * sq - 4 * q) - (w >> 1), w, w); } l.globalAlpha = 1;
+  }
+  const RUB_DUST = ['#f4ecd8', '#d8c8a8', '#ffffff'], RUB_LINT = ['#e4f4ff', '#d02848', '#a8d0f4'];
+  function rubFx(s, f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), own = f.type === 'rubcuff' || f.type === 'rubown' || f.type === 'rubshake', x = X(own ? s.hero.x : f.x), y = Y(own ? s.hero.y : f.y);   // his own go where he goes
+    if (f.type === 'rubcuff') {   // a fist, and the dust flies out of the shirt
+      const ux = Math.cos(f.a), uy = Math.sin(f.a), d = q < 0.35 ? 20 - 34 * q : 8; l.globalAlpha = q < 0.35 ? 1 : 1 - q; if (q < 0.7) spr('rubfist', q < 0.35 ? 0 : 1, x + ux * d, y + uy * d * 0.8 - 2, ux > 0, false);
+      if (q > 0.3) rubDust(x - ux * 4, y - uy * 4, (q - 0.3) / 0.7, 7, 17, RUB_DUST, 0.8); const px = Math.round(x - 7 + f.k % 5 * 3.5), py = Math.round(y - 16 - 12 * e); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = '#0c3a20'; l.fillRect(px - 3, py - 1, 7, 3); l.fillRect(px - 1, py - 3, 3, 7); l.fillStyle = '#8af0a0'; l.fillRect(px - 2, py, 5, 1); l.fillRect(px, py - 2, 1, 5);
+    } else if (f.type === 'rubturn') {   // threads
+      for (let i = 0; i < 8; i++) { const a = i * 0.785 + q * 3, d = (6 + 12 * e); l.globalAlpha = 1 - q; l.fillStyle = RUB_LINT[i % 3]; l.fillRect(Math.round(x + Math.cos(a) * d) - 1, Math.round(y + Math.sin(a) * d * 0.8) - 1, 3, i % 2 ? 1 : 2); }
+    } else if (f.type === 'rubbash') { l.globalAlpha = Math.min(1, (1 - q) * 2); spr('rubfist', 1, x, y - 4 - 3 * e, f.k % 2 > 0, false); rubDust(x, y, q, 4, 13, RUB_DUST, 0.7);
+    } else if (f.type === 'rubsnap') {   // right side out, with a crack
+      l.globalAlpha = 1 - q; l.strokeStyle = '#ffffff'; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y, 4 + 14 * e, 3 + 10 * e, 0, 0, Math.PI * 2); l.stroke(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, d = 8 + 16 * e; l.fillStyle = RUB_LINT[i % 3]; for (let j = 0; j < 3; j++) l.fillRect(Math.round(x + Math.cos(a) * (d + j * 3)) - 1, Math.round(y + Math.sin(a) * (d + j * 3) * 0.8) - 1, 2, 2); }
+    } else if (f.type === 'rubown') {   // too few cuffs: the shirt gives him the rest itself
+      const n = Math.min(4, f.k + 1), u = q * n, i = Math.min(n - 1, Math.floor(u)), v = u - i, m = i % 2 ? 1 : -1, d = 30 - 22 * Math.sin(Math.min(1, v * 1.6) * Math.PI * 0.5); l.globalAlpha = Math.min(1, (1 - q) * 5); spr('rubrag', m > 0 ? (v > 0.5 ? 4 : 5) : v > 0.5 ? 0 : 7, x + m * d, y - 6 - 8 * (1 - v), false, false);
+      if (v > 0.55) spr('rubfist', 1, x + m * 5, y - 4 + i * 3 % 7, m > 0, false); rubDust(x, y - 2, v, 6, 18, RUB_DUST, 0.8);
+    } else if (f.type === 'rubshake') {   // he whirls the shirt round himself
+      const R = f.r * PPU, a = -Math.PI / 2 + q * Math.PI * 3.2, g = Math.min(1, q * 2.2), d = Math.max(16, R * 0.62 * g); l.globalAlpha = (1 - q) * 0.9;
+      for (const [c, o, z] of [['#ffffff', 0, 2], ['#a8d0f4', 5, 5]]) { l.strokeStyle = c; l.lineWidth = Math.max(1, z * (1 - q)); l.beginPath(); l.ellipse(x, y, Math.max(1, R * e - o), Math.max(1, R * e - o), 0, 0, Math.PI * 2); l.stroke(); }
+      rubDust(x, y, q, 34, R, RUB_DUST, 1); for (let i = 6; i > 0; i--) { const b = a - i * 0.16; l.globalAlpha = Math.max(0, (1 - q) * (0.6 - i * 0.08)); l.fillStyle = i % 2 ? '#e4f4ff' : '#a8d0f4'; for (let j = 0; j < 4; j++) l.fillRect(Math.round(x + Math.cos(b) * (d - 12 + j * 8)) - 2, Math.round(y + Math.sin(b) * (d - 12 + j * 8)) - 2, 4, 4); }
+      l.globalAlpha = Math.min(1, (1 - q) * 4); spr('rubrag', ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8, x + Math.cos(a) * d, y + Math.sin(a) * d, false, false);
+    }
+    l.globalAlpha = 1;
+  }
+
   // Любит, не любит (daisyStep in core.js). `dsyGround`: how far the word that is up now will reach, and the heart he draws them into; `dsyFlower`: the daisy in his hand, its petals and its face; `dsyAir`, over the night: hearts over the
   // smitten, the spit, the flower, its word, the ring that closes round him as he stands; `dsyFx`
   const DSY_INK = ['#ff8aa8', '#ff8a2e', '#7cc4ff', '#ff5a7c', '#ff6a8a', '#ff5a2e'];
@@ -16286,6 +16360,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
     if (s.oxoSeq && !s.over) oxoGround(s, X, Y);   // Крестики-нолики
     if (s.panN && !s.over) panGround(s, X, Y);   // Сковорода
+    if (s.rub && !s.over) rubGround(s, X, Y);   // Рубаха наизнанку
     if (s.daisy && !s.over) dsyGround(s, X, Y);   // Любит, не любит
     if (s.slumber && !s.over) { for (const f of s.fx) if (f.type === 'slmstep') slmPrint(f, X, Y); slmGround(s, X, Y); }   // Летал во сне
     if (s.eagle && !s.over) eglGround(s, X, Y);   // Орёл или решка
@@ -16650,6 +16725,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (!blink && pouchOn(s) && veil < 0.5) heroPouch(s, sx, sy, h.facing < 0, fr);   // «Тяжёлая сума» on his back
         if (!blink && veil < 0.5) heroDoll(s, sx, sy, h);   // Восковая кукла at his back shoulder
         if (seat) departSeat(s, sx, sy, fr);
+        else if (rubOn(s) && !(veil > 0) && !s.over) rubHero(s, sx, my, fr);   // Рубаха наизнанку
         else if (s.sneeze && s.sneeze.st !== 'rest' && !(veil > 0) && !aloft && !sail && pose < 0) sneezeHero(s, sx, my, fr);   // Чих к правде
         else if (veil > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, false, 1 - 0.8 * veil);
         else if (!blink && wood > 1) { spr(heroSprite(s), fr, sx, my, h.facing < 0, false); if (h.hurt > 0) spr(heroSprite(s), fr, sx, my, h.facing < 0, true, 0.45); }   // Леший: a white giant would be too much
@@ -17173,6 +17249,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       if (a.frogT > 0) { irisFrog(s, a, X, Y); continue; }   // …and a frog
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
       if (s.sneeze && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); continue; }   // Чих к правде
+      if (a.rubT > 0) { rubFoe(s, a, X, Y); continue; }   // Рубаха наизнанку
       if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); continue; }   // Сон-трава: yawning, or asleep
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
@@ -18958,6 +19035,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
     if (s.oxoSeq && !s.over) oxoAir(s, X, Y);   // Крестики-нолики
     if (s.panN && !s.over) panAir(s, X, Y);   // Сковорода
+    if (s.rub && !s.over) rubAir(s, X, Y);   // Рубаха наизнанку
     if (s.daisy && !s.over) dsyAir(s, X, Y);   // Любит, не любит
     if (s.slumber && !s.over) slmAir(s, X, Y);   // Летал во сне
     if (s.eagle && !s.over) eglAir(s, X, Y);   // Орёл или решка
@@ -19511,6 +19589,8 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         oxoMark(f, X, Y);
       } else if (f.type === 'oxodust') {
         oxoDust(f, X, Y);
+      } else if (f.type.startsWith('rub')) {   // Рубаха наизнанку
+        rubFx(s, f, X, Y);
       } else if (f.type.startsWith('dsy')) {   // Любит, не любит
         dsyFx(f, X, Y);
       } else if (f.type.startsWith('slm')) {   // Летал во сне

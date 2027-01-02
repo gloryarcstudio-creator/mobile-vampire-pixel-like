@@ -17,6 +17,7 @@ namespace Twilight.Core
           if (slmSafe(s)) return false;   // Летал во сне: asleep, he is as safe as at home
           if (uzdOn(s) && T(ENEMIES[by])) { uzdHurt(s); return false; }   // Уздечка: the mount takes it
           if (inMortar(s) || s.swap != null) return false;   // Летучая ступа: and so high up; Элита-подменыш: and as they fly past each other
+          if (rubOn(s) && T(ENEMIES[by])) { rubBlow(s, fx, fy); return false; }   // Рубаха наизнанку: a cuff does him good
           if (s.lsh != null && T(ENEMIES[by])) dmg *= 1 - CONFIG.hero.leshy.bark * s.lsh.h;   // Леший: his bark
           if (s.moonUp && T(ENEMIES[by])) dmg *= CONFIG.moon.dmg;   // «Кровавая луна»: under it the foes bite harder
           if (s.clewOn > 0 && T(ENEMIES[by])) { clewMiss(s, fx, fy); return false; }   // Клубок-путеводник: on the thread nothing touches him

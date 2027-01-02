@@ -12993,6 +12993,34 @@ function mkKrvslice() {
   for (let y = 0; y < 9; y++) for (let x = 0; x < 12; x++) { const u = (x - 5.5) / 6, v = (y - 5) / 5; if (Math.abs(u) ** 2.6 + Math.abs(v) ** 2.2 > 1) continue; const e = Math.abs(u) ** 2.6 + Math.abs(v) ** 2.2 > 0.58; PF.px(p, x + 1, y + 1, e ? y < 4 ? '#cf7e26' : '#a85a18' : (x * 3 + y * 5) % 11 === 0 ? '#eac88a' : '#fff0c8'); }
   return PF.outline(p, { ink: '#2c1006', amount: 0.8 });
 }
+// Рубаха наизнанку (C418). `rubbag`: the shirt as he drags it over his head, sleeves in the air, three beats (up, the other way, coming down); `rubrag`: the shirt swung about by its hem, its sleeves flying, 8 ways (from the right round by the bottom);
+// `rubfist`: a fist in flight, and as it lands; `rubtag`: the tag that sticks out at the nape, two beats
+const RUB_CLOTH = ['#3a5a9a', '#6a98d8', '#a8d0f4', '#e4f4ff'], RUB_SKIN = ['#8a4a2c', '#d08a5a', '#f4bc8a', '#ffe0b8'], RUB_SEAM = '#d02848', RUB_INK = '#1a2450';
+const RUB_DARK = { '#3a5a9a': '#2c4680', '#6a98d8': '#4e7cc0', '#a8d0f4': '#7cacdf', '#e4f4ff': '#a8d0f4' };
+function rubCheck(p) { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const c = RUB_DARK[p.px[y * p.w + x]]; if (c && (x % 4 === 1 ? y % 4 !== 1 : y % 4 === 1)) p.px[y * p.w + x] = c; } }   // a checked lining
+function rubStitch(p, x0, y0, x1, y1) { const n = Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))); for (let i = 0; i <= n; i++) if (i % 3 < 2) PF.px(p, Math.round(x0 + (x1 - x0) * i / (n || 1)), Math.round(y0 + (y1 - y0) * i / (n || 1)), RUB_SEAM); }
+function mkRubbag(f) {
+  const p = PF.create(33, 30), cx = 16, dn = f === 2 ? 3 : 0, L = [[-10, 5], [-13, 9], [-12, 15]][f], Q = [[13, 9], [10, 5], [12, 15]][f], H = [];
+  for (const [d, [sx, sy]] of [[-1, L], [1, Q]]) { PF.capsule(p, cx + d * 6, 16 + dn, cx + sx, sy + dn, 3.6, 3.4, RUB_CLOTH, { rim: false, bias: 0.52 }); H.push([cx + sx * 1.04, sy + dn - 3.4]); }   // the sleeves
+  PF.poly(p, [[cx - 8.4, 26], [cx - 9, 17 + dn], [cx - 6, 9 + dn], [cx, 7 + dn], [cx + 6, 9 + dn], [cx + 9, 17 + dn], [cx + 8.4, 26]], RUB_CLOTH, { rim: false, bias: 0.5 }); PF.ellipse(p, cx, 13 + dn, 6.4, 6, RUB_CLOTH, { rim: false, bias: 0.6 }); rubCheck(p);   // his head under it
+  rubStitch(p, cx, 20, cx, 25); rubStitch(p, cx - 8, 24, cx + 8, 24); for (const [d, [sx, sy]] of [[-1, L], [1, Q]]) rubStitch(p, cx + d * 6, 17 + dn, cx + sx * 0.9, sy + dn + 1);
+  for (const [x, y] of H) PF.ellipse(p, x, y, 1.8, 1.7, RUB_SKIN, { rim: false, bias: 0.55 });   // a hand lost in each
+  for (const d of [-1, 1]) for (const [i, j] of [[0, 0], [1, 1], [0, 1], [1, 0]]) if (i !== j) PF.px(p, cx + d * (2 + i), 12 + dn + j, RUB_INK); for (const x of [-1, 0, 1]) PF.px(p, cx + x, 17 + dn, RUB_INK);   // his screwed-up face presses through
+  return PF.outline(p, { ink: RUB_INK, amount: 1 });
+}
+function mkRubrag(f) {
+  const p = PF.create(37, 37), a = f / 8 * Math.PI * 2, c = Math.cos(a), g = Math.sin(a), P = (x, y) => [18 + x * c - y * g, 18 + x * g + y * c], cap = (x0, y0, x1, y1, r0, r1, R) => { const [a0, b0] = P(x0, y0), [a1, b1] = P(x1, y1); PF.capsule(p, a0, b0, a1, b1, r0, r1, R, { rim: false, bias: 0.52 }); };
+  for (const d of [-1, 1]) cap(5, d * 5, 0, d * 13, 3.4, 3, RUB_CLOTH); PF.poly(p, [[-12, -6], [4, -6.6], [9, -4], [9, 4], [4, 6.6], [-12, 6]].map(([x, y]) => P(x, y)), RUB_CLOTH, { rim: false, bias: 0.5 }); rubCheck(p);
+  const S = (x0, y0, x1, y1) => { const [a0, b0] = P(x0, y0), [a1, b1] = P(x1, y1); rubStitch(p, a0, b0, a1, b1); }; S(-10, 0, 5, 0); S(4, -5, 0, -12); S(4, 5, 0, 12); S(-10, -5, -10, 5); { const [x, y] = P(8.4, 0); PF.ellipse(p, x, y, 2.6, 2.6, [RUB_INK, RUB_INK], { rim: false }); } return PF.outline(p, { ink: RUB_INK, amount: 1 });
+}
+function mkRubfist(f) {
+  const p = PF.create(17, 15); if (f) { PF.poly(p, starPts(8, 7, 7, 3.2, 7, 0.3), ['#ffb02e', '#ffe070', '#ffffff'], { rim: false, bias: 0.5 }); PF.ellipse(p, 8, 7, 2, 2, ['#ffffff', '#ffffff'], { rim: false }); return PF.outline(p, { ink: '#8a3a0c', amount: 1 }); }
+  PF.capsule(p, 1, 8, 6, 7.4, 2, 2.2, ['#5a2a6a', '#8a4a9a', '#b87ac4'], { rim: false, bias: 0.5 }); PF.ellipse(p, 10, 7, 4.4, 4.2, RUB_SKIN, { rim: false, bias: 0.55 }); for (const y of [4, 6, 8]) { PF.px(p, 12, y, RUB_SKIN[0]); PF.px(p, 13, y, RUB_SKIN[0]); } PF.capsule(p, 7.6, 9.6, 11, 9.8, 1.3, 1.2, RUB_SKIN, { rim: false, bias: 0.62 }); return PF.outline(p, { ink: '#3a1414', amount: 1 });
+}
+function mkRubtag(f) {
+  const p = PF.create(11, 9); ['1111111', '1221221', '1111111', '1333311', '1111111'].forEach((r, j) => [...r].forEach((q, i) => PF.px(p, 2 + i, 2 + j + (f && i > 3 ? -1 : 0), q === '2' ? '#d02848' : q === '3' ? '#4a6ad0' : i === 6 || j === 4 ? '#c4cdea' : '#ffffff'))); return PF.outline(p, { ink: RUB_INK, amount: 1 });
+}
+
 // Любит, не любит (C408). `dsyeye`: the yellow eye of the daisy and its face: 0 waiting, 1–6 the word it has just said (loves, loves not, will spit, will kiss, to his heart, to the devil), two beats each; `dsypetal`: a white petal pointing
 // 24 ways (from the right round by the bottom); `dsystem`: the stalk with two leaves; `dsyword`: the six words, as they stand over the flower and as they come true; `dsyheart`: small, big; `dsydrop`: a drop of spit, 16 ways; `dsylips`: a kiss,
 // two beats; `dsypaw`: the devil's paw out of a glowing hole: the hole opens, the paw up and spread, it shuts, it goes down, the hole closes; `dsyleaf`: a petal falling, four beats
@@ -14911,6 +14939,7 @@ const SPRITES = {
   dwnsun:    { n: 4, make: mkDawnSun },
   crane:     { n: 96, make: mkCrane },
   craneshade: { n: 48, make: mkCraneShade },
+  rubbag:    { n: 3, make: mkRubbag }, rubrag: { n: 8, make: mkRubrag }, rubfist: { n: 2, make: mkRubfist }, rubtag: { n: 2, make: mkRubtag },   // Рубаха наизнанку
   dsyeye:    { n: 14, make: mkDsyeye }, dsypetal: { n: 24, make: mkDsypetal }, dsystem: { n: 1, make: mkDsystem }, dsyword: { n: 6, make: mkDsyword }, dsyheart: { n: 2, make: mkDsyheart }, dsydrop: { n: 16, make: mkDsydrop }, dsylips: { n: 2, make: mkDsylips }, dsypaw: { n: 5, make: mkDsypaw }, dsyleaf: { n: 4, make: mkDsyleaf },   // Любит, не любит
   slmbed:    { n: 4, make: mkSlmBed }, slmpillow: { n: 4, make: mkSlmPillow }, slmgiant: { n: 6, make: mkSlmGiant }, slmcloud: { n: 3, make: mkSlmCloud }, slmstar: { n: 4, make: mkSlmStar },   // Летал во сне
   emelya:    { n: 2, make: mkEmelya }, emlstove: { n: 64, make: mkEmlStove }, emlquilt: { n: 1, make: mkEmlQuilt }, emlsled: { n: 16, make: mkEmlSled }, emlpail: { n: 4, make: mkEmlPail }, emlaxe: { n: 8, make: mkEmlAxe }, emlpike: { n: 3, make: mkEmlPike }, emlword: { n: 4, make: mkEmlWord }, emllog: { n: 2, make: mkEmlLog }, kalach: { n: 1, make: mkKalach },   // Емелина печь
@@ -15361,6 +15390,10 @@ Object.assign(ICON_MAKERS, {
     M.forEach((L, y) => [...L].forEach((c, x) => { if (C[c]) PF.px(p, x + 3, y + 2, C[c]); }));
     PF.ellipse(p, 5, 11.4, 2.3, 2.1, ['#8a1c24', '#e0413a', '#ff8a70'], { bias: 0.6, rim: false }); PF.px(p, 4, 10, '#ffd8c8');
     for (const [x, y, c] of [[9, 11, '#ffffff'], [10, 11, '#c4f0e6'], [9, 12, '#c4f0e6'], [12, 10, '#ffffff'], [12, 12, '#ffffff'], [10, 14, '#ffffff'], [13, 11, '#7fc4c8'], [11, 13, '#7fc4c8']]) PF.px(p, x, y, c); },
+  iOmenInside: p => { omenSky(p);   // Рубаха наизнанку: a shirt with its seams out and the tag at the nape
+    for (const d of [-1, 1]) PF.capsule(p, 8 + d * 3, 6.4, 8 + d * 5.4, 9, 1.7, 1.5, RUB_CLOTH, { rim: false, bias: 0.55 }); PF.poly(p, [[4.4, 4.6], [6, 4], [10, 4], [11.6, 4.6], [11, 13.4], [5, 13.4]], RUB_CLOTH, { rim: false, bias: 0.55 });
+    for (const [x, y] of [[8, 6], [8, 7], [8, 9], [8, 10], [5, 12], [6, 12], [8, 12], [9, 12], [10, 12], [4, 7], [3, 8], [12, 7], [13, 8]]) PF.px(p, x, y, RUB_SEAM); for (const [x, y] of [[7, 4], [8, 4], [9, 4]]) PF.px(p, x, y, RUB_INK);
+    for (const [x, y] of [[9, 1], [10, 1], [11, 1], [9, 2], [10, 2], [11, 2], [9, 3], [10, 3], [11, 3]]) PF.px(p, x, y, y === 2 && x < 11 ? '#d02848' : '#ffffff'); },
   iOmenDaisy: p => { omenSky(p);   // Любит, не любит: a daisy with one petal gone
     for (let i = 0; i < 9; i++) { if (i === 1) continue; const a = (i / 9 - 0.25) * Math.PI * 2; PF.ellipse(p, 7.6 + Math.cos(a) * 4.5, 7.6 + Math.sin(a) * 4.5, 1.7, 1.7, ['#a8b0d8', '#eef2ff', '#ffffff'], { rim: false, bias: 0.6 }); }
     PF.ellipse(p, 7.6, 7.6, 3, 3, ['#c06a0c', '#ffb01e', '#ffdc5a'], { rim: false, bias: 0.55 }); for (const [x, y] of [[6, 7], [9, 7], [6, 9], [7, 10], [8, 10], [9, 9]]) PF.px(p, x, y, '#5a2404');

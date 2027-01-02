@@ -1124,6 +1124,7 @@ namespace Twilight.Core
         if (s.sneeze != null) sneezeSign(s, X, Y);   // Чих к правде
         if (T(s.oxoSeq) && !s.over) oxoAir(s, X, Y);   // Крестики-нолики
         if (T(s.panN) && !s.over) panAir(s, X, Y);   // Сковорода
+        if (s.rub != null && !s.over) rubAir(s, X, Y);   // Рубаха наизнанку
         if (s.daisy != null && !s.over) dsyAir(s, X, Y);   // Любит, не любит
         if (s.slumber != null && !s.over) slmAir(s, X, Y);   // Летал во сне
         if (s.eagle != null && !s.over) eglAir(s, X, Y);   // Орёл или решка
