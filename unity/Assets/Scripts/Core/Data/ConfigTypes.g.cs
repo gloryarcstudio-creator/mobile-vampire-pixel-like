@@ -1826,6 +1826,7 @@ namespace Twilight.Core
         public CfgPropsKasha kasha;
         public CfgPropsSuma suma;
         public CfgPropsKnights knights;
+        public CfgPropsSwatter swatter;
         public CfgPropsEmelya emelya;
         public CfgPropsKoschei koschei;
         public CfgPropsMilk milk;
@@ -2221,6 +2222,41 @@ namespace Twilight.Core
         public double boss = double.NaN;
         public double kb = double.NaN;
         public double daze = double.NaN;
+    }
+
+    public sealed partial class CfgPropsSwatter
+    {
+        public double t = double.NaN;
+        public double[] orbit;
+        public double buzz = double.NaN;
+        public double go = double.NaN;
+        public double reach = double.NaN;
+        public double cone = double.NaN;
+        public double r = double.NaN;
+        public double[] lure;
+        public double[] pull;
+        public double elite = double.NaN;
+        public double boss = double.NaN;
+        public double sit = double.NaN;
+        public double dmg = double.NaN;
+        public double share = double.NaN;
+        public double[] hard;
+        public double flat = double.NaN;
+        public double pop = double.NaN;
+        public double kb = double.NaN;
+        public double still = double.NaN;
+        public double self = double.NaN;
+        public double @lock = double.NaN;
+        public double wide = double.NaN;
+        public double more = double.NaN;
+        public double own = double.NaN;
+        public double hurt = double.NaN;
+        public double squash = double.NaN;
+        public double down = double.NaN;
+        public double warn = double.NaN;
+        public double aim = double.NaN;
+        public double gone = double.NaN;
+        public double coins = double.NaN;
     }
 
     public sealed partial class CfgPropsEmelya

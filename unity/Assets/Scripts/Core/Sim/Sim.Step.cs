@@ -98,6 +98,7 @@ namespace Twilight.Core
                 * (jstOn(s) ? CONFIG.joust.pace : 1)   // Призрачный турнир: in the saddle
                 * (uzdOn(s) ? uzdPace(s) : 1)   // Уздечка: riding a foe
                 * (s.eml != null ? emlPace(s) : 1)   // Емелина печь
+                * (s.muhFlat > 0 ? 0.4 : 1)   // Мухобойка: a pancake crawls
                 * (s.t < s.phoDim ? CONFIG.elite.traits["photo"].dim : 1)   // Элита-светописец: dazzled
                 * (s.t < s.rodGo ? CONFIG.hero.rod.quick : 1)   // Удочка: he has just pulled one out
                 * (s.sea != null ? seaPace(s) : 1)   // Море в бутылке: the wave bears him along
@@ -359,6 +360,8 @@ namespace Twilight.Core
             if (s.btr != null) btrSystem(s, dt);   // Тридцать три богатыря
             if (s.kos != null) kosSystem(s, dt);   // Кощеев ларец
             if (s.eml != null) emlSystem(s, dt);   // Емелина печь
+            if (s.muhFlat > 0) s.muhFlat = Max(0, s.muhFlat - dt);   // Мухобойка: he is flat
+            if (s.muh != null) muhSystem(s, dt);   // Мухобойка
             if (s.sau != null) sauSystem(s, dt);   // Яблочко на блюдечке
             if (s.turnip != null) turnipSystem(s, dt);   // Репка
             if (s.cloth != null) clothSystem(s, dt);   // Скатерть-самобранка

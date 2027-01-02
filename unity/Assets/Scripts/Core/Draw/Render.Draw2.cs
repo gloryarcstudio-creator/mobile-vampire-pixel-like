@@ -1145,6 +1145,7 @@ namespace Twilight.Core
         if (s.drake != null) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
         if (s.kas.Count > 0) kasAir(s, X, Y);   // Горшочек каши: steam and smell
         if (s.mlks.Count > 0) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+        if (T(s.muhN)) { if (s.muhFlat > 0 && !s.over && s.hero.fly == null) muhHero(s, X(s.hero.x), Y(s.hero.y)); foreach (var f in s.fx) if (f.type.StartsWith("muh", StringComparison.Ordinal)) muhFx(f, X, Y); if (s.muh != null) muhAir(s, X, Y); }   // Мухобойка
         if (T(s.emlN)) { if (s.eml != null) emlAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("eml", StringComparison.Ordinal)) emlFx(f, X, Y); }   // Емелина печь
         if (T(s.kosN)) { if (s.kos != null) kosAir(s, X, Y); foreach (var f in s.fx) if (f.type.StartsWith("kos", StringComparison.Ordinal)) kosFx(f, X, Y); }   // Кощеев ларец
         if (T(s.btrN)) foreach (var f in s.fx) if (f.type.StartsWith("btr", StringComparison.Ordinal)) btrFx(f, X, Y);   // Тридцать три богатыря

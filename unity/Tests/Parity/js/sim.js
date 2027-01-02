@@ -85,6 +85,7 @@ function botDash(s) {
 // `toPyatak` (--to-pyatak): Неразменный пятак: he stays near the foe that holds his coin, but runs from every fifth of them; picks up every other coin that lies on the ground; with the coin ready he goes to be bitten
 // `toBow` (--to-bow): Тугой лук: he runs straight; of four shots at the first he turns in the gleam, at the second runs on till it goes off, at the third turns at the half, at the fourth stands still
 const TO_STOVE = process.argv.some(a => a.includes('find:emelya'));
+const TO_SWAT = process.argv.some(a => a.includes('find:swatter'));
 function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, toTea, toDrake, toBall, toRug, toFoes, toFork, toToy, toGoose, toBeads, toDoors, toLapta, toSoul, toBalloon, toGrief, toSaw, toKnife, toTurnip, toAnvil, toLamp, toSaucer, toCrane, toSwans, toFlax, toKasha, toSneeze, toBow, toPave, toPyatak, toStilt, toSphinx, toLode, toMilk, toRooster, toUhvat, toKolob, toApple, toRope, toSkalka, toCrock, toZhmur, toBrush, toSieve, toLeshy, toUzda, toWeep, toScamp, toSea, toGossip, toDivo, toRod, toPhoto) {
   const h = s.hero;
   if (toGoose && !h.fly) {
@@ -313,6 +314,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     if (m === 0 && p.st === 'on') { const x = p.x0 + (p.x1 - p.x0) * 0.6 - h.x, y = p.y0 + (p.y1 - p.y0) * 0.6 - h.y - 5, l = Math.hypot(x, y) || 1; if (l < 120) return { x: x / l, y: y / l }; }
     if (m === 1) return { x: 0, y: 0 };
     if (m === 2) { const o = s.enemies.find(q => !q.dead && q.lasso && q.lasso.ph === 'lac' && Math.hypot(h.x - q.lasso.x1, h.y - q.lasso.y1) < 24); if (o) { const x = h.x - o.lasso.x1, y = h.y - o.lasso.y1, l = Math.hypot(x, y); return l > 0.01 ? { x: x / l, y: y / l } : { x: 1, y: 0 }; } }
+  }
+  if (s.muh && !h.fly && s.muh.id % 4 !== 2 && s.muh.left < 14) {   // Мухобойка: of four flies he baits the first and leaps out once the shadow stands, goes on his way with the second, is the pancake with the third, and baits the fourth every other time
+    const P = s.muh, D = P.bait && P.st === 'sit' && P.t > 0.5 || P.st === 'down', odd = P.id % 4 === 0 && P.n % 2; if (!odd) { if (P.id % 4 === 3) { if (P.st !== 'down') return { x: 0, y: 0 }; } else if (!D) return { x: 0, y: 0 }; else return { x: P.n % 2 ? 1 : -0.6, y: P.n % 2 ? 0 : 0.8 }; }
+  }
+  if (!h.fly && !s.muh && TO_SWAT) {   // with the swatter in every lantern: to it, or through the lantern
+    let b = null, bd = 220; for (const p of [...s.pickups.filter(q => q.kind === 'swatter'), ...s.props]) if (!p.dead) { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
+    if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
   if (s.eml && s.eml.st === 'ride' && !h.fly && s.eml.id % 4) {   // Емелина печь: of four stoves he steers two into the thick of them, lets go of the stick on the third, goes where he was going with the fourth
     if (s.eml.id % 4 === 3) return { x: 0, y: 0 };

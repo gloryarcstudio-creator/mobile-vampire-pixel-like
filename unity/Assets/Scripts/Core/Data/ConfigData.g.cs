@@ -1673,10 +1673,10 @@ namespace Twilight.Core
                     drops = new CfgPropsDrop[]
                     {
                         new CfgPropsDrop { _0 = "coin", _1 = 2.0 },
-                        new CfgPropsDrop { _0 = "turnip", _1 = 4.0 },
-                        new CfgPropsDrop { _0 = "cloth", _1 = 4.0 },
-                        new CfgPropsDrop { _0 = "fern", _1 = 4.0 },
-                        new CfgPropsDrop { _0 = "salute", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "turnip", _1 = 3.0 },
+                        new CfgPropsDrop { _0 = "cloth", _1 = 3.0 },
+                        new CfgPropsDrop { _0 = "fern", _1 = 3.0 },
+                        new CfgPropsDrop { _0 = "salute", _1 = 3.0 },
                         new CfgPropsDrop { _0 = "sword", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "seine", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "mortar", _1 = 4.0 },
@@ -1699,6 +1699,7 @@ namespace Twilight.Core
                         new CfgPropsDrop { _0 = "knights", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "koschei", _1 = 4.0 },
                         new CfgPropsDrop { _0 = "emelya", _1 = 4.0 },
+                        new CfgPropsDrop { _0 = "swatter", _1 = 4.0 },
                     },
                     scroll = 0.5,
                     freeze = 4.0,
@@ -1993,6 +1994,40 @@ namespace Twilight.Core
                             daze = 0.9,
                         },
                         gone = 0.5,
+                    },
+                    swatter = new CfgPropsSwatter
+                    {
+                        t = 15.0,
+                        orbit = new double[] { 20.0, 30.0 },
+                        buzz = 0.8,
+                        go = 0.3,
+                        reach = 84.0,
+                        cone = 0.2,
+                        r = 25.0,
+                        lure = new double[] { 62.0, 105.0 },
+                        pull = new double[] { 48.0, 72.0 },
+                        elite = 4.0,
+                        boss = 6.0,
+                        sit = 0.5,
+                        dmg = 4.0,
+                        share = 0.35,
+                        hard = new double[] { 0.09, 0.012 },
+                        flat = 1.5,
+                        pop = 14.0,
+                        kb = 110.0,
+                        still = 0.35,
+                        self = 0.9,
+                        @lock = 0.42,
+                        wide = 1.5,
+                        more = 1.5,
+                        own = 11.0,
+                        hurt = 0.08,
+                        squash = 0.8,
+                        down = 0.28,
+                        warn = 2.0,
+                        aim = 1.1,
+                        gone = 0.9,
+                        coins = 4.0,
                     },
                     emelya = new CfgPropsEmelya
                     {
@@ -11444,6 +11479,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Двое из сумы! Один молодец бежит впереди тебя, другой позади, и перекидывают врага друг другу сквозь толпу. Поворачивай: линия между ними повернётся за тобой. Чем больше передач, тем больше «мячей»",
                 } },
+                { "swatter", new TipDef
+                {
+                    run = true,
+                    text = "Мухобойка с неба! Куда муха сядет, туда и шлёпнет. Идёшь: муха садится на врагов впереди. Стоишь: садится на тебя, и толпа сбегается. Отскочи в последний миг, удар будет вдвое злее",
+                } },
                 { "emelya", new TipDef
                 {
                     run = true,
@@ -12931,6 +12971,7 @@ namespace Twilight.Core
                 } },
                 { "potStop", new AchDef { name = "Горшочек, не вари!", text = "Втяни в один горшочек каши 20 врагов", stat = "kasBest", goal = 20.0, gold = 120.0 } },
                 { "sumaPlay", new AchDef { name = "Сыгранная пара", text = "Двое из сумы: сбей 50 врагов за один раз", stat = "dvoBest", goal = 50.0, gold = 120.0 } },
+                { "oneBlow", new AchDef { name = "Одним махом", text = "Мухобойка: расплющи одним ударом 12 врагов", stat = "muhBest", goal = 12.0, gold = 120.0 } },
                 { "pikeWill", new AchDef
                 {
                     name = "По щучьему веленью",

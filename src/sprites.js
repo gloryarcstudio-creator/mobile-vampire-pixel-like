@@ -13154,6 +13154,66 @@ function mkDsypaw(f) {
   return PF.outline(p, { ink: '#10040c', amount: 0.9 });
 }
 function mkDsyleaf(f) { const p = PF.create(11, 11); PF.ellipse(p, 5, 5, [3.6, 3, 1.6, 3][f], [1.6, 2.8, 3.6, 2.8][f], DSY_MILK, { rim: false, bias: 0.6 }); return PF.outline(p, { ink: '#3a4478', amount: 0.9 }); }
+// Мухобойка. `muhfly`: 0, 1 on the wing, 2, 3 sitting, rubbing its hands, 4 it has looked up, 5, 6 holding its belly with laughter. `muhswat`: the head of the swatter, 0 coming down (edge on), 1 flat on the ground, 2, 3 the same, bigger (he was the bait),
+// 4 bent over, looking at itself, 5–7 the pieces. `muhhand`: a length of its handle. `muhword`: the sound of it. `swatter`: the find
+const MUHG = ['#0c2c34', '#12585a', '#1f9478', '#5ad49a', '#d0ffd4'], MUHE = ['#4a0a20', '#9a1830', '#e03c48', '#ff8c7a', '#fff0e0'], MUHW = ['#6a92ac', '#9cc8dc', '#cfeef4', '#f4ffff'], MUHL = ['#14101c', '#2c2434', '#4a4056'], MUHR = ['#5a2c14', '#93501c', '#cf8428', '#f2b84a', '#ffe79a'], MUHS = ['#6e1426', '#b02634', '#e4504a', '#ff9478'];
+function mkMuh(f) {
+  const p = PF.create(36, 32), up = f === 1, sit = f === 2 || f === 3, ha = f >= 5, x = 17, y = 18 + (ha ? f - 5 : 0);
+  const wing = (x0, y0, x1, y1, r) => { PF.capsule(p, x0, y0, x1, y1, 1.4, r, MUHW, { bias: 0.66 }); PF.line(p, x0, y0, x1, y1, MUHW[0]); PF.line(p, x0, y0, x1 - 2, y1 + r * 0.6, MUHW[1]); };
+  if (f < 2) { wing(x - 2, y - 5, x - 9, y - (up ? 1 : 13), 3.4); } else wing(x - 3, y - 4, x - 13, y - 3, 3);
+  for (const i of [0, 1, 2]) { const fx = x - 6 + i * 4.5; PF.line(p, fx, y + 3, fx - 1.5, y + 6, MUHL[1]); PF.line(p, fx - 1.5, y + 6, fx - (sit || f === 4 ? 3 : 1), y + 8, MUHL[1]); PF.line(p, fx + 1, y + 3, fx - 0.5, y + 6, MUHL[0]); }
+  PF.ellipse(p, x - 5, y, 7.6, 5.8, MUHG, { bias: 0.6 });   // the belly, in stripes
+  for (const i of [0, 1, 2]) for (let j = -5; j <= 5; j++) { const sx = Math.round(x - 10 + i * 3.4 - j * j * 0.06), c = PF.get(p, sx, Math.round(y + j)); if (c) PF.px(p, sx, Math.round(y + j), MUHG[Math.abs(j) < 3 ? 1 : 0]); }
+  PF.ellipse(p, x + 3, y - 1.5, 5, 4.8, MUHG, { bias: 0.68 });
+  if (f < 2) wing(x + 1, y - 5, x - 3, y - (up ? 0 : 15), 3.8); else wing(x + 1, y - 5, x - 10, y - 6.5, 3.4);
+  const hx = x + 9, hy = y - 2 - (f === 4 ? 1.5 : 0);   // the head is all eyes
+  PF.ellipse(p, hx, hy + 1, 4.4, 4.4, MUHG, { bias: 0.5 });
+  PF.ellipse(p, hx - 1.6, hy - 1.4, 3.3, 4, MUHE, { bias: 0.62 }); PF.ellipse(p, hx + 3.4, hy - 1, 3.3, 4, MUHE, { bias: 0.7 });
+  if (ha) { for (const e of [-1.6, 3.4]) { PF.line(p, hx + e - 2, hy - 1, hx + e, hy - 2.6, MUHE[0]); PF.line(p, hx + e, hy - 2.6, hx + e + 2, hy - 1, MUHE[0]); } }
+  else for (const e of [-1.6, 3.4]) { PF.px(p, hx + e - 1, hy - 3, '#ffffff'); PF.px(p, hx + e, hy - 3, '#fff0e0'); PF.px(p, hx + e - 1, hy - 2, '#fff0e0'); if (f === 4) { PF.px(p, hx + e, hy - 4, '#1c0e1a'); PF.px(p, hx + e + 1, hy - 4, '#1c0e1a'); } }
+  PF.line(p, hx - 1, hy - 5, hx - 3, hy - 8, MUHL[0]); PF.line(p, hx + 3, hy - 5, hx + 5, hy - 8, MUHL[0]);
+  if (ha) { PF.box(p, hx - 0.5, hy + 3, 4, 2.6, ['#2a0a18', '#5a1424'], { r: 1, rim: false, flat: 0 }); PF.px(p, hx + 1, hy + 5, '#ff8c7a'); } else { PF.px(p, hx, hy + 4, MUHL[0]); PF.px(p, hx + 1, hy + 5, MUHL[0]); PF.px(p, hx + 2, hy + 5, MUHL[0]); PF.px(p, hx + 3, hy + 4, MUHL[0]); }
+  if (sit) { const q = f === 2 ? 0 : 1.5; PF.capsule(p, x + 5, y + 3, hx + 1, y + 5 + q, 0.9, 0.8, MUHL, { rim: false }); PF.capsule(p, x + 7, y + 3, hx + 2.5, y + 6.5 - q, 0.9, 0.8, MUHL, { rim: false }); }
+  if (ha) { PF.capsule(p, x + 2, y + 2, x - 4, y + 3.5, 0.9, 0.8, MUHL, { rim: false }); }
+  return PF.outline(p, { color: '#0e0a18' });
+}
+function muhMesh(p, cx, cy, rx, ry, k) {   // a woven head: a rim, a lattice you can see through, a patch in the middle with a stitched grin
+  const n = Math.round(rx * 2), m = Math.round(ry * 2), rim = (i, j) => { const a = Math.abs(i / rx), b = Math.abs(j / ry); return Math.pow(a, 3.4) + Math.pow(b, 3.4); };
+  for (let j = -m; j <= m; j++) for (let i = -n; i <= n; i++) {
+    const q = rim(i, j); if (q > 0.97) continue; const edge = rim(i * 1 + Math.sign(i) * 2.6, j + Math.sign(j) * 2.6) > 1, lit = (-i / rx - j / ry) * 0.5;
+    if (edge) { PF.px(p, cx + i, cy + j, MUHS[lit > 0.3 ? 3 : lit > -0.15 ? 2 : lit > -0.55 ? 1 : 0]); continue; }
+    const u = ((i + 400) % 6), v = Math.round((j * rx / ry + 400)) % 6, a = u < 2, b = v < 2; if (!a && !b) continue;
+    const over = (Math.floor((i + 400) / 6) + Math.floor((j * rx / ry + 400) / 6)) % 2 === 0, top = a && (!b || over);
+    PF.px(p, cx + i, cy + j, MUHR[Math.max(0, Math.min(4, 2 + (top ? 1 : 0) + (top ? (u === 0 ? 0 : -1) : (v === 0 ? 0 : -1)) + (lit > 0.35 ? 1 : lit < -0.4 ? -1 : 0)))]);
+  }
+}
+function mkMuhswat(f) {
+  const big = f === 2 || f === 3, rx = big ? 58 : 37, W = f < 4 ? (big ? 130 : 86) : 64, H = f < 4 ? (big ? 100 : 68) : 56, p = PF.create(W, H), cx = W >> 1, cy = H >> 1;
+  if (f < 4) { const ry = (f & 1) ? rx * 0.72 : rx * 0.34; muhMesh(p, cx, cy, rx, ry); return PF.outline(p, { color: '#1a0c10' }); }
+  if (f === 4) { muhMesh(p, cx, cy + 2, 22, 20); for (const e of [-7, 7]) { PF.ellipse(p, cx + e, cy - 1, 4.6, 5.4, ['#c8b8a8', '#f4ead8', '#ffffff'], { bias: 0.8 }); PF.box(p, cx + e - 1 - Math.sign(e), cy + 1, 3, 3, ['#1c0e1a', '#2c1828'], { r: 0, rim: false, flat: 0 }); } PF.line(p, cx - 12, cy - 8, cx - 4, cy - 6, MUHS[0]); PF.line(p, cx + 12, cy - 8, cx + 4, cy - 6, MUHS[0]); PF.line(p, cx - 4, cy + 10, cx + 4, cy + 9, MUHS[0]); return PF.outline(p, { color: '#1a0c10' }); }
+  const k = f - 5, a = [0.4, 2.2, 4.4][k]; const q = PF.create(64, 56); muhMesh(q, 32, 30, 22, 20);   // a third of it each
+  for (let j = 0; j < 56; j++) for (let i = 0; i < 64; i++) { const c = PF.get(q, i, j); if (!c) continue; let w = Math.atan2(j - 30, i - 32) - a + Math.sin(Math.hypot(i - 32, j - 30) * 0.7) * 0.16; w = (w % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); if (w < Math.PI * 2 / 3) PF.px(p, i - Math.round(Math.cos(a + 1.05) * 9), j - Math.round(Math.sin(a + 1.05) * 9), c); }
+  return PF.outline(p, { color: '#1a0c10' });
+}
+function mkMuhhand(f) {   // along it, seen from above: a turned stick, 24 long, drawn one after another up into the sky
+  const p = PF.create(26, 26); PF.capsule(p, 2, 23, 23, 2, 2.2, 2.2, MUHR, { bias: 0.56 });
+  if (f === 1) { PF.capsule(p, 2, 23, 9, 16, 3.2, 2.6, MUHS, { bias: 0.6 }); }
+  return PF.outline(p, { color: '#1a0c10' });
+}
+const MUH_ABC = { ...PNK_ABC, Ё: EML_ABC.Ё, П: EML_ABC.П, Х: KNT_ABC.Х, О: KNT_ABC.О, '!': KNT_ABC['!'], И: KNT_ABC.И, Ш: ['1.1.1', '1.1.1', '1.1.1', '1.1.1', '1.1.1', '1.1.1', '11111'], Л: ['..111', '.1..1', '.1..1', '.1..1', '.1..1', '.1..1', '1...1'] };
+function mkMuhword(f) {   // what a slap sounds like: 0 ШЛЁП!, 1 ХЛОП!, 2 МИМО!, in a jagged burst
+  const W = ['#a81e28', '#ffd23e', '#4a5a72'][f], B = ['#fff2c8', '#a81e28', '#eef4fa'][f], I = ['#8a1420', '#fff6c8', '#3a4a62'][f];
+  const G = [...['ШЛЁП!', 'ХЛОП!', 'МИМО!'][f]].map(c => MUH_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 20, 25), cx = (w + 20) / 2, cy = 12, n = 15;
+  const R = a => { const q = ((a / (Math.PI * 2) * n) % 1 + 1) % 1, z = Math.abs(q - 0.5) * 2; return 0.8 + 0.28 * z; };
+  for (let y = 0; y < 25; y++) for (let x = 0; x < w + 20; x++) { const dx = (x - cx + 0.5) / (w / 2 + 9), dy = (y - cy) / 11, d = Math.hypot(dx, dy), r = R(Math.atan2(dy, dx)); if (d < r) PF.px(p, x, y, d > r - 0.13 ? W : B); }
+  let x = 10; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 9 + y, I); })); x += g[0].length + 1; } return PF.outline(p, { color: '#1a0c10' });
+}
+function mkSwatter(f) {   // the find: a little swatter stuck in a tuft of grass, a fly on its rim; 1 it rubs its hands
+  const p = PF.create(28, 32); PF.capsule(p, 14, 29, 14, 18, 1.5, 1.4, MUHR, { bias: 0.6 }); muhMesh(p, 14, 13, 10, 8.5);
+  for (const [x, h] of [[8, 4], [11, 6], [17, 6], [20, 4]]) for (let i = 0; i < h; i++) PF.px(p, x + (x < 14 ? -1 : 1) * (i > 3 ? 1 : 0), 30 - i, i > 2 ? '#8ad45a' : '#3f8a3a');
+  PF.ellipse(p, 16, 5, 4, 2.8, MUHG, { bias: 0.66 }); PF.ellipse(p, 20, 4.6, 2, 2.4, MUHE, { bias: 0.7 }); PF.capsule(p, 15, 3, 10, 2.5, 0.8, 1.6, MUHW, { bias: 0.7 }); PF.px(p, 18 + f, 8, MUHL[0]); PF.px(p, 19 + f, 7, MUHL[0]); PF.px(p, 21 - f, 8, MUHL[0]);
+  return PF.outline(p, { color: '#1a0c10' });
+}
 // Испытание «Цу-е-фа»: `cufsign`, a tag over a foe: stone, scissors, paper × 0 no matter, 1 he beats it, 2 it beats him, then (9–11) his own; `cufhand`, his own fist, V and palm; `cufflick`, the giant hand, his (0–2) or the dusk's (3–5): the middle
 // finger tucked under the thumb, strained, let go
 const CUF_G = [['.........', '...LLM...', '..LHLMMD.', '.LHLLMMD.', '.LLLMMDD.', 'LLMMMMDDD', 'LMMMDMMDD', 'DMDDDDDDK', '.DDDDDDK.'],
@@ -14677,6 +14737,7 @@ const SPRITES = {
   dusklord: { n: 4, make: mkDuskLord },
   frostling:{ n: 4, make: mkFrostling },
   mummy:     { n: 27, make: mkMummy }, mumswad: { n: 2, make: mkMumSwad }, mumroll: { n: 1, make: mkMumRoll },   // Мумия-размотайка
+  muhfly:    { n: 7, make: mkMuh }, muhswat: { n: 8, make: mkMuhswat }, muhhand: { n: 2, make: mkMuhhand }, muhword: { n: 3, make: mkMuhword }, swatter: { n: 2, make: mkSwatter },   // Мухобойка
   fireman:   { n: 27, make: mkFireman }, hosbar: { n: 3, make: mkHosbar }, hosicon: { n: 1, make: mkHosicon },   // Костяной пожарный
   ermine:    { n: 20, make: mkErmine }, ermicon: { n: 1, make: mkErmIcon }, ermrose: { n: 3, make: mkErmRose },   // Горностай-фигурист
   cray:      { n: 26, make: mkCray }, rakhill: { n: 1, make: mkRakHill }, rakpipe: { n: 2, make: mkRakPipe }, rakicon: { n: 1, make: mkRakIcon },   // Рак-свистун

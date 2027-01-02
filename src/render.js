@@ -14,7 +14,7 @@ function buildSprite(pixels) {
 // (chests and the star shard are shown at any distance, the rest within two screens; the shard, which burns out, first)
 // Элита-вожак: the last second before it calls its kin shows (rings closing in), so there is time to strike it first
 const LEADER_TELL = 1;
-const FIND_ARROW = { emelya: '#ffb45a', koschei: '#7affc4', knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
+const FIND_ARROW = { swatter: '#9af07a', emelya: '#ffb45a', koschei: '#7affc4', knights: '#7ad8ff', suma: '#ffd08a', starshard: '#ffffff', chest: '#ffcf5a', magnet: '#7cc4ff', scroll: '#a9d2ff', freeze: '#c8f0ff', drum: '#ffb04a', flies: '#dcff8a', ward: '#ff7a64', league: '#ff8a70', saucer: '#bcd2ff', kasha: '#ffe6a4', cloth: '#ffd8cc', turnip: '#ffe07a', fern: '#ff8a4a', salute: '#ffb0d8', sword: '#8cf0e0', seine: '#ffe2a0', mortar: '#9ff58c', mirage: '#e0a8ff', key: '#d0844a', chalk: '#f2eedf', milk: '#ffd0dc' };
 const DRUM_BEAT = 0.4;   // Боевой барабан: the beat its glow throbs to, s (150 a minute)
 const MELT_WARN = 3;   // Тающие кристаллы: seconds of fading before a crystal melts
 // low on health (below the low-health tip's share): potions on the field throb rose and the nearest one off screen, within
@@ -8931,6 +8931,87 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
     l.globalAlpha = 1;
   }
+  // Мухобойка (muhSystem in core.js). `muhZ`: how high the swatter hangs; `muhShade`: a shape like its head, row by row; `muhGround`: its shadow, and the rim of it once it doesn't move any more; `muhSeatZ`: how high the head is that the fly sits on;
+  // `muhAir`, over the crowd and the night: the fly, its whirls, the swatter on its long handle; `muhFx`: the slap, a pancake, one popping up, the pieces; `muhHero`: he himself flat
+  function muhWait(P) { const C = CONFIG.props.swatter; return P.bait ? C.self : C.sit; }
+  function muhZ(P) {
+    const C = CONFIG.props.swatter, up = 92 + Math.sin(P.age * 3.1) * 3 + Math.max(0, 1 - P.age / 0.5) * 130;
+    if (P.st === 'sit') { const w = muhWait(P), left = w - P.t; return left > 0.1 ? up + 18 * Math.min(1, P.t / (w - 0.1)) : (up + 18) * Math.max(0, left / 0.1); }
+    if (P.st === 'down') { const q = Math.max(0, Math.min(1, (P.t - 0.14) / (C.down - 0.14))); return up * q * q * (3 - 2 * q); }
+    return up;
+  }
+  function muhShade(x, y, rx, ry, col, a, rim) {   // rim: only its edge
+    const n = Math.round(ry); l.globalAlpha = a; l.fillStyle = col;
+    for (let j = -n; j <= n; j++) {
+      const w = Math.round(rx * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(j) / (ry + 0.5), 3.4)), 1 / 3.4)); if (w < 1) continue;
+      if (!rim || Math.abs(j) > n - 2) l.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2, 1); else { l.fillRect(Math.round(x) - w, Math.round(y) + j, 2, 1); l.fillRect(Math.round(x) + w - 2, Math.round(y) + j, 2, 1); }
+    }
+    l.globalAlpha = 1;
+  }
+  function muhGround(s, X, Y) {
+    const P = s.muh, C = CONFIG.props.swatter; if (P.st === 'aim' || P.st === 'gone' || P.st === 'down' && P.t < 0.14) return;
+    const R = C.r * PPU * (P.big ? C.wide : 1), x = X(P.wx), y = Y(P.wy) + 8, w = muhWait(P), k = P.st === 'sit' ? Math.min(1, P.t / w) : 0, held = P.st === 'sit' && P.t >= w - C.lock;
+    const q = P.st === 'sit' ? 0.62 + 0.38 * k : P.st === 'go' ? 0.5 + 0.12 * Math.min(1, P.t / C.go) : 0.46, a = (P.st === 'sit' ? 0.24 + 0.26 * k : 0.15) * Math.min(1, P.age / 0.5);
+    muhShade(x, y, R * q, R * q * 0.72, '#0e0816', a, false);
+    if (P.st !== 'sit') return;
+    if (!P.bait) { muhShade(x, y, R * q, R * q * 0.72, '#ffd23e', 0.35 + 0.4 * k, true); return; }
+    const on = Math.floor(P.t * 14) % 2; muhShade(x, y, R * q, R * q * 0.72, held ? on ? '#ff5a4a' : '#fff0c8' : '#ffb04a', held ? 0.95 : 0.55, true);
+    if (held) for (let i = 0; i < 4; i++) {   // out of here!
+      const c = [1, 0, -1, 0][i], g = [0, 1, 0, -1][i], d = C.own * PPU + 4 + (P.t * 60) % 9; l.globalAlpha = 0.95;
+      for (let j = 0; j < 5; j++) for (const m of [-1, 1]) { const px = x + c * (d - j * 1.5) + (c ? 0 : m * j * 2), py = y + (g * (d - j * 1.5) + (g ? 0 : m * j * 2)) * 0.8; l.fillStyle = '#3a0c14'; l.fillRect(Math.round(px) - 1, Math.round(py), 4, 3); l.fillStyle = on ? '#ffe06a' : '#ff7a4a'; l.fillRect(Math.round(px), Math.round(py), 2, 2); }
+      l.globalAlpha = 1;
+    }
+  }
+  function muhSeatZ(s, P) {
+    if (P.bait) return 24; const e = P.on > 0 ? s.enemies.find(o => o.id === P.on && !o.dead) : null; if (!e) return 12;
+    return Math.round(SP[e.spr || ENEMIES[e.type].sprite][0].h / 2) + 5;
+  }
+  function muhStick(x, y, n, a) { for (let i = n - 1; i >= 0; i--) { const im = SP.muhhand[i ? 0 : 1]; l.globalAlpha = a * Math.min(1, (n - i) / 3); l.drawImage(im.n, Math.round(x + i * 20) - 3, Math.round(y - i * 20) - 23); } l.globalAlpha = 1; }   // away up into the sky
+  function muhAir(s, X, Y) {
+    const P = s.muh, C = CONFIG.props.swatter, h = s.hero, z = Math.round(muhZ(P)), flat = P.st === 'down' && P.t < 0.14 || P.st === 'sit' && z < 12, x = Math.round(X(P.wx)), y = Math.round(Y(P.wy)) + 8;
+    let fx = X(P.x), fy = Y(P.y), fz = 38 + Math.sin(P.a * 5) * 4, f = Math.floor(s.t * 24) % 2, face = -Math.sin(P.a) >= 0 ? 1 : -1;
+    if (P.st === 'aim' || P.st === 'gone') {   // it takes aim at itself
+      const ax = Math.round(X(P.sx)), ay = Math.round(Y(P.sy)) + 4, k = P.st === 'aim' ? P.t / C.aim : 1, up = k > 0.9 ? (k - 0.9) * 10 : 0, sh = k > 0.45 && k < 0.9 ? Math.round(Math.sin(P.t * 46) * 1.4) : 0;
+      if (P.st === 'aim') { const im = SP.muhswat[4], rise = Math.min(1, k * 5), yy = ay - 30 - Math.round((1 - rise) * 60) + Math.round(up * 14); pxEllipse(l, ax, ay + 2, 18, 5, 'rgba(14,8,22,0.4)'); muhStick(ax + 12 + sh, yy + 4, 5, 1); l.drawImage(im.n, ax - (im.w >> 1) + sh, yy - (im.h >> 1)); fx = ax + 2 + sh; fy = yy; fz = 22; f = P.t < 0.25 ? f : k > 0.85 ? 4 : 2 + Math.floor(s.t * 7) % 2; face = -1; }
+      else { const q = P.t / C.gone; fx = ax + 2 + q * 60 + Math.sin(P.t * 22) * 5; fy = ay - 30; fz = 22 + q * q * 190; f = P.t < 0.34 ? 5 + Math.floor(s.t * 14) % 2 : f; face = 1; }
+    } else {
+      const big = P.big ? 2 : 0, im = SP.muhswat[big + (flat ? 1 : 0)], a = P.st === 'fly' || P.st === 'go' ? 0.92 : 1, half = im.w / 2;
+      muhStick(x + half * 0.7, y - z - (flat ? im.h * 0.3 : im.h * 0.16), 7, a); l.globalAlpha = a; l.drawImage(im.n, x - (im.w >> 1), y - z - (im.h >> 1)); l.globalAlpha = 1;
+      if (P.st === 'sit' && muhWait(P) - P.t < 0.1) { l.globalAlpha = 0.5; l.fillStyle = '#fff6dc'; for (let i = 0; i < 9; i++) { const px = x + (i - 4) * half * 0.22; l.fillRect(Math.round(px), y - z - 64 + (i * 7) % 12, 1, 46); } l.globalAlpha = 1; }   // it comes down
+      if (P.st === 'go') { const u = Math.min(1, P.t / C.go), zz = muhSeatZ(s, P); fz = 38 + (zz - 38) * u + Math.sin(u * Math.PI) * 12; face = P.sx >= P.fx ? 1 : -1; }
+      else if (P.st === 'sit') { const left = muhWait(P) - P.t; fz = muhSeatZ(s, P); if (left < 0.12) { const q = 1 - Math.max(0, left) / 0.12; fx += q * 16; fz += q * 14; } else f = left < 0.3 ? 4 : 2 + Math.floor(s.t * 7) % 2; face = P.bait ? h.facing < 0 ? -1 : 1 : face; }
+      else if (P.st === 'down') { const q = Math.min(1, P.t / 0.2); fx += 16 + q * 12; fz = 26 + Math.sin(q * Math.PI) * 10; if (P.last) f = 5 + Math.floor(s.t * 14) % 2; face = -1; }
+      else for (let i = 1; i < 8; i++) {   // the whirls it has just flown
+        const aa = P.a - i * 0.13, w = C.orbit[0] + (C.orbit[1] - C.orbit[0]) * (0.5 + 0.5 * Math.sin(aa * 2.3 + P.id)); if (P.t < i * 0.042) break;
+        l.globalAlpha = 0.6 * (1 - i / 8); l.fillStyle = '#eafff0'; l.fillRect(Math.round(X(h.x + Math.cos(aa) * w)), Math.round(Y(h.y + Math.sin(aa * 1.3) * w * 0.55) - 38 - Math.sin(aa * 5) * 4), 2, 2);
+      }
+      l.globalAlpha = 0.3; l.fillStyle = '#0a0612'; l.fillRect(Math.round(fx) - 6, Math.round(fy) + 9, 12, 2); l.globalAlpha = 1;
+    }
+    const im = SP.muhfly[f]; l.drawImage(face < 0 ? im.f : im.n, Math.round(fx - im.w / 2), Math.round(fy - fz - im.h / 2));
+  }
+  function muhHero(s, sx, sy) {   // flat as a pancake, he wriggles on
+    const C = CONFIG.props.swatter, im = SP[heroSprite(s)][0], el = C.squash - s.muhFlat, u = Math.max(0, 1 - s.muhFlat / 0.25), ky = u > 0 ? 0.32 + 0.68 * Math.min(1, u * 1.5) * (1 + 0.2 * Math.sin(u * Math.PI * 2.4)) : 0.32 + 0.04 * Math.sin(el * 20), w = Math.round(im.w * (1 + 0.5 * (1 - ky))), hh = Math.max(4, Math.round(im.h * ky)), foot = Math.round(sy + im.h / 2);
+    pxEllipse(l, sx, foot - 2, Math.round(w * 0.45), 4, 'rgba(14,8,22,0.5)'); l.drawImage(s.hero.facing < 0 ? im.f : im.n, 0, 0, im.w, im.h, Math.round(sx - w / 2), foot - hh, w, hh);
+    for (let i = 0; i < 4; i++) { const a = s.t * 5 + i * Math.PI / 2; l.fillStyle = i % 2 ? '#ffe06a' : '#fff6dc'; l.fillRect(Math.round(sx + Math.cos(a) * 13) - 1, Math.round(foot - hh - 7 + Math.sin(a) * 4), 3, 3); }
+  }
+  function muhFx(f, X, Y) {
+    const k = f.t / f.life, x = X(f.x), y = Y(f.y) + 8;
+    if (f.type === 'muhslap') {
+      const R = f.r * PPU; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + f.k, d = R * (0.92 + 0.34 * k * (1 + (i * 5) % 7 / 7)), c = Math.max(1, Math.round((6 - (i % 3)) * (1 - k))); l.globalAlpha = 0.8 * (1 - k); l.fillStyle = i % 3 ? '#e8dcc4' : '#b8a68c'; l.fillRect(Math.round(x + Math.cos(a) * d - c / 2), Math.round(y + Math.sin(a) * d * 0.72 - c / 2 - k * 7), c, c); }
+      const im = SP.muhword[f.n ? f.r > CONFIG.props.swatter.r + 1 ? 1 : 0 : 2], q = Math.min(1, k / 0.16), b = q < 1 ? 0.5 + 0.7 * q : 1.2 - 0.2 * Math.min(1, (k - 0.16) / 0.12), w = Math.round(im.w * b), hh = Math.round(im.h * b); l.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1;
+      l.drawImage(im.n, 0, 0, im.w, im.h, Math.round(x - R * 0.5 - w / 2), Math.max(2, Math.round(y - R * 0.72 - 20 - k * 8 - hh / 2)), w, hh); l.globalAlpha = 1;
+    } else if (f.type === 'muhcake') {   // gone: a dent, and crosses for eyes
+      l.globalAlpha = 0.75 * (1 - k); pxEllipse(l, x, y, 10 + k * 3, 4, '#d8ccb8'); l.fillStyle = '#3a2430'; for (const g of [-4, 3]) for (let i = 0; i < 3; i++) { l.fillRect(Math.round(x + g + i), Math.round(y - 1 + i), 1, 1); l.fillRect(Math.round(x + g + 2 - i), Math.round(y - 1 + i), 1, 1); } l.globalAlpha = 1;
+    } else if (f.type === 'muhstar') {
+      for (let i = 0; i < 3; i++) { const a = i * 2.1 + f.k, d = 6 + k * 15, px = Math.round(x + Math.cos(a) * d), py = Math.round(y - 8 - Math.sin(k * Math.PI) * 10 + Math.sin(a) * d * 0.5); l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#fff6c8' : '#ffd23e'; l.fillRect(px - 2, py, 5, 1); l.fillRect(px, py - 2, 1, 5); } l.globalAlpha = 1;
+    } else if (f.type === 'muhpop') {
+      l.globalAlpha = 1 - k; l.fillStyle = '#fffbe8'; for (let i = 0; i < 7; i++) { const a = Math.PI + (i + 0.5) / 7 * Math.PI, d = 8 + k * 12; for (let j = 0; j < 3; j++) l.fillRect(Math.round(x + Math.cos(a) * (d + j * 2)), Math.round(y - 4 + Math.sin(a) * (d + j * 2)), 2, 2); } l.globalAlpha = 1;
+    } else if (f.type === 'muhbreak') {
+      for (let i = 0; i < 3; i++) { const im = SP.muhswat[5 + i], c = [-1, 1, 0.2][i], up = [64, 50, 92][i], px = x + c * 46 * k, py = y - 34 - up * k * (1 - k) * 2.4 + k * k * 34; l.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; l.drawImage(Math.floor(k * 9 + i) % 2 ? im.f : im.n, Math.round(px - im.w / 2), Math.round(py - im.h / 2)); }
+      for (let i = 0; i < 12; i++) { const a = i * 0.52, d = 8 + k * 40; l.globalAlpha = 1 - k; l.fillStyle = i % 2 ? '#f2b84a' : '#93501c'; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y - 32 + Math.sin(a) * d * 0.7 + k * k * 30), 3, 1 + i % 2); } l.globalAlpha = 1;
+    }
+  }
+
   // Емелина печь (emlSystem in core.js). `emlLift`: how high he lies on it; `emlGround`: dust behind the logs, the glow before its mouth; `emlActors`, `emlDraw`: the stove under him, the quilt over his legs, the pails, the sledge; `emlAir`, over the
   // night: smoke and sparks out of the chimney, the axe, the pike and what it wills; `emlFx`
   const emlRow = a => (Math.round(a / (Math.PI / 8)) % 16 + 16) % 16;
@@ -14974,6 +15055,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
 
     if (s.flxSeen) flxGround(s, X, Y);   // Полудница: her noon and the flax: under the crystals
     if (s.eml) emlGround(s, X, Y);   // Емелина печь
+    if (s.muh) muhGround(s, X, Y);   // Мухобойка
     if (s.kos) kosGround(s, X, Y);   // Кощеев ларец
     if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
@@ -15050,6 +15132,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       if (p.kind === 'mirage') glow(px, py, 18, 'rgba(200,140,255,A)', 0.34 + Math.sin(s.t * 3) * 0.12);
       if (p.kind === 'league') glow(px, py, 20, 'rgba(255,130,90,A)', 0.4 + Math.sin(s.t * 4.5) * 0.13);
       if (p.kind === 'kasha') glow(px, py, 20, 'rgba(255,214,130,A)', 0.4 + Math.sin(s.t * 3.7) * 0.12);
+      if (p.kind === 'swatter') glow(px, py, 19, 'rgba(140,240,110,A)', 0.4 + Math.sin(s.t * 3.4) * 0.12);   // Мухобойка
       if (p.kind === 'emelya') glow(px, py, 21, 'rgba(255,170,70,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Емелина печь
       if (p.kind === 'kalach') { l.globalAlpha = 1; shadow(px, py + 7, 9); spr('kalach', 0, px, py + Math.round(Math.abs(Math.sin(s.t * 3 + p.x)) * -2)); continue; }   // and a loaf out of it
       if (p.kind === 'koschei') glow(px, py, 21, 'rgba(90,240,170,A)', 0.42 + Math.sin(s.t * 3.4) * 0.12);   // Кощеев ларец
@@ -15082,7 +15165,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       }
       if (p.kind === 'coin') { shadow(px, py + 5, 5); spr('coin', Math.floor(s.t * 8 + p.x), px, py); continue; }
       shadow(px, py + 8, p.big ? 15 : 12);
-      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'emelya' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' || p.kind === 'koschei' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
+      spr(p.big ? 'chestBig' : p.kind, p.kind === 'flies' || p.kind === 'emelya' || p.kind === 'swatter' || p.kind === 'mortar' || p.kind === 'salute' || p.kind === 'fern' || p.kind === 'league' ? Math.floor(s.t * 3) % 2 : p.kind === 'mirage' ? Math.floor(s.t * 2.5) % 2 : p.kind === 'seine' || p.kind === 'sword' || p.kind === 'cloth' || p.kind === 'turnip' || p.kind === 'saucer' || p.kind === 'kasha' || p.kind === 'milk' || p.kind === 'suma' || p.kind === 'knights' || p.kind === 'koschei' ? (s.t % 1.6 < 0.16 ? 1 : 0) : 0, px, py + (p.kind === 'sword' ? -3 : Math.round(Math.sin(s.t * 3) * 1.5)));   // (the sword stands in its stone: it does not bob)
     }
 
     // ice slicks left by frost wisps: pale ellipse with a glint, fading at the end
@@ -16497,6 +16580,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (s.gild) { gildSnake(s, X, Y); continue; }   // Змеёвка: a little snake for a moment
         if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); continue; }   // Элита-несмеяна: skidding through her tears
         if (kchOn(s) && !s.over) { kchHero(s, X, Y); continue; }   // Качели: on the plank
+        if (s.muhFlat > 0 && !s.over && !h.fly) continue;   // Мухобойка: he is the pancake, drawn over the others (muhHero)
         if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
           const im = SP[heroSprite(s)][4];
           l.save(); l.translate(sx, sy + 3 - Math.round(Math.abs(Math.sin(h.tumA)) * 4)); l.rotate(Math.round(h.tumA / Math.PI * 4) * Math.PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
@@ -18873,6 +18957,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.drake) drakeAir(s, X, Y);   // Драконье яйцо: the egg in his hands, the little dragon and its fire
     if (s.kas.length) kasAir(s, X, Y);   // Горшочек каши: steam and smell
     if (s.mlks.length) mlkAir(s, X, Y);   // Крынка молока: the jug, those it spits out
+    if (s.muhN) { if (s.muhFlat > 0 && !s.over && !s.hero.fly) muhHero(s, X(s.hero.x), Y(s.hero.y)); for (const f of s.fx) if (f.type.startsWith('muh')) muhFx(f, X, Y); if (s.muh) muhAir(s, X, Y); }   // Мухобойка
     if (s.emlN) { if (s.eml) emlAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('eml')) emlFx(f, X, Y); }   // Емелина печь
     if (s.kosN) { if (s.kos) kosAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('kos')) kosFx(f, X, Y); }   // Кощеев ларец
     if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря

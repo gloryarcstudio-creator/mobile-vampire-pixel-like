@@ -642,7 +642,7 @@ const CONFIG = {
   guardChest: { picks: 2, gold: [30, 50] },
   // lanterns turn up just past the edge of the view; a weapon hit or a touch breaks one and it drops a find
   props: { first: 25, every: 24, max: 2, r: 5, coin: [3, 6], gem: 5,
-           drops: [['coin', 2], ['turnip', 4], ['cloth', 4], ['fern', 4], ['salute', 4], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 4], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 3], ['freeze', 3], ['key', 3], ['drum', 4], ['flies', 3], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 4], ['koschei', 4], ['emelya', 4]],
+           drops: [['coin', 2], ['turnip', 3], ['cloth', 3], ['fern', 3], ['salute', 3], ['sword', 4], ['seine', 4], ['mortar', 4], ['mirage', 4], ['ward', 4], ['potion', 4], ['gem', 3], ['saucer', 4], ['chalk', 4], ['magnet', 3], ['scroll', 3], ['freeze', 3], ['key', 3], ['drum', 4], ['flies', 3], ['league', 4], ['kasha', 4], ['milk', 4], ['suma', 4], ['knights', 4], ['koschei', 4], ['emelya', 4], ['swatter', 4]],
            scroll: 0.5,      // Громовой свиток: every non-boss enemy on screen takes half its max HP + 10
            freeze: 4,        // Ледяная печать: seconds every non-boss enemy stands frozen
            drum: { t: 8, rate: 1.5 },   // Боевой барабан: for `t` s every weapon works `rate` times as fast (its clock runs faster)
@@ -754,6 +754,15 @@ const CONFIG = {
            knights: { t: 13, n: 33, each: 0.024, cols: 11, side: 8.6, row: 9, ahead: 38, bow: 0.011, run: 125, turn: 3.2, still: 0.3, ring: { gap: 8, min: 18, squash: 0.85, hold: 12, out: 150 }, r: 5, outw: 1.3, heavy: 0.5, giant: 0.2,
                       hp: 5, bite: 1.1, gash: 2, crush: 5, reach: 11, every: 0.7, dmg: 8, part: 0.12, elite: 0.02, boss: 0.004, kb: 40, stab: 0.24, shot: 8, few: 10, end: 0.6,
                       wave: { v: 150, len: 82, w: 24, more: 1.3, band: 16, carry: 0.8, dmg: 14, part: 0.12, full: 0.2, elite: 0.06, boss: 0.012, kb: 120, daze: 0.9 }, gone: 0.5 },
+           // Мухобойка: a green fly as big as a fist gets out of the lantern, and out of the sky after it comes a swatter as big as a barn door. For `t` s the fly circles the hero (`orbit` away) and every `buzz` s comes down on somebody's
+           // head: within `reach` of him, on the side he is heading for (`cone`: how wide), where the most of them stand within `r` (an elite counts for `elite` heads, a guardian for `boss`). Everybody would like to swat it: plain foes within `lure` of it run there, `pull` a second (the second figures: when it sits on the hero); if the one it sits on falls, it hops over to the next. `sit` s later, splat! It hits whoever is within `r` of the
+           // fly: `dmg` + `share` of their health, an elite `hard[0]`, a guardian `hard[1]`, and they are as flat as pancakes for `flat` s; then they pop up and shove those within `pop` of them. The fly is always gone by then.
+           // Who stands still for `still` s gets the fly on his own head: the shadow grows for `self` s, and for the last `lock` of them it doesn't move any more. Get out from under it, and it lands on everybody who was at his heels: `wide` × as far and
+           // `more` × as hard. Stay (within `own` of the middle), and he is the pancake: `hurt` of his health, `squash` s.
+           // While it sits on him, plain foes only stare at it and don't bite.
+           // At the end the fly sits down on the swatter itself: it aims for `aim` s, hits its own head and comes to pieces, `coins` gold among them. Another lantern's fly: the time starts again
+           swatter: { t: 15, orbit: [20, 30], buzz: 0.8, go: 0.3, reach: 84, cone: 0.2, r: 25, lure: [62, 105], pull: [48, 72], elite: 4, boss: 6, sit: 0.5, dmg: 4, share: 0.35, hard: [0.09, 0.012], flat: 1.5, pop: 14, kb: 110,
+                      still: 0.35, self: 0.9, lock: 0.42, wide: 1.5, more: 1.5, own: 11, hurt: 0.08, squash: 0.8, down: 0.28, warn: 2, aim: 1.1, gone: 0.9, coins: 4 },
            // Емелина печь: «по щучьему веленью, по моему хотенью: ступай, печь, сама!» A stove rises under the hero (`up` s) and for `t` s carries him, `speed` × as fast as he walks. It goes where the stick points, but is slow to turn: `turn`
            // radians a second, less `stiff` of that when hot; let the stick go, and it rolls on at `idle` of its pace (`ease`: how soon it picks up). Whoever gets under it (`long` ahead and behind, `r` to each side) takes `dmg` + `share` of his health,
            // an elite `elite`, a guardian `boss` (and the stove all but stops, `bump` of its pace), is thrown aside (`kb`) and lies flat as a pancake for `flat` s; the same foe again only after `every` s. Every one of them is a `log` on
@@ -4025,6 +4034,7 @@ const TIPS = {
   turnip: { run: true, text: 'Выросла репка большая-пребольшая! Враги тянут её вереницей и не кусаются. Когда их станет шестеро, подбеги к последнему и берись за него: репка вылетит, вереница повалится, а сама она рухнет на толпу. Наберёшь десятерых, и в ней найдётся сундук' },
   kasha: { run: true, text: 'Горшочек, вари! Каша растекается, и пешие враги в ней вязнут. Чем дольше варится, тем крепче, но ждать до конца нельзя: убежит. Вернись, тронь горшочек, и каша втянется обратно со всеми, кто в ней стоит, а потом выплеснется. Поспевшая каша прибавит сил' },
   suma: { run: true, text: 'Двое из сумы! Один молодец бежит впереди тебя, другой позади, и перекидывают врага друг другу сквозь толпу. Поворачивай: линия между ними повернётся за тобой. Чем больше передач, тем больше «мячей»' },
+  swatter: { run: true, text: 'Мухобойка с неба! Куда муха сядет, туда и шлёпнет. Идёшь: муха садится на врагов впереди. Стоишь: садится на тебя, и толпа сбегается. Отскочи в последний миг, удар будет вдвое злее' },
   emelya: { run: true, text: 'Емелина печь! Сама едет, куда скажешь, только поворачивает не сразу. Дави толпу: каждый враг ей вместо полена, и печь раскаляется. А щука исполняет желания: вёдра, топор и сани тоже пойдут сами' },
   koschei: { run: true, text: 'Кощеев ларец! Заяц скачет по головам, и смерть каждого, кого он задел, теперь на конце иглы. Гони его через толпу, потом поймай. Из зайца вылетит утка, из утки выпадет яйцо: лови его и сломай иглу' },
   knights: { run: true, text: 'Тридцать три богатыря! Беги, и они идут стеной впереди. Остановись, и они сомкнут щиты вокруг тебя. Чем больше их уцелеет, тем сильнее волна, которой они уйдут' },
@@ -4312,6 +4322,7 @@ const ACHIEVEMENTS = {
   wheelRoad: { name: 'Колесом дорога', text: 'Ударь врагов 100 раз крыльями одного журавлиного клина', stat: 'crnBest', goal: 100, gold: 120 },
   potStop: { name: 'Горшочек, не вари!', text: 'Втяни в один горшочек каши 20 врагов', stat: 'kasBest', goal: 20, gold: 120 },
   sumaPlay: { name: 'Сыгранная пара', text: 'Двое из сумы: сбей 50 врагов за один раз', stat: 'dvoBest', goal: 50, gold: 120 },
+  oneBlow: { name: 'Одним махом', text: 'Мухобойка: расплющи одним ударом 12 врагов', stat: 'muhBest', goal: 12, gold: 120 },
   pikeWill: { name: 'По щучьему веленью', text: 'Емелина печь: за одну поездку подомни 40 врагов', stat: 'emlBest', goal: 40, gold: 120 },
   needleEnd: { name: 'На конце иглы', text: 'Кощеев ларец: сломай иглу, на которой смерть сразу 20 врагов', stat: 'kosBest', goal: 20, gold: 120 },
   allAlike: { name: 'Все равны, как на подбор', text: 'Тридцать три богатыря: сбей 80 врагов одним отрядом', stat: 'btrBest', goal: 80, gold: 120 },

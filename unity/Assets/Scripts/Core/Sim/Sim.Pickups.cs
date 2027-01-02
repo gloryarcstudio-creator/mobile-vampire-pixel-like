@@ -279,6 +279,7 @@ namespace Twilight.Core
               if (p.kind == "knights") btrTake(s);   // Тридцать три богатыря
               if (p.kind == "koschei") kosTake(s);   // Кощеев ларец
               if (p.kind == "emelya") emlTake(s);   // Емелина печь
+              if (p.kind == "swatter") muhTake(s);   // Мухобойка
               if (p.kind == "kalach") { double was = h.hp; h.hp = Min(h.maxHp, h.hp + CONFIG.props.emelya.end.heal); if (hungerOn(s)) feedHero(s, CONFIG.hut.food); s.emlAte += h.hp - was; s.events.Add("emleat"); }   // and a loaf out of it
               if (p.kind == "saucer") sauTake(s);   // Яблочко на блюдечке
               if (p.kind == "turnip") turnipTake(s);   // Репка
