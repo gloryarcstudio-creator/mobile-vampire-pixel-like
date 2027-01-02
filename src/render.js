@@ -10644,6 +10644,82 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     l.globalAlpha = 1;
   }
 
+  // Чистый лист (papAct in core.js). `papery`: a picture cut out of paper: ink where it was dark, a white margin round it, a crease down its middle (one of three papers; cached per image); `papGround`: streams under the boats, shadows, how far a pinwheel reaches; `papFoe`: a foe folded into a doll, turning in the wind;
+  // `papAir`, over all of them: the planes, the cranes, the pinwheels, the doves, the boats, and the sheet over his head that folds, the three signs under it
+  const PAP_PAPER = [[[255, 255, 255], [226, 234, 252], [180, 194, 228]], [[248, 244, 228], [228, 222, 198], [188, 180, 152]], [[255, 240, 242], [255, 200, 208], [240, 144, 160]]], papCache = new WeakMap();
+  const papWeapons = s => s.weapons.filter(w => w.pap), papHead = (a, n) => ((Math.round(a / (Math.PI * 2) * n) % n) + n) % n;
+  function papery(img, v) {
+    let m = papCache.get(img); if (!m) papCache.set(img, m = []); if (m[v]) return m[v];
+    const w = img.width + 4, h = img.height + 4, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 2, 2);
+    const d = g.getImageData(0, 0, w, h), q = d.data, A = new Uint8Array(w * h), P = PAP_PAPER[v], on = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? A[y * w + x] : 0;
+    for (let i = 0; i < w * h; i++) A[i] = q[i * 4 + 3] > 127 ? 1 : 0;
+    for (let i = 0; i < w * h; i++) if (!A[i]) { const x = i % w, y = (i - x) / w; for (let j = 0; j < 9 && !A[i]; j++) if (on(x - 1 + j % 3, y - 1 + Math.floor(j / 3)) === 1) A[i] = 2; }   // the margin
+    for (let i = 0; i < w * h; i++) if (!A[i]) { const x = i % w, y = (i - x) / w; if (on(x - 1, y) === 2 || on(x + 1, y) === 2 || on(x, y - 1) === 2 || on(x, y + 1) === 2) A[i] = 3; }   // and its edge
+    for (let i = 0; i < w * h; i++) {
+      const a = A[i], x = i % w; if (!a) continue; let C = P[0], k = 0;
+      if (a === 3) C = [38, 48, 94]; else if (a === 1) { const u = q[i * 4] * 0.34 + q[i * 4 + 1] * 0.5 + q[i * 4 + 2] * 0.16; if (u < 52) C = [58, 74, 138]; else { C = P[u > 158 ? 0 : u > 97 ? 1 : 2]; k = 0.2; } }
+      const s = a === 3 ? 1 : x > w / 2 ? 0.9 : 1; for (let j = 0; j < 3; j++) q[i * 4 + j] = Math.round((C[j] * (1 - k) + q[i * 4 + j] * k) * s); q[i * 4 + 3] = 255;
+    }
+    g.putImageData(d, 0, 0); return m[v] = c;
+  }
+  function papBig(name, f, x, y, k, flip) {   // a figure k times its size
+    const S0 = SP[name][f], w = Math.round(S0.w * k), h = Math.round(S0.h * k); l.drawImage(flip ? S0.f : S0.n, Math.round(x - w / 2), Math.round(y - h / 2), w, h);
+  }
+  function papGround(s, X, Y) {
+    for (const w of papWeapons(s)) { const P = w.pap;
+      for (const B of P.B) {   // a stream runs where it sails
+        const ux = Math.cos(B.a), uy = Math.sin(B.a), n = Math.min(11, Math.floor(B.t * 22)), out = Math.min(1, (PAP.boat.life - B.t) * 5);
+        for (let i = n; i >= -1; i--) { const z = 17 - i, x = X(B.x - ux * i * 4.6), y = Y(B.y - uy * i * 4.6) + 6, wv = Math.sin(s.t * 9 + i * 1.3 + B.c) * 2; l.globalAlpha = out * (1 - i / 13) * 0.8; l.fillStyle = '#2a6ab4'; l.beginPath(); l.ellipse(x - uy * wv, y + ux * wv, z * 0.8, z * 0.6, 0, 0, Math.PI * 2); l.fill(); }
+        for (let i = n; i >= 0; i--) { const x = X(B.x - ux * i * 4.6), y = Y(B.y - uy * i * 4.6) + 6, o = (i % 2 ? 1 : -1) * (7 + (i * 5) % 4); l.globalAlpha = out * (1 - i / 13); l.fillStyle = i % 3 ? '#7cc8f0' : '#e4f8ff'; l.fillRect(Math.round(x - uy * o) - 2, Math.round(y + ux * o * 0.7), 5, 2); } l.globalAlpha = 1;
+      }
+      for (const F of P.F) {
+        const x = X(F.x), y = Y(F.y), k = F.big ? 2 : 1; if (F.k !== 1) { shadow(x, y + 12, 20 * k); continue; }
+        const R = F.r * PPU, on = Math.min(1, F.t * 6, (PAP.wheel.life - F.t) * 5), n = F.big ? 30 : 18; shadow(x, y + 8, 12 * k); l.globalAlpha = 0.1 * on; l.fillStyle = '#ffffff'; l.beginPath(); l.ellipse(x, y, R, R, 0, 0, Math.PI * 2); l.fill();
+        for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + s.t * 5, r = R * (1 + 0.06 * Math.sin(i * 2.4)); l.globalAlpha = on * (i % 3 === 0 ? 0.85 : 0.4); l.fillStyle = ['#ffffff', '#ffe070', '#a8dcff'][i % 3]; l.fillRect(Math.round(x + Math.cos(a) * r) - 2, Math.round(y + Math.sin(a) * r) - 1, i % 3 === 0 ? 4 : 3, 2); } l.globalAlpha = 1;
+      }
+    }
+  }
+  function papFoe(s, e, X, Y) {
+    const x = X(e.x), y = Y(e.y); if (x < -30 || y < -40 || x > W + 30 || y > H + 40) return;
+    const [sp, k, under] = foeBody(e), foot = Math.round(y + under), on = Math.min(1, (s.t - e.papS) / 0.2), left = e.papT - s.t, w = Math.round((sp.w + 4) * k), h = Math.round((sp.h + 4) * k), back = e.x > s.hero.x;
+    const c = on < 1 ? Math.abs(1 - 2 * on) : left < 0.24 ? Math.abs(Math.cos(left * 26)) : e.papB ? 1 : 0.62 + 0.38 * Math.cos(s.t * 3.4 + e.id * 1.7), lift = e.papB ? 5 : Math.round(2 + 2 * Math.sin(s.t * 4.2 + e.id)), ww = Math.max(3, Math.round(w * c)), px = Math.round(x + (e.papB ? 0 : Math.sin(s.t * 3.4 + e.id) * 2));
+    if (!e.papB) shadow(x, foot - 1, Math.max(6, Math.round(ww * 0.7))); const im = back ? sp.f : sp.n;
+    if (e.flash > 0) l.drawImage(back ? sp.wf : sp.wn, 0, 0, sp.w, sp.h, px - (ww >> 1), foot - h - lift, ww, h); else if (on < 0.5) l.drawImage(im, 0, 0, sp.w, sp.h, px - (ww >> 1), foot - h, ww, h); else l.drawImage(papery(im, e.papC), 0, 0, sp.w + 4, sp.h + 4, px - (ww >> 1), foot - h - lift, ww, h);
+    if (e.elite) spr('frogcrown', 0, x, foot - h - lift - 3);
+  }
+  function papAir(s, X, Y) {
+    const h = s.hero;
+    for (const w of papWeapons(s)) { const P = w.pap;
+      for (const F of P.F) if (F.k === 1) {   // a pinwheel on its stick
+        const x = X(F.x), y = Y(F.y), k = F.big ? 1.9 : 1, on = Math.min(1, F.t * 7), end = Math.min(1, (PAP.wheel.life - F.t) * 5), up = Math.round(23 * k * on * end), z = F.big ? 3 : 2; l.fillStyle = '#4a2a14'; l.fillRect(Math.round(x) - z + 1, y + 8 - up, z * 2 - 1, up); l.fillStyle = '#c88a4a'; l.fillRect(Math.round(x) - z + 2, y + 8 - up, z - 1, up);
+        papBig('papwheel', Math.floor(s.t * 26) % 4, x, y + 8 - up, k * Math.max(0.2, on * end), false); for (let i = 0; i < 4; i++) { const u = (s.t * 1.7 + i / 4) % 1, a = i * 1.9 + Math.floor(s.t * 1.7 + i / 4) * 2.3, r = (14 + 46 * u) * k; l.globalAlpha = (1 - u) * 0.7 * end; l.fillStyle = '#ffffff'; for (let j = 0; j < 5; j++) l.fillRect(Math.round(x + Math.cos(a + j * 0.11) * r), Math.round(y - 6 + Math.sin(a + j * 0.11) * r * 0.8), 2, 2); } l.globalAlpha = 1;
+      }
+      for (const B of P.B) { const x = X(B.x), y = Y(B.y), sink = Math.max(0, B.t - PAP.boat.life + 0.16) * 30; spr('papboat', B.c, x, y - 2 + Math.round(Math.sin(s.t * 10 + B.c * 2) * 1.5 + sink), Math.cos(B.a) < 0, false); }
+      for (const F of P.F) {
+        const x = X(F.x), y = Y(F.y), k = F.big ? 2 : 1; if (F.k === 1) continue;
+        if (F.k === 0) { const ux = Math.cos(F.a), uy = Math.sin(F.a); for (let i = 1; i < 6; i++) { l.globalAlpha = 0.75 - i * 0.12; l.fillStyle = '#ffffff'; l.fillRect(Math.round(x - ux * (12 + i * 7) * k) - 1, Math.round(y - 8 - uy * (12 + i * 7) * k) - 1, 3 * k - (k > 1 ? 2 : 0), 2 * k - (k > 1 ? 1 : 0)); } l.globalAlpha = 1; papBig('papplane', papHead(F.a, 16), x, y - 8, k, false); }
+        else { const a = F.a + F.side * Math.min(1, F.t / PAP.crane.life) * PAP.crane.turns * Math.PI * 2; papBig('papcrane', Math.floor(F.t * 11) % 4, x, y - 10 + Math.round(Math.sin(F.t * 17) * 2), k * Math.min(1, 0.4 + F.t * 4), -Math.sin(a) * F.side < 0); }
+      }
+      for (const D of P.D) { const x = X(D.x), y = Y(D.y) - 8; l.fillStyle = '#ffffff'; for (let i = 1; i < 4; i++) { l.globalAlpha = 0.6 - i * 0.14; l.fillRect(Math.round(x - Math.cos(D.a) * (5 + i * 5)), Math.round(y - Math.sin(D.a) * (5 + i * 5)), 2, 2); } l.globalAlpha = 1; spr('papbird', papHead(D.a, 8), x, y, false, false, D.to ? 1 : Math.max(0.2, 1 - D.t / PAP.dove.idle)); }
+      if (P.st !== 'fold' || h.fly || h.hp <= 0) continue;
+      const q = Math.min(1, P.t / PAP.fold), f = papForm(P), x = X(h.x), y = Y(h.y) - 46 - Math.round(Math.sin(s.t * 7) * 1.5), k = (P.big ? 1.5 : 1) * Math.min(1, 0.35 + P.t * 7), pop = Math.max(0, 1 - Math.abs(q * 3 - Math.round(q * 3)) * 6) * 0.12;
+      if (P.big) { glow(x, y, 34, 'rgba(255,224,120,A)', 0.55 + 0.2 * Math.sin(s.t * 12)); l.fillStyle = '#ffe070'; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + s.t * 2; l.fillRect(Math.round(x + Math.cos(a) * 27) - 1, Math.round(y + Math.sin(a) * 22) - 1, 2 + i % 2, 2 + i % 2); } }
+      papBig('papsheet', q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2 + f, x, y, k * (1 + pop), false);
+      for (let i = 0; i < 3; i++) spr('papmark', i + (P.set >> i & 1 ? 3 : 0), x - 15 + i * 15, y + 21 - (i === f && Math.floor(s.t * 8) % 2 ? 2 : 0), false, false);
+    }
+  }
+  function papFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    if (f.type === 'papset') {   // all three: the signs run together
+      const d = q < 0.45 ? 26 * (1 - q / 0.45) : 0, yy = y - 42 - 6 * e; if (q < 0.45) for (let i = 0; i < 3; i++) { const a = i * 2.094 - 1.57 + q * 6; spr('papmark', 3 + i, x + Math.cos(a) * d, yy + Math.sin(a) * d, false, false); }
+      else { const u = (q - 0.45) / 0.55; l.fillStyle = '#ffe070'; l.globalAlpha = 1 - u; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = 8 + 26 * u; l.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(yy + Math.sin(a) * r) - 1, 3, 3); } l.globalAlpha = Math.min(1, (1 - u) * 2); papBig('papsheet', 0, x, yy, 0.5 + 0.9 * Math.min(1, u * 2), false); }
+    } else {   // soaked: rings on the water, scraps of paper
+      const R = f.r * PPU; l.globalAlpha = (1 - q) * 0.5; l.fillStyle = '#2a6ab4'; l.beginPath(); l.ellipse(x, y + 4, R * e, R * e * 0.8, 0, 0, Math.PI * 2); l.fill(); for (const [o, c] of [[0, '#e4f8ff'], [0.3, '#7cc8f0']]) { const r = R * Math.max(0.05, e - o); l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = 2; l.beginPath(); l.ellipse(x, y + 4, r, r * 0.8, 0, 0, Math.PI * 2); l.stroke(); } l.lineWidth = 1;
+      const C = [['#ffffff', '#b4c2e4'], ['#f0ecd8', '#b0ac98'], ['#ffd4d8', '#e0607a']][f.k]; for (let i = 0; i < 12; i++) { const a = hash(i, f.k) * 6.283, d = R * (0.3 + 0.8 * hash(i, 3)) * e, up = Math.sin(q * Math.PI) * 22 * hash(i, 5); l.globalAlpha = Math.min(1, (1 - q) * 2); l.fillStyle = i % 3 === 2 ? '#c8f0ff' : C[i % 2]; l.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.8 - up), 2 + i % 2, 2); }
+    }
+    l.globalAlpha = 1;
+  }
+
   // Сковорода (panAct in core.js). `panGround`: the ring where the pancake comes down, those that lie, shadows; `panAir`, over all of them: the one in the air, the thrown ones, the lumps, the pan in his hand; `panFaces`: a pancake over each blind foe's eyes
   const PAN_GOLD = ['#fff0bc', '#ffd04a', '#ff9a2c'];
   const panWeapons = s => s.weapons.filter(w => w.pan);
@@ -16360,6 +16436,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.sneeze && !s.over) sneezeGround(s, X, Y);   // Чих к правде
     if (s.oxoSeq && !s.over) oxoGround(s, X, Y);   // Крестики-нолики
     if (s.panN && !s.over) panGround(s, X, Y);   // Сковорода
+    if (s.papN && !s.over) papGround(s, X, Y);   // Чистый лист
     if (s.rub && !s.over) rubGround(s, X, Y);   // Рубаха наизнанку
     if (s.daisy && !s.over) dsyGround(s, X, Y);   // Любит, не любит
     if (s.slumber && !s.over) { for (const f of s.fx) if (f.type === 'slmstep') slmPrint(f, X, Y); slmGround(s, X, Y); }   // Летал во сне
@@ -17250,6 +17327,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       if (a.gildT > 0) { gildFoe(s, a, X, Y); continue; }   // Змеёвка: a golden statue
       if (s.sneeze && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); continue; }   // Чих к правде
       if (a.rubT > 0) { rubFoe(s, a, X, Y); continue; }   // Рубаха наизнанку
+      if (a.papT > s.t && !a.boss) { papFoe(s, a, X, Y); continue; }   // Чистый лист
       if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); continue; }   // Сон-трава: yawning, or asleep
       if (a.feastT === 4) continue;   // Скатерть-самобранка: rolled up in it
       if (a.pile && s.piles.some(P => P.id === a.pile && P.st === 'mill')) continue;   // Просыпанная соль: drawn with the free-for-all
@@ -18766,6 +18844,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (s.mol) { const P = s.mol, k = P.st === 'fly' ? P.t / CONFIG.hero.apple.air : 1; if (P.t < 1.5) light(X(P.x0 + (P.x1 - P.x0) * k), Y(P.y0 + (P.y1 - P.y0) * k), P.st === 'fly' ? 46 : 90, 0.9 * Math.min(1, 1.5 - P.t)); for (const e of s.enemies) if (e.lasso && e.lasso.ph === 'mol' && !e.dead) light(X(e.x), Y(e.y), 20, 0.5); }   // Молодильное яблоко
         if (s.molYoung > s.t) light(X(s.hero.x), Y(s.hero.y), 64, 0.8);
         for (const e of s.enemies) if (e.frogT > 0 && !e.dead) light(X(e.x), Y(e.y), 12, 0.4);
+        if (s.papN) for (const w of papWeapons(s)) { const P = w.pap; if (P.st === 'fold') light(X(s.hero.x), Y(s.hero.y) - 30, 44, 0.45); for (const F of P.F) light(X(F.x), Y(F.y) - 8, (F.k === 1 ? 62 : 44) * (F.big ? 1.6 : 1), 0.6); for (const B of P.B) light(X(B.x), Y(B.y), 46, 0.6); for (const D of P.D) light(X(D.x), Y(D.y) - 8, 22, 0.5); }
         if (s.panN) for (const w of panWeapons(s)) { const P = w.pan; if (P.st !== 'rest') light(X(s.hero.x), Y(s.hero.y), 44, 0.4); if (P.st === 'up') light(X(P.x), Y(P.y) + 8, 46, 0.7); for (const Q of P.S) light(X(Q.x0 + (Q.x - Q.x0) * Q.t / Q.T), Y(Q.y0 + (Q.y - Q.y0) * Q.t / Q.T), Q.sun ? Q.r * PPU * 1.3 : 50, 0.7); for (const D of P.D) light(X(D.x), Y(D.y), D.r * PPU * 1.3, 0.8 * (1 - D.t / PAN.lie)); }   // Сковорода
         for (const w of s.weapons) if (w.oxo) for (const B of w.oxo) { light(X(B.x), Y(B.y), B.c * PPU * 2, 0.55 * oxoLeft(B)); for (const P of B.L) if (B.st === 'won' && P.q > 0) for (let i = -2; i < 3; i++) light(X(P.x + Math.cos(P.a) * P.r * i * 0.45), Y(P.y + Math.sin(P.a) * P.r * i * 0.45), 60, 0.7 * oxoLeft(B)); }   // Крестики-нолики
         for (const w of s.weapons) if (w.rsh) for (const P of w.rsh) light(X(P.x), Y(P.y) - 8, P.r * PPU * 1.2, 0.7);   // Решето
@@ -19035,6 +19114,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.sneeze) sneezeSign(s, X, Y);   // Чих к правде
     if (s.oxoSeq && !s.over) oxoAir(s, X, Y);   // Крестики-нолики
     if (s.panN && !s.over) panAir(s, X, Y);   // Сковорода
+    if (!s.over) papAir(s, X, Y);   // Чистый лист
     if (s.rub && !s.over) rubAir(s, X, Y);   // Рубаха наизнанку
     if (s.daisy && !s.over) dsyAir(s, X, Y);   // Любит, не любит
     if (s.slumber && !s.over) slmAir(s, X, Y);   // Летал во сне
@@ -19583,6 +19663,8 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         grdFx(f, X, Y);
       } else if (f.type === 'snzgust' || f.type === 'snzshot' || f.type === 'snzbless') {   // Чих к правде
         sneezeFx(f, X, Y);
+      } else if (f.type === 'papset' || f.type === 'papsink') {   // Чистый лист
+        papFx(f, X, Y);
       } else if (f.type === 'pancrumb' || f.type === 'panflop' || f.type === 'pancatch') {   // Сковорода
         panFx(f, X, Y);
       } else if (f.type === 'oxomark') {   // Крестики-нолики

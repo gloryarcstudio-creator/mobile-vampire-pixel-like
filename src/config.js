@@ -2443,6 +2443,21 @@ const WEAPONS = {
       { text: '+16 урона скалки, +34 урона рулета', mod: { dmg: 16, cast: 34 } },
     ],
   },
+  // Чистый лист: paper that folds itself. Every `cd` s, with a foe near, `count` blank sheets unfurl over his head, one after another, and each folds itself as HE goes: straight on, and it is a plane, which pierces the thickest of the crowd and comes back to his hand; standing, and it is a pinwheel stuck in the ground, that hews all about it and blows;
+  // turning, and it is a crane that flies round him, wider and wider. Whom they meet (`wide` the wing, `dmg`) they fold up as well: for `hold` s the foe is a paper doll, flat, light, blown about by the wind, and bites nobody. Who falls to paper folds itself into a dove and flies at the next, `doves` of them one by one. All three figures made, in any order:
+  // the next sheet is a big one. Бумажный флот (`boats`): with every sheet so many boats sail into the crowd, take the paper dolls aboard and go down with them
+  paper: {
+    name: 'Чистый лист', icon: 'iPaper', kind: 'paper', max: 6,
+    desc: 'Лист складывается сам, и фигура зависит от тебя: бежишь прямо, выйдет самолётик, стоишь, вертушка, повернул, журавлик. Кого они заденут, того самого сложит в бумажную фигурку. Собери все три, и следующий лист будет огромным.',
+    base: { dmg: 11, cd: 3, count: 1, wide: 11, hold: 0.9, doves: 1 },
+    levels: [
+      { text: '+4 урона', mod: { dmg: 4 } },
+      { text: 'Фигуры крупнее, враги дольше остаются бумажными', mod: { wide: 2, hold: 0.3 } },
+      { text: 'Голубок из павшего врага бьёт ещё одного', mod: { doves: 1 } },
+      { text: 'Ещё один лист', mod: { count: 1 } },
+      { text: 'Листы чаще, +8 урона', mod: { cd: -0.4, dmg: 8 } },
+    ],
+  },
   // Сковорода: pancakes. Every `cd` s, with a foe near, he heats the pan. «Первый блин комом»: the first of each stack is a lump, it goes hopping through the crowd, `hops` times, `dmg` to everybody it comes down on, and knocks them off their feet. Then he tosses up `count` pancakes, one after another; each comes down
   // in a ring ahead of him. He who runs under it catches it, and it flies, brown on both sides, into the thickest of the crowd and slaps down, `wide` across: `dmg` to all it covers, and for `hold` s they wander about with a hot pancake over their eyes, biting nobody and burning. Each one caught in a row is bigger and hotter; the last of a stack
   // caught whole is bigger still, and heals him by `eat`. One he has missed is a lump too, a smaller one. Масленица (`sun`): after each stack a pancake as large as the sun comes down on the crowd (× `sun` the blow), the larger the more were caught, and all under it slide away on butter
@@ -2774,6 +2789,11 @@ Object.assign(WEAPONS_EVOLVED, {
     desc: 'Враги и яблоки в одном рулете. Докатится до тебя, и ножи нарежут его: куски покатятся колёсами во все стороны. Из толстого рулета кусок достанется и тебе.',
     base: { dmg: 44, cd: 2, count: 1, half: 22, len: 120, speed: 140, cap: 16, fill: 6, flat: 2, cast: 90, heavy: 0.04, kb: 110, slice: 110 },
   },
+  fleet: {
+    name: 'Бумажный флот', icon: 'iFleet', kind: 'paper', from: 'paper', needs: 'sea', evolved: true, max: 1,
+    desc: 'С каждым листом по ручью в толпу уходят бумажные кораблики. Они таранят врагов, сажают сложенных на борт и тонут вместе с ними. Голубки летят дальше.',
+    base: { dmg: 24, cd: 2.2, count: 2, wide: 14, hold: 1.4, doves: 3, boats: 3 },
+  },
   maslenitsa: {
     name: 'Масленица', icon: 'iMaslenitsa', kind: 'pan', from: 'pan', needs: 'uzda', evolved: true, max: 1,
     desc: 'За каждой стопкой с неба падает блин величиной с солнце, и чем больше поймал, тем он шире. Накрытые им враги разъезжаются по маслу кто куда и долго ничего не видят.',
@@ -2824,7 +2844,7 @@ const PASSIVES = {
   // (in every deck it cost the bot that takes the first card 12 wins of 96). `free` as the feather: in a slot it cost 13 more.
   // Янтарная слеза: whatever a weapon leaves behind lasts `per` longer a level (the `life` of thorns, runes, idols, the
   // Starry Stride's stars, Серебряная нить's pegs, and of their evolutions). `with` (a list): offered only beside one of those weapons
-  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka', 'resheto', 'oxo', 'pan'],
+  amber:  { name: 'Янтарная слеза',    icon: 'iAmber',  max: 5, stat: 'dur',    per: 0.15, with: ['thorns', 'rune', 'idol', 'stride', 'thread', 'kubar', 'uhvat', 'skalka', 'resheto', 'oxo', 'pan', 'paper'],
             text: '+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится' },
   clover: { name: 'Четырёхлистник', icon: 'iClover', max: 3, stat: 'luck', per: 0.35, tweaks: 1, free: true, text: 'Шанс +35%, что на выборе выпадет четвёртая карточка. Не занимает место под предмет' },
   // Медальон возмездия: each wound strikes back with a ring round the hero (CONFIG.hero.revenge, hurtHero → revengeBurst)
@@ -4024,6 +4044,7 @@ const TIPS = {
   clew:   { run: true, text: 'Клубок показал дорогу! Беги по красной нити: пока ты на ней, враги и выстрелы тебя не заденут. Добеги до клубка, и он покатится назад по погоне' },
   clack:  { run: true, text: 'Игрушка взведена! Резко развернись, и мужик с медведем ударят по всем вокруг. Чем длиннее разбег, тем сильнее' },
   domino: { run: true, text: 'Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу' },
+  paper: { run: true, text: 'Лист складывается сам, и фигура зависит от тебя: беги прямо, выйдет самолётик, постой, вертушка, поверни, журавлик. Три значка под листом: собери все, и следующий лист будет огромным' },
   pan: { run: true, text: 'Блин в воздухе! Добеги до золотого кружка раньше, чем кольцо сожмётся: поймаешь, и блин шлёпнется в самую гущу, а кого накрыл, побредёт вслепую. Каждый пойманный подряд шире и горячее. Упустишь — упадёт комом, как и самый первый' },
   oxo: { run: true, text: 'Партия началась! Шагни в клетку, и там встанет крестик, раскалённый: он жжёт всех, кто на него наступит. Собери три в ряд, золотая клетка подскажет куда, и черта перечеркнёт толпу насквозь. Соперник ходит после тебя, а его свежий нолик держит врагов на месте' },
   resheto: { run: true, text: 'Решето накрыло толпу! Дёргай стик из стороны в сторону: от каждого рывка решето встряхнётся, слабые провалятся, а новые враги попадут внутрь. Рывки отмечены огоньками на ободе' },
@@ -4322,6 +4343,7 @@ const ACHIEVEMENTS = {
   rider:   { name: 'Лихой наездник', text: 'Потопчи и отлягай 50 врагов за одну скачку', stat: 'uzdBest', goal: 50, gold: 120 },
   buffWon: { name: 'Кот, кот, на чём стоишь?', text: 'Выиграй в жмурки 12 раз за один забег: водящий ловит восьмерых и больше', stat: 'zhmWon', goal: 12, gold: 120 },
   allTagged: { name: 'Чур, я вожу!', text: 'Осаль всех малышей от одного молодильного яблока 5 раз за один забег', stat: 'molAll', goal: 5, gold: 120 },
+  fromBlank: { name: 'С чистого листа', text: 'Чистый лист: собери самолётик, вертушку и журавлика 25 раз за один забег', stat: 'papSets', goal: 25, gold: 130 },
   butFirst: { name: 'Кроме первого', text: 'Поймай 20 блинов подряд за один забег; первый, что комом, не в счёт', stat: 'panBest', goal: 20, gold: 130 },
   shutOut: { name: 'Всухую', text: 'Выиграй 20 партий в крестики-нолики подряд за один забег', stat: 'oxoBest', goal: 20, gold: 120 },
   fineGrind: { name: 'Мелкий помол', text: 'Просей решето дочиста, хотя бы с пятью врагами, 120 раз за один забег', stat: 'rshClean', goal: 120, gold: 120 },

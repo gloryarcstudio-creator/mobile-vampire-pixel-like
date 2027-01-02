@@ -5471,6 +5471,23 @@ namespace Twilight.Core
                         new WeaponDefLevel { text = "+16 урона скалки, +34 урона рулета", mod = new WNums { dmg = 16.0, cast = 34.0 } },
                     },
                 } },
+                { "paper", new WeaponDef
+                {
+                    name = "Чистый лист",
+                    icon = "iPaper",
+                    kind = "paper",
+                    max = 6.0,
+                    desc = "Лист складывается сам, и фигура зависит от тебя: бежишь прямо, выйдет самолётик, стоишь, вертушка, повернул, журавлик. Кого они заденут, того самого сложит в бумажную фигурку. Собери все три, и следующий лист будет огромным.",
+                    @base = new WNums { dmg = 11.0, cd = 3.0, count = 1.0, wide = 11.0, hold = 0.9, doves = 1.0 },
+                    levels = new WeaponDefLevel[]
+                    {
+                        new WeaponDefLevel { text = "+4 урона", mod = new WNums { dmg = 4.0 } },
+                        new WeaponDefLevel { text = "Фигуры крупнее, враги дольше остаются бумажными", mod = new WNums { wide = 2.0, hold = 0.3 } },
+                        new WeaponDefLevel { text = "Голубок из павшего врага бьёт ещё одного", mod = new WNums { doves = 1.0 } },
+                        new WeaponDefLevel { text = "Ещё один лист", mod = new WNums { count = 1.0 } },
+                        new WeaponDefLevel { text = "Листы чаще, +8 урона", mod = new WNums { cd = -0.4, dmg = 8.0 } },
+                    },
+                } },
                 { "pan", new WeaponDef
                 {
                     name = "Сковорода",
@@ -6402,6 +6419,18 @@ namespace Twilight.Core
                         slice = 110.0,
                     },
                 } },
+                { "fleet", new WeaponDef
+                {
+                    name = "Бумажный флот",
+                    icon = "iFleet",
+                    kind = "paper",
+                    from = "paper",
+                    needs = "sea",
+                    evolved = true,
+                    max = 1.0,
+                    desc = "С каждым листом по ручью в толпу уходят бумажные кораблики. Они таранят врагов, сажают сложенных на борт и тонут вместе с ними. Голубки летят дальше.",
+                    @base = new WNums { dmg = 24.0, cd = 2.2, count = 2.0, wide = 14.0, hold = 1.4, doves = 3.0, boats = 3.0 },
+                } },
                 { "maslenitsa", new WeaponDef
                 {
                     name = "Масленица",
@@ -6568,7 +6597,7 @@ namespace Twilight.Core
                     max = 5.0,
                     stat = "dur",
                     per = 0.15,
-                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto", "oxo", "pan" },
+                    with = new string[] { "thorns", "rune", "idol", "stride", "thread", "kubar", "uhvat", "skalka", "resheto", "oxo", "pan", "paper" },
                     text = "+15% к длительности: тернии, руны, идолы, колышки и звёзды на тропе держатся дольше, кубарь дольше вертится",
                 } },
                 { "clover", new PassiveDef
@@ -11417,6 +11446,11 @@ namespace Twilight.Core
                     run = true,
                     text = "Каменное домино: беги, и плиты встанут за тобой. Замкни круг у первой плиты, и весь ряд рухнет внутрь, на толпу",
                 } },
+                { "paper", new TipDef
+                {
+                    run = true,
+                    text = "Лист складывается сам, и фигура зависит от тебя: беги прямо, выйдет самолётик, постой, вертушка, поверни, журавлик. Три значка под листом: собери все, и следующий лист будет огромным",
+                } },
                 { "pan", new TipDef
                 {
                     run = true,
@@ -12944,6 +12978,14 @@ namespace Twilight.Core
                     stat = "molAll",
                     goal = 5.0,
                     gold = 120.0,
+                } },
+                { "fromBlank", new AchDef
+                {
+                    name = "С чистого листа",
+                    text = "Чистый лист: собери самолётик, вертушку и журавлика 25 раз за один забег",
+                    stat = "papSets",
+                    goal = 25.0,
+                    gold = 130.0,
                 } },
                 { "butFirst", new AchDef
                 {

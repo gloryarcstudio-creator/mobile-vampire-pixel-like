@@ -551,6 +551,7 @@ namespace Twilight.Core
                 gild = null, gildT = CONFIG.hero.gild.first, gildQ = new List<GildPiece>(), gildN = 0, gildG = 0, gildBest = 0, gildBroke = 0, gildHit = 0, gildKills = 0, gildFed = 0, gildMend = 0, gildNear = 0, gildSnd = -9,
                 taleN = 0, taleBites = 0, taleBit = 0, taleBest = 0, taleBlown = 0, taleLured = 0, taleBonk = 0, taleKills = 0,
                 soloN = 0, soloKicks = 0, soloHit = 0, soloKills = 0, soloBest = 0, soloDone = 0,
+                papN = 0, papSeq = 0, papPlanes = 0, papWheels = 0, papCranes = 0, papSets = 0, papFolded = 0, papHits = 0, papKills = 0, papDoves = 0, papPecks = 0, papBoats = 0, papAboard = 0, papBest = 0,   // Чистый лист
                 panN = 0, panSeq = 0, panUp = 0, panGot = 0, panMiss = 0, panFull = 0, panHits = 0, panKnock = 0, panSlapped = 0, panBlind = 0, panBurnt = 0, panKills = 0, panAte = 0, panSuns = 0, panMost = 0, panBest = 0,   // Сковорода
                 oxoN = 0, oxoSeq = 0, oxoX = 0, oxoO = 0, oxoFell = 0, oxoHits = 0, oxoTrod = 0, oxoDust = 0, oxoLined = 0, oxoHeld = 0, oxoKills = 0, oxoWins = 0, oxoTwice = 0, oxoTies = 0, oxoLost = 0, oxoBest = 0,   // Крестики-нолики
                 rshN = 0, rshSeq = 0, rshTook = 0, rshOut = 0, rshShakes = 0, rshOwn = 0, rshHits = 0, rshKills = 0, rshTossed = 0, rshClean = 0, rshBest = 0, rshGems = 0, rshWon = 0, rshFed = 0, rshBlind = 0, rshW = new List<RshWon>(),   // Решето

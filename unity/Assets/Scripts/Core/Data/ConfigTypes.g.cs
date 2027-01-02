@@ -5664,6 +5664,8 @@ namespace Twilight.Core
         public double half = double.NaN;
         public double fill = double.NaN;
         public double slice = double.NaN;
+        public double doves = double.NaN;
+        public double boats = double.NaN;
         public double hops = double.NaN;
         public double eat = double.NaN;
         public double sun = double.NaN;
@@ -5684,7 +5686,7 @@ namespace Twilight.Core
         public double drift = double.NaN;
 
         // the field names in order, for `for (const k in obj)` (skip the NaN ones: those are not set)
-        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "figs", "bat", "fly", "wide", "puff", "dust", "crush", "boom", "both", "slip", "share", "grab", "cast", "heavy", "fling", "oven", "half", "fill", "slice", "hops", "eat", "sun", "line", "cell", "think", "fell", "blind", "huge", "wag", "mesh", "wonder", "snack", "heap", "clean", "mendAt", "mend", "drift" };
+        public static readonly string[] Keys = { "dmg", "cd", "speed", "count", "pierce", "homing", "radius", "spin", "hitCd", "slow", "reach", "tick", "heal", "burn", "flares", "splash", "chain", "range", "life", "size", "leech", "cleave", "knock", "cracks", "vacuum", "arm", "charges", "rearm", "len", "width", "sweep", "dur", "ring", "rate", "fan", "r", "gap", "rows", "bounces", "hop", "ramp", "kb", "reflect", "wrath", "pull", "burst", "gems", "snap", "sip", "cap", "grow", "rest", "rampMax", "jump", "mirror", "hopR", "alarm", "arc", "stacks", "tox", "frail", "span", "twang", "web", "execute", "sage", "rehit", "fear", "wear", "back", "rise", "splinter", "big", "hold", "sq", "daze", "spl", "kids", "kidR", "kidLife", "kidSpeed", "kidK", "toss", "air", "flat", "bind", "edge", "queue", "spread", "home", "spell", "seek", "rush", "gain", "drag", "turn", "burstPer", "spray", "split", "splitMin", "splitA", "splitR", "splitLife", "top", "through", "thru", "carry", "stay", "twice", "cross", "glow", "after", "stitch", "hide", "most", "beats", "beat", "fin", "smoke", "reek", "choke", "bites", "own", "grip", "walk", "squeeze", "each", "crowd", "graze", "thin", "charm", "scale", "grind", "crack", "lull", "wake", "figs", "bat", "fly", "wide", "puff", "dust", "crush", "boom", "both", "slip", "share", "grab", "cast", "heavy", "fling", "oven", "half", "fill", "slice", "doves", "boats", "hops", "eat", "sun", "line", "cell", "think", "fell", "blind", "huge", "wag", "mesh", "wonder", "snack", "heap", "clean", "mendAt", "mend", "drift" };
 
         // obj[key]: an unknown key reads NaN (undefined) and cannot be written
         public double this[string key]
@@ -5848,6 +5850,8 @@ namespace Twilight.Core
                     case "half": return half;
                     case "fill": return fill;
                     case "slice": return slice;
+                    case "doves": return doves;
+                    case "boats": return boats;
                     case "hops": return hops;
                     case "eat": return eat;
                     case "sun": return sun;
@@ -6028,6 +6032,8 @@ namespace Twilight.Core
                     case "half": half = value; return;
                     case "fill": fill = value; return;
                     case "slice": slice = value; return;
+                    case "doves": doves = value; return;
+                    case "boats": boats = value; return;
                     case "hops": hops = value; return;
                     case "eat": eat = value; return;
                     case "sun": sun = value; return;

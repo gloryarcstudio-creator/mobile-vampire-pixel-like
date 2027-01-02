@@ -4228,6 +4228,8 @@ const ICON_MAKERS = {
     for (let j = 0; j <= 8; j++) { PF.px(p, 1 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 2]); PF.px(p, 2 + Math.round(j * 0.4), 15 - j, LUCH_WOOD[j > 6 ? 0 : 1]); }
     flameAt(p, LUCH_FIRE, 5, 7, 2, true);
   },
+  iPaper: p => { papIcon(p, 0); },   // Чистый лист
+  iFleet: p => { papIcon(p, 1); },   // Бумажный флот
   iPan: p => { panIcon(p, 0); },   // Сковорода
   iMaslenitsa: p => { panIcon(p, 1); },   // Масленица
   iOxo: p => { oxoIcon(p, 0); },   // Крестики-нолики
@@ -7669,6 +7671,63 @@ function uhvIcon(p, peel) {
   for (const [x, y, k] of [[6, 5, 0], [7, 4, 0], [8, 4, 0], [9, 5, 0], [6, 6, 1], [7, 5, 1], [8, 5, 1], [9, 6, 1], [7, 6, 1], [8, 6, 1]]) PF.px(p, x, y, k ? '#74c84c' : '#c8f08a');
   PF.px(p, 7, 5, '#0c1a0c'); PF.px(p, 9, 5, '#0c1a0c');
 }
+// Чистый лист and Бумажный флот (C419). `papsheet`: the sheet over his head: 0 blank, 1 half folded, 2 to 4 all but a plane, a pinwheel, a crane; `papplane`: the plane from above, 16 headings (to the right first, then clockwise); `papbird`: a dove that somebody has folded into, 8 headings;
+// `papwheel`: the pinwheel, 4 beats of a quarter turn; `papcrane`: the crane from the side, to the right, wings up, level, down, level; `papboat`: a boat to the right, white, of newspaper, pink; `papmark`: signs of the three figures, 3 not made yet, then 3 made
+const PAP_INK = '#26305e', PAP_W = ['#8a9ac8', '#b4c2e4', '#dce6fa', '#ffffff'], PAP_P = ['#a8324e', '#e0607a', '#ff9aa8', '#ffd4d8'], PAP_TOY = [['#b02840', '#f0485a'], ['#c87a10', '#ffcc3a'], ['#2a62b0', '#56a8f4'], ['#3a8a3a', '#84dc60']];
+function papTri(p, pts, c) { PF.poly(p, pts, [c, c], { rim: false, bias: 0.5 }); }
+function papDart(p, cx, cy, k, a) {   // a dart from above, its light from the upper left
+  const c = Math.cos(a), g = Math.sin(a), P = (x, y) => [cx + (x * c - y * g) * k, cy + (x * g + y * c) * k], lit = s => s * (c * 0.86 - g * 0.5) > 0 ? 3 : 2;
+  papTri(p, [P(14, 0), P(-11, -9.5), P(-6, -1.5)], PAP_W[lit(1)]); papTri(p, [P(14, 0), P(-11, 9.5), P(-6, 1.5)], PAP_W[lit(-1)]);
+  papTri(p, [P(14, 0), P(-6, -2), P(-10, 0), P(-6, 2)], PAP_W[0]); const [x0, y0] = P(13, 0), [x1, y1] = P(-6, -1.6), [x2, y2] = P(-6, 1.6); PF.line(p, x0, y0, x1, y1, PAP_W[1]); PF.line(p, x0, y0, x2, y2, PAP_W[1]);
+}
+function mkPapPlane(f) { const p = PF.create(33, 33); papDart(p, 16, 16, 1, f / 16 * Math.PI * 2); return PF.outline(p, { ink: PAP_INK, amount: 1 }); }
+function mkPapBird(f) { const p = PF.create(19, 19); papDart(p, 9, 9, 0.52, f / 8 * Math.PI * 2); return PF.outline(p, { ink: PAP_INK, amount: 1 }); }
+function papVanes(p, cx, cy, R, a0) {
+  for (let i = 0; i < 4; i++) {
+    const a = a0 + i * Math.PI / 2, [dk, lt] = PAP_TOY[i], X = (r, b) => [cx + Math.cos(b) * r, cy + Math.sin(b) * r];
+    papTri(p, [[cx, cy], X(R, a), X(R * 0.74, a + 0.86)], lt); papTri(p, [[cx, cy], X(R * 0.74, a + 0.86), X(R * 0.36, a + 1.15)], dk); const [x, y] = X(R * 0.97, a), [u, v] = X(R * 0.14, a); PF.line(p, u, v, x, y, '#ffffff');
+  }
+  PF.ellipse(p, cx, cy, R * 0.13 + 0.6, R * 0.13 + 0.6, ['#fff0a0', '#ffffff'], { rim: false });
+}
+function mkPapWheel(f) { const p = PF.create(51, 51); papVanes(p, 25, 25, 23, f / 4 * Math.PI / 2); return PF.outline(p, { ink: PAP_INK, amount: 1 }); }
+function mkPapCrane(f) {
+  const p = PF.create(44, 40), up = [0, 1, 2, 1][f], W = [[14, 2], [5, 13], [13, 37]][up], V = [[27, 4], [34, 9], [29, 35]][up];
+  papTri(p, [[19, 21], [28, 21], V], PAP_P[0]); papTri(p, [[17, 22], [2, 9], [15, 27]], PAP_P[1]); papTri(p, [[26, 21], [38, 7], [29, 26]], PAP_P[2]); papTri(p, [[38, 7], [43, 12], [36, 11]], PAP_P[1]);
+  papTri(p, [[14, 23], [22, 18], [30, 23], [22, 30]], PAP_P[2]); papTri(p, [[14, 23], [22, 23], [22, 30]], PAP_P[1]); papTri(p, [[15, 22], [27, 22], W], PAP_P[3]); PF.line(p, 21, 22, W[0], W[1], PAP_P[2]);
+  return PF.outline(p, { ink: '#5a1430', amount: 1 });
+}
+function mkPapBoat(f) {
+  const p = PF.create(34, 25), [d, m, w] = f === 2 ? [PAP_P[1], PAP_P[2], PAP_P[3]] : f ? ['#8a8878', '#c8c4ae', '#f0ecd8'] : [PAP_W[0], PAP_W[2], PAP_W[3]];
+  papTri(p, [[9, 14], [17, 1], [17, 14]], w); papTri(p, [[17, 14], [17, 1], [25, 14]], m); papTri(p, [[1, 12], [33, 12], [25, 22], [9, 22]], w); papTri(p, [[17, 13], [25, 22], [9, 22]], m); papTri(p, [[1, 12], [17, 14], [9, 15]], d); papTri(p, [[33, 12], [17, 14], [25, 15]], d);
+  if (f === 1) for (const [x0, x1, y] of [[13, 16, 7], [12, 16, 10], [18, 21, 9], [18, 23, 12], [12, 22, 18], [11, 23, 20]]) for (let x = x0; x <= x1; x++) if (x % 5) PF.px(p, x, y, '#5a5a66');
+  return PF.outline(p, { ink: f === 2 ? '#5a1430' : PAP_INK, amount: 1 });
+}
+function mkPapSheet(f) {
+  const p = PF.create(31, 27);
+  if (f === 0) { papTri(p, [[3, 4], [27, 4], [27, 23], [3, 23]], PAP_W[3]); for (let y = 7; y < 23; y += 3) PF.line(p, 4, y, 26, y, PAP_W[2]); PF.line(p, 8, 4, 8, 22, '#f0a0a8'); papTri(p, [[21, 23], [27, 23], [27, 17]], PAP_W[1]); }
+  else if (f === 1) { papTri(p, [[15, 3], [27, 13], [27, 23], [3, 23], [3, 13]], PAP_W[2]); papTri(p, [[15, 3], [15, 15], [3, 13]], PAP_W[3]); papTri(p, [[15, 3], [15, 15], [27, 13]], PAP_W[1]); PF.line(p, 15, 15, 15, 22, PAP_W[0]); }
+  else if (f === 2) papDart(p, 15, 13, 0.95, -0.35); else if (f === 3) papVanes(p, 15, 13, 11, 0.5);
+  else { const q = mkPapCrane(1); for (let y = 0; y < 27; y++) for (let x = 0; x < 31; x++) { const c = q.px[Math.min(39, Math.round(y * 1.4)) * 44 + Math.min(43, Math.round(x * 1.42))]; if (c && c !== '#5a1430') PF.px(p, x, y, c); } }
+  return PF.outline(p, { ink: f === 4 ? '#5a1430' : PAP_INK, amount: 1 });
+}
+function mkPapMark(f) {
+  const p = PF.create(13, 13), k = f % 3, on = f > 2;
+  if (k === 0) { papTri(p, [[12, 2], [1, 5], [5, 7]], on ? '#ffffff' : '#8a96c4'); papTri(p, [[12, 2], [5, 7], [6, 11]], on ? '#b4c2e4' : '#5e6aa0'); }
+  else if (k === 1) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.5; papTri(p, [[6, 6], [6 + Math.cos(a) * 5.6, 6 + Math.sin(a) * 5.6], [6 + Math.cos(a + 0.9) * 4, 6 + Math.sin(a + 0.9) * 4]], on ? PAP_TOY[i][1] : i % 2 ? '#8a96c4' : '#5e6aa0'); }
+  else { papTri(p, [[4, 7], [9, 7], [3, 1]], on ? PAP_P[3] : '#8a96c4'); papTri(p, [[3, 8], [6, 6], [10, 7], [7, 11]], on ? PAP_P[2] : '#5e6aa0'); papTri(p, [[8, 8], [12, 3], [10, 9]], on ? PAP_P[2] : '#8a96c4'); papTri(p, [[4, 8], [0, 5], [3, 10]], on ? PAP_P[1] : '#5e6aa0'); }
+  return PF.outline(p, { ink: on ? PAP_INK : '#1a2040', amount: 1 });
+}
+function papIcon(p, fleet) {
+  const grid = (x0, y0, L, C) => L.forEach((r, j) => [...r].forEach((q, i) => { if (q !== '.') PF.px(p, x0 + i, y0 + j, C[q]); }));
+  if (fleet) {
+    for (let y = 11; y < 16; y++) for (let x = 0; x < 16; x++) { const w = 11 + (Math.sin(x * 1.05 + 0.6) > 0 ? 0 : 1); if (y >= w) PF.px(p, x, y, y === w ? '#c8f0ff' : y > 14 ? '#1c5a9c' : (x + y * 2) % 7 === 0 ? '#7cc8f0' : '#3a90d0'); }
+    grid(9, 2, ['...i...', '..ipi..', '.ippmi.', 'iippmii', 'iwpppmi', '.iwpmi.', '..iii..'], { i: '#5a1430', w: PAP_P[3], p: PAP_P[2], m: PAP_P[1] });
+    grid(0, 2, ['.....i.....', '....iwi....', '...iwwmi...', '..iwwwmmi..', 'iiiwwwmmiii', 'iwwwwwwwwmi', '.iwwwwmmmi.', '..iwwmmmi..', '...iiiii...'], { i: PAP_INK, w: '#ffffff', m: PAP_W[1] }); return;
+  }
+  grid(0, 0, ['..............ii', '...........iiiwi', '........iiiwwwi.', '.....iiiwwwwiwi.', '..iiiwwwwwiimi..', 'iiwwwwwwiimmmi..', 'iwwwwwiimmmmi...', '.iiwiimmmmmmi...', '...iidmmmmmi....', '...iddimmmmi....', '...idi.immi.....', '...ii..immi.....', '........ii......'], { i: PAP_INK, w: '#ffffff', m: PAP_W[2], d: PAP_W[0] });
+  for (const [x, y] of [[1, 15], [3, 15], [5, 15], [7, 15], [9, 14]]) PF.px(p, x, y, '#ffffff');
+}
+
 // Сковорода and Масленица. `pandisc`: a pancake from above, 84 across: 0 brown on both sides, 1 the last of a whole stack, with a pat of butter; `panspin`: one turning over in the air, 8 frames, a raw side and a brown one; `panface`: over a foe's eyes, 2 frames; `panlump`: a lump, 4 frames of a roll; `panhand`: the pan in his hand: 0 empty, 1 batter in it,
 // 2 a pancake in it; `pansun`: a pancake like the sun, with a face and rays of dough
 const PAN_BR = ['#6e3210', '#a4561a', '#cc8430', '#e8b050', '#f6d27e', '#fff0bc'], PAN_RAW = ['#b89a5c', '#d8bc7c', '#ecd8a0', '#f8ecc4', '#fffbe4', '#ffffff'];
@@ -15089,6 +15148,13 @@ const SPRITES = {
   bynnote: { n: 6, make: mkBynnote },
   bynword: { n: 5, make: mkBynword },
   toyman: { n: 6, make: mkToyman }, clacktoy: { n: 5, make: f => mkClack(1, (f - 2) / 2) }, clackbig: { n: 5, make: f => mkClack(1.8, (f - 2) / 2) },   // Игрушечник and his hammering toy
+  papsheet: { n: 5, make: mkPapSheet },   // Чистый лист
+  papplane: { n: 16, make: mkPapPlane },
+  papbird: { n: 8, make: mkPapBird },
+  papwheel: { n: 4, make: mkPapWheel },
+  papcrane: { n: 4, make: mkPapCrane },
+  papboat: { n: 3, make: mkPapBoat },
+  papmark: { n: 6, make: mkPapMark },
   pandisc: { n: 2, make: mkPanDisc },   // Сковорода
   panspin: { n: 8, make: mkPanSpin },
   panface: { n: 2, make: mkPanFace },

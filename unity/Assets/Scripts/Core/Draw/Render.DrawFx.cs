@@ -550,6 +550,7 @@ namespace Twilight.Core
           } else if (f.type == "bowloose" || f.type == "bowhit") { bowFx(f, X, Y);   // Тугой лук
           } else if (f.type == "grdswing" || f.type == "grdclack" || f.type == "grdstamp" || f.type == "grdshot") { grdFx(f, X, Y);   // Городки
           } else if (f.type == "snzgust" || f.type == "snzshot" || f.type == "snzbless") { sneezeFx(f, X, Y);   // Чих к правде
+          } else if (f.type == "papset" || f.type == "papsink") { papFx(f, X, Y);   // Чистый лист
           } else if (f.type == "pancrumb" || f.type == "panflop" || f.type == "pancatch") { panFx(f, X, Y);   // Сковорода
           } else if (f.type == "oxomark") { oxoMark(f, X, Y);   // Крестики-нолики
           } else if (f.type == "oxodust") { oxoDust(f, X, Y);

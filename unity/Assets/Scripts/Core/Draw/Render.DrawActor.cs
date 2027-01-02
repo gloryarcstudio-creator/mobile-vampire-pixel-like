@@ -683,6 +683,7 @@ namespace Twilight.Core
           if (a.gildT > 0) { gildFoe(s, a, X, Y); return; }   // Змеёвка: a golden statue
           if (s.sneeze != null && !a.boss && (a.snzT > 0 || s.t - a.snzP < 0.24)) { sneezeFoe(s, a, X, Y); return; }   // Чих к правде
           if (a.rubT > 0) { rubFoe(s, a, X, Y); return; }   // Рубаха наизнанку
+          if (a.papT > s.t && !a.boss) { papFoe(s, a, X, Y); return; }   // Чистый лист
           if (a.yawnT > 0 || a.napT > 0) { yawnFoe(s, a, X, Y); return; }   // Сон-трава: yawning, or asleep
           if (a.feastT == 4) return;   // Скатерть-самобранка: rolled up in it
           if (a.pile > 0 && s.piles.Exists(P => P.id == a.pile && P.st == "mill")) return;   // Просыпанная соль: drawn with the free-for-all

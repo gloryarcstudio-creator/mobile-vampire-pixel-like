@@ -363,6 +363,10 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     let b = null, bd = 220; for (const p of s.pickups) if (p.kind === 'suma') { const d = Math.hypot(p.x - h.x, p.y - h.y); if (d < bd) { bd = d; b = p; } }
     if (b && bd > 3) return { x: (b.x - h.x) / bd, y: (b.y - h.y) / bd };
   }
+  const ppw = !h.fly && s.weapons.find(w => w.pap && w.pap.st === 'fold');
+  if (ppw && s.papN % 5 < 4) {   // Чистый лист: of five sheets one straight on, one he stands through, two he turns for (one each way), the fifth as it comes
+    const k = s.papN % 5, b = k === 0 ? 0.7 : (k === 2 ? 1 : -1) * ppw.pap.t * 3 + s.papN; return k === 1 ? { x: 0, y: 0 } : { x: Math.cos(b), y: Math.sin(b) };
+  }
   const pnw = !h.fly && s.weapons.find(w => w.pan && w.pan.st === 'up');
   if (pnw && pnw.pan.id % 5 < 4) {   // Сковорода: of five stacks three he catches whole, the fourth he stands through, the fifth he pays no heed
     const P = pnw.pan, dx = P.x - h.x, dy = P.y - h.y, d = Math.hypot(dx, dy) || 1; return P.id % 5 === 3 || d < 3 ? { x: 0, y: 0 } : { x: dx / d, y: dy / d };

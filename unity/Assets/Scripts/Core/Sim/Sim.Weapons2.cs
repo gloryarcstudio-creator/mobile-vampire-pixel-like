@@ -257,6 +257,7 @@ namespace Twilight.Core
               case "resheto": rshAct(s, w, ws, dt); break;
               case "oxo": oxoAct(s, w, ws, dt); break;
               case "pan": panAct(s, w, ws, dt); break;
+              case "paper": papAct(s, w, ws, dt); break;
               case "bow": bowAct(s, w, ws, dt); break;
               case "gorodki": gorodkiAct(s, w, ws, dt); break;
               case "domino": dominoAct(s, w, ws, dt); break;

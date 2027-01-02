@@ -179,6 +179,7 @@ function createGame(seed, opts = {}) {
     gild: null, gildT: CONFIG.hero.gild.first, gildQ: [], gildN: 0, gildG: 0, gildBest: 0, gildBroke: 0, gildHit: 0, gildKills: 0, gildFed: 0, gildMend: 0, gildNear: 0, gildSnd: -9,   // Змеёвка: the snake she is now, s till she can be one, golden foes about to fly apart, times she slipped away, foes gilded, the most at a time, broken, struck by the pieces, felled by them, fed to the golden snake, health the gold gave her, foes about her when she is ready
     tale: null, taleN: 0, taleBites: 0, taleBit: 0, taleBest: 0, taleBlown: 0, taleLured: 0, taleBonk: 0, taleKills: 0,   // Сказочница: the beast that is out, beasts shown, the wolf's bites, foes in its jaws, the most at a bite, thrown off by the owl, foes that ran after the hare, heads knocked together, felled by them all
     soloN: 0, soloKicks: 0, soloHit: 0, soloKills: 0, soloBest: 0, soloDone: 0,   // Гусляр: soloists called out, their kicks, foes kicked, felled by the kicks, the most in one kick, soloists that danced to the end
+    papN: 0, papSeq: 0, papPlanes: 0, papWheels: 0, papCranes: 0, papSets: 0, papFolded: 0, papHits: 0, papKills: 0, papDoves: 0, papPecks: 0, papBoats: 0, papAboard: 0, papBest: 0,   // Чистый лист: sheets, the number of the last figure, planes, pinwheels, cranes, sets of all three, foes folded, blows, felled, doves, their pecks, boats, foes aboard, most folded by one figure
     panN: 0, panSeq: 0, panUp: 0, panGot: 0, panMiss: 0, panFull: 0, panHits: 0, panKnock: 0, panSlapped: 0, panBlind: 0, panBurnt: 0, panKills: 0, panAte: 0, panSuns: 0, panMost: 0, panBest: 0,   // Сковорода: stacks, the number of the last lump or pancake, tossed up, caught, missed, stacks caught whole, blows, by the lumps, foes under the pancakes, blinded, burns, felled, health eaten, suns, most under one, most caught running
     oxoN: 0, oxoSeq: 0, oxoX: 0, oxoO: 0, oxoFell: 0, oxoHits: 0, oxoTrod: 0, oxoDust: 0, oxoLined: 0, oxoHeld: 0, oxoKills: 0, oxoWins: 0, oxoTwice: 0, oxoTies: 0, oxoLost: 0, oxoBest: 0,   // Крестики-нолики: games, the number of the last, crosses, noughts, crosses put by the fallen, blows, foes that trod on a cross, with chalk in their eyes, foes under the strokes, held by noughts, felled, games won, with two rows at once, not won, lost, the most won running
     rshN: 0, rshSeq: 0, rshTook: 0, rshOut: 0, rshShakes: 0, rshOwn: 0, rshHits: 0, rshKills: 0, rshTossed: 0, rshClean: 0, rshBest: 0, rshGems: 0, rshWon: 0, rshFed: 0, rshBlind: 0, rshW: [],   // Решето: throws, the number of the last sieve, foes scooped up, fallen through, shakes, of them his own, blows, foes felled, tossed, sieves sifted clean, most fallen through one, crystals sent to him, wonders, health from the pies, foes with flour in their eyes, the wonders on their way
@@ -3600,6 +3601,8 @@ function enemySystem(s, dt) {
       [vx, vy] = thrallAct(s, e, dt, spd);
     } else if (e.fearT > 0) {   // Страшная личина: scared, it runs from the hero and does nothing else
       e.fearT -= dt; vx = -dx / d * spd * CONFIG.hero.dread.run; vy = -dy / d * spd * CONFIG.hero.dread.run; e.cdx = -dx / d; e.cdy = -dy / d;
+    } else if (e.papT > s.t) {   // Чистый лист: a paper doll
+      [vx, vy] = papWalk(s, e);
     } else if (e.panT > s.t) {   // Сковорода: a hot pancake over its eyes
       [vx, vy] = panWalk(s, e, spd);
     } else if (e.lshT > s.t) {   // Леший: led astray, round and round
@@ -3877,7 +3880,7 @@ function enemySystem(s, dt) {
         addFx(s, { type: 'puff', x: e.x, y: e.y, r: 5, t: 0, life: 0.3 });
         if (e.hp <= 0) killEnemy(s, e);
       }
-    } else if (e.dmg > 0 && h.iframes <= 0 && !gspMeek(e) && !muhMeek(s, e) && !pnkMeek(s, e) && !kchOn(s) && !phoMeek(s, e) && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.lovT > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.panT > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(def.rink && e.state) && !(def.hose && e.state) && !(def.wrap && mumMeek(s, e)) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
+    } else if (e.dmg > 0 && h.iframes <= 0 && !gspMeek(e) && !muhMeek(s, e) && !pnkMeek(s, e) && !kchOn(s) && !phoMeek(s, e) && !(s.cuf && cufWeak(s, e)) && !(e.chinaC > s.t) && !(e.lovT > s.t) && !(e.snzT > 0) && !(e.dwnB > s.t) && !(e.uhvB > s.t) && !(e.sklF > s.t) && !(e.rshB > s.t) && !(e.papT > s.t) && !(e.panT > s.t) && !(e.lshT > s.t) && !(e.gstU > s.t) && !(e.eglT > s.t && s.eagle && !s.eagle.in_) && !(e.rakT > 0) && !(def.whistle && e.state) && !(def.rink && e.state) && !(def.hose && e.state) && !(def.wrap && mumMeek(s, e)) && !(lure && lure.brawl) && !(e.mlkB > s.t && !e.elite && !e.boss) && !(s.hatT > 0 && e.lost) && !(e.fearT > 0) && !(e.luchT > 0) && !(e.downT > 0) && !(e.pitT > 0) && !(def.dive && e.state === 'feed') && e.state !== 'flxup' && !(def.moth && e.litT > 0) && !e.thrall && !(def.jab && e.state === 'fly') && !def.elk && !def.plague && !(def.rank && (e.state === 'rankrun' || e.state === 'rankjam')) && !(def.gaggle && (e.state === 'flee' || e.state === 'rest')) && !(def.knife && (e.state === 'vlkup' || e.state === 'vlkback')) && e.state !== 'ringdown' && !(e.state === 'ringrush' && e.stateT > ENEMIES.shewolf.howl.on + ENEMIES.shewolf.howl.fly * ENEMIES.shewolf.howl.land) && Math.hypot(h.x - e.x, h.y - e.y) < e.r + h.r) {   // a vulture at its meal bites nobody; a moth alight bursts instead; one under the spell bites its own
       const leap = def.prowl && e.state === 'leap';   // Снежный барс: the spring bites harder, and ends where it lands on him
       const run = def.hear && e.state === 'run';   // Слепыш: so does a blind digger's at the run
       const pounce = e.state === 'vlkspring';   // Волкодлак: and a wolf's own
@@ -4371,7 +4374,7 @@ function armsOf(s) {
   return a;
 }
 // a weapon laid aside, or read from a save: what it had in the air is gone
-function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.skl = null; w.pan = null; w.panR = 0; w.oxo = null; w.oxoR = 0; w.rsh = null; w.rshG = null; w.rshT = 0; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
+function restWeapon(s, w) { restat(s, w); w.blades = []; w.beams = []; w.gust = null; w.sweep = null; w.hares = null; w.suns = null; w.needles = null; w.tune = null; w.smokes = null; w.luch = null; w.shades = null; w.snakes = null; w.tops = null; w.figs = null; w.bats = null; w.bow = null; w.arrows = null; w.uhv = null; w.skl = null; w.pap = null; w.pan = null; w.panR = 0; w.oxo = null; w.oxoR = 0; w.rsh = null; w.rshG = null; w.rshT = 0; w.doms = null; w.tips = null; w.echoes = null; w.wells = []; w.balls = null; w.hit = null; w.hx = undefined; w.vines = null; }
 function beltSystem(s, dt) {
   const C = CONFIG.belt, h = s.hero;
   for (const w of s.weapons) if (w.eagerT > 0 && (w.eagerT -= dt) <= 0) { w.eagerT = 0; s.buildVersion++; s.events.push('beltend'); }
@@ -15349,6 +15352,7 @@ function weaponSystem(s, dt0) {
       case 'resheto': rshAct(s, w, ws, dt); break;
       case 'oxo': oxoAct(s, w, ws, dt); break;
       case 'pan': panAct(s, w, ws, dt); break;
+      case 'paper': papAct(s, w, ws, dt); break;
       case 'bow': bowAct(s, w, ws, dt); break;
       case 'vine': vineAct(s, w, ws, dt); break;
       case 'axewhirl': {
@@ -16301,6 +16305,105 @@ function dominoTips(s, w, ws, dt) {
     damageEnemy(s, e, ws.dmg * (ws.share || 0), q.ux, q.uy, ws.kb);
     if (!e.dead) dominoSlip(s, w, ws, e, q.ux, q.uy);
   }
+}
+
+// Чистый лист: w.pap {st 'rest' | 'fold', t s in it, left sheets still to come, a the way he was heading when last seen going (99: not yet), mv s of this fold he was going, trn how far he has turned (signed), set which figures of the three he has (1 a plane, 2 a pinwheel, 4 a crane), big 1: the next sheet is a big one, F the figures: {id, k 0 a plane,
+// 1 a pinwheel, 2 a crane, big, x, y, x0, y0, a its heading, side which way it turns, leg 0 out 1 back, t, c s since the last blow or round, r, d, n folded so far, hit ids}, D the doves: {id, x, y, a, t, n how many more it will strike, d, to whom, hit}, B the boats: {id, x, y, a, t, n aboard, c colour, hit}}.
+// On a foe: e.papT till when it is paper, e.papA where the wind takes it, e.papC which paper, e.papS since when, e.papB the boat it is in (0: none).
+// `see`: with no foe so near it waits; `fold` s to fold a sheet; `turn` rad turned in that time: a crane; `stand`: going for less than such a part of it: a pinwheel. plane: speed `v`, `out` how far, `home` rad a second it turns on its way back, `last` s at most. wheel: stuck `off` from him, where the most of them are; `r` × the wing its reach, `life` s, every `step` s it hews × `part`, and `gust` shoves the dolls within `far`.
+// crane: from `r0` to `r1` off him in `life` s, `turns` round, × `part`, the same foe again after `again` s. big: `wide` and `hard` ×. `boss`, `elite`: × the blow; `kb`, a doll × `light`; `drift` its pace. dove: `v`, `reach`, `part` of the blow, `most` in the air, `idle` s with nobody about. boat: `v`, `life` s, `r`, `gap` between two, `part` of the blow, `seats`, `sink` its last blow, `sinkR`
+const PAP = { see: 130, fold: 0.6, turn: 1.05, stand: 0.5, plane: { v: 225, out: 118, home: 7.5, last: 3 }, wheel: { off: 18, r: 2.5, life: 2.4, step: 0.4, part: 0.5, gust: 90, far: 70 }, crane: { r0: 24, r1: 64, life: 2.2, turns: 2.5, part: 0.85, again: 0.7 }, big: { wide: 2, hard: 5 }, boss: 2, elite: 1.3, kb: 70, light: 2, drift: 20,
+  dove: { v: 190, reach: 95, part: 0.3, most: 10, idle: 0.5 }, boat: { v: 125, life: 1.25, r: 12, gap: 26, part: 0.5, seats: 3, sink: 1.1, sinkR: 34 } };
+const papForm = P => P.mv < P.t * PAP.stand ? 1 : Math.abs(P.trn) >= PAP.turn ? 2 : 0;   // what the sheet is going to be, as he goes now
+const papWrap = a => a > Math.PI ? a - Math.PI * 2 : a < -Math.PI ? a + Math.PI * 2 : a;
+function papAim(s, half, far) {   // the heading that meets the most of them (99: nobody in sight)
+  const h = s.hero, all = []; forEnemiesNear(s, h.x, h.y, far, e => { if (panFair(e) && inSight(s, e)) all.push(e); }); if (!all.length) return 99;
+  const step = Math.max(1, Math.ceil(all.length / 24)); let best = -1, a = 0;
+  for (let i = 0; i < all.length; i += step) {
+    const b = Math.atan2(all[i].y - h.y, all[i].x - h.x), ux = Math.cos(b), uy = Math.sin(b); let n = 0;
+    for (const o of all) { const dx = o.x - h.x, dy = o.y - h.y, along = dx * ux + dy * uy; if (along > 0 && Math.abs(dx * uy - dy * ux) < half + o.r * 0.5) n += (o.boss ? 4 : o.elite ? 2 : 1) * (o.papT > s.t ? 0.5 : 1) * (1 - along / (far * 2.5)); }
+    if (n > best) { best = n; a = b; }
+  }
+  return a;
+}
+function papFold(s, e, ws) {   // folded up: a doll
+  if (e.boss) return 0; const on = e.papT > s.t, t = ws.hold * s.stats.dur * (e.elite ? 0.5 : 1);
+  if (!on) { s.papFolded++; e.papS = s.t; e.papC = (s.papFolded + e.id) % 3; e.papA = Math.atan2(e.y - s.hero.y, e.x - s.hero.x) + (s.rng() - 0.5) * 1.8; e.papB = 0; }
+  e.papT = Math.max(e.papT || 0, s.t + t); return on ? 0 : 1;
+}
+function papBlow(s, w, ws, e, dmg, ux, uy, kb, doves, peck) {   // folds it (a dove's peck does not) and strikes it; one that falls is a dove (1: it was not paper yet)
+  const P = w.pap, was = e.papT > s.t, n = peck ? 0 : papFold(s, e, ws), x = e.x, y = e.y; s.papHits++;
+  damageEnemy(s, e, dmg * (e.boss ? PAP.boss : e.elite ? PAP.elite : 1), ux, uy, e.boss ? 0 : kb * (e.elite ? 0.35 : was ? PAP.light : 1));
+  if (e.dead && !e.boss && doves > 0 && P.D.length < PAP.dove.most) { s.papDoves++; P.D.push({ id: ++s.papSeq, x, y, a: Math.atan2(uy, ux), t: 0, n: doves, d: ws.dmg * PAP.dove.part, to: 0, hit: [e.id] }); s.events.push('papdove' + s.papSeq % 3); }
+  return n;
+}
+function papAll(s, x, y, r, hit) {   // everybody within r whom it has not met yet
+  const all = []; forEnemiesNear(s, x, y, r + 14, e => { if (panFair(e) && Math.hypot(e.x - x, e.y - y) < r + e.r * 0.6 && !(hit && hit.includes(e.id))) all.push(e); }); return all;
+}
+function papLaunch(s, w, ws, P) {   // folded: off it goes
+  const h = s.hero, k = papForm(P), big = P.big, C = [PAP.plane, PAP.wheel, PAP.crane][k], r = ws.wide * s.stats.area * (big ? PAP.big.wide : 1), d = ws.dmg * (big ? PAP.big.hard : 1), to = papAim(s, r, 150), a = k === 0 && to !== 99 ? to : Math.atan2(h.dirY, h.dirX);
+  const o = k === 1 ? C.off : 0, b0 = to !== 99 ? to : a, x = h.x + Math.cos(b0) * o, y = h.y + Math.sin(b0) * o;
+  P.F.push({ id: ++s.papSeq, k, big, x, y, x0: x, y0: y, a, side: P.trn < 0 ? -1 : 1, leg: 0, t: 0, c: 0, r: k === 1 ? r * C.r : r, d: k === 0 ? d : d * C.part, n: 0, hit: [] });
+  s.papN++; if (k === 0) s.papPlanes++; else if (k === 1) s.papWheels++; else s.papCranes++; P.big = 0; s.events.push(['papplane', 'papwheel', 'papcrane'][k]);
+  P.set |= 1 << k; if (P.set === 7) { P.set = 0; P.big = 1; s.papSets++; s.events.push('papset'); addFx(s, { type: 'papset', x: h.x, y: h.y, t: 0, life: 0.9 }); }
+  if (ws.boats > 0) {   // the fleet
+    const b = to !== 99 ? papAim(s, PAP.boat.gap, 160) : a, ux = Math.cos(b), uy = Math.sin(b);
+    for (let i = 0; i < ws.boats; i++) { const o = i - (ws.boats - 1) / 2; P.B.push({ id: ++s.papSeq, x: h.x - uy * o * PAP.boat.gap - ux * Math.abs(o) * 12, y: h.y + ux * o * PAP.boat.gap - uy * Math.abs(o) * 12, a: b, t: 0, n: 0, c: i % 3, hit: [] }); s.papBoats++; }
+    s.events.push('papfleet');
+  }
+}
+function papFly(s, w, ws, P, F, dt) {   // one of the figures: true while it lasts
+  const h = s.hero; F.t += dt;
+  if (F.k === 1) {   // a pinwheel
+    const C = PAP.wheel; F.c += dt; if (F.c >= C.step) {
+      F.c -= C.step; for (const e of papAll(s, F.x, F.y, F.r, null)) { const dx = e.x - F.x, dy = e.y - F.y, d = Math.hypot(dx, dy) || 1; F.n += papBlow(s, w, ws, e, F.d, dx / d, dy / d, 24, ws.doves); }
+      for (const e of papAll(s, F.x, F.y, C.far * (F.big ? 1.4 : 1), null)) if (e.papT > s.t && !e.elite) { const dx = e.x - F.x, dy = e.y - F.y, d = Math.hypot(dx, dy) || 1; e.kbx += dx / d * C.gust; e.kby += dy / d * C.gust; }
+    }
+    return F.t < C.life;
+  }
+  let ux, uy;
+  if (F.k === 0) {   // a plane: out, round and home
+    const C = PAP.plane; if (F.leg) { const da = papWrap(Math.atan2(h.y - F.y, h.x - F.x) - F.a), m = C.home * dt; F.a = papWrap(F.a + (Math.abs(da) > 2.3 ? F.side * m : Math.max(-m, Math.min(m, da)))); }
+    ux = Math.cos(F.a); uy = Math.sin(F.a); F.x += ux * C.v * dt; F.y += uy * C.v * dt; if (!F.leg && Math.hypot(F.x - F.x0, F.y - F.y0) > C.out) { F.leg = 1; F.hit = []; s.events.push('paploop'); }
+  } else {   // a crane: round him
+    const C = PAP.crane, q = Math.min(1, F.t / C.life), R = C.r0 + (C.r1 - C.r0) * q, b = F.a + F.side * q * C.turns * Math.PI * 2; F.c += dt; if (F.c >= C.again) { F.c -= C.again; F.hit = []; }
+    F.x = h.x + Math.cos(b) * R; F.y = h.y + Math.sin(b) * R; ux = -Math.sin(b) * F.side; uy = Math.cos(b) * F.side;
+  }
+  for (const e of papAll(s, F.x, F.y, F.r, F.hit)) { F.hit.push(e.id); F.n += papBlow(s, w, ws, e, F.d, ux, uy, PAP.kb, ws.doves); }
+  return F.k === 0 ? F.t < PAP.plane.last && !(F.leg && Math.hypot(h.x - F.x, h.y - F.y) < 13) : F.t < PAP.crane.life;
+}
+function papDove(s, w, ws, P, D, dt) {   // who fell flies at the next: true while it lasts
+  const C = PAP.dove; D.t += dt; let to = D.to ? s.enemies.find(e => e.id === D.to && !e.dead && !e.under) : null;
+  if (!to) { let bd = C.reach; D.to = 0; forEnemiesNear(s, D.x, D.y, C.reach, e => { if (!panFair(e) || D.hit.includes(e.id)) return; const d = Math.hypot(e.x - D.x, e.y - D.y); if (d < bd) { bd = d; to = e; } }); if (to) D.to = to.id; }
+  if (!to) { D.x += Math.cos(D.a) * C.v * 0.3 * dt; D.y += Math.sin(D.a) * C.v * 0.3 * dt; return D.t < C.idle; }
+  const dx = to.x - D.x, dy = to.y - D.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, v = C.v * Math.min(1, 0.35 + D.t * 3); D.a = Math.atan2(uy, ux); D.x += ux * Math.min(d, v * dt); D.y += uy * Math.min(d, v * dt);
+  if (d > to.r + 4) return true;
+  D.hit.push(to.id); D.to = 0; D.t = 0; D.n--; s.papPecks++; papBlow(s, w, ws, to, D.d, ux, uy, 30, D.n, true); s.events.push('pappeck' + D.id % 2); return D.n > 0;
+}
+function papBoat(s, w, ws, P, B, dt) {   // true while it floats
+  const C = PAP.boat, ux = Math.cos(B.a), uy = Math.sin(B.a); B.t += dt; B.x += ux * C.v * dt; B.y += uy * C.v * dt; const r = C.r * s.stats.area;
+  for (const e of papAll(s, B.x, B.y, r, B.hit)) { B.hit.push(e.id); papBlow(s, w, ws, e, ws.dmg * C.part, ux, uy, 40, ws.doves); if (!e.dead && !e.elite && !e.boss && B.n < C.seats) { B.n++; s.papAboard++; e.papB = B.id; e.papT = Math.max(e.papT, s.t + C.life - B.t + 0.1); } }
+  if (B.t < C.life) return true;
+  for (const e of papAll(s, B.x, B.y, C.sinkR * s.stats.area, null)) { const dx = e.x - B.x, dy = e.y - B.y, d = Math.hypot(dx, dy) || 1; if (e.papB === B.id) e.papB = 0; papBlow(s, w, ws, e, ws.dmg * C.sink, dx / d, dy / d, 60, ws.doves); }   // soaked through, and down
+  addFx(s, { type: 'papsink', x: B.x, y: B.y, r: C.sinkR * s.stats.area, k: B.c, t: 0, life: 0.7 }); s.events.push('papsink'); return false;
+}
+function papWalk(s, e) {   // a paper doll goes where the wind blows, or sits in its boat
+  if (e.papB) { for (const w of s.weapons) if (w.pap) for (const B of w.pap.B) if (B.id === e.papB) return [Math.cos(B.a) * PAP.boat.v + (B.x - e.x) * 7, Math.sin(B.a) * PAP.boat.v + (B.y - e.y) * 7]; e.papB = 0; }
+  const a = e.papA + Math.sin(s.t * 2.2 + (e.phase || e.id)) * 0.9; e.cdx = Math.cos(a); e.cdy = Math.sin(a); return e.elite ? [0, 0] : [e.cdx * PAP.drift, e.cdy * PAP.drift];
+}
+function papAct(s, w, ws, dt) {
+  const h = s.hero, k0 = s.kills, P = w.pap || (w.pap = { st: 'rest', t: 0, left: 0, a: 99, mv: 0, trn: 0, set: 0, big: 0, F: [], D: [], B: [] }), gone = [];
+  for (const F of P.F) if (!papFly(s, w, ws, P, F, dt)) gone.push(F.id); if (gone.length) { for (const F of P.F) if (gone.includes(F.id)) s.papBest = Math.max(s.papBest, F.n); P.F = P.F.filter(F => !gone.includes(F.id)); }
+  if (P.B.length) { const L = P.B; P.B = L.filter(B => papBoat(s, w, ws, P, B, dt)); }
+  if (P.D.length) { const L = P.D.slice(), out = []; for (const D of L) if (!papDove(s, w, ws, P, D, dt)) out.push(D.id); if (out.length) P.D = P.D.filter(D => !out.includes(D.id)); }
+  if (P.st === 'rest') {
+    if ((w.cd -= dt) <= 0) { if (panOff(s) || !nearestTo(s, h.x, h.y, PAP.see, null, true)) w.cd = 0.15; else { P.st = 'fold'; P.t = P.mv = P.trn = 0; P.a = 99; P.left = Math.max(1, ws.count); s.events.push('papopen'); } }
+  } else if (!panOff(s)) {
+    const t0 = P.t; P.t += dt; if (h.moving) { const a = Math.atan2(h.dirY, h.dirX); P.mv += dt; if (P.a !== 99) P.trn += papWrap(a - P.a); P.a = a; }
+    for (let i = 1; i < 3; i++) if (t0 < PAP.fold * i / 3 && P.t >= PAP.fold * i / 3) s.events.push('papcrease' + (i - 1));
+    if (P.t >= PAP.fold) { papLaunch(s, w, ws, P); P.left--; P.t = P.mv = P.trn = 0; P.a = 99; if (P.left <= 0) { P.st = 'rest'; w.cd = ws.cd * s.stats.cd; } }
+  }
+  s.papKills += s.kills - k0;
 }
 
 // Сковорода: w.pan {id of this stack, st 'rest' | 'fry' (it heats) | 'gap' | 'up' (a pancake is in the air), t s in that, left how many are still to toss, of how many there were, got how many of them he has caught, x0, y0 from where, x, y where the one in the air comes down, sp its spin, L the lumps: {id, x0, y0, x, y from
@@ -25420,6 +25523,7 @@ function loadRun(json) {
   s.waves = s.waves || []; s.yokeAtA = s.yokeAtA ?? -1e9; s.yokeAtB = s.yokeAtB ?? -1e9; for (const k of ['yokeA', 'yokeB', 'yokeTurn', 'yokeCd', 'yokeDrinkT', 'yokeN', 'yokeHits', 'yokeKills', 'yokeBest', 'yokeDrinks', 'yokeHeal']) s[k] = s[k] || 0;   // and before Коромысло (C303)
   s.quilts = s.quilts || []; for (const k of ['quiltT', 'scraps', 'quiltN', 'quiltScraps', 'quiltCovered', 'quiltFelled', 'quiltBest']) s[k] = s[k] || 0;   // and before Лоскутница (C302)
   s.glasses = s.glasses || []; if (s.glassT === undefined) s.glassT = 1; for (const k of ['glassN', 'glassEchoes', 'glassHits', 'glassKills', 'glassBroke']) s[k] = s[k] || 0;   // and before Зеркальщица (C293)
+  for (const k of ['papN', 'papSeq', 'papPlanes', 'papWheels', 'papCranes', 'papSets', 'papFolded', 'papHits', 'papKills', 'papDoves', 'papPecks', 'papBoats', 'papAboard', 'papBest']) s[k] = s[k] || 0;   // before Чистый лист (C419)
   for (const k of ['panN', 'panSeq', 'panUp', 'panGot', 'panMiss', 'panFull', 'panHits', 'panKnock', 'panSlapped', 'panBlind', 'panBurnt', 'panKills', 'panAte', 'panSuns', 'panMost', 'panBest']) s[k] = s[k] || 0;   // before Сковорода (C409)
   for (const k of ['oxoN', 'oxoSeq', 'oxoX', 'oxoO', 'oxoFell', 'oxoHits', 'oxoTrod', 'oxoDust', 'oxoLined', 'oxoHeld', 'oxoKills', 'oxoWins', 'oxoTwice', 'oxoTies', 'oxoLost', 'oxoBest']) s[k] = s[k] || 0;   // before Крестики-нолики (C400)
   for (const k of ['rshN', 'rshSeq', 'rshTook', 'rshOut', 'rshShakes', 'rshOwn', 'rshHits', 'rshKills', 'rshTossed', 'rshClean', 'rshBest', 'rshGems', 'rshWon', 'rshFed', 'rshBlind']) s[k] = s[k] || 0; s.rshW = s.rshW || [];   // before Решето (C391)
@@ -25560,7 +25664,7 @@ function runStats(s, meta) {
   return { t: s.t, kills: s.kills, level: s.level, gold: s.gold, bossKills: s.bossKills, evolutions: s.evolutions,
     cleanT: s.firstHurt === null ? s.t : s.firstHurt, won: s.won ? 1 : 0, night: s.endless ? s.t : 0, wonPass: s.won && s.mapId === 'pass' ? 1 : 0, wonAsh: s.won && s.mapId === 'ash' ? 1 : 0, wonMarsh: s.won && s.mapId === 'marsh' ? 1 : 0, wonRuins: s.won && s.mapId === 'ruins' ? 1 : 0, wonMines: s.won && s.mapId === 'mines' ? 1 : 0, wonDunes: s.won && s.mapId === 'dunes' ? 1 : 0, wonField: s.won && s.mapId === 'field' ? 1 : 0,
     wonTrials: s.won ? (s.challenges || []).length : 0, wonPnk: s.won && (s.challenges || []).includes('pnk') ? 1 : 0, wonWrm: s.won && (s.challenges || []).includes('wrm') ? 1 : 0, wonKnt: s.won && (s.challenges || []).includes('knt') ? 1 : 0, wonCuf: s.won && (s.challenges || []).includes('cuf') ? 1 : 0, wonHedge: s.won && (s.challenges || []).includes('hedge') ? 1 : 0, wonVault: s.won && (s.challenges || []).includes('vault') ? 1 : 0, wonSpud: s.won && (s.challenges || []).includes('spud') ? 1 : 0, wonChasm: s.won && (s.challenges || []).includes('chasm') ? 1 : 0, wonGrief: s.won && (s.challenges || []).includes('grief') ? 1 : 0, wonDark: s.won && (s.challenges || []).includes('dark') ? 1 : 0, wonFate: s.won && (s.challenges || []).includes('fate') ? 1 : 0, wonRestless: s.won && (s.challenges || []).includes('restless') ? 1 : 0, wonStare: s.won && (s.challenges || []).includes('stare') ? 1 : 0, wonBelt: s.won && (s.challenges || []).includes('belt') ? 1 : 0, wonGiant: s.won && (s.challenges || []).includes('giant') ? 1 : 0, wonOdd: s.won && (s.challenges || []).includes('odd') ? 1 : 0, wonApart: s.won && (s.challenges || []).includes('apart') ? 1 : 0, wonSnares: s.won && (s.challenges || []).includes('snares') ? 1 : 0, wonPouch: s.won && (s.challenges || []).includes('pouch') ? 1 : 0, wonScars: s.won && (s.challenges || []).includes('scars') ? 1 : 0, wonShy: s.won && (s.challenges || []).includes('shy') ? 1 : 0, wonClosing: s.won && (s.challenges || []).includes('closing') ? 1 : 0, wonMoon: s.won && (s.challenges || []).includes('moon') ? 1 : 0, wonSeasoned: s.won && (s.challenges || []).includes('seasoned') ? 1 : 0, wonLone: s.won && (s.challenges || []).includes('lone') ? 1 : 0, wonPowder: s.won && (s.challenges || []).includes('powder') ? 1 : 0, wonMelt: s.won && (s.challenges || []).includes('melt') ? 1 : 0, wonIce: s.won && (s.challenges || []).includes('ice') ? 1 : 0, wonHeels: s.won && (s.challenges || []).includes('heels') ? 1 : 0, wonHunger: s.won && (s.challenges || []).includes('hunger') ? 1 : 0, beasts: beastsKnown(meta, s).length, witnessed: witnessed(meta), evoKinds: evolutionsKnown(meta, s).length,
-    phoBest: s.phoBest || 0, rodBest: s.rodBest || 0, seaBest: s.seaBest || 0, uzdBest: s.uzdBest || 0, zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, panBest: s.panBest || 0, oxoBest: s.oxoBest || 0, rshClean: s.rshClean || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, rubBest: s.rubBest || 0, dsyKinds: s.dsyKinds || 0, slmBest: s.slmBest || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, kosBest: s.kosBest || 0, emlBest: s.emlBest || 0, muhBest: s.muhBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, trlBest: s.trlBest || 0, kchSuns: s.kchSuns || 0, krvFull: s.krvFull || 0, sphRight: s.sphRight || 0, hosBest: s.hosBest || 0, mumBared: s.mumBared || 0, ermBest: s.ermBest || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
+    phoBest: s.phoBest || 0, rodBest: s.rodBest || 0, seaBest: s.seaBest || 0, uzdBest: s.uzdBest || 0, zhmWon: s.zhmWon || 0, molAll: s.molAll || 0, papSets: s.papSets || 0, panBest: s.panBest || 0, oxoBest: s.oxoBest || 0, rshClean: s.rshClean || 0, sklFull: s.sklFull || 0, uhvFull: s.uhvFull || 0, rubBest: s.rubBest || 0, dsyKinds: s.dsyKinds || 0, slmBest: s.slmBest || 0, eglBest: s.eglBest || 0, gstBest: s.gstBest || 0, dwnBest: s.dwnBest || 0, crnBest: s.crnBest || 0, snzBest: s.snzBest || 0, kasBest: s.kasBest || 0, mlkBest: s.mlkBest || 0, dvoBest: s.dvoBest || 0, btrBest: s.btrBest || 0, kosBest: s.kosBest || 0, emlBest: s.emlBest || 0, muhBest: s.muhBest || 0, sauBest: s.sauBest || 0, swnBest: s.swnBest || 0, krsBest: s.krsBest || 0, jstWon: s.jstWon || 0, trlBest: s.trlBest || 0, kchSuns: s.kchSuns || 0, krvFull: s.krvFull || 0, sphRight: s.sphRight || 0, hosBest: s.hosBest || 0, mumBared: s.mumBared || 0, ermBest: s.ermBest || 0, rakShoved: s.rakShoved || 0, lodVain: s.lodVain || 0, lacCut: s.lacCut || 0, anvDone: s.anvDone || 0, castleBest: s.castleBest || 0, jinRubs: s.jinRubs || 0, flxDone: s.flxDone || 0, vlkBest: s.vlkBest || 0, mimeBroke: s.mimeBroke || 0, stoveFull: s.stoveFull || 0, gateBest: s.gateBest || 0, organFull: s.organFull || 0, hutSat: s.hutSat || 0, gooseBest: s.gooseBest || 0, rugRides: s.rugRides || 0, mortarBest: s.mortarBest || 0, fernBest: s.fernBest || 0, yawnBest: s.yawnBest || 0, leagueBest: s.leagueBest || 0, clothBest: s.clothBest || 0, turBest: s.turBest || 0, seineBest: s.seineBest || 0, swordBest: s.swordBest || 0, salBest: s.salBest || 0, salBirds: s.salBirds || 0, traderBuys: s.traderBuys || 0, shards: s.shards || 0, heroesWon: heroesWon(meta, s), magpies: ((meta && meta.beasts && meta.beasts.magpie) || 0) + ((s.killsBy && s.killsBy.magpie) || 0), vows: s.vowsKept || 0, rainsDry: s.rainsDry || 0, herdBest: s.herdBest || 0, thunderBest: Math.max(s.thunderBest || 0, s.thunder && s.thunder.out < 0 ? s.thunder.kills : 0), caveBest: s.caveBest || 0, helmBest: s.helmBest || 0, gasBest: s.gasBest || 0, veinDone: s.veinDone || 0, funnelBest: s.funnelBest || 0, fairies: s.fairyDone || 0, wispChains: s.wispChains || 0, dewBlooms: s.dewBlooms || 0, samTeas: s.samTeas || 0, sawBest: s.sawBest || 0, drakeHatched: s.drakeHatched || 0, smanBig: s.smanBig || 0, bkhRich: s.bkhRich || 0, murkBest: Math.max(s.murkBest || 0, s.murk ? s.murk.most : 0), watchHeld: s.watchHeld || 0, sailBest: Math.max(s.sailBest || 0, s.sail && s.sail.ride ? s.sail.rams : 0), alarmBest: Math.max(s.alarmBest || 0, s.alarmOn ? s.alarmEv || 0 : 0), tidesDry: s.tidesDry || 0, avalDry: s.avalDry || 0, windBest: Math.max(s.windBest || 0, s.windOn ? s.windEv || 0 : 0), eliteKinds: (s.eliteKinds || []).length,
     streak: s.daily && meta && meta.daily && meta.daily.last === s.daily ? meta.daily.streak : 0,
     shook: s.ticksShook || 0, chainsClean: s.chainsClean || 0, songsMissed: s.songsMissed || 0, dodges: s.dodges || 0, blown: s.blown || 0, unpricked: s.mapId === 'forest' && !(s.hurtBy && s.hurtBy.hedgehog > 0) ? s.t : 0, untouched: s.mapId === 'dunes' && !(s.diveHits > 0) ? s.t : 0, quiet: s.mapId === 'ruins' && !(s.horns > 0) ? s.t : 0 };
 }
