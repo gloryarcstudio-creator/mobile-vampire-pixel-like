@@ -153,6 +153,8 @@ namespace Twilight.Core
             if (double.IsNaN(s.smanT)) s.smanT = MAPS[s.mapId].snowman ? s.t + 30 : 1e9;   // and before the snowman (C297)
             s.smanBalls = s.smanBalls ?? new List<SmanBall>();
             if (double.IsNaN(s.smanN)) { s.smanN = 0; s.smanRolled = 0; s.smanUp = 0; s.smanBig = 0; s.smanLost = 0; s.smanShots = 0; s.smanYeti = 0; s.smanNudge = 0; s.smanThrows = 0; s.smanHits = 0; s.smanKills = 0; s.smanSpoilt = 0; s.smanBest = 0; }
+            if (double.IsNaN(s.kchT)) s.kchT = MAPS[s.mapId].swing ? s.t + 30 : 1e9;   // before Качели (C414)
+            if (double.IsNaN(s.kchN)) { s.kchReel = 0; s.kchN = 0; s.kchRides = 0; s.kchGood = 0; s.kchMiss = 0; s.kchBad = 0; s.kchSuns = 0; s.kchLeaps = 0; s.kchFell = 0; s.kchHits = 0; s.kchKills = 0; s.kchBest = 0; s.kchFlung = 0; s.kchIdle = 0; s.kchEased = 0; s.kchTop = 0; }
             if (double.IsNaN(s.krvT)) s.krvT = MAPS[s.mapId].karavay ? s.t + 30 : 1e9;   // before Каравай (C405)
             if (double.IsNaN(s.krvN)) { s.krvN = 0; s.krvSongs = 0; s.krvLines = 0; s.krvSour = 0; s.krvFull = 0; s.krvHits = 0; s.krvKills = 0; s.krvBest = 0; s.krvFlung = 0; s.krvOff = 0; s.krvCold = 0; s.krvShy = 0; s.krvGems = 0; s.krvMend = 0; s.krvShots = 0; }
             if (double.IsNaN(s.trlT)) s.trlT = MAPS[s.mapId].trolley ? s.t + 30 : 1e9;   // before Вагонетки (C396)

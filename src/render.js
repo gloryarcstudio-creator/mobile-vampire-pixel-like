@@ -4879,6 +4879,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
   function lassoLift(a) {
     const L = a.lasso;
     if (L.ph === 'knt') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Кто кого перетянет»: running to the rope
+    if (L.ph === 'kch') return Math.round(L.h * PPU);   // Качели: a hop on to the plank
     if (L.ph === 'pnk') return L.k === 2 ? 10 + (L.t < 0.15 ? Math.round((0.15 - L.t) * 60) : Math.round(Math.abs(Math.sin(L.t * 12 + a.phase)) * 2)) : Math.round(Math.abs(Math.sin(L.t * 11 + L.i)) * 5);   // «Займи пенёк»: on the stump, laughing; else hopping round
     if (L.ph === 'krv') return L.k === 1 ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // Каравай: running to take hands
     if (L.ph === 'vlt') return L.k === 1 && L.t < L.air ? Math.round(Math.abs(Math.sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
@@ -4929,7 +4930,7 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     const h = s.hero, hx = X(h.x) + (h.facing || 1) * 5, hy = Y(h.y) + 1 - heroUp(s);
     for (const e of s.enemies) {
       const L = e.lasso;
-      if (!L || e.dead || L.ph === 'pnk' || L.ph === 'krv' || L.ph === 'rod' || L.ph === 'div' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
+      if (!L || e.dead || L.ph === 'kch' || L.ph === 'pnk' || L.ph === 'krv' || L.ph === 'rod' || L.ph === 'div' || L.ph === 'scp' || L.ph === 'scr' || L.ph === 'zhm' || L.ph === 'uzd' || L.ph === 'gst' || L.ph === 'gstc' || L.ph === 'dvo' || L.ph === 'dvofly' || L.ph === 'butt' || L.ph === 'kol' || L.ph === 'mol' || L.ph === 'skp' || L.ph === 'krs' || L.ph === 'lac' || L.ph === 'mit' || L.ph === 'mitfly' || L.ph === 'thb' || L.ph === 'vlt' || L.ph === 'knt' || L.ph === 'mlk' || L.ph === 'mlkfly' || L.ph === 'uhv' || L.ph === 'uhvfly' || L.ph === 'uhvin' || L.ph === 'skl' || L.ph === 'rsh' || L.ph === 'rshfly') continue;
       const es = SP[ENEMIES[e.type].sprite][0], ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Math.round(es.h * 0.2);
       if (L.ph === 'pull') {
         const k = Math.min(1, L.t / L.pull), tx = hx + (ex - hx) * k, ty = hy + (ey - 3 - hy) * k;
@@ -12630,6 +12631,84 @@ for (const o of S0.man ? [-5, 4] : [0]) { const u = hx + o, m = flip ? -2 : 0; l
     }
   }
   const MNT_FOOT = ['.111.', '11111', '11111', '1111.', '.111.', '.....', '.111.', '.111.'];
+  // Качели (kchSystem in core.js). `kchGround`: the trodden grass, the ring that calls him, the wake of the plank; `kchDraw`: the far trestle with the beam and the far ropes, the plank, the near ropes and trestle (three actors, so that he swings between them); `kchHero`, `kchFoe`: who
+  // stands on the plank leans with it; `kchAir`: which way to lean now, how high it goes yet, the word for the last flight; `kchFx`: dust, the wave of a landing, leaves shaken off the trees
+  const KCH_PIV = 58, KCH_D = 7, KCH_LEAF = ['#ffd23c', '#ff8a2a', '#7cc850', '#e84a2a'];   // px: how high the beam is, half the way from one trestle to the other
+  const kchUp = S => S.st === 'up' ? Math.min(1, S.t / CONFIG.swing.rise) : S.st === 'gone' ? Math.min(1, Math.max(0, 1 - S.t / CONFIG.swing.gone) * 2) : 1;
+  const kchGo = S => S.st === 'sun' ? 1 : S.st === 'ride' ? Math.abs(Math.cos(S.ph)) * Math.min(1, S.A) : 0;   // how fast it flies
+  function kchGround(s, X, Y) {
+    const S = s.kch, C = CONFIG.swing, x = Math.round(X(S.x)), y = Math.round(Y(S.y)), u = kchUp(S);
+    l.globalAlpha = 0.3 * u; pxEllipse(l, x, y, 34, 9, '#6a4a28'); l.globalAlpha = 0.35 * u; pxEllipse(l, x, y, 20, 5, '#3c2a18'); l.globalAlpha = 1;
+    if (S.st === 'wait') { const p = (s.t * 0.8) % 1, r = (C.near + 9 * p) * PPU; l.globalAlpha = 1 - p; l.fillStyle = '#ffe27a'; for (let i = 0; i < 20; i++) { const b = i / 20 * Math.PI * 2 + s.t * 0.5; l.fillRect(Math.round(x + Math.cos(b) * r) - 1, Math.round(y + Math.sin(b) * r * 0.8) - 1, 3, 3); } l.globalAlpha = 1; }
+    if (S.st === 'sun') {   // rays go round behind it
+      const py = y - KCH_PIV, q = Math.min(1, S.t / 0.25); for (let i = 0; i < 14; i++) { const b = i / 14 * Math.PI * 2 + s.t * 1.6, c = Math.cos(b), d = Math.sin(b); l.globalAlpha = q * (i % 2 ? 0.55 : 0.8); l.fillStyle = i % 2 ? '#ffb02e' : '#ffe27a'; for (let j = 0; j < 7; j++) { const g = 5 - (j >> 1); l.fillRect(Math.round(x + c * (22 + j * 7)) - (g >> 1), Math.round(py + d * (22 + j * 7)) - (g >> 1), g, g); } } l.globalAlpha = 1;
+    }
+  }
+  function kchRopes(S, x, py, oy) {
+    const ca = Math.cos(S.a), sa = Math.sin(S.a);
+    for (const e of [-16, 16]) { const u = x + e * ca + 48 * sa, v = py + oy - e * sa + 48 * ca; for (const [w, c] of [[3, '#4a3018'], [1, '#e8c88a']]) { l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.moveTo(x, py + oy); l.lineTo(u, v); l.stroke(); } }
+    l.lineWidth = 1;
+  }
+  function kchDraw(s, a, X, Y) {
+    const S = a.kchS, u = kchUp(S), up = S.st === 'up', x = Math.round(X(S.x)), y = Math.round(Y(S.y)) - (up ? Math.round((1 - u) * (1 - u) * 46) : 0), py = y - KCH_PIV, f = Math.floor(s.t * 5) % 2; if (u <= 0) return;
+    l.globalAlpha = up ? Math.min(1, u * 2.5) : u;
+    if (a.p === 0) {
+      spr('kchframe', f, x, y - KCH_D - 37, true);
+      l.fillStyle = '#3a2412'; l.fillRect(x - 4, py - KCH_D - 2, 8, KCH_D * 2 + 4); l.fillStyle = '#b07a44'; l.fillRect(x - 3, py - KCH_D - 1, 6, KCH_D * 2 + 2); l.fillStyle = '#e0b070'; l.fillRect(x - 2, py - KCH_D - 1, 2, KCH_D * 2 + 2);
+      kchRopes(S, x, py, -4);
+    } else if (a.p === 1) {
+      const K = SP.kchplank[0], go = kchGo(S); if (go > 0.3) for (let i = 3; i > 0; i--) { l.save(); l.translate(x, py); l.rotate(-(S.a - S.dir * i * 0.13 * go)); l.globalAlpha = 0.34 - i * 0.08; l.drawImage(K.n, -(K.w >> 1), 54 - (K.h >> 1)); l.restore(); }   // where it was a moment ago
+      l.globalAlpha = up ? Math.min(1, u * 2.5) : u; l.save(); l.translate(x, py); l.rotate(-S.a); l.drawImage(K.n, -(K.w >> 1), 54 - (K.h >> 1)); l.restore();
+    } else { kchRopes(S, x, py, 4); const h = s.hero, near = kchOn(s) || Math.abs(h.x - S.x) < 24 && h.y < S.y && S.y - h.y < 40; l.globalAlpha = (up ? Math.min(1, u * 2.5) : u) * (near ? 0.8 : 1); spr('kchframe', 2 + f, x, y + KCH_D - 37, false); spr('kchbar', 0, x, py + KCH_D, false); }
+    l.globalAlpha = 1;
+  }
+  function kchHero(s, X, Y) {
+    const S = s.kch, h = s.hero, x = Math.round(X(S.x)), py = Math.round(Y(S.y)) - KCH_PIV, fly = S.st === 'fly', im = SP[heroSprite(s)][fly ? 3 : S.st === 'sun' || S.A > 0.9 ? 1 : 0], left = (fly || S.st === 'sun' ? S.dir : h.facing) < 0, pic = h.hurt > 0 ? left ? im.wf : im.wn : left ? im.f : im.n;
+    l.save();
+    if (fly) { const u = Math.min(1, S.t / CONFIG.swing.air); l.translate(Math.round(X(h.x)), Math.round(Y(h.y) - S.z * PPU)); l.rotate(S.sun ? S.dir * Math.round(u * 12) / 12 * Math.PI * 2 : S.dir * (0.5 - u) * 0.6); l.drawImage(pic, -(im.w >> 1), -(im.h >> 1)); l.restore(); return; }
+    const ln = S.st === 'sun' ? 0 : S.dir * 0.26 * (Math.min(1, S.on * 8) - Math.min(1, S.off * 8));
+    l.translate(x, py); l.rotate(-S.a); l.translate(0, 51); l.rotate(ln); l.drawImage(pic, -(im.w >> 1), -im.h + 3); l.restore();
+  }
+  function kchFoe(s, a, sx, sy, sz, ice) {
+    const S = s.kch, L = a.lasso; if (!S) return;
+    const left = a.face < 0, [fs, im] = vltPic(a, ice, left), foot = Math.round(sy + sz.h / 2 - 1);
+    l.save();
+    if (L.k === 1) { l.translate(Math.round(sx), Math.round(foot - 5 - L.h * PPU)); l.rotate(-S.a); l.drawImage(im, -Math.floor(fs.w / 2), -fs.h + 2); }
+    else { const p = Math.min(1, L.t / CONFIG.swing.toss); pxEllipse(l, Math.round(sx), foot, Math.max(3, Math.round(fs.w * 0.3)), 2, 'rgba(10,6,20,0.45)'); l.translate(Math.round(sx), Math.round(foot - 5 - L.h * PPU - fs.h / 2)); l.rotate(Math.round(p * 12) / 12 * Math.PI * 2 * (L.x1 > L.x0 ? 1 : -1)); l.drawImage(im, -Math.floor(fs.w / 2), -Math.floor(fs.h / 2)); }
+    l.restore();
+  }
+  function kchAir(s, X, Y) {
+    const S = s.kch, C = CONFIG.swing, h = s.hero;
+    for (const f of s.fx) if (f.type === 'kchland' || f.type === 'kchleaves') kchFx(f, X, Y);
+    if (s.t < s.kchReel && h.hp > 0) for (let i = 0; i < 3; i++) { const b = s.t * 7 + i * 2.1, u = Math.round(X(h.x) + Math.cos(b) * 9), v = Math.round(Y(h.y) - 15 + Math.sin(b) * 3); l.fillStyle = '#7a4a10'; l.fillRect(u - 2, v - 1, 5, 3); l.fillRect(u - 1, v - 2, 3, 5); l.fillStyle = '#ffe27a'; l.fillRect(u - 1, v, 3, 1); l.fillRect(u, v - 1, 1, 3); }   // stars round his head
+    if (!S || !kchOn(s)) return;
+    const x = Math.round(X(S.x)), y = Math.round(Y(S.y)), py = y - KCH_PIV;
+    if (S.st === 'ride') {
+      const ok = S.on > 0 && S.off < S.on, p = (s.t * 2.2) % 1;   // lean that way
+      for (let i = 0; i < 2; i++) { const q = (p + i * 0.5) % 1; spr('kcharrow', ok ? 1 : 0, x + S.dir * Math.round(50 + q * 20), py + 14, S.dir < 0, false, Math.min(1, q * 4, (1 - q) * 3)); }
+      for (let i = 0; i < C.need; i++) {   // how high it goes yet
+        const b = (i - (C.need - 1) / 2) * 0.3, u = Math.round(x + Math.sin(b) * 46), v = Math.round(py + 14 - Math.cos(b) * 46), on = i < S.q, z = S.top ? Math.round(Math.abs(Math.sin(s.t * 9 + i)) * 2) : on && i === S.q - 1 && S.kt < 0.25 ? 2 : 0; l.fillStyle = '#2a1408'; l.fillRect(u - 4 - z, v - 3 - z, 8 + z * 2, 6 + z * 2); l.fillRect(u - 3 - z, v - 4 - z, 6 + z * 2, 8 + z * 2); l.fillStyle = on ? S.top && Math.floor(s.t * 10) % 2 ? '#ffffff' : '#ffc832' : '#6a5a48'; l.fillRect(u - 3 - z, v - 2 - z, 6 + z * 2, 4 + z * 2); l.fillRect(u - 2 - z, v - 3 - z, 4 + z * 2, 6 + z * 2); if (on) { l.fillStyle = '#fff6c8'; l.fillRect(u - 2, v - 2, 2, 2); }
+      }
+    }
+    let w = -1, t = S.kt; if (S.st === 'sun') { w = 4; t = S.t; } else if (S.st === 'fly') { w = 3; t = S.t; } else if (S.k > 1 && S.kt < 0.7) w = 2; else if (S.k === 1 && S.kt < 0.55) w = S.q > 3 ? 1 : 0;
+    if (w < 0) return; const k = SP.kchword[w], q = Math.min(1, t / 0.1), wy = w === 4 ? py - 80 : w === 3 ? Math.round(Y(h.y) - S.z * PPU) - 22 : py - 46, wx = w === 3 ? X(h.x) : x;
+    spr('kchword', w, Math.round(Math.max(k.w / 2 + 3, Math.min(W - k.w / 2 - 3, wx))) + (w === 2 ? Math.round(Math.sin(s.t * 50)) : 0), Math.round(Math.max(k.h / 2 + 26, wy + 6 - q * 6)), false);
+  }
+  function kchFx(f, X, Y) {
+    const q = f.t / f.life, e = 1 - (1 - q) * (1 - q), x = X(f.x), y = Y(f.y);
+    if (f.type === 'kchland') {
+      const r = f.r * PPU, M = f.k === 2 ? [[1, 10, '#b06a10'], [1, 6, '#ffc832'], [0.96, 2, '#fffbe0'], [0.7, 4, '#ffb02e'], [0.4, 3, '#ffe27a']] : f.k === 1 ? [[1, 6, '#5a7a3a'], [1, 3, '#c8f08a'], [0.6, 2, '#e8ffc8']] : [[1, 3, '#a89468']];
+      for (const [k, w, c] of M) if (r * k * e > 2) { l.globalAlpha = 1 - q; l.strokeStyle = c; l.lineWidth = w; l.beginPath(); l.ellipse(x, y, r * k * e, r * k * e * 0.9, 0, 0, Math.PI * 2); l.stroke(); } l.lineWidth = 1;
+      if (f.k === 2) for (let i = 0; i < 16; i++) { const b = i / 16 * Math.PI * 2, d = r * (0.25 + 0.7 * e); l.globalAlpha = 1 - q; l.fillStyle = i % 2 ? '#ffe27a' : '#ff9a2a'; for (let j = 0; j < 4; j++) { const g = 5 - j; l.fillRect(Math.round(x + Math.cos(b) * (d + j * 5)) - 2, Math.round(y + Math.sin(b) * (d + j * 5) * 0.9) - 2, g, g); } }   // the sun itself
+      const n = f.k === 2 ? 36 : f.k === 1 ? 24 : 8; for (let i = 0; i < n; i++) { const b = i * 2.39996, d = r * (0.4 + 0.6 * hash(i, 3)) * e, z = Math.sin(Math.min(1, q * 1.1) * Math.PI) * (6 + 18 * hash(i, 5)) * (f.k ? 1 : 0.5), g = i % 3 ? 3 : 2; l.globalAlpha = Math.min(1, (1 - q) * 2.4); l.fillStyle = ['#4c9a34', '#8a6a3c', '#7cc850', '#5a4022'][i % 4]; l.fillRect(Math.round(x + Math.cos(b) * d), Math.round(y + Math.sin(b) * d * 0.9 - z), g, g); }
+      l.globalAlpha = 1; return;
+    }
+    for (let i = 0; i < 34; i++) {   // leaves off the trees
+      const a = hash(f.seed * 97, i), d = hash(i, 11), u = Math.round(x + (a - 0.5) * 210 + Math.sin(q * 9 + i) * 7), v = Math.round(y - 150 + d * 60 + q * (120 + 60 * a)); l.globalAlpha = Math.min(1, q * 8, (1 - q) * 3); l.fillStyle = '#4a2c14'; if (Math.floor(q * 12 + i) % 2) { l.fillRect(u - 3, v - 1, 7, 3); l.fillRect(u - 2, v - 2, 5, 5); l.fillStyle = KCH_LEAF[i % 4]; l.fillRect(u - 2, v, 5, 1); l.fillRect(u - 1, v - 1, 3, 3); } else { l.fillRect(u - 1, v - 3, 3, 7); l.fillRect(u - 2, v - 2, 5, 5); l.fillStyle = KCH_LEAF[i % 4]; l.fillRect(u, v - 2, 1, 5); l.fillRect(u - 1, v - 1, 3, 3); }
+    }
+    l.globalAlpha = 1;
+  }
+
   // «Займи пенёк» (pnkSystem in core.js). `pnkGround`: the trodden ring, the stumps, the barrel organ at the far side; `pnkAir`: paper caps on the dancers, clapping hands over those who watch, notes, the word, the crown on his head; `pnkFx`
   const PNK_CAP = ['#ff5a6a', '#4a9cff', '#ffd23a', '#5ad06a'];
   const pnkOrg = R => [R.x, R.y - CONFIG.pnk.R[0] - CONFIG.pnk.out - 16];   // where the organ stands
@@ -14457,7 +14536,8 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       const a = shakeAmp * Math.max(0, shakeT / 0.3);
       sx0 = Math.round((Math.random() * 2 - 1) * a); sy0 = Math.round((Math.random() * 2 - 1) * a);
     }
-    const camX = Math.round(h.x * PPU - W / 2) + sx0, camY = Math.round(h.y * PPU - H * focusY) + sy0;
+    const kE = s.kch && !s.over ? s.kch.eye * s.kch.eye * (3 - 2 * s.kch.eye) : 0;   // Качели: the eye rests on the swing, not on him who flies to and fro
+    const camX = Math.round((kE > 0 ? h.x + (s.kch.x - h.x) * CONFIG.swing.eye * kE : h.x) * PPU - W / 2) + sx0, camY = Math.round(h.y * PPU - H * focusY - 18 * kE) + sy0;
     const X = x => Math.round(x * PPU) - camX, Y = y => Math.round(y * PPU) - camY;
     l.imageSmoothingEnabled = false;
 
@@ -14776,6 +14856,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.kos) kosGround(s, X, Y);   // Кощеев ларец
     if (s.btr) btrGround(s, X, Y);   // Тридцать три богатыря
     if (s.dvo) dvoGround(s, X, Y);   // Двое из сумы: the line between them
+    if (s.kch) kchGround(s, X, Y);   // Качели
     if (s.krv) krvGround(s, X, Y);   // Каравай
     if (s.trl) trlGround(s, X, Y);   // Вагонетки: the track
     if (s.jst) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes
@@ -16181,6 +16262,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.kos) kosActors(s, actors);   // Кощеев ларец
     if (s.btr) btrActors(s, actors);   // Тридцать три богатыря
     if (s.dvo) dvoActors(s, actors);   // Двое из сумы
+    if (s.kch) for (const [p, d] of [[0, -6], [1, -0.5], [2, 6]]) actors.push({ kchS: s.kch, p, x: s.kch.x, y: s.kch.y - CONFIG.bog.foot + d });   // Качели: the far trestle, the plank, the near one
     if (s.krv) actors.push({ krvS: s.krv, x: s.krv.x, y: s.krv.y });   // Каравай: the loaf
     if (s.trl) trlActors(s, actors);   // Вагонетки
     if (s.jst) jstActors(s, actors);   // Призрачный турнир
@@ -16291,6 +16373,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (s.slumber && s.slumber.st === 'dream' && !s.over) { slmBed(s, sx, sy); continue; }   // Летал во сне: he sleeps
         if (s.gild) { gildSnake(s, X, Y); continue; }   // Змеёвка: a little snake for a moment
         if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); continue; }   // Элита-несмеяна: skidding through her tears
+        if (kchOn(s) && !s.over) { kchHero(s, X, Y); continue; }   // Качели: on the plank
         if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
           const im = SP[heroSprite(s)][4];
           l.save(); l.translate(sx, sy + 3 - Math.round(Math.abs(Math.sin(h.tumA)) * 4)); l.rotate(Math.round(h.tumA / Math.PI * 4) * Math.PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Math.floor(im.w / 2), -Math.floor(im.h / 2)); l.restore();
@@ -16300,7 +16383,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         for (const f of s.fx) if (f.type === 'dashGhost') {   // Рывок: fading copies left along the way, tinted like the night air
           spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
         }
-        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.pnk && (s.pnk.st === 'won' || s.pnk.st === 'king') && h.iframes <= CONFIG.pnk.safe) && !(s.rod && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div && (s.div.st === 'shake' || s.div.n >= CONFIG.hero.divo.need || s.div.st === 'rest' && s.div.t < 0.6)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
+        const blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.kch && s.kch.st === 'gone' && h.iframes <= CONFIG.swing.safe) && !(s.pnk && (s.pnk.st === 'won' || s.pnk.st === 'king') && h.iframes <= CONFIG.pnk.safe) && !(s.rod && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea && s.sea.st === 'wave' && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack && s.t < s.clack.safe) && !(s.goat && s.t < s.goat.safe) && !(s.bayun && s.t < s.bayun.safe) && !(s.pave && s.t < s.pave.safe) && !(s.kol && s.t < s.kol.safe) && !(s.crk && s.t < s.crk.safe) && !(s.lsh && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp && (s.scpRow || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div && (s.div.st === 'shake' || s.div.n >= CONFIG.hero.divo.need || s.div.st === 'rest' && s.div.t < 0.6)) && !(s.swn && s.swn.st === 'turn') && !(s.sph && s.sph.st === 'yes') && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league && h.iframes <= CONFIG.props.league.grace) && !(s.turnip && s.turnip.own) && !s.swap && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Math.floor(s.t * 20) % 2 === 0;   // a dodge is no wound: no blinking
         if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
           const k = Math.min(1, s.foxT / 0.3), dx = h.moving ? -h.facing : -s.foxSide;
           l.globalCompositeOperation = 'lighter';
@@ -16666,6 +16749,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       if (a.kosA) { kosDraw(s, a, X, Y); continue; }   // Кощеев ларец
       if (a.btrK || a.btrD || a.btrC) { btrDraw(s, a, X, Y); continue; }   // Тридцать три богатыря
       if (a.dvoL) { dvoDraw(s, a, X, Y); continue; }   // Двое из сумы
+      if (a.kchS) { kchDraw(s, a, X, Y); continue; }   // Качели
       if (a.krvS) { krvLoaf(s, a, X, Y); continue; }   // Каравай
       if (a.trlS) { trlDraw(s, a, X, Y); continue; }   // Вагонетки
       if (a.jstS) { jstDraw(s, a, X, Y); continue; }   // Призрачный турнир
@@ -17207,6 +17291,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
       }
       if (a.lasso && (a.lasso.ph === 'dvo' || a.lasso.ph === 'dvofly' || a.lasso.ph === 'butt' || a.lasso.ph === 'kol' || a.lasso.ph === 'mitfly' || a.lasso.ph === 'mlkfly')) continue;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
       if (a.lasso && a.lasso.ph === 'knt' && a.lasso.k !== 1) { kntFoe(s, a, sx, sy, sz, ice); continue; }   // «Кто кого перетянет»: at the rope
+      if (a.lasso && a.lasso.ph === 'kch' && a.lasso.k) { kchFoe(s, a, sx, sy, sz, ice); continue; }   // Качели: on the plank, or flying off it
       if (a.lasso && a.lasso.ph === 'krv' && a.lasso.k !== 1) { krvFoe(s, a, sx, sy, sz, ice); continue; }   // Каравай: in the round
       if (a.lasso && a.lasso.ph === 'vlt' && a.lasso.k !== 1) { if (!a.lasso.k) vltBent(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
       if (a.sawFly) { sawTumble(s, a, d, sx, sy, sz, ice, h.x < a.x); continue; }   // Подкидная доска: head over heels in the sky
@@ -17746,7 +17831,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (a.thbS) { if (a.thbS.st !== 'drop' && a.thbS.st !== 'hop' && Math.abs(X(a.x) - sx) < 20 && Y(a.y) > sy - 2 && Y(a.y) < sy + 34) over += 2; continue; }   // Элита-напёрсточница: he shows through a thimble
         if (a.doorS) { if (a.doorS.t > CONFIG.elite.traits.door.knock && Math.abs(X(a.x) - sx) < 15 && Y(a.y) > sy - 2 && Y(a.y) < sy + 36) over += 2; continue; }   // Элита-привратница: he shows through her doors
         if (a.uzdU || a.emlK) continue;   // Уздечка: the foe under him; Емелина печь
-        if (a.krvS) continue;   // Каравай
+        if (a.krvS || a.kchS) continue;   // Каравай, Качели
         if (a.trlS) continue;   // Вагонетки: low, and gone at once
         if (a.jstS) continue;   // Призрачный турнир: his own horse, the low barrier
         if (a.krsS) { if (!a.k && Math.abs(X(a.x) - sx) < 14 && Y(a.y) > sy - 2 && Y(a.y) < sy + 40) over += 2; continue; }   // Карусель на льду: he shows through the post
@@ -18263,6 +18348,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
         if (s.chalk) light(X(s.chalk.x), Y(s.chalk.y) - 3, CONFIG.props.chalk.r * PPU + 4, 0.4 * Math.min(1, s.chalk.t / 0.5));   // Обережный мел: the four candles light the circle
         if (s.shaft && !s.shaft.end) for (const [x, y] of [[s.shaft.ax, s.shaft.ay], [s.shaft.bx, s.shaft.by]]) light(X(x), Y(y) - 14, 22, 0.55 * Math.min(1, s.shaft.t / CONFIG.shaft.rise));   // Старая штольня: the miners' lanterns
         if (s.sundew) { const k = s.sundew, H = dewHead(s, k, X, Y), B = k.end === 'bloom'; if (k.end !== 'wither') light(H.x, H.y, B ? 60 : 34, (B ? 0.85 : 0.55) * H.up * (B ? Math.max(0, 1 - k.endT / CONFIG.sundew.bloom) : 1)); }   // Росянка: the dew on it glimmers
+        if (s.kch) { const q = kchUp(s.kch); light(X(s.kch.x), Y(s.kch.y) - KCH_PIV, 80, 0.95 * q); light(X(s.kch.x), Y(s.kch.y), 60, 0.9 * q); if (kchOn(s)) light(X(s.hero.x), Y(s.hero.y) - s.kch.z * PPU, 40, 1); }   // Качели
         if (s.krv && !s.krv.eaten) { const q = krvUp(s.krv); light(X(s.krv.x), Y(s.krv.y) - 4, 84, 0.95 * q); if (krvIn(s)) for (const e of s.enemies) if (!e.dead && e.lasso && e.lasso.ph === 'krv') light(X(e.x), Y(e.y), 26, 0.6); }   // Каравай
         if (s.trl) { const M = s.trl, C = CONFIG.trolley, q = trlUp(M); light(X(M.x + C.lever), Y(M.y) - 26, 46, 0.9 * q); if (M.k < C.trains) for (let i = 1; i < 6; i++) { const [x, y] = trlAt(M, i * 24, M.side); light(X(x), Y(y), 30, (trlSeen(s, M) ? 0.8 : 0.5) * q); } if (M.st === 'go') for (const f of [M.head + 26, M.head - 20]) { const [x, y] = trlAt(M, f, M.side); light(X(x), Y(y) - 8, 60, 0.95); } if (M.tip) { const [x, y] = trlAt(M, M.tip.f, M.side); light(X(x), Y(y) - 8, 46, 0.8 * q); } }   // Вагонетки: the lamps
         if (s.jst) { const M = s.jst, q = M.st === 'gone' ? Math.max(0, 1 - M.stT) : Math.min(1, M.t); light(X(M.hx), Y(M.hy) - 20, 62, 0.95 * q); if (M.st !== 'win') { light(X(M.kx), Y(M.y - CONFIG.joust.lane) - 24, 62, 0.95 * q); for (const d of [-1, 1]) light(X(M.x + d * CONFIG.joust.half), Y(M.y) - 34, 44, 0.8 * jstUp(M)); light(X(M.x), Y(M.y) - 20, 50, 0.7 * jstUp(M)); } }   // Призрачный турнир: ghosts shine, lamps at the flags
@@ -18663,6 +18749,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.kosN) { if (s.kos) kosAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('kos')) kosFx(f, X, Y); }   // Кощеев ларец
     if (s.btrN) for (const f of s.fx) if (f.type.startsWith('btr')) btrFx(f, X, Y);   // Тридцать три богатыря
     if (s.dvoN) { dvoAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('dvo')) dvoFx(f, X, Y); }   // Двое из сумы
+    if (s.kchN) kchAir(s, X, Y);   // Качели
     if (s.krvN) { if (s.krv) krvAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('krv')) krvFx(f, X, Y); }   // Каравай
     if (s.trlN) { if (s.trl) trlAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('trl')) trlFx(f, X, Y); }   // Вагонетки
     if (s.jstN) { if (s.jst) jstAir(s, X, Y); for (const f of s.fx) if (f.type.startsWith('jst')) jstFx(f, X, Y); }   // Призрачный турнир
@@ -21785,6 +21872,7 @@ const ELITE_GLOW = { photo: '255,226,170', gossip: '255,110,140', weep: '120,190
     if (s.organ && s.organ.st !== 'fall' && !s.over) edgeArrow(s.organ.x, s.organ.y + CONFIG.organ.len * 0.5, '#9fd8ff', 28);   // the crystal organ's strings off screen
     if (s.gate && s.gate.st !== 'fall' && !s.over) edgeArrow(s.gate.x, s.gate.y - 14, '#d8c8a8', 28);   // the fort's gate off screen
     if (s.hut && s.hut.st !== 'go' && !s.over) edgeArrow(s.hut.x, s.hut.y - 14, '#ffd27a', 26, 'pie');   // Избушка на курьих ножках off screen
+    if (s.kch && !s.over && (s.kch.st === 'up' || s.kch.st === 'wait')) edgeArrow(s.kch.x, s.kch.y - 14, '#ffb02e', 24, 'kchicon');   // Качели off screen
     if (s.krv && !s.over && (s.krv.st === 'up' || s.krv.st === 'wait')) edgeArrow(s.krv.x, s.krv.y, '#ffd458', 24, 'krvicon');   // Каравай off screen
     if (s.trl && !s.over) { const M = s.trl; if (M.st === 'warn') edgeArrow(M.x, M.y - M.uy * 170, '#ff5a4a', 30, 'trlIcon'); else if (M.st === 'up' || M.st === 'calm') edgeArrow(M.x + CONFIG.trolley.lever, M.y - 14, '#ffd458', 30, 'trlIcon'); }   // Вагонетки off screen
     if (s.jst && !s.over) { const M = s.jst, C = CONFIG.joust; if (M.st === 'up' || M.st === 'call') edgeArrow(M.hx, M.hy - 14, '#8af0ff', 30, 'jstIcon'); else if (M.on && M.st === 'turn') edgeArrow(M.x + M.kd * C.half, M.y + C.lane, '#ffd84a', 30, 'jstIcon'); else if (M.st === 'run' && !M.met) edgeArrow(M.kx, M.y - C.lane - 14, '#ff5a4a', 30, 'jstIcon'); }   // Призрачный турнир off screen

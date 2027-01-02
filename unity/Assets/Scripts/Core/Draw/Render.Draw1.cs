@@ -23,7 +23,8 @@ namespace Twilight.Core
           var a = shakeAmp * Max(0, shakeT / 0.3);
           sx0 = Round((Rand() * 2 - 1) * a); sy0 = Round((Rand() * 2 - 1) * a);
         }
-        camX = Round(h.x * PPU - W / 2) + sx0; camY = Round(h.y * PPU - H * focusY) + sy0;
+        double kE = s.kch != null && !s.over ? s.kch.eye * s.kch.eye * (3 - 2 * s.kch.eye) : 0;   // Качели: the eye rests on the swing, not on him who flies to and fro
+        camX = Round((kE > 0 ? h.x + (s.kch.x - h.x) * CONFIG.swing.eye * kE : h.x) * PPU - W / 2) + sx0; camY = Round(h.y * PPU - H * focusY - 18 * kE) + sy0;
 
         l.imageSmoothingEnabled = false;
 
@@ -345,6 +346,7 @@ namespace Twilight.Core
         if (s.kos != null) kosGround(s, X, Y);   // Кощеев ларец
         if (s.btr != null) btrGround(s, X, Y);   // Тридцать три богатыря
         if (s.dvo != null) dvoGround(s, X, Y);   // Двое из сумы: the line between them
+        if (s.kch != null) kchGround(s, X, Y);   // Качели
         if (s.krv != null) krvGround(s, X, Y);   // Каравай
         if (s.trl != null) trlGround(s, X, Y);   // Вагонетки: the track
         if (s.jst != null) jstGround(s, X, Y);   // Призрачный турнир: the sand of the lanes

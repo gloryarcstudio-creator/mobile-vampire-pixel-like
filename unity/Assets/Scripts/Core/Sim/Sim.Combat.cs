@@ -25,6 +25,7 @@ namespace Twilight.Core
           var h = s.hero; double d = Max(1, dmg - s.stats.armor);
           if (emlUp(s)) { double x = d * CONFIG.props.emelya.soft; d -= x; s.emlEased += x; }   // Емелина печь: high up on the stove
           if (jstOn(s)) { double x = d * (1 - CONFIG.joust.soft); d -= x; s.jstEased += x; }   // Призрачный турнир: high up in the saddle
+          if (kchOn(s)) { double x = d * (1 - CONFIG.swing.soft); d -= x; s.kchEased += x; }   // Качели: high up, and off again
           if (s.t < s.krsTmp) { double x = d * (1 - CONFIG.carousel.soft); d -= x; s.krsEased += x; }   // Карусель на льду: behind the pole
           if (s.t < s.anvTmp) { double x = d * CONFIG.anvil.soft; d -= x; s.anvEased += x; }   // Небесная кузня: tempered in its sparks
           if (s.mntT > 0 && T(ENEMIES[by])) { double x = d * CONFIG.elite.traits["mantle"].soft; d -= x; s.mntSaved += x; }   // Элита в мантии: velvet and ermine soften the blow

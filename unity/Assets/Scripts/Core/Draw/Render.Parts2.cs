@@ -181,6 +181,7 @@ namespace Twilight.Core
         {
           var L = a.lasso;
           if (L.ph == "knt") return L.k == 1 ? Round(Abs(Sin(L.t * 16 + a.phase)) * 3) : 0;   // «Кто кого перетянет»: running to the rope
+          if (L.ph == "kch") return Round(L.h * PPU);   // Качели: a hop on to the plank
           if (L.ph == "pnk") return L.k == 2 ? 10 + (L.t < 0.15 ? Round((0.15 - L.t) * 60) : Round(Abs(Sin(L.t * 12 + a.phase)) * 2)) : Round(Abs(Sin(L.t * 11 + L.i)) * 5);   // «Займи пенёк»: on the stump, laughing; else hopping round
           if (L.ph == "krv") return L.k == 1 ? Round(Abs(Sin(L.t * 16 + a.phase)) * 3) : 0;   // Каравай: running to take hands
           if (L.ph == "vlt") return L.k == 1 && L.t < L.air ? Round(Abs(Sin(L.t * 16 + a.phase)) * 3) : 0;   // «Чехарда»: running into the row
@@ -239,7 +240,7 @@ namespace Twilight.Core
           foreach (var e in s.enemies)
           {
             var L = e.lasso;
-            if (L == null || e.dead || L.ph == "pnk" || L.ph == "krv" || L.ph == "rod" || L.ph == "div" || L.ph == "scp" || L.ph == "scr" || L.ph == "zhm" || L.ph == "uzd" || L.ph == "gst" || L.ph == "gstc" || L.ph == "dvo" || L.ph == "dvofly" || L.ph == "butt" || L.ph == "kol" || L.ph == "mol" || L.ph == "skp" || L.ph == "krs" || L.ph == "lac" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb" || L.ph == "vlt" || L.ph == "knt" || L.ph == "mlk" || L.ph == "mlkfly" || L.ph == "uhv" || L.ph == "uhvfly" || L.ph == "uhvin" || L.ph == "skl" || L.ph == "rsh" || L.ph == "rshfly") continue;
+            if (L == null || e.dead || L.ph == "kch" || L.ph == "pnk" || L.ph == "krv" || L.ph == "rod" || L.ph == "div" || L.ph == "scp" || L.ph == "scr" || L.ph == "zhm" || L.ph == "uzd" || L.ph == "gst" || L.ph == "gstc" || L.ph == "dvo" || L.ph == "dvofly" || L.ph == "butt" || L.ph == "kol" || L.ph == "mol" || L.ph == "skp" || L.ph == "krs" || L.ph == "lac" || L.ph == "mit" || L.ph == "mitfly" || L.ph == "thb" || L.ph == "vlt" || L.ph == "knt" || L.ph == "mlk" || L.ph == "mlkfly" || L.ph == "uhv" || L.ph == "uhvfly" || L.ph == "uhvin" || L.ph == "skl" || L.ph == "rsh" || L.ph == "rshfly") continue;
             var es = SP[ENEMIES[e.type].sprite][0]; double ex = X(e.x), ey = Y(e.y) - lassoLift(e) - Round(es.h * 0.2);
             if (L.ph == "pull")
             {

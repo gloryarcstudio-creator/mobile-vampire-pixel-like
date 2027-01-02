@@ -539,6 +539,9 @@ namespace Twilight.Core
         public double jinN = double.NaN, jinNext = double.NaN, jinSeen = double.NaN, jinOuts = double.NaN, jinClaps = double.NaN, jinHit = double.NaN, jinFoes = double.NaN, jinRubs = double.NaN, jinHeals = double.NaN, jinSmites = double.NaN, jinSmote = double.NaN, jinGifts = double.NaN, jinBest = double.NaN, jinHealed = double.NaN, jinKills = double.NaN, jinLost = double.NaN, jinSafe = double.NaN;
         public Flax flax;   // Полудница (C361): she and her tale, when the next may come; how many came, signs told, foes the flax held, tales told out, rages, foes mown down for him (struck), the most at once, felled, her strokes in a rage, on him, on foes, how often she left unfelled; the linen shirt: wounds it still takes, has taken
         public double flxNext = double.NaN, flxSeen = double.NaN, flxTold = double.NaN, flxHeld = double.NaN, flxDone = double.NaN, flxWraths = double.NaN, flxReaped = double.NaN, flxBest = double.NaN, flxKills = double.NaN, flxSlashes = double.NaN, flxHits = double.NaN, flxCuts = double.NaN, flxLeft = double.NaN, shirt = double.NaN, shirtTook = double.NaN;
+        public double kchT = double.NaN, kchReel = double.NaN;   // Качели (C414): the next, till when he is dizzy, the swing now; swings, times he got on, flights in time, not, against it, over the top, leaps off, falls, foes struck, felled, most in one go, thrown off it, nobody came, harm eased, times as high as it goes
+        public KchSwing kch;
+        public double kchN = double.NaN, kchRides = double.NaN, kchGood = double.NaN, kchMiss = double.NaN, kchBad = double.NaN, kchSuns = double.NaN, kchLeaps = double.NaN, kchFell = double.NaN, kchHits = double.NaN, kchKills = double.NaN, kchBest = double.NaN, kchFlung = double.NaN, kchIdle = double.NaN, kchEased = double.NaN, kchTop = double.NaN;
         public double krvT = double.NaN;   // Каравай (C405): the next, the loaf now; loaves, songs begun, lines in tune, out of tune, songs without a slip, foes struck, felled by it all, most struck in one round, flung out, songs broken off, loaves nobody came to, nobody chosen, crystals and health got, shots the garland caught
         public KrvRound krv;
         public double krvN = double.NaN, krvSongs = double.NaN, krvLines = double.NaN, krvSour = double.NaN, krvFull = double.NaN, krvHits = double.NaN, krvKills = double.NaN, krvBest = double.NaN, krvFlung = double.NaN, krvOff = double.NaN, krvCold = double.NaN, krvShy = double.NaN, krvGems = double.NaN, krvMend = double.NaN, krvShots = double.NaN;
@@ -2062,6 +2065,16 @@ namespace Twilight.Core
         public double id = double.NaN, t = double.NaN, x = double.NaN, y = double.NaN, sd = double.NaN, ox = double.NaN, oy = double.NaN, a = double.NaN, k = double.NaN, mx = double.NaN, my = double.NaN, mt = double.NaN, n = double.NaN;
         public string st;
     }
+    // s.kch (Качели): `x`, `y` the ground under the plank; `st` up, wait, ride, sun (over the top), fly (he has leapt off), gone, `t` s in that, `rt` on it in all, `sg` the way of the first flight, `a` where the plank is (radians from hanging, + to the right), `A` how far to each side, `ph` the phase, `w` which
+    // flight, `half` s in it, `on`, `off` of them he leaned with it, against it, `q` steps up so far, `miss` in a row, `top` as high as it goes, `dir` the way it flies, `hit` whom it has struck in this flight, `now` in all, `rid` who swings there without him, `rw` s till the next one, x0…z0, x1, y1 his leap,
+    // `p` how high the swing was, `sun` off the top, `z` how high he is, `eye` how far the eye has gone to the swing, `k` how he did last: 1 good, 2 not, 3 against it, `kt` s since
+    public sealed partial class KchSwing
+    {
+        public double n = double.NaN, x = double.NaN, y = double.NaN, t = double.NaN, rt = double.NaN, sg = double.NaN, a = double.NaN, A = double.NaN, ph = double.NaN, w = double.NaN, half = double.NaN, on = double.NaN, off = double.NaN, q = double.NaN, miss = double.NaN, dir = double.NaN, now = double.NaN, rid = double.NaN, rw = double.NaN, x0 = double.NaN, y0 = double.NaN, z0 = double.NaN, x1 = double.NaN, y1 = double.NaN, p = double.NaN, z = double.NaN, eye = double.NaN, k = double.NaN, kt = double.NaN, seed = double.NaN;
+        public string st;
+        public bool top, sun;
+        public List<double> hit;
+    }
     // s.krv (Каравай): `x`, `y` the loaf, level with the middles of foes; `st` up, wait, call, song, pick, fly, gone, `t` s in that; `L` the ids of those in the round, `m` how many came, `a` where the first of them stands, `order` the four lines: 0 tall, 1 low, 2 wide, 3 narrow, `i` which of them is sung,
     // `ok` he is in tune with it, `got` lines in tune so far, `tune` 1 or 0 for each line sung, `hit` this line has struck, `now` foes struck in this round, `eaten` the loaf is gone
     public sealed partial class KrvRound
@@ -3166,6 +3179,7 @@ namespace Twilight.Core
         public double y0 = double.NaN;
         public double x1 = double.NaN;
         public double y1 = double.NaN;
+        public double h = double.NaN;   // Качели: how high over the ground
         public double dmg = double.NaN;
         public double r = double.NaN;
         public double flat = double.NaN;

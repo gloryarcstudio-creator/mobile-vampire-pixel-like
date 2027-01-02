@@ -12958,6 +12958,57 @@ function mkPnkcrown(f) {
 }
 const PNK_ABC = { ...DSY_ABC, Ь: ['1....', '1....', '1....', '1111.', '1...1', '1...1', '1111.'] };
 const PNK_SAY = ['ИГРАЕМ!', 'РАНО!', 'САДИСЬ!', 'СИЖУ!', 'ЛИШНИЙ!', 'ПОБЕДА!'], PNK_PLATE = [['#fff6e0', '#e8a83a', '#4a2408'], ['#e02a1a', '#ffb090', '#ffffff'], ['#ffd65a', '#fff6c8', '#8a1a10'], ['#3cae4a', '#c8ffb0', '#ffffff'], ['#3a4a9a', '#a8b8f0', '#ffffff'], ['#ffb02e', '#fffbe0', '#7a1410']];
+// Качели (the forest, C414): `kchframe`, a trestle of two birch trunks with a carved sun at the top and ribbons on it (two frames: they flutter); `kchplank`, the plank, a horse's head at each end; `kchbar`, the end of the beam the ropes hang on; `kcharrow`, lean that way: 0 gold, 1 green, he does; `kchword`, what is called out; `kchicon`, a small swing
+function kchTrunk(p, x0, y0, x1, y1, r) {   // a birch trunk: white, black marks across it, mossy at the foot
+  const d = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / d, uy = (y1 - y0) / d, C = ['#6a7478', '#a8b4b4', '#dfe6e0', '#ffffff'];
+  for (let y = Math.floor(Math.min(y0, y1) - r); y <= Math.max(y0, y1) + r; y++) for (let x = Math.floor(Math.min(x0, x1) - r); x <= Math.max(x0, x1) + r; x++) {
+    const a = (x + 0.5 - x0) * ux + (y + 0.5 - y0) * uy, b = (x + 0.5 - x0) * uy - (y + 0.5 - y0) * ux; if (a < 0 || a > d || Math.abs(b) > r) continue;
+    const u = b / r * (ux < 0 ? 1 : 1), k = Math.floor(a / 7), q = a - k * 7, m = ((k * 37 + 11) % 5) / 5 - 0.5; let c = u > 0.55 ? C[3] : u > 0 ? C[2] : u > -0.55 ? C[2] : C[1];
+    if (q < 1.6 && u > m - 0.55 && u < m + 0.55) c = '#23262c'; else if (q < 2.6 && u > m - 0.3 && u < m + 0.3) c = '#5a6068'; if (u < -0.75) c = C[0];
+    if (a > d - 9 && (x * 5 + y * 3) % 7 < 3 + (a - d + 9) * 0.35) c = (x + y) % 3 ? '#4f8a34' : '#7cb848';
+    PF.px(p, x, y, c);
+  }
+}
+function kchSunny(p, x, y, r) {   // a carved sun
+  for (let j = -r - 2; j <= r + 2; j++) for (let i = -r - 2; i <= r + 2; i++) { const d = Math.hypot(i, j), a = Math.atan2(j, i); if (d > r + 1.6) continue; const ray = Math.cos(a * 8) > 0.1; if (d > r - 0.4 && !ray) continue; PF.px(p, x + i, y + j, d > r - 0.4 ? '#e8862a' : d > r - 1.6 ? '#ffcf4a' : d > r * 0.42 ? (Math.cos(a * 8 + 0.4) > 0 ? '#d8402c' : '#ffcf4a') : d > 1 ? '#fff2b0' : '#d8402c'); }
+}
+function mkKchframe(f) {
+  const p = PF.create(70, 80); kchTrunk(p, 38, 9, 62, 77, 3); kchTrunk(p, 32, 9, 8, 77, 3);
+  for (let y = 22; y < 26; y++) for (let x = 26; x < 45; x++) PF.px(p, x, y, y === 22 ? '#e0b070' : y === 25 ? '#7a4a22' : (x * 3 + y) % 7 === 0 ? '#a06a34' : '#c08a4a');   // the tie
+  for (let j = 0; j < 3; j++) for (let x = 29; x < 42; x++) PF.px(p, x, 12 + j, j === 1 ? '#f0d8a0' : '#b8904e');   // bound with rope
+  for (const [s, c, d] of [[-1, '#e8402c', '#a01c1c'], [1, '#3a8ae8', '#1c4aa0']]) for (let i = 0; i < 15; i++) { const w = Math.sin(i * 0.55 + f * Math.PI) * 1.6, X = Math.round(35 + s * (6 + i * 0.35) + w), Y = 9 + i; PF.px(p, X, Y, i % 5 === 4 ? '#fff2b0' : c); PF.px(p, X + 1, Y, c); PF.px(p, X + 2, Y, d); }   // ribbons
+  const q = PF.outline(p, { ink: '#1a1420', amount: 0.85 }); if (f < 2) kchSunny(q, Math.floor(q.w / 2), 9 + ((q.h - 80) >> 1), 6); return q;
+}
+function mkKchplank() {
+  const p = PF.create(42, 17), R = ['#7a1c18', '#c8342a', '#f0604a'];
+  for (let y = 10; y < 15; y++) for (let x = 4; x < 38; x++) PF.px(p, x, y, y === 10 ? R[2] : y === 14 ? R[0] : x % 6 === 2 && y === 12 ? '#ffe27a' : x % 6 === 5 && y === 12 ? '#ffffff' : R[1]);
+  for (const s of [-1, 1]) {   // a horse's head, looking out
+    const X = i => s < 0 ? 20 - i : 21 + i; for (let y = 0; y < 11; y++) { const a = [13, 13, 12, 12, 12, 12, 12, 11, 11, 11, 11][y], b = [14, 15, 16, 18, 19, 19, 16, 15, 15, 15, 15][y]; for (let i = a; i <= b; i++) PF.px(p, X(i), y + 1, i === a ? '#ffe27a' : y < 2 && i === b ? '#f0604a' : i === b && y > 2 ? R[0] : R[1]); }
+    PF.px(p, X(15), 4, '#ffffff'); PF.px(p, X(16), 4, '#1a0c10'); PF.px(p, X(18), 5, '#1a0c10'); PF.px(p, X(13), 7, '#ffffff'); PF.px(p, X(14), 9, '#ffe27a');
+  }
+  return PF.outline(p, { ink: '#2a0c10', amount: 0.85 });
+}
+function mkKchbar() {   // the near end of the beam, sawn across
+  const p = PF.create(11, 11); for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const d = Math.hypot(i, j); if (d > 4.4) continue; PF.px(p, 5 + i, 5 + j, d > 3.4 ? '#c8d0cc' : d > 2.4 ? '#e8c888' : d > 1.4 ? '#c89a58' : '#f4e0b0'); } return PF.outline(p, { ink: '#1a1420', amount: 0.85 });
+}
+function mkKcharrow(f) {
+  const p = PF.create(19, 17), C = f ? ['#1c7a2c', '#5ae04a', '#d8ffb0'] : ['#a8601c', '#ffc83a', '#fff6c8'];
+  for (let y = 0; y < 15; y++) { const k = 7 - Math.abs(y - 7); for (let i = 0; i < 5; i++) { PF.px(p, 1 + k + i, y + 1, i === 4 ? C[2] : i ? C[1] : C[0]); PF.px(p, 8 + k + i, y + 1, i === 4 ? C[2] : i ? C[1] : C[0]); } }
+  return PF.outline(p, { ink: '#14101c', amount: 1 });
+}
+function mkKchicon() {
+  const p = PF.create(26, 23), leg = (x0, x1) => { for (let y = 2; y < 22; y++) { const x = Math.round(x0 + (x1 - x0) * (y - 2) / 19); PF.px(p, x, y, '#ffffff'); PF.px(p, x + 1, y, y % 5 === 1 ? '#23262c' : '#c8d0cc'); } }; leg(12, 1); leg(12, 23);
+  for (let y = 4; y < 16; y++) { PF.px(p, Math.round(12 - (y - 4) * 0.1), y, '#d8b878'); PF.px(p, Math.round(13 + (y - 4) * 0.55), y, '#d8b878'); } for (let x = 9; x < 22; x++) { const y = Math.round(17 - (x - 15) * 0.25); PF.px(p, x, y, '#f0604a'); PF.px(p, x, y + 1, '#c8342a'); } kchSunny(p, 13, 4, 3);
+  return PF.outline(p, { ink: '#14101c', amount: 1 });
+}
+const KCH_SAY = ['ЕЩЁ!', 'ВЫШЕ!', 'МИМО!', 'УХ!', 'СОЛНЫШКО!', 'ПУСТИ!'], KCH_PLATE = [['#fff6e0', '#e8a83a', '#4a2408'], ['#3cae4a', '#c8ffb0', '#ffffff'], ['#e02a1a', '#ffb090', '#ffffff'], ['#3a8ae8', '#c8e8ff', '#ffffff'], ['#ffb02e', '#fffbe0', '#7a1410'], ['#6a4a9a', '#d0b8f0', '#ffffff']];
+function mkKchword(f) {
+  const G = [...KCH_SAY[f]].map(c => PNK_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), [B, E, I] = KCH_PLATE[f], m = (w + 10) >> 1;
+  for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) { const c = (x === 0 || x === w + 7) && (y === 0 || y === 12); if (!c) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B); }
+  for (let i = 0; i < 3; i++) for (let x = i - 2; x <= 2 - i; x++) PF.px(p, m + x, 14 + i, Math.abs(x) === 2 - i ? E : B);
+  let x = 5; for (const g of G) { g.forEach((r, y) => [...r].forEach((c, i) => { if (c === '1') PF.px(p, x + i, 4 + y, I); })); x += g[0].length + 1; }
+  return PF.outline(p);
+}
 function mkPnkword(f) {
   const G = [...PNK_SAY[f]].map(c => PNK_ABC[c]), w = G.reduce((n, g) => n + g[0].length + 1, -1), p = PF.create(w + 10, 20), [B, E, I] = PNK_PLATE[f], m = (w + 10) >> 1;
   for (let y = 0; y < 13; y++) for (let x = 0; x < w + 8; x++) { const c = (x === 0 || x === w + 7) && (y === 0 || y === 12); if (!c) PF.px(p, x + 1, y + 1, x === 0 || y === 0 || x === w + 7 || y === 12 ? E : B); }
@@ -14808,6 +14859,7 @@ const SPRITES = {
   pyt: { n: 16, make: mkPyt },   // Неразменный пятак
   clew: { n: 40, make: mkClew },   // Клубок-путеводник
   combtree: { n: 12, make: mkCombtree }, combfly: { n: 8, make: mkCombfly }, combberry: { n: 3, make: mkCombberry },   // Гребень Яги
+  kchframe: { n: 4, make: mkKchframe }, kchplank: { n: 1, make: mkKchplank }, kchbar: { n: 1, make: mkKchbar }, kcharrow: { n: 2, make: mkKcharrow }, kchword: { n: 6, make: mkKchword }, kchicon: { n: 1, make: mkKchicon },   // Качели
   pnkstump: { n: 6, make: mkPnkstump }, pnkorgan: { n: 4, make: mkPnkorgan }, pnknote: { n: 4, make: mkPnknote }, pnkcrown: { n: 2, make: mkPnkcrown }, pnkword: { n: 6, make: mkPnkword },   // «Займи пенёк»
   wrmstone: { n: 6, make: mkWrmstone }, wrmgauge: { n: 36, make: mkWrmgauge }, wrmword: { n: 8, make: mkWrmword }, wrmflake: { n: 2, make: mkWrmflake },   // «Холодно — горячо»
   kntmud: { n: 4, make: mkKntmud }, kntrib: { n: 4, make: mkKntrib }, kntword: { n: 6, make: mkKntword },   // «Кто кого перетянет»

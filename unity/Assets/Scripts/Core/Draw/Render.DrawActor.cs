@@ -46,6 +46,7 @@ namespace Twilight.Core
         if (s.kos != null) kosActors(s, actors);   // Кощеев ларец
         if (s.btr != null) btrActors(s, actors);   // Тридцать три богатыря
         if (s.dvo != null) dvoActors(s, actors);   // Двое из сумы
+        if (s.kch != null) for (int kp = 0; kp < 3; kp++) actors.Add(new Foe { kchS = s.kch, kchP = kp, x = s.kch.x, y = s.kch.y - CONFIG.bog.foot + (kp == 0 ? -6 : kp == 1 ? -0.5 : 6) });   // Качели: the far trestle, the plank, the near one
         if (s.krv != null) actors.Add(new Foe { krvS = s.krv, x = s.krv.x, y = s.krv.y });   // Каравай: the loaf
         if (s.trl != null) trlActors(s, actors);   // Вагонетки
         if (s.jst != null) jstActors(s, actors);   // Призрачный турнир
@@ -162,6 +163,7 @@ namespace Twilight.Core
             if (s.slumber != null && s.slumber.st == "dream" && !s.over) { slmBed(s, sx, sy); return; }   // Летал во сне: he sleeps
             if (s.gild != null) { gildSnake(s, X, Y); return; }   // Змеёвка: a little snake for a moment
             if (s.wepT > 0 && !s.over && !(h.dashT > 0)) { wepHero(s, sx, sy); return; }   // Элита-несмеяна: skidding through her tears
+            if (Sim.kchOn(s) && !s.over) { kchHero(s, X, Y); return; }   // Качели: on the plank
             if (h.tumT > 0) {   // «Спящий великан»: knocked off his feet, he rolls along with them
               var im = SP[heroSprite(s)][4];
               l.save(); l.translate(sx, sy + 3 - Round(Abs(Sin(h.tumA)) * 4)); l.rotate(Round(h.tumA / PI * 4) * PI / 4); l.drawImage(h.facing < 0 ? im.f : im.n, -Floor(im.w / 2.0), -Floor(im.h / 2.0)); l.restore();
@@ -171,7 +173,7 @@ namespace Twilight.Core
             for (var (l_f, i_f) = (s.fx, 0); i_f < l_f.Count; i_f++) { var f = l_f[i_f]; if (f.type == "dashGhost") {   // Рывок: fading copies left along the way, tinted like the night air
               spr(heroSprite(s), 1, X(f.x), Y(f.y), f.flip, false, 0.5 * (1 - f.t / f.life));
             } }
-            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.pnk != null && (s.pnk.st == "won" || s.pnk.st == "king") && h.iframes <= CONFIG.pnk.safe) && !(s.rod != null && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea != null && s.sea.st == "wave" && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp != null && (s.scpRow != null || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div != null && (s.div.st == "shake" || s.div.n >= CONFIG.hero.divo.need || s.div.st == "rest" && s.div.t < 0.6)) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
+            var blink = h.iframes > 0 && !(h.dashT > 0) && !aloft && !(s.kch != null && s.kch.st == "gone" && h.iframes <= CONFIG.swing.safe) && !(s.pnk != null && (s.pnk.st == "won" || s.pnk.st == "king") && h.iframes <= CONFIG.pnk.safe) && !(s.rod != null && h.iframes <= CONFIG.hero.rod.guard) && !(s.sea != null && s.sea.st == "wave" && h.iframes <= CONFIG.hero.sea.guard) && !(s.clack != null && s.t < s.clack.safe) && !(s.goat != null && s.t < s.goat.safe) && !(s.bayun != null && s.t < s.bayun.safe) && !(s.pave != null && s.t < s.pave.safe) && !(s.kol != null && s.t < s.kol.safe) && !(s.crk != null && s.t < s.crk.safe) && !(s.lsh != null && s.t < s.lsh.hoot + CONFIG.hero.leshy.guard) && !(s.scp != null && (s.scpRow != null || s.scpN > 0 && s.t < s.scp.at + 0.5)) && !(s.div != null && (s.div.st == "shake" || s.div.n >= CONFIG.hero.divo.need || s.div.st == "rest" && s.div.t < 0.6)) && !(s.swn != null && s.swn.st == "turn") && !(s.sph != null && s.sph.st == "yes") && !(s.clewOn > 0) && !(s.mitPads > 0) && !(s.t < s.anvTmp - CONFIG.anvil.temper + CONFIG.anvil.safe) && !(s.t < s.jinSafe) && !(s.t < s.snzSafe) && !(s.t < s.pytSafe) && !(s.t < s.kasSafe) && !(s.league != null && h.iframes <= CONFIG.props.league.grace) && !(s.turnip != null && s.turnip.own) && s.swap == null && !(s.t - s.foxAt < CONFIG.hero.fox.iframes) && Floor(s.t * 20) % 2 == 0;   // a dodge is no wound: no blinking
             if (s.foxT > 0) {   // Лисий хвост: off at a run after a dodge, orange fox-fire streaming back off the feet
               double k = Min(1, s.foxT / 0.3); var dx = h.moving ? -h.facing : -s.foxSide;
               l.globalCompositeOperation = "lighter";
@@ -485,6 +487,7 @@ namespace Twilight.Core
           if (a.kosA != null) { kosDraw(s, a, X, Y); return; }   // Кощеев ларец
           if (a.btrK != null || a.btrD || a.btrC) { btrDraw(s, a, X, Y); return; }   // Тридцать три богатыря
           if (a.dvoL != null) { dvoDraw(s, a, X, Y); return; }   // Двое из сумы
+          if (a.kchS != null) { kchDraw(s, a, X, Y); return; }   // Качели
           if (a.krvS != null) { krvLoaf(s, a, X, Y); return; }   // Каравай
           if (a.trlS != null) { trlDraw(s, a, X, Y); return; }   // Вагонетки
           if (a.jstS != null) { jstDraw(s, a, X, Y); return; }   // Призрачный турнир
@@ -1022,6 +1025,7 @@ namespace Twilight.Core
           }
           if (a.lasso != null && (a.lasso.ph == "dvo" || a.lasso.ph == "dvofly" || a.lasso.ph == "butt" || a.lasso.ph == "kol" || a.lasso.ph == "mitfly" || a.lasso.ph == "mlkfly")) return;   // tossed by Коза-дереза, or shaken out of Рукавичка: drawn over the crowd (goatAir)
           if (a.lasso != null && a.lasso.ph == "knt" && a.lasso.k != 1) { kntFoe(s, a, sx, sy, sz.h, ice); return; }   // «Кто кого перетянет»: at the rope
+          if (a.lasso != null && a.lasso.ph == "kch" && a.lasso.k > 0) { kchFoe(s, a, sx, sy, sz.h, ice); return; }   // Качели: on the plank, or flying off it
           if (a.lasso != null && a.lasso.ph == "krv" && a.lasso.k != 1) { krvFoe(s, a, sx, sy, sz.h, ice); return; }   // Каравай: in the round
           if (a.lasso != null && a.lasso.ph == "vlt" && a.lasso.k != 1) { if (a.lasso.k == 0) vltBent(s, a, sx, sy, sz.h, ice, h.x < a.x); return; }   // «Чехарда»: bent double in the row; in the air or in the heap: drawn over the crowd (vltAir)
           if (a.sawFly != null) { sawTumble(s, a, d, sx, sy, sz.h, ice, h.x < a.x); return; }   // Подкидная доска: head over heels in the sky

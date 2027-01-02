@@ -462,6 +462,7 @@ namespace Twilight.Core
                 knives = new List<VlkKnife>(), knifeN = 0, vlkNext = 0, vlkSeen = 0, vlkTurns = 0, vlkLeaps = 0, vlkBites = 0, vlkFalls = 0, vlkPulls = 0, vlkCuts = 0, vlkKills = 0, vlkBest = 0, vlkLapsed = 0, vlkSpent = 0,
                 jins = new List<JinLamp>(), jinN = 0, jinNext = 0, jinSeen = 0, jinOuts = 0, jinClaps = 0, jinHit = 0, jinFoes = 0, jinRubs = 0, jinHeals = 0, jinSmites = 0, jinSmote = 0, jinGifts = 0, jinBest = 0, jinHealed = 0, jinKills = 0, jinLost = 0, jinSafe = -9,
                 flax = null, flxNext = 0, flxSeen = 0, flxTold = 0, flxHeld = 0, flxDone = 0, flxWraths = 0, flxReaped = 0, flxBest = 0, flxKills = 0, flxSlashes = 0, flxHits = 0, flxCuts = 0, flxLeft = 0, shirt = 0, shirtTook = 0,
+                kchT = 1e9, kch = null, kchReel = 0, kchN = 0, kchRides = 0, kchGood = 0, kchMiss = 0, kchBad = 0, kchSuns = 0, kchLeaps = 0, kchFell = 0, kchHits = 0, kchKills = 0, kchBest = 0, kchFlung = 0, kchIdle = 0, kchEased = 0, kchTop = 0,
                 krvT = 1e9, krv = null, krvN = 0, krvSongs = 0, krvLines = 0, krvSour = 0, krvFull = 0, krvHits = 0, krvKills = 0, krvBest = 0, krvFlung = 0, krvOff = 0, krvCold = 0, krvShy = 0, krvGems = 0, krvMend = 0, krvShots = 0,
                 trlT = 1e9, trl = null, trlN = 0, trlTrains = 0, trlFlips = 0, trlHits = 0, trlBest = 0, trlKills = 0, trlOuch = 0, trlSmash = 0, trlGems = 0, trlGold = 0, trlEmpty = 0,
                 jstT = 1e9, jst = null, jstN = 0, jstRode = 0, jstPass = 0, jstHits = 0, jstOuts = 0, jstMiss = 0, jstWon = 0, jstLost = 0, jstClean = 0, jstTrod = 0, jstRing = 0, jstKills = 0, jstEased = 0,
@@ -848,6 +849,7 @@ namespace Twilight.Core
             if (M.carousel) s.krsT = CONFIG.carousel.first;
             if (M.joust) s.jstT = CONFIG.joust.first;
             if (M.trolley) s.trlT = CONFIG.trolley.first;
+            if (M.swing) s.kchT = CONFIG.swing.first;
             if (M.karavay) s.krvT = CONFIG.karavay.first;
             if (M.swans) s.swnT = CONFIG.swans.first;
             if (M.anvil) s.anvT = CONFIG.anvil.first;

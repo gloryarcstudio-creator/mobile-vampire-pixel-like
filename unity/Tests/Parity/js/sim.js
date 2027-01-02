@@ -375,6 +375,13 @@ function botInput(s, toShaft, toEcho, hush, toPlough, toBurr, toLeech, toHelm, t
     return { x: Math.cos(s.t * 1.5), y: Math.sin(s.t * 1.5) };
   }
   if (s.guest && s.guest.cake && s.guest.id % 2 && !h.fly && Math.hypot(s.guest.cake.x - h.x, s.guest.cake.y - 5 - h.y) > 2) { const c = s.guest.cake, x = c.x - h.x, y = c.y - 5 - h.y, d = Math.hypot(x, y); return { x: x / d, y: y / d }; }   // every other cake he goes for
+  if (s.kch && !h.fly && s.kch.st !== 'up' && s.kch.st !== 'gone' && (s.kch.n + Math.floor(s.kch.seed * 6)) % 6 !== 5) {   // Качели, by the swing's number and seed: in time (0, 1); in time and a dash off it after the third or fifth step (2); only stands there (3); against it at first, then in time (4); the sixth he does not heed (near 11, foot 7)
+    const R = s.kch, m = (R.n + Math.floor(R.seed * 6)) % 6, dx = R.x - h.x, dy = R.y - 7 - h.y, l = Math.hypot(dx, dy) || 1;
+    if (R.st === 'wait') { if (l < 320) return { x: dx / l, y: dy / l }; }
+    else if (m === 3) return { x: 0, y: 0 };
+    else if (m === 4 && R.w < 3) return { x: -R.dir, y: 0 };
+    else return { x: R.half < 0.15 && R.st === 'ride' ? -R.dir : R.dir, y: R.n % 2 ? 0.3 : -0.3, ...(m === 2 && R.st === 'ride' && R.q >= (R.n % 2 ? 3 : 5) && R.half > 0.4 ? { dash: true } : {}) };
+  }
   if (s.krv && !h.fly && s.krv.st !== 'up' && s.krv.st !== 'gone' && s.krv.st !== 'fly' && (s.krv.n + Math.floor(s.krv.seed * 5)) % 5 !== 4) {   // Каравай, by the loaf's number and seed: in tune; stands all the while; runs round all the while; in tune but the line before the last and nobody chosen; the fifth he does not heed (edge 27, hub 15, round 50, near 20)
     const R = s.krv, m = (R.n + Math.floor(R.seed * 5)) % 5, k = R.order[R.i], dx = R.x - h.x, dy = R.y - h.y, l = Math.hypot(dx, dy) || 1, to = v => ({ x: dx / l * v, y: dy / l * v }), run = () => { const w = l > 30 ? 0.8 : l < 14 ? -0.8 : 0, x = -dy / l + dx / l * w, y = dx / l + dy / l * w, q = Math.hypot(x, y) || 1; return { x: x / q, y: y / q }; };
     if (l < 320) {

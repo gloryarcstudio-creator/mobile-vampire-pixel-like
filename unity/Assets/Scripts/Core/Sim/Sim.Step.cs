@@ -82,6 +82,7 @@ namespace Twilight.Core
                 * (s.kas.Count > 0 && kasIn(s, h.x, h.y + CONFIG.bog.foot) ? CONFIG.props.kasha.hero : 1)   // Горшочек каши: he wades in it too
                 * (beast ? 1 + B.speed : 1) * (s.ropeT > 0 ? ENEMIES["trapper"].rope.slow : 1) * (s.foxT > 0 ? CONFIG.hero.fox.speed : 1)   // Снежные ловчие: feet tangled in the rope; Лисий хвост: off after a dodge
                 * (s.plough != null && s.plough.held ? CONFIG.plough.slow : 1)   // Обережная борозда: dragging the plough
+                * (s.t < s.kchReel ? CONFIG.swing.slow : 1)   // Качели: dizzy, off a swing that came to nothing
                 * (s.briskT > 0 ? CONFIG.samovar.speed : 1)   // Самовар: hot tea in him
                 * (s.pave != null && s.pave.road != null && s.pave.road.ph == "run" ? CONFIG.hero.pave.speed : 1)   // Китоврас: on his own road
                 * (s.kol != null && s.kol.R != null ? CONFIG.hero.kolob.speed : 1)   // Колобок: rolling
@@ -122,7 +123,8 @@ namespace Twilight.Core
             bool riding = s.sail != null && s.sail.ride && !T(s.sail.end);   // Песчаная ладья: aboard, the yacht steers and the dash waits
             bool under = s.shaft != null && s.shaft.ride != null;   // Старая штольня: underground (carried along in shaftSystem), the stick and the dash wait
             bool down = s.chmIn != null;   // «Пропасть за спиной»: at the bottom, or leaping out (carried along in chasmSystem)
-            if (input.dash && !riding && !under && !down && s.swap == null) dashHero(s, ix, iy);
+            bool swing = kchOn(s);   // Качели: on the plank
+            if (input.dash && !riding && !under && !down && s.swap == null && !swing) dashHero(s, ix, iy);
             if (h.dashT > 0) h.tumT = 0;
             if (h.dashT > 0 && T(s.latchN)) shakeTicks(s, true);   // a dash shakes off the ticks (counted for «Отряхнулся»)
             if (h.snareT > 0)
@@ -131,6 +133,7 @@ namespace Twilight.Core
                 else h.snareT -= dt;
             }
             if (riding) sailMove(s, h, ix, iy, dt);
+            else if (swing) { kchRide(s, h, ix, iy, input.dash, dt); if (T(grip)) h.vx = h.vy = h.slip = 0; }
             else if (under || down) { if (T(grip)) h.vx = h.vy = h.slip = 0; }
             else if (puller != null)
             {   // dragged through the mire to his maw; the stick, the mire and the wind do not count
@@ -187,7 +190,7 @@ namespace Twilight.Core
             if (s.jst != null && !under && !over) jstPush(s, h, CONFIG.bog.foot, h.r);   // Призрачный турнир: a solid barrier
             if (s.anv != null && !under && !over) anvPush(s, h, CONFIG.bog.foot, h.r);   // Небесная кузня: a solid anvil
             if (s.hdg != null && !under && !over && !T(h.fly)) hdgPush(s, h, CONFIG.bog.foot, h.r, false);   // «Живая изгородь»: not even a dash goes through
-            h.moving = (il > 0.05 && !down) || riding || under;
+            h.moving = (il > 0.05 && !down && !swing) || riding || under;
             s.stillT = h.moving || h.dashT > 0 || (T(grip) && Hypot(h.vx, h.vy) > 5) ? 0 : Or(s.stillT, 0) + dt;   // Затишье: how long the hero has stood still (a slide on ice is no rest)
             bool lull = hasOmen(s, "lull") && s.stillT >= CONFIG.omen.lull.still;
             if (lull && !s.lullOn) s.events.Add("lull");
@@ -278,6 +281,7 @@ namespace Twilight.Core
             if (s.sph != null || s.t >= s.sphT) sphSystem(s, dt);   // Каменный сфинкс
             if (s.krs != null || s.t >= s.krsT) krsSystem(s, dt);   // Карусель на льду
             if (s.trl != null || s.t >= s.trlT) trlSystem(s, dt);   // Вагонетки
+            if (s.kch != null || s.t >= s.kchT) kchSystem(s, dt);   // Качели
             if ((s.krv != null || s.t >= s.krvT) && !(s.freezeT > 0)) krvSystem(s, dt);   // Каравай
             if (s.jst != null || s.t >= s.jstT) jstSystem(s, dt);   // Призрачный турнир
             if (s.anv != null || s.t >= s.anvT) anvSystem(s, dt);   // Небесная кузня

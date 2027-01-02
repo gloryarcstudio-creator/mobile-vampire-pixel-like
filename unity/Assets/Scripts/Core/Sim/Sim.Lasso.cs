@@ -55,6 +55,7 @@ namespace Twilight.Core
             var L = o.lasso;
             if (o.flash > 0) o.flash -= dt;
             if (L.ph == "knt") { if (s.knt == null || s.knt.id != L.m) o.lasso = null; return; }   // «Кто кого перетянет»: at the rope (kntSystem moves it)
+            if (L.ph == "kch") { if (s.kch == null || s.kch.n != L.m) o.lasso = null; return; }   // Качели: on the plank, or thrown off it (kchSystem moves it)
             if (L.ph == "pnk") { if (s.pnk == null || s.pnk.id != L.m) o.lasso = null; return; }   // «Займи пенёк»: in the round (pnkSystem moves it)
             if (L.ph == "krv") { if (s.krv == null || s.krv.n != L.m) o.lasso = null; return; }   // Каравай: in the round (krvSystem moves it)
             if (L.ph == "vlt") { if (s.vlt == null || s.vlt.id != L.m) o.lasso = null; return; }   // «Чехарда»: in the row (vltSystem moves it)

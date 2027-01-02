@@ -248,6 +248,7 @@ namespace Twilight.Core
         if (s.crane != null && s.crane.st == "fly" && !s.over) edgeArrow(s.crane.x, s.crane.y, "#ffe08a", 30, "iOmenCrane", 1.1);   // Журавлиный клин: where the leader's shadow is
         if (T(s.fairy) && !T(s.fairy.end) && !s.over) edgeArrow(s.fairy.x, s.fairy.y, "#b8ffc8", 24);
         if (s.place != null && !s.over) edgeArrow(s.place.x, s.place.y, "#ffe08a", 24);   // Место силы
+        if (s.kch != null && !s.over && (s.kch.st == "up" || s.kch.st == "wait")) edgeArrow(s.kch.x, s.kch.y - 14, "#ffb02e", 24, "kchicon");   // Качели off screen
         if (s.krv != null && !s.over && (s.krv.st == "up" || s.krv.st == "wait")) edgeArrow(s.krv.x, s.krv.y, "#ffd458", 24, "krvicon");   // Каравай off screen
         if (s.trl != null && !s.over) { var tm = s.trl; if (tm.st == "warn") edgeArrow(tm.x, tm.y - tm.uy * 170, "#ff5a4a", 30, "trlIcon"); else if (tm.st == "up" || tm.st == "calm") edgeArrow(tm.x + CONFIG.trolley.lever, tm.y - 14, "#ffd458", 30, "trlIcon"); }   // Вагонетки off screen
         if (s.jst != null && !s.over) { var jm = s.jst; var jc = CONFIG.joust; if (jm.st == "up" || jm.st == "call") edgeArrow(jm.hx, jm.hy - 14, "#8af0ff", 30, "jstIcon"); else if (jm.on && jm.st == "turn") edgeArrow(jm.x + jm.kd * jc.half, jm.y + jc.lane, "#ffd84a", 30, "jstIcon"); else if (jm.st == "run" && !jm.met) edgeArrow(jm.kx, jm.y - jc.lane - 14, "#ff5a4a", 30, "jstIcon"); }   // Призрачный турнир off screen
